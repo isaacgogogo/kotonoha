@@ -1,0 +1,249 @@
+import SwiftUI
+
+// MARK: - 记单词
+
+struct WordDrillView: View {
+    @EnvironmentObject var store: UserStore
+    @EnvironmentObject var router: Router
+    @State private var newCount = 20
+
+    private var lib: ContentLibrary { .shared }
+
+    var body: some View {
+        let st = store.state
+        let vocabKeys = lib.orderedVocabKeys
+        let unlearned = vocabKeys.filter { st.cards[$0] == nil }.count
+        let now = Date()
+        let due = vocabKeys.filter { (st.cards[$0]?.due ?? .distantFuture) <= now }.count
+        let weak = vocabKeys.filter { (st.cards[$0]?.lapses ?? 0) > 0 }.count
+        let learned = vocabKeys.count - unlearned
+
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                Text("🃏 记单词").font(.largeTitle.bold())
+                Text("N2 词汇共 \(vocabKeys.count) 个：已学 \(learned) · 未学 \(unlearned) · 今天到期 \(due)").foregroundStyle(.secondary)
+
+                // 背新词
+                CardBox(padding: 18) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("📚 背新词").font(.headline)
+                        Text("按学习顺序取出新词：先看词卡，再用 N2 真题题型（漢字読み・表記）检测，每 5 个一组做连连看。").font(.callout).foregroundStyle(.secondary)
+                        HStack {
+                            Picker("数量", selection: $newCount) {
+                                ForEach([10, 20, 30, 50], id: \.self) { Text("\($0) 个").tag($0) }
+                            }.pickerStyle(.segmented).frame(width: 280)
+                            Spacer()
+                            Button { startNew() } label: { Label("开始背新词", systemImage: "play.fill").frame(minWidth: 120) }
+                                .buttonStyle(.borderedProminent).tint(Theme.accent)
+                                .disabled(unlearned == 0)
+                        }
+                    }
+                }
+
+                // 复习
+                HStack(spacing: 14) {
+                    reviewCard("🌅", "到期复习", "\(due) 个词今天该复习了", disabled: due == 0) {
+                        let keys = vocabKeys.filter { (store.state.cards[$0]?.due ?? .distantFuture) <= Date() }
+                        return Array(keys.shuffled().prefix(40)).compactMap { Planner.question(for: $0) }
+                    }
+                    reviewCard("🩹", "易错词", "答错过的 \(weak) 个词", disabled: weak == 0) {
+                        let keys = vocabKeys.filter { (store.state.cards[$0]?.lapses ?? 0) > 0 }
+                            .sorted { (store.state.cards[$0]?.lapses ?? 0) > (store.state.cards[$1]?.lapses ?? 0) }
+                        return keys.prefix(30).compactMap { Planner.question(for: $0) }
+                    }
+                    reviewCard("🎲", "随机抽查", "从已学的词里抽 20 个", disabled: learned == 0) {
+                        let keys = vocabKeys.filter { store.state.cards[$0] != nil }.shuffled().prefix(20)
+                        return keys.compactMap { Planner.question(for: $0) }
+                    }
+                    reviewCard("✍️", "写假名", "看汉字词，输入读音（20 题）", disabled: false) {
+                        let lib = ContentLibrary.shared
+                        let st = UserStore.shared.state
+                        let kanjiWords = lib.orderedVocabKeys.compactMap { lib.vocabItem($0) }.filter { JapaneseText.containsKanji($0.word) }
+                        let learnedW = kanjiWords.filter { st.cards[$0.key] != nil }.shuffled()
+                        let pool = learnedW.count >= 20 ? learnedW : learnedW + kanjiWords.filter { st.cards[$0.key] == nil }.prefix(20 - learnedW.count)
+                        return pool.prefix(20).map { QuestionFactory.writeKana($0) }
+                    }
+                }
+
+                // N2 题型专练
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("📝 N2 题型专练（文字・語彙）").font(.title3.bold())
+                    Text("和正式考试完全相同的题型与指示语，每次 10 题。题目优先使用你已学过的词。").font(.callout).foregroundStyle(.secondary)
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 14)], spacing: 14) {
+                        ForEach([JLPTType.kanjiYomi, .hyouki, .goukei, .bunmyaku, .iikae, .youhou]) { t in
+                            typeCard(t)
+                        }
+                    }
+                }
+
+                ExtraTypeGrid(title: "🎲 更多题型（词汇）", types: [.sentenceMeaning, .jaSentenceChoice, .kanaSpell, .trueFalseWord, .okurigana, .exampleReorder, .wordFromDefinition, .listenWord, .listenSentence])
+                ExtraTypeGrid(title: "🀄 汉字小练习", types: [.partsToKanji, .onReading, .kanjiBlank])
+            }
+            .padding(24)
+        }
+    }
+
+    func startNew() {
+        let n = newCount
+        router.start(.practice("背新词"), "背新词 \(n) 个") {
+            let vs = Planner.unlearned(ContentLibrary.shared.orderedVocabKeys).prefix(n).compactMap { ContentLibrary.shared.vocabItem($0) }
+            var rng = SystemRandomNumberGenerator()
+            var steps: [SessionStep] = []
+            for group in vs.chunked(5) {
+                steps += group.map { .card(.vocab($0)) }
+                steps += group.map { v -> SessionStep in
+                    if JapaneseText.containsKanji(v.word) && v.exJa.contains(v.word) {
+                        return .question(Bool.random(using: &rng) ? QuestionFactory.kanjiYomi(v, &rng) : QuestionFactory.hyouki(v, &rng))
+                    }
+                    return .question(QuestionFactory.vocab(v, mastery: 0, listeningOK: false))
+                }
+                if group.count >= 4 { steps.append(.question(QuestionFactory.match(group))) }
+            }
+            return steps
+        }
+    }
+
+    func reviewCard(_ e: String, _ t: String, _ d: String, disabled: Bool, make: @escaping () -> [Question]) -> some View {
+        Button {
+            router.start(.practice(t), t) { make().map { .question($0) } }
+        } label: {
+            CardBox {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(e).font(.system(size: 28))
+                    Text(t).font(.headline)
+                    Text(d).font(.callout).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .opacity(disabled ? 0.5 : 1)
+        }
+        .buttonStyle(.plain)
+        .disabled(disabled)
+    }
+
+    func typeCard(_ t: JLPTType) -> some View {
+        Button {
+            router.start(.practice(t.title), t.title) { QuestionFactory.drill(t, count: 10).map { .question($0) } }
+        } label: {
+            CardBox {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(t.emoji).font(.system(size: 28))
+                    Text(t.title).font(.custom(Theme.jpFont, size: 16).bold())
+                    Text(t.detail).font(.callout).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+// MARK: - 排列句子
+
+struct SentenceDrillView: View {
+    @EnvironmentObject var store: UserStore
+    @EnvironmentObject var router: Router
+    @State private var count = 10
+    @State private var onlyLearned = true
+
+    var body: some View {
+        let learnedG = ContentLibrary.shared.grammar.filter { store.state.cards[$0.key] != nil }.count
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                Text("🔀 排列句子").font(.largeTitle.bold())
+                Text("N2「文の組み立て」专项：用 \(ContentLibrary.shared.grammar.count) 个 N2 语法的例句出题。已学语法 \(learnedG) 个。").foregroundStyle(.secondary)
+
+                CardBox(padding: 18) {
+                    HStack(spacing: 20) {
+                        Picker("题数", selection: $count) {
+                            ForEach([5, 10, 20], id: \.self) { Text("\($0) 题").tag($0) }
+                        }.pickerStyle(.segmented).frame(width: 220)
+                        Toggle("只用已学过的语法", isOn: $onlyLearned).disabled(learnedG < 5)
+                        Spacer()
+                    }
+                }
+
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: 14)], spacing: 14) {
+                    modeCard(.star, note: "和正式考试一样：句中四个空，排好后只回答 ★ 处是哪一块。")
+                    modeCard(.kumitate, note: "把所有词块按顺序点选，组成完整句子，最适合初学。")
+                    modeCard(.bunpou, note: "問題7：选出填入空格的语法形式，排序前先练这个。")
+                }
+                Text("提示：★ 题的做法 —— 先找出语法点前后的接续，把四块排成通顺的句子，再看 ★ 在第几个位置。")
+                    .font(.callout).foregroundStyle(.secondary)
+
+                ExtraTypeGrid(title: "🎲 更多语法题型", types: [.grammarSentenceMeaning, .trueFalseGrammar, .listenGrammar, .keigoChoice])
+            }
+            .padding(24)
+        }
+    }
+
+    func modeCard(_ t: JLPTType, note: String) -> some View {
+        Button {
+            let n = count, learnedOnly = onlyLearned
+            router.start(.practice(t.title), t.title) {
+                var rng = SystemRandomNumberGenerator()
+                let lib = ContentLibrary.shared
+                let st = UserStore.shared.state
+                var pool = lib.grammar.filter { !$0.examples.isEmpty }
+                if learnedOnly {
+                    let l = pool.filter { st.cards[$0.key] != nil }
+                    if l.count >= 5 { pool = l }
+                }
+                return pool.shuffled().prefix(n).map { g -> SessionStep in
+                    switch t {
+                    case .star: return .question(QuestionFactory.star(g, &rng))
+                    case .bunpou: return .question(QuestionFactory.bunpou(g, &rng))
+                    default: return .question(QuestionFactory.kumitate(g, &rng))
+                    }
+                }
+            }
+        } label: {
+            CardBox {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(t.emoji).font(.system(size: 28))
+                    Text(t.title).font(.custom(Theme.jpFont, size: 16).bold())
+                    Text(t.detail).font(.callout)
+                    Text(note).font(.caption).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+// MARK: - 更多题型网格
+
+struct ExtraTypeGrid: View {
+    let title: String
+    let types: [ExtraType]
+    @EnvironmentObject var router: Router
+    @EnvironmentObject var speech: SpeechService
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.title3.bold())
+            Text("每次 10 题。听力类题型需要可用的自然语音（设置 → 语音）。").font(.callout).foregroundStyle(.secondary)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 12)], spacing: 12) {
+                ForEach(types) { t in
+                    let off = t.needsAudio && !speech.naturalAvailable
+                    Button {
+                        router.start(.practice(t.title), t.title) { QuestionFactory.drill(t, count: 10).map { .question($0) } }
+                    } label: {
+                        CardBox {
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text(t.emoji).font(.system(size: 24))
+                                Text(t.title).font(.headline)
+                                Text(off ? "需要先在设置里启用自然语音" : t.detail).font(.caption).foregroundStyle(.secondary)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .opacity(off ? 0.5 : 1)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(off)
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,387 @@
+import Foundation
+
+// MARK: - 内容数据结构
+
+struct VocabItem: Identifiable, Codable, Hashable {
+    let id: String
+    let word: String
+    let reading: String
+    let meaning: String
+    let week: Int
+    let pos: String
+    let exJa: String
+    let exZh: String
+    var level: Int? = nil
+    var key: String { "v:\(id)" }
+    var jlpt: Int { level ?? 2 }
+}
+
+struct KanjiWord: Codable, Hashable {
+    let word: String
+    let reading: String
+    let meaning: String
+}
+
+struct KanjiItem: Identifiable, Codable, Hashable {
+    let char: String
+    let on: String
+    let kun: String
+    let meaning: String
+    let week: Int
+    let parts: String
+    let story: String
+    let words: [KanjiWord]
+    var level: Int? = nil
+    var jlpt: Int { level ?? 2 }
+    var id: String { char }
+    var key: String { "k:\(char)" }
+}
+
+struct GrammarExample: Codable, Hashable {
+    let ja: String
+    let zh: String
+    let hit: String  // 句中体现该语法的片段，用于挖空
+}
+
+struct GrammarMistake: Codable, Hashable {
+    let wrong: String
+    let right: String
+    let note: String
+}
+
+struct GrammarItem: Identifiable, Codable, Hashable {
+    let id: String
+    let pattern: String
+    let meaning: String
+    let connection: String
+    let nuance: String
+    let week: Int
+    let group: String
+    let examples: [GrammarExample]
+    let mistake: GrammarMistake?
+    var level: Int? = nil
+    var jlpt: Int { level ?? 2 }
+    var key: String { "g:\(id)" }
+}
+
+struct ReadingQuestion: Codable, Hashable {
+    let q: String
+    let choices: [String]
+    let answer: Int
+    let evidence: Int?   // 证据句序号（按句号切分后的下标）
+    let explain: String
+}
+
+struct ReadingPassage: Identifiable, Codable, Hashable {
+    let id: String
+    let title: String
+    let week: Int
+    let kind: String     // 短文/中文/長文/情報検索/統合理解
+    let text: String
+    let questions: [ReadingQuestion]
+    let summaryHint: String
+    var level: Int? = nil
+    var jlpt: Int { level ?? 2 }
+
+    var sentences: [String] { JapaneseText.splitSentences(text) }
+}
+
+struct ListeningLine: Codable, Hashable {
+    let speaker: String  // M / F / N(旁白)
+    let text: String
+}
+
+struct ListeningItem: Identifiable, Codable, Hashable {
+    let id: String
+    let title: String
+    let week: Int
+    let kind: String     // 課題理解/ポイント理解/概要理解/即時応答
+    let lines: [ListeningLine]
+    let question: String
+    let choices: [String]
+    let answer: Int
+    let explain: String
+    let translation: String
+    var level: Int? = nil
+    var jlpt: Int { level ?? 2 }
+}
+
+struct KeigoItem: Codable, Hashable, Identifiable {
+    let plain: String
+    let target: String   // 尊敬 / 謙譲 / 丁寧
+    let answers: [String]
+    let note: String
+    var id: String { plain + target }
+}
+
+struct StoryScene: Codable, Hashable {
+    let speaker: String
+    let text: String
+    let zh: String
+}
+
+struct StoryEpisode: Codable, Hashable, Identifiable {
+    let day: Int
+    let title: String
+    let scenes: [StoryScene]
+    var id: Int { day }
+}
+
+struct TownArea: Codable, Hashable, Identifiable {
+    let week: Int
+    let name: String
+    let nameJa: String
+    let emoji: String
+    let theme: String
+    let npc: String
+    let boss: String
+    let chatScenario: String
+    let essayTopic: String
+    var id: Int { week }
+}
+
+// MARK: - N2 题型专用素材（語形成・言い換え類義・用法）
+
+/// 語形成 / 言い換え類義：s 为题干（含（　）或【】），a 为正确答案，c 为四个选项
+struct JLPTChoiceItem: Codable, Hashable {
+    let s: String
+    let a: String
+    let c: [String]
+    let ex: String
+}
+
+/// 用法：四个例句中只有一个用法正确
+struct JLPTUsageItem: Codable, Hashable {
+    let w: String
+    let r: String
+    let c: [String]
+    let a: Int
+    let ex: String
+}
+
+struct JLPTVocabSet: Codable {
+    var goukei: [JLPTChoiceItem] = []
+    var iikae: [JLPTChoiceItem] = []
+    var youhou: [JLPTUsageItem] = []
+}
+
+/// 文章の文法：一篇短文中挖 5 个空，每空四选一
+struct BunshouBlank: Codable, Hashable {
+    let choices: [String]
+    let answer: Int
+    let explain: String
+}
+struct BunshouItem: Codable, Hashable, Identifiable {
+    let id: String
+    let title: String
+    let text: String        // 空格写作（１）（２）…
+    let blanks: [BunshouBlank]
+}
+
+/// N3 专用题型素材
+struct N3JLPTSet: Codable {
+    var iikae: [JLPTChoiceItem] = []
+    var youhou: [JLPTUsageItem] = []
+    var bunshou: [BunshouItem] = []
+}
+
+/// 一个级别的全部内容（N3 补强线使用）
+struct LevelPack {
+    var vocab: [VocabItem] = []
+    var kanji: [KanjiItem] = []
+    var grammar: [GrammarItem] = []
+    var readings: [ReadingPassage] = []
+    var listening: [ListeningItem] = []
+    var jlpt = N3JLPTSet()
+    var orderedVocabKeys: [String] = []
+    var orderedKanjiKeys: [String] = []
+    var orderedGrammarKeys: [String] = []
+}
+
+// MARK: - 内容库
+
+/// 小游戏词表：自他动词对、拟声拟态词
+struct VerbPair: Codable, Hashable, Identifiable {
+    let id: String
+    let ji: String, jiR: String, ta: String, taR: String
+    let zh: String, jiEx: String, taEx: String
+}
+struct Onomatopoeia: Codable, Hashable, Identifiable {
+    let id: String
+    let w: String, g: String, zh: String, ex: String, exZh: String
+}
+struct MiniGameSet: Codable {
+    var verbPairs: [VerbPair] = []
+    var onomatopoeia: [Onomatopoeia] = []
+}
+
+final class ContentLibrary {
+    static let shared = ContentLibrary()
+
+    private(set) var vocab: [VocabItem] = []
+    private(set) var kanji: [KanjiItem] = []
+    private(set) var grammar: [GrammarItem] = []
+    private(set) var readings: [ReadingPassage] = []
+    private(set) var listening: [ListeningItem] = []
+    private(set) var keigo: [KeigoItem] = []
+    private(set) var stories: [StoryEpisode] = []
+    private(set) var areas: [TownArea] = []
+    private(set) var jlpt = JLPTVocabSet()
+    private(set) var mini = MiniGameSet()
+    /// N3 内容（单独一条学习线；N2 的 vocab/grammar 等数组不含 N3）
+    private(set) var n3 = LevelPack()
+
+    /// 学习顺序（按周排列），加载时计算一次
+    private(set) var orderedVocabKeys: [String] = []
+    private(set) var orderedKanjiKeys: [String] = []
+    private(set) var orderedGrammarKeys: [String] = []
+
+    private var vocabMap: [String: VocabItem] = [:]
+    private(set) var kanjiMap: [String: KanjiItem] = [:]
+    private var grammarMap: [String: GrammarItem] = [:]
+
+    private init() { load() }
+
+    func load() {
+        vocab = Self.loadVocabTSV("vocab") + loadUserJSON("ai_vocab.json", [VocabItem].self)
+        kanji = Self.loadJSON("kanji", [KanjiItem].self)
+        grammar = Self.loadJSON("grammar", [GrammarItem].self)
+        readings = Self.loadJSON("reading", [ReadingPassage].self) + loadUserJSON("ai_reading.json", [ReadingPassage].self)
+        listening = Self.loadJSON("listening", [ListeningItem].self) + loadUserJSON("ai_listening.json", [ListeningItem].self)
+        keigo = Self.loadJSON("keigo", [KeigoItem].self)
+        stories = Self.loadJSON("story", [StoryEpisode].self).sorted { $0.day < $1.day }
+        areas = Self.loadJSON("areas", [TownArea].self).sorted { $0.week < $1.week }
+        if let u = Self.url("jlpt_vocab", "json"), let d = try? Data(contentsOf: u),
+           let j = try? JSONDecoder().decode(JLPTVocabSet.self, from: d) { jlpt = j }
+        if let u = Self.url("minigames", "json"), let d = try? Data(contentsOf: u),
+           let m = try? JSONDecoder().decode(MiniGameSet.self, from: d) { mini = m }
+        n3 = Self.loadN3(excludingKanji: Set(kanji.map(\.char)), excludingWords: Set(vocab.map(\.word)))
+        orderedVocabKeys = vocab.sorted { ($0.week, $0.id) < ($1.week, $1.id) }.map(\.key)
+        orderedKanjiKeys = kanji.sorted { $0.week < $1.week }.map(\.key)
+        orderedGrammarKeys = grammar.sorted { ($0.week, $0.id) < ($1.week, $1.id) }.map(\.key)
+        vocabMap = Dictionary((vocab + n3.vocab).map { ($0.key, $0) }, uniquingKeysWith: { a, _ in a })
+        kanjiMap = Dictionary((kanji + n3.kanji).map { ($0.key, $0) }, uniquingKeysWith: { a, _ in a })
+        grammarMap = Dictionary((grammar + n3.grammar).map { ($0.key, $0) }, uniquingKeysWith: { a, _ in a })
+        var lex: [(word: String, reading: String, key: String?)] = (vocab + n3.vocab).map { ($0.word, $0.reading, $0.key) }
+        for k in kanji + n3.kanji { for w in k.words { lex.append((w.word, w.reading, nil)) } }
+        JapaneseText.configureLexicon(lex)
+    }
+
+    func vocabItem(_ key: String) -> VocabItem? { vocabMap[key] }
+    func kanjiItem(_ key: String) -> KanjiItem? { kanjiMap[key] }
+    func grammarItem(_ key: String) -> GrammarItem? { grammarMap[key] }
+
+    /// 任意 key 对应的 JLPT 级别（2 或 3）；摘句等返回 nil
+    func level(forKey key: String?) -> Int? {
+        guard let key else { return nil }
+        if let v = vocabMap[key] { return v.jlpt }
+        if let k = kanjiMap[key] { return k.jlpt }
+        if let g = grammarMap[key] { return g.jlpt }
+        return nil
+    }
+
+    /// 出干扰项用的同级别池
+    func vocabSet(_ v: VocabItem) -> [VocabItem] { v.jlpt == 3 && !n3.vocab.isEmpty ? n3.vocab : vocab }
+    func grammarSet(_ g: GrammarItem) -> [GrammarItem] { g.jlpt == 3 && !n3.grammar.isEmpty ? n3.grammar : grammar }
+    func kanjiSet(_ k: KanjiItem) -> [KanjiItem] { k.jlpt == 3 && n3.kanji.count >= 10 ? n3.kanji : kanji }
+
+    /// 读取 N3 内容：n3_vocab.tsv / n3_kanji.json / n3_grammar.json / n3_reading.json / n3_listening.json / n3_jlpt.json
+    static func loadN3(excludingKanji: Set<String>, excludingWords: Set<String>) -> LevelPack {
+        var p = LevelPack()
+        p.vocab = loadVocabTSV("n3_vocab").filter { !excludingWords.contains($0.word) }.map { var v = $0; v.level = 3; return v }
+        p.kanji = loadJSON("n3_kanji", [KanjiItem].self).filter { !excludingKanji.contains($0.char) }.map { var k = $0; k.level = 3; return k }
+        p.grammar = loadJSON("n3_grammar", [GrammarItem].self).map { var g = $0; g.level = 3; return g }
+        p.readings = loadJSON("n3_reading", [ReadingPassage].self).map { var r = $0; r.level = 3; return r }
+        p.listening = loadJSON("n3_listening", [ListeningItem].self).map { var l = $0; l.level = 3; return l }
+        if let u = url("n3_jlpt", "json"), let d = try? Data(contentsOf: u),
+           let j = try? JSONDecoder().decode(N3JLPTSet.self, from: d) { p.jlpt = j }
+        p.orderedVocabKeys = p.vocab.sorted { ($0.week, $0.id) < ($1.week, $1.id) }.map(\.key)
+        p.orderedKanjiKeys = p.kanji.sorted { $0.week < $1.week }.map(\.key)
+        p.orderedGrammarKeys = p.grammar.sorted { ($0.week, $0.id) < ($1.week, $1.id) }.map(\.key)
+        return p
+    }
+
+    func area(week: Int) -> TownArea? { areas.first { $0.week == week } ?? areas.last }
+
+    /// 学习顺序：按周排列的新知识点
+
+    /// 显示用：任意 key 的标题
+    func title(for key: String) -> String {
+        if let v = vocabMap[key] { return "\(v.word)（\(v.reading)）" }
+        if let k = kanjiMap[key] { return "汉字「\(k.char)」" }
+        if let g = grammarMap[key] { return g.pattern }
+        return key
+    }
+
+    func meaning(for key: String) -> String {
+        if let v = vocabMap[key] { return v.meaning }
+        if let k = kanjiMap[key] { return k.meaning }
+        if let g = grammarMap[key] { return g.meaning }
+        return ""
+    }
+
+    // MARK: 加载
+
+    private static func url(_ name: String, _ ext: String) -> URL? {
+        Bundle.main.url(forResource: name, withExtension: ext)
+    }
+
+    static func loadJSON<T: Decodable>(_ name: String, _ type: T.Type) -> T where T: RangeReplaceableCollection {
+        guard let u = url(name, "json"), let data = try? Data(contentsOf: u) else {
+            print("⚠️ 内容文件缺失: \(name).json")
+            return T()
+        }
+        do { return try JSONDecoder().decode(T.self, from: data) } catch {
+            print("⚠️ 解析失败 \(name).json: \(error)")
+            return T()
+        }
+    }
+
+    private func loadUserJSON<T: Decodable>(_ file: String, _ type: T.Type) -> T where T: RangeReplaceableCollection {
+        let u = Persistence.dir.appendingPathComponent(file)
+        guard let data = try? Data(contentsOf: u) else { return T() }
+        return (try? JSONDecoder().decode(T.self, from: data)) ?? T()
+    }
+
+    /// vocab.tsv：id \t 単語 \t 読み \t 中文 \t 周 \t 词性 \t 例句 \t 例句中文
+    static func loadVocabTSV(_ name: String) -> [VocabItem] {
+        guard let u = url(name, "tsv"), let s = try? String(contentsOf: u, encoding: .utf8) else { return [] }
+        var out: [VocabItem] = []
+        for line in s.split(separator: "\n") {
+            let t = line.trimmingCharacters(in: .whitespaces)
+            if t.isEmpty || t.hasPrefix("#") { continue }
+            let c = t.components(separatedBy: "\t")
+            guard c.count >= 5 else { continue }
+            out.append(VocabItem(id: c[0], word: c[1], reading: c[2], meaning: c[3],
+                                 week: Int(c[4]) ?? 1, pos: c.count > 5 ? c[5] : "",
+                                 exJa: c.count > 6 ? c[6] : "", exZh: c.count > 7 ? c[7] : ""))
+        }
+        return out
+    }
+
+    // MARK: AI 扩展内容保存
+
+    func appendAIReading(_ p: ReadingPassage) {
+        var arr = loadUserJSON("ai_reading.json", [ReadingPassage].self)
+        arr.append(p)
+        saveUser(arr, "ai_reading.json"); load()
+    }
+
+    func appendAIListening(_ l: ListeningItem) {
+        var arr = loadUserJSON("ai_listening.json", [ListeningItem].self)
+        arr.append(l)
+        saveUser(arr, "ai_listening.json"); load()
+    }
+
+    func appendAIVocab(_ v: [VocabItem]) {
+        var arr = loadUserJSON("ai_vocab.json", [VocabItem].self)
+        let existing = Set(vocab.map(\.word))
+        arr.append(contentsOf: v.filter { !existing.contains($0.word) })
+        saveUser(arr, "ai_vocab.json"); load()
+    }
+
+    private func saveUser<T: Encodable>(_ v: T, _ file: String) {
+        let enc = JSONEncoder(); enc.outputFormatting = [.prettyPrinted]
+        try? enc.encode(v).write(to: Persistence.dir.appendingPathComponent(file))
+    }
+}

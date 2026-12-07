@@ -1,0 +1,156 @@
+{
+  "" : {
+    "const-values" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/Kotonoha-primary.swiftconstvalues",
+    "dependencies" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/Kotonoha-primary.d",
+    "diagnostics" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/Kotonoha-primary.dia",
+    "emit-module-dependencies" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/Kotonoha-primary-emit-module.d",
+    "emit-module-diagnostics" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/Kotonoha-primary-emit-module.dia",
+    "pch" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/Kotonoha-primary-Bridging-header.pch",
+    "swift-dependencies" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/Kotonoha-primary.swiftdeps"
+  },
+  "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/Sources/App/KotonohaApp.swift" : {
+    "index-unit-output-path" : "/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/KotonohaApp.o",
+    "llvm-bc" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/KotonohaApp.bc",
+    "object" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/KotonohaApp.o"
+  },
+  "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/Sources/Engine/FSRS.swift" : {
+    "index-unit-output-path" : "/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/FSRS.o",
+    "llvm-bc" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/FSRS.bc",
+    "object" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/FSRS.o"
+  },
+  "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/Sources/Engine/JLPTQuestions.swift" : {
+    "index-unit-output-path" : "/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/JLPTQuestions.o",
+    "llvm-bc" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/JLPTQuestions.bc",
+    "object" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/JLPTQuestions.o"
+  },
+  "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/Sources/Engine/JapaneseText.swift" : {
+    "index-unit-output-path" : "/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/JapaneseText.o",
+    "llvm-bc" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/JapaneseText.bc",
+    "object" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/JapaneseText.o"
+  },
+  "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/Sources/Engine/MockPaper.swift" : {
+    "index-unit-output-path" : "/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/MockPaper.o",
+    "llvm-bc" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/MockPaper.bc",
+    "object" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/MockPaper.o"
+  },
+  "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/Sources/Engine/MoreQuestions.swift" : {
+    "index-unit-output-path" : "/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/MoreQuestions.o",
+    "llvm-bc" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/MoreQuestions.bc",
+    "object" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/MoreQuestions.o"
+  },
+  "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/Sources/Engine/N3.swift" : {
+    "index-unit-output-path" : "/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/N3.o",
+    "llvm-bc" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/N3.bc",
+    "object" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/N3.o"
+  },
+  "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/Sources/Engine/Particles.swift" : {
+    "index-unit-output-path" : "/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/Particles.o",
+    "llvm-bc" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/Particles.bc",
+    "object" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/Particles.o"
+  },
+  "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/Sources/Engine/Planner.swift" : {
+    "index-unit-output-path" : "/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/Planner.o",
+    "llvm-bc" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/Planner.bc",
+    "object" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/Planner.o"
+  },
+  "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/Sources/Engine/Questions.swift" : {
+    "index-unit-output-path" : "/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/Questions.o",
+    "llvm-bc" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/Questions.bc",
+    "object" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/Questions.o"
+  },
+  "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/Sources/Engine/Tadoku.swift" : {
+    "index-unit-output-path" : "/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/Tadoku.o",
+    "llvm-bc" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/Tadoku.bc",
+    "object" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/Tadoku.o"
+  },
+  "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/Sources/Models/Content.swift" : {
+    "index-unit-output-path" : "/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/Content.o",
+    "llvm-bc" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/Content.bc",
+    "object" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/Content.o"
+  },
+  "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/Sources/Models/UserData.swift" : {
+    "index-unit-output-path" : "/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/UserData.o",
+    "llvm-bc" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/UserData.bc",
+    "object" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/UserData.o"
+  },
+  "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/Sources/Services/ClaudeService.swift" : {
+    "index-unit-output-path" : "/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/ClaudeService.o",
+    "llvm-bc" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/ClaudeService.bc",
+    "object" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/ClaudeService.o"
+  },
+  "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/Sources/Services/Reminders.swift" : {
+    "index-unit-output-path" : "/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/Reminders.o",
+    "llvm-bc" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/Reminders.bc",
+    "object" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/Reminders.o"
+  },
+  "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/Sources/Services/SpeechService.swift" : {
+    "index-unit-output-path" : "/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/SpeechService.o",
+    "llvm-bc" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/SpeechService.bc",
+    "object" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/SpeechService.o"
+  },
+  "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/Sources/Views/DailyGoalView.swift" : {
+    "index-unit-output-path" : "/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/DailyGoalView.o",
+    "llvm-bc" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/DailyGoalView.bc",
+    "object" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/DailyGoalView.o"
+  },
+  "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/Sources/Views/DrillViews.swift" : {
+    "index-unit-output-path" : "/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/DrillViews.o",
+    "llvm-bc" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/DrillViews.bc",
+    "object" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/DrillViews.o"
+  },
+  "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/Sources/Views/ExtraViews.swift" : {
+    "index-unit-output-path" : "/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/ExtraViews.o",
+    "llvm-bc" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/ExtraViews.bc",
+    "object" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/ExtraViews.o"
+  },
+  "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/Sources/Views/HomeView.swift" : {
+    "index-unit-output-path" : "/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/HomeView.o",
+    "llvm-bc" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/HomeView.bc",
+    "object" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/HomeView.o"
+  },
+  "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/Sources/Views/LibraryViews.swift" : {
+    "index-unit-output-path" : "/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/LibraryViews.o",
+    "llvm-bc" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/LibraryViews.bc",
+    "object" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/LibraryViews.o"
+  },
+  "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/Sources/Views/N3View.swift" : {
+    "index-unit-output-path" : "/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/N3View.o",
+    "llvm-bc" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/N3View.bc",
+    "object" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/N3View.o"
+  },
+  "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/Sources/Views/PracticeViews.swift" : {
+    "index-unit-output-path" : "/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/PracticeViews.o",
+    "llvm-bc" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/PracticeViews.bc",
+    "object" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/PracticeViews.o"
+  },
+  "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/Sources/Views/QuestionView.swift" : {
+    "index-unit-output-path" : "/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/QuestionView.o",
+    "llvm-bc" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/QuestionView.bc",
+    "object" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/QuestionView.o"
+  },
+  "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/Sources/Views/ReadingStepView.swift" : {
+    "index-unit-output-path" : "/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/ReadingStepView.o",
+    "llvm-bc" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/ReadingStepView.bc",
+    "object" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/ReadingStepView.o"
+  },
+  "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/Sources/Views/RootView.swift" : {
+    "index-unit-output-path" : "/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/RootView.o",
+    "llvm-bc" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/RootView.bc",
+    "object" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/RootView.o"
+  },
+  "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/Sources/Views/SessionView.swift" : {
+    "index-unit-output-path" : "/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/SessionView.o",
+    "llvm-bc" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/SessionView.bc",
+    "object" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/SessionView.o"
+  },
+  "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/Sources/Views/TadokuView.swift" : {
+    "index-unit-output-path" : "/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/TadokuView.o",
+    "llvm-bc" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/TadokuView.bc",
+    "object" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/TadokuView.o"
+  },
+  "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/DerivedSources/GeneratedAssetSymbols.swift" : {
+    "index-unit-output-path" : "/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/GeneratedAssetSymbols.o",
+    "llvm-bc" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/GeneratedAssetSymbols.bc",
+    "object" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Release/Kotonoha.build/Objects-normal/arm64/GeneratedAssetSymbols.o"
+  }
+}

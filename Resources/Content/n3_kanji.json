@@ -1,0 +1,6506 @@
+[
+ {
+  "char": "階",
+  "on": "カイ",
+  "kun": "-",
+  "meaning": "楼层；阶梯",
+  "week": 1,
+  "parts": "阝+皆",
+  "story": "靠着土坡（阝）大家（皆）一层层往上走。",
+  "words": [
+   {
+    "word": "階段",
+    "reading": "かいだん",
+    "meaning": "楼梯"
+   },
+   {
+    "word": "二階",
+    "reading": "にかい",
+    "meaning": "二楼"
+   }
+  ]
+ },
+ {
+  "char": "段",
+  "on": "ダン",
+  "kun": "-",
+  "meaning": "台阶；段",
+  "week": 1,
+  "parts": "𠂤+殳",
+  "story": "手拿工具把石头凿成一级一级。",
+  "words": [
+   {
+    "word": "階段",
+    "reading": "かいだん",
+    "meaning": "楼梯"
+   },
+   {
+    "word": "段階",
+    "reading": "だんかい",
+    "meaning": "阶段"
+   }
+  ]
+ },
+ {
+  "char": "屋",
+  "on": "オク",
+  "kun": "や",
+  "meaning": "房屋；店",
+  "week": 1,
+  "parts": "尸+至",
+  "story": "人（尸）到（至）了的地方就是屋。",
+  "words": [
+   {
+    "word": "屋根",
+    "reading": "やね",
+    "meaning": "屋顶"
+   },
+   {
+    "word": "本屋",
+    "reading": "ほんや",
+    "meaning": "书店"
+   }
+  ]
+ },
+ {
+  "char": "根",
+  "on": "コン",
+  "kun": "ね",
+  "meaning": "根",
+  "week": 1,
+  "parts": "木+艮",
+  "story": "树木停住不动的地方——根。",
+  "words": [
+   {
+    "word": "屋根",
+    "reading": "やね",
+    "meaning": "屋顶"
+   },
+   {
+    "word": "根本",
+    "reading": "こんぽん",
+    "meaning": "根本"
+   }
+  ]
+ },
+ {
+  "char": "庭",
+  "on": "テイ",
+  "kun": "にわ",
+  "meaning": "庭院",
+  "week": 1,
+  "parts": "广+廷",
+  "story": "房檐下宽敞的场地。",
+  "words": [
+   {
+    "word": "庭",
+    "reading": "にわ",
+    "meaning": "院子"
+   },
+   {
+    "word": "家庭",
+    "reading": "かてい",
+    "meaning": "家庭"
+   }
+  ]
+ },
+ {
+  "char": "門",
+  "on": "モン",
+  "kun": "かど",
+  "meaning": "门",
+  "week": 1,
+  "parts": "象形",
+  "story": "两扇门板的形状。",
+  "words": [
+   {
+    "word": "門",
+    "reading": "もん",
+    "meaning": "大门"
+   },
+   {
+    "word": "専門",
+    "reading": "せんもん",
+    "meaning": "专业"
+   }
+  ]
+ },
+ {
+  "char": "鏡",
+  "on": "キョウ",
+  "kun": "かがみ",
+  "meaning": "镜子",
+  "week": 1,
+  "parts": "金+竟",
+  "story": "金属磨到尽头，能照出人影。",
+  "words": [
+   {
+    "word": "鏡",
+    "reading": "かがみ",
+    "meaning": "镜子"
+   },
+   {
+    "word": "眼鏡",
+    "reading": "めがね",
+    "meaning": "眼镜"
+   }
+  ]
+ },
+ {
+  "char": "布",
+  "on": "フ",
+  "kun": "ぬの",
+  "meaning": "布",
+  "week": 1,
+  "parts": "ナ+巾",
+  "story": "手里拿着一块巾。",
+  "words": [
+   {
+    "word": "毛布",
+    "reading": "もうふ",
+    "meaning": "毛毯"
+   },
+   {
+    "word": "財布",
+    "reading": "さいふ",
+    "meaning": "钱包"
+   }
+  ]
+ },
+ {
+  "char": "団",
+  "on": "ダン",
+  "kun": "-",
+  "meaning": "团；集团",
+  "week": 1,
+  "parts": "囗+寸",
+  "story": "围在一起的一团人。",
+  "words": [
+   {
+    "word": "布団",
+    "reading": "ふとん",
+    "meaning": "被褥"
+   },
+   {
+    "word": "団体",
+    "reading": "だんたい",
+    "meaning": "团体"
+   }
+  ]
+ },
+ {
+  "char": "毛",
+  "on": "モウ",
+  "kun": "け",
+  "meaning": "毛",
+  "week": 1,
+  "parts": "象形",
+  "story": "一撮毛的样子。",
+  "words": [
+   {
+    "word": "毛布",
+    "reading": "もうふ",
+    "meaning": "毛毯"
+   },
+   {
+    "word": "毛糸",
+    "reading": "けいと",
+    "meaning": "毛线"
+   }
+  ]
+ },
+ {
+  "char": "電",
+  "on": "デン",
+  "kun": "-",
+  "meaning": "电",
+  "week": 1,
+  "parts": "雨+电",
+  "story": "下雨时天上闪电。",
+  "words": [
+   {
+    "word": "電気",
+    "reading": "でんき",
+    "meaning": "电"
+   },
+   {
+    "word": "電池",
+    "reading": "でんち",
+    "meaning": "电池"
+   }
+  ]
+ },
+ {
+  "char": "池",
+  "on": "チ",
+  "kun": "いけ",
+  "meaning": "池塘",
+  "week": 1,
+  "parts": "氵+也",
+  "story": "有水积着的地方。",
+  "words": [
+   {
+    "word": "池",
+    "reading": "いけ",
+    "meaning": "池塘"
+   },
+   {
+    "word": "電池",
+    "reading": "でんち",
+    "meaning": "电池"
+   }
+  ]
+ },
+ {
+  "char": "箱",
+  "on": "ソウ",
+  "kun": "はこ",
+  "meaning": "箱子",
+  "week": 1,
+  "parts": "竹+相",
+  "story": "竹子编成的箱。",
+  "words": [
+   {
+    "word": "箱",
+    "reading": "はこ",
+    "meaning": "箱子"
+   },
+   {
+    "word": "ごみ箱",
+    "reading": "ごみばこ",
+    "meaning": "垃圾箱"
+   }
+  ]
+ },
+ {
+  "char": "湯",
+  "on": "トウ",
+  "kun": "ゆ",
+  "meaning": "热水",
+  "week": 1,
+  "parts": "氵+昜",
+  "story": "太阳晒热的水。",
+  "words": [
+   {
+    "word": "お湯",
+    "reading": "おゆ",
+    "meaning": "热水"
+   },
+   {
+    "word": "銭湯",
+    "reading": "せんとう",
+    "meaning": "澡堂"
+   }
+  ]
+ },
+ {
+  "char": "暖",
+  "on": "ダン",
+  "kun": "あたた-かい",
+  "meaning": "暖和",
+  "week": 1,
+  "parts": "日+爰",
+  "story": "太阳照来，暖洋洋。",
+  "words": [
+   {
+    "word": "暖房",
+    "reading": "だんぼう",
+    "meaning": "暖气"
+   },
+   {
+    "word": "暖かい",
+    "reading": "あたたかい",
+    "meaning": "暖和"
+   }
+  ]
+ },
+ {
+  "char": "冷",
+  "on": "レイ",
+  "kun": "つめ-たい",
+  "meaning": "冷",
+  "week": 1,
+  "parts": "冫+令",
+  "story": "结冰的命令——冷。",
+  "words": [
+   {
+    "word": "冷房",
+    "reading": "れいぼう",
+    "meaning": "冷气"
+   },
+   {
+    "word": "冷蔵庫",
+    "reading": "れいぞうこ",
+    "meaning": "冰箱"
+   }
+  ]
+ },
+ {
+  "char": "具",
+  "on": "グ",
+  "kun": "-",
+  "meaning": "器具",
+  "week": 1,
+  "parts": "目+一+八",
+  "story": "两手捧着器物。",
+  "words": [
+   {
+    "word": "道具",
+    "reading": "どうぐ",
+    "meaning": "工具"
+   },
+   {
+    "word": "家具",
+    "reading": "かぐ",
+    "meaning": "家具"
+   }
+  ]
+ },
+ {
+  "char": "鍵",
+  "on": "ケン",
+  "kun": "かぎ",
+  "meaning": "钥匙",
+  "week": 1,
+  "parts": "金+建",
+  "story": "金属做的、能\"建立\"安全的东西。",
+  "words": [
+   {
+    "word": "鍵",
+    "reading": "かぎ",
+    "meaning": "钥匙"
+   },
+   {
+    "word": "鍵盤",
+    "reading": "けんばん",
+    "meaning": "键盘"
+   }
+  ]
+ },
+ {
+  "char": "留",
+  "on": "リュウ",
+  "kun": "と-める",
+  "meaning": "停留",
+  "week": 1,
+  "parts": "卯+田",
+  "story": "在田边停下来。",
+  "words": [
+   {
+    "word": "留守",
+    "reading": "るす",
+    "meaning": "不在家"
+   },
+   {
+    "word": "留学",
+    "reading": "りゅうがく",
+    "meaning": "留学"
+   }
+  ]
+ },
+ {
+  "char": "守",
+  "on": "シュ",
+  "kun": "まも-る",
+  "meaning": "守护",
+  "week": 1,
+  "parts": "宀+寸",
+  "story": "在屋里用手守着。",
+  "words": [
+   {
+    "word": "留守",
+    "reading": "るす",
+    "meaning": "不在家"
+   },
+   {
+    "word": "守る",
+    "reading": "まもる",
+    "meaning": "保护"
+   }
+  ]
+ },
+ {
+  "char": "番",
+  "on": "バン",
+  "kun": "-",
+  "meaning": "号；轮班",
+  "week": 1,
+  "parts": "釆+田",
+  "story": "在田里按顺序播种。",
+  "words": [
+   {
+    "word": "番号",
+    "reading": "ばんごう",
+    "meaning": "号码"
+   },
+   {
+    "word": "順番",
+    "reading": "じゅんばん",
+    "meaning": "顺序"
+   }
+  ]
+ },
+ {
+  "char": "住",
+  "on": "ジュウ",
+  "kun": "す-む",
+  "meaning": "居住",
+  "week": 1,
+  "parts": "亻+主",
+  "story": "人成为主人的地方。",
+  "words": [
+   {
+    "word": "住所",
+    "reading": "じゅうしょ",
+    "meaning": "住址"
+   },
+   {
+    "word": "住む",
+    "reading": "すむ",
+    "meaning": "住"
+   }
+  ]
+ },
+ {
+  "char": "所",
+  "on": "ショ",
+  "kun": "ところ",
+  "meaning": "地方",
+  "week": 1,
+  "parts": "戸+斤",
+  "story": "门边放斧头的地方。",
+  "words": [
+   {
+    "word": "住所",
+    "reading": "じゅうしょ",
+    "meaning": "住址"
+   },
+   {
+    "word": "場所",
+    "reading": "ばしょ",
+    "meaning": "地方"
+   }
+  ]
+ },
+ {
+  "char": "活",
+  "on": "カツ",
+  "kun": "-",
+  "meaning": "活动；生活",
+  "week": 1,
+  "parts": "氵+舌",
+  "story": "有水润舌才能活。",
+  "words": [
+   {
+    "word": "生活",
+    "reading": "せいかつ",
+    "meaning": "生活"
+   },
+   {
+    "word": "活動",
+    "reading": "かつどう",
+    "meaning": "活动"
+   }
+  ]
+ },
+ {
+  "char": "常",
+  "on": "ジョウ",
+  "kun": "つね",
+  "meaning": "平常",
+  "week": 1,
+  "parts": "尚+巾",
+  "story": "一直挂着的巾。",
+  "words": [
+   {
+    "word": "日常",
+    "reading": "にちじょう",
+    "meaning": "日常"
+   },
+   {
+    "word": "非常",
+    "reading": "ひじょう",
+    "meaning": "非常"
+   }
+  ]
+ },
+ {
+  "char": "寝",
+  "on": "シン",
+  "kun": "ね-る",
+  "meaning": "睡",
+  "week": 1,
+  "parts": "宀+爿+帚",
+  "story": "屋里床上躺下。",
+  "words": [
+   {
+    "word": "寝室",
+    "reading": "しんしつ",
+    "meaning": "卧室"
+   },
+   {
+    "word": "昼寝",
+    "reading": "ひるね",
+    "meaning": "午睡"
+   }
+  ]
+ },
+ {
+  "char": "覚",
+  "on": "カク",
+  "kun": "おぼ-える",
+  "meaning": "记住；醒",
+  "week": 1,
+  "parts": "⺍+冖+見",
+  "story": "头上光一闪，看见了——醒悟。",
+  "words": [
+   {
+    "word": "覚える",
+    "reading": "おぼえる",
+    "meaning": "记住"
+   },
+   {
+    "word": "目覚まし",
+    "reading": "めざまし",
+    "meaning": "闹钟"
+   }
+  ]
+ },
+ {
+  "char": "起",
+  "on": "キ",
+  "kun": "お-きる",
+  "meaning": "起来",
+  "week": 1,
+  "parts": "走+己",
+  "story": "自己站起来走。",
+  "words": [
+   {
+    "word": "起きる",
+    "reading": "おきる",
+    "meaning": "起床"
+   },
+   {
+    "word": "起床",
+    "reading": "きしょう",
+    "meaning": "起床"
+   }
+  ]
+ },
+ {
+  "char": "洗",
+  "on": "セン",
+  "kun": "あら-う",
+  "meaning": "洗",
+  "week": 1,
+  "parts": "氵+先",
+  "story": "先用水冲一冲。",
+  "words": [
+   {
+    "word": "洗濯",
+    "reading": "せんたく",
+    "meaning": "洗衣"
+   },
+   {
+    "word": "洗う",
+    "reading": "あらう",
+    "meaning": "洗"
+   }
+  ]
+ },
+ {
+  "char": "沸",
+  "on": "フツ",
+  "kun": "わ-く",
+  "meaning": "沸腾",
+  "week": 1,
+  "parts": "氵+弗",
+  "story": "水咕嘟咕嘟冒泡。",
+  "words": [
+   {
+    "word": "沸く",
+    "reading": "わく",
+    "meaning": "沸腾"
+   },
+   {
+    "word": "沸騰",
+    "reading": "ふっとう",
+    "meaning": "沸腾"
+   }
+  ]
+ },
+ {
+  "char": "焼",
+  "on": "ショウ",
+  "kun": "や-く",
+  "meaning": "烧；烤",
+  "week": 1,
+  "parts": "火+尭",
+  "story": "火烧得很高。",
+  "words": [
+   {
+    "word": "焼く",
+    "reading": "やく",
+    "meaning": "烤"
+   },
+   {
+    "word": "焼肉",
+    "reading": "やきにく",
+    "meaning": "烤肉"
+   }
+  ]
+ },
+ {
+  "char": "拾",
+  "on": "シュウ",
+  "kun": "ひろ-う",
+  "meaning": "捡",
+  "week": 1,
+  "parts": "扌+合",
+  "story": "用手合拢捡起来。",
+  "words": [
+   {
+    "word": "拾う",
+    "reading": "ひろう",
+    "meaning": "捡"
+   },
+   {
+    "word": "拾得",
+    "reading": "しゅうとく",
+    "meaning": "拾得"
+   }
+  ]
+ },
+ {
+  "char": "閉",
+  "on": "ヘイ",
+  "kun": "し-める",
+  "meaning": "关闭",
+  "week": 1,
+  "parts": "門+才",
+  "story": "门里加闩。",
+  "words": [
+   {
+    "word": "閉める",
+    "reading": "しめる",
+    "meaning": "关"
+   },
+   {
+    "word": "閉店",
+    "reading": "へいてん",
+    "meaning": "关店"
+   }
+  ]
+ },
+ {
+  "char": "開",
+  "on": "カイ",
+  "kun": "ひら-く",
+  "meaning": "打开",
+  "week": 1,
+  "parts": "門+幵",
+  "story": "两手推开门。",
+  "words": [
+   {
+    "word": "開く",
+    "reading": "ひらく",
+    "meaning": "打开"
+   },
+   {
+    "word": "開始",
+    "reading": "かいし",
+    "meaning": "开始"
+   }
+  ]
+ },
+ {
+  "char": "結",
+  "on": "ケツ",
+  "kun": "むす-ぶ",
+  "meaning": "结",
+  "week": 1,
+  "parts": "糸+吉",
+  "story": "把线系成吉祥结。",
+  "words": [
+   {
+    "word": "結ぶ",
+    "reading": "むすぶ",
+    "meaning": "系"
+   },
+   {
+    "word": "結果",
+    "reading": "けっか",
+    "meaning": "结果"
+   }
+  ]
+ },
+ {
+  "char": "破",
+  "on": "ハ",
+  "kun": "やぶ-る",
+  "meaning": "破",
+  "week": 1,
+  "parts": "石+皮",
+  "story": "石头把皮划破。",
+  "words": [
+   {
+    "word": "破る",
+    "reading": "やぶる",
+    "meaning": "撕破"
+   },
+   {
+    "word": "破産",
+    "reading": "はさん",
+    "meaning": "破产"
+   }
+  ]
+ },
+ {
+  "char": "壊",
+  "on": "カイ",
+  "kun": "こわ-す",
+  "meaning": "毁坏",
+  "week": 1,
+  "parts": "土+褱",
+  "story": "土墙塌了。",
+  "words": [
+   {
+    "word": "壊す",
+    "reading": "こわす",
+    "meaning": "弄坏"
+   },
+   {
+    "word": "破壊",
+    "reading": "はかい",
+    "meaning": "破坏"
+   }
+  ]
+ },
+ {
+  "char": "落",
+  "on": "ラク",
+  "kun": "お-ちる",
+  "meaning": "落下",
+  "week": 1,
+  "parts": "艹+洛",
+  "story": "草叶落进河里。",
+  "words": [
+   {
+    "word": "落ちる",
+    "reading": "おちる",
+    "meaning": "落下"
+   },
+   {
+    "word": "落下",
+    "reading": "らっか",
+    "meaning": "坠落"
+   }
+  ]
+ },
+ {
+  "char": "倒",
+  "on": "トウ",
+  "kun": "たお-れる",
+  "meaning": "倒",
+  "week": 1,
+  "parts": "亻+到",
+  "story": "人到了极限就倒下。",
+  "words": [
+   {
+    "word": "倒れる",
+    "reading": "たおれる",
+    "meaning": "倒下"
+   },
+   {
+    "word": "面倒",
+    "reading": "めんどう",
+    "meaning": "麻烦"
+   }
+  ]
+ },
+ {
+  "char": "返",
+  "on": "ヘン",
+  "kun": "かえ-す",
+  "meaning": "返还",
+  "week": 1,
+  "parts": "辶+反",
+  "story": "反着走回去。",
+  "words": [
+   {
+    "word": "返す",
+    "reading": "かえす",
+    "meaning": "归还"
+   },
+   {
+    "word": "返事",
+    "reading": "へんじ",
+    "meaning": "回复"
+   }
+  ]
+ },
+ {
+  "char": "米",
+  "on": "ベイ",
+  "kun": "こめ",
+  "meaning": "米",
+  "week": 2,
+  "parts": "象形",
+  "story": "稻穗上一粒粒米。",
+  "words": [
+   {
+    "word": "米",
+    "reading": "こめ",
+    "meaning": "大米"
+   },
+   {
+    "word": "米国",
+    "reading": "べいこく",
+    "meaning": "美国"
+   }
+  ]
+ },
+ {
+  "char": "麦",
+  "on": "バク",
+  "kun": "むぎ",
+  "meaning": "麦",
+  "week": 2,
+  "parts": "象形",
+  "story": "麦穗的样子。",
+  "words": [
+   {
+    "word": "小麦",
+    "reading": "こむぎ",
+    "meaning": "小麦"
+   },
+   {
+    "word": "麦茶",
+    "reading": "むぎちゃ",
+    "meaning": "麦茶"
+   }
+  ]
+ },
+ {
+  "char": "粉",
+  "on": "フン",
+  "kun": "こな",
+  "meaning": "粉",
+  "week": 2,
+  "parts": "米+分",
+  "story": "把米分得细细的。",
+  "words": [
+   {
+    "word": "小麦粉",
+    "reading": "こむぎこ",
+    "meaning": "面粉"
+   },
+   {
+    "word": "花粉",
+    "reading": "かふん",
+    "meaning": "花粉"
+   }
+  ]
+ },
+ {
+  "char": "豆",
+  "on": "トウ",
+  "kun": "まめ",
+  "meaning": "豆",
+  "week": 2,
+  "parts": "象形",
+  "story": "高脚器皿，后借为豆。",
+  "words": [
+   {
+    "word": "豆腐",
+    "reading": "とうふ",
+    "meaning": "豆腐"
+   },
+   {
+    "word": "豆",
+    "reading": "まめ",
+    "meaning": "豆子"
+   }
+  ]
+ },
+ {
+  "char": "卵",
+  "on": "ラン",
+  "kun": "たまご",
+  "meaning": "蛋",
+  "week": 2,
+  "parts": "象形",
+  "story": "两颗卵。",
+  "words": [
+   {
+    "word": "卵",
+    "reading": "たまご",
+    "meaning": "鸡蛋"
+   },
+   {
+    "word": "産卵",
+    "reading": "さんらん",
+    "meaning": "产卵"
+   }
+  ]
+ },
+ {
+  "char": "肉",
+  "on": "ニク",
+  "kun": "-",
+  "meaning": "肉",
+  "week": 2,
+  "parts": "象形",
+  "story": "切开的肉块。",
+  "words": [
+   {
+    "word": "牛肉",
+    "reading": "ぎゅうにく",
+    "meaning": "牛肉"
+   },
+   {
+    "word": "筋肉",
+    "reading": "きんにく",
+    "meaning": "肌肉"
+   }
+  ]
+ },
+ {
+  "char": "牛",
+  "on": "ギュウ",
+  "kun": "うし",
+  "meaning": "牛",
+  "week": 2,
+  "parts": "象形",
+  "story": "牛头和角。",
+  "words": [
+   {
+    "word": "牛乳",
+    "reading": "ぎゅうにゅう",
+    "meaning": "牛奶"
+   },
+   {
+    "word": "牛",
+    "reading": "うし",
+    "meaning": "牛"
+   }
+  ]
+ },
+ {
+  "char": "豚",
+  "on": "トン",
+  "kun": "ぶた",
+  "meaning": "猪",
+  "week": 2,
+  "parts": "月+豕",
+  "story": "肉多的猪。",
+  "words": [
+   {
+    "word": "豚肉",
+    "reading": "ぶたにく",
+    "meaning": "猪肉"
+   },
+   {
+    "word": "豚",
+    "reading": "ぶた",
+    "meaning": "猪"
+   }
+  ]
+ },
+ {
+  "char": "鶏",
+  "on": "ケイ",
+  "kun": "にわとり",
+  "meaning": "鸡",
+  "week": 2,
+  "parts": "奚+鳥",
+  "story": "被绑着养的鸟。",
+  "words": [
+   {
+    "word": "鶏肉",
+    "reading": "とりにく",
+    "meaning": "鸡肉"
+   },
+   {
+    "word": "鶏",
+    "reading": "にわとり",
+    "meaning": "鸡"
+   }
+  ]
+ },
+ {
+  "char": "貝",
+  "on": "バイ",
+  "kun": "かい",
+  "meaning": "贝",
+  "week": 2,
+  "parts": "象形",
+  "story": "贝壳的样子。",
+  "words": [
+   {
+    "word": "貝",
+    "reading": "かい",
+    "meaning": "贝壳"
+   },
+   {
+    "word": "貝殻",
+    "reading": "かいがら",
+    "meaning": "贝壳"
+   }
+  ]
+ },
+ {
+  "char": "菜",
+  "on": "サイ",
+  "kun": "な",
+  "meaning": "菜",
+  "week": 2,
+  "parts": "艹+采",
+  "story": "采来的草——蔬菜。",
+  "words": [
+   {
+    "word": "野菜",
+    "reading": "やさい",
+    "meaning": "蔬菜"
+   },
+   {
+    "word": "菜の花",
+    "reading": "なのはな",
+    "meaning": "油菜花"
+   }
+  ]
+ },
+ {
+  "char": "果",
+  "on": "カ",
+  "kun": "は-たす",
+  "meaning": "果实",
+  "week": 2,
+  "parts": "田+木",
+  "story": "树上结着果子。",
+  "words": [
+   {
+    "word": "果物",
+    "reading": "くだもの",
+    "meaning": "水果"
+   },
+   {
+    "word": "結果",
+    "reading": "けっか",
+    "meaning": "结果"
+   }
+  ]
+ },
+ {
+  "char": "芋",
+  "on": "ウ",
+  "kun": "いも",
+  "meaning": "薯",
+  "week": 2,
+  "parts": "艹+于",
+  "story": "地下长的块根。",
+  "words": [
+   {
+    "word": "芋",
+    "reading": "いも",
+    "meaning": "薯类"
+   },
+   {
+    "word": "里芋",
+    "reading": "さといも",
+    "meaning": "芋头"
+   }
+  ]
+ },
+ {
+  "char": "菓",
+  "on": "カ",
+  "kun": "-",
+  "meaning": "点心",
+  "week": 2,
+  "parts": "艹+果",
+  "story": "草木的果实做成点心。",
+  "words": [
+   {
+    "word": "お菓子",
+    "reading": "おかし",
+    "meaning": "点心"
+   },
+   {
+    "word": "製菓",
+    "reading": "せいか",
+    "meaning": "糕点制作"
+   }
+  ]
+ },
+ {
+  "char": "味",
+  "on": "ミ",
+  "kun": "あじ",
+  "meaning": "味道",
+  "week": 2,
+  "parts": "口+未",
+  "story": "嘴里尝还没尝够的。",
+  "words": [
+   {
+    "word": "味",
+    "reading": "あじ",
+    "meaning": "味道"
+   },
+   {
+    "word": "意味",
+    "reading": "いみ",
+    "meaning": "意思"
+   }
+  ]
+ },
+ {
+  "char": "塩",
+  "on": "エン",
+  "kun": "しお",
+  "meaning": "盐",
+  "week": 2,
+  "parts": "土+人+皿",
+  "story": "从土里取来放进皿里。",
+  "words": [
+   {
+    "word": "塩",
+    "reading": "しお",
+    "meaning": "盐"
+   },
+   {
+    "word": "食塩",
+    "reading": "しょくえん",
+    "meaning": "食盐"
+   }
+  ]
+ },
+ {
+  "char": "酢",
+  "on": "サク",
+  "kun": "す",
+  "meaning": "醋",
+  "week": 2,
+  "parts": "酉+乍",
+  "story": "酒放久变成醋。",
+  "words": [
+   {
+    "word": "酢",
+    "reading": "す",
+    "meaning": "醋"
+   },
+   {
+    "word": "酢豚",
+    "reading": "すぶた",
+    "meaning": "咕咾肉"
+   }
+  ]
+ },
+ {
+  "char": "油",
+  "on": "ユ",
+  "kun": "あぶら",
+  "meaning": "油",
+  "week": 2,
+  "parts": "氵+由",
+  "story": "从果实里流出的液体。",
+  "words": [
+   {
+    "word": "油",
+    "reading": "あぶら",
+    "meaning": "油"
+   },
+   {
+    "word": "石油",
+    "reading": "せきゆ",
+    "meaning": "石油"
+   }
+  ]
+ },
+ {
+  "char": "糖",
+  "on": "トウ",
+  "kun": "-",
+  "meaning": "糖",
+  "week": 2,
+  "parts": "米+唐",
+  "story": "米做成的甜东西。",
+  "words": [
+   {
+    "word": "砂糖",
+    "reading": "さとう",
+    "meaning": "砂糖"
+   },
+   {
+    "word": "糖分",
+    "reading": "とうぶん",
+    "meaning": "糖分"
+   }
+  ]
+ },
+ {
+  "char": "弁",
+  "on": "ベン",
+  "kun": "-",
+  "meaning": "辩；便当",
+  "week": 2,
+  "parts": "厶+廾",
+  "story": "两手捧着。",
+  "words": [
+   {
+    "word": "弁当",
+    "reading": "べんとう",
+    "meaning": "便当"
+   },
+   {
+    "word": "弁護士",
+    "reading": "べんごし",
+    "meaning": "律师"
+   }
+  ]
+ },
+ {
+  "char": "腹",
+  "on": "フク",
+  "kun": "はら",
+  "meaning": "肚子",
+  "week": 2,
+  "parts": "月+复",
+  "story": "身体中间鼓起的部分。",
+  "words": [
+   {
+    "word": "空腹",
+    "reading": "くうふく",
+    "meaning": "空腹"
+   },
+   {
+    "word": "腹",
+    "reading": "はら",
+    "meaning": "肚子"
+   }
+  ]
+ },
+ {
+  "char": "満",
+  "on": "マン",
+  "kun": "み-ちる",
+  "meaning": "满",
+  "week": 2,
+  "parts": "氵+㒼",
+  "story": "水满到边。",
+  "words": [
+   {
+    "word": "満腹",
+    "reading": "まんぷく",
+    "meaning": "吃饱"
+   },
+   {
+    "word": "満足",
+    "reading": "まんぞく",
+    "meaning": "满足"
+   }
+  ]
+ },
+ {
+  "char": "器",
+  "on": "キ",
+  "kun": "うつわ",
+  "meaning": "器皿",
+  "week": 2,
+  "parts": "四口+犬",
+  "story": "狗看守着一堆器皿。",
+  "words": [
+   {
+    "word": "食器",
+    "reading": "しょっき",
+    "meaning": "餐具"
+   },
+   {
+    "word": "楽器",
+    "reading": "がっき",
+    "meaning": "乐器"
+   }
+  ]
+ },
+ {
+  "char": "残",
+  "on": "ザン",
+  "kun": "のこ-る",
+  "meaning": "剩下",
+  "week": 2,
+  "parts": "歹+戋",
+  "story": "吃剩的残渣。",
+  "words": [
+   {
+    "word": "残る",
+    "reading": "のこる",
+    "meaning": "剩下"
+   },
+   {
+    "word": "残念",
+    "reading": "ざんねん",
+    "meaning": "遗憾"
+   }
+  ]
+ },
+ {
+  "char": "甘",
+  "on": "カン",
+  "kun": "あま-い",
+  "meaning": "甜",
+  "week": 2,
+  "parts": "象形",
+  "story": "嘴里含着好东西。",
+  "words": [
+   {
+    "word": "甘い",
+    "reading": "あまい",
+    "meaning": "甜"
+   },
+   {
+    "word": "甘味",
+    "reading": "かんみ",
+    "meaning": "甜味"
+   }
+  ]
+ },
+ {
+  "char": "辛",
+  "on": "シン",
+  "kun": "から-い",
+  "meaning": "辣；辛苦",
+  "week": 2,
+  "parts": "象形",
+  "story": "刀刺舌头一样辣。",
+  "words": [
+   {
+    "word": "辛い",
+    "reading": "からい",
+    "meaning": "辣"
+   },
+   {
+    "word": "辛抱",
+    "reading": "しんぼう",
+    "meaning": "忍耐"
+   }
+  ]
+ },
+ {
+  "char": "酸",
+  "on": "サン",
+  "kun": "す-っぱい",
+  "meaning": "酸",
+  "week": 2,
+  "parts": "酉+夋",
+  "story": "酒变酸了。",
+  "words": [
+   {
+    "word": "酸っぱい",
+    "reading": "すっぱい",
+    "meaning": "酸"
+   },
+   {
+    "word": "酸素",
+    "reading": "さんそ",
+    "meaning": "氧气"
+   }
+  ]
+ },
+ {
+  "char": "薄",
+  "on": "ハク",
+  "kun": "うす-い",
+  "meaning": "薄；淡",
+  "week": 2,
+  "parts": "艹+溥",
+  "story": "水草铺得薄薄一层。",
+  "words": [
+   {
+    "word": "薄い",
+    "reading": "うすい",
+    "meaning": "薄"
+   },
+   {
+    "word": "薄味",
+    "reading": "うすあじ",
+    "meaning": "清淡"
+   }
+  ]
+ },
+ {
+  "char": "固",
+  "on": "コ",
+  "kun": "かた-い",
+  "meaning": "硬；固",
+  "week": 2,
+  "parts": "囗+古",
+  "story": "围起来的古老东西很坚固。",
+  "words": [
+   {
+    "word": "固い",
+    "reading": "かたい",
+    "meaning": "硬"
+   },
+   {
+    "word": "固定",
+    "reading": "こてい",
+    "meaning": "固定"
+   }
+  ]
+ },
+ {
+  "char": "温",
+  "on": "オン",
+  "kun": "あたた-かい",
+  "meaning": "温暖",
+  "week": 2,
+  "parts": "氵+昷",
+  "story": "皿里的水温温的。",
+  "words": [
+   {
+    "word": "温度",
+    "reading": "おんど",
+    "meaning": "温度"
+   },
+   {
+    "word": "温かい",
+    "reading": "あたたかい",
+    "meaning": "温暖"
+   }
+  ]
+ },
+ {
+  "char": "試",
+  "on": "シ",
+  "kun": "ため-す",
+  "meaning": "尝试",
+  "week": 3,
+  "parts": "言+式",
+  "story": "按格式说一遍试试。",
+  "words": [
+   {
+    "word": "試験",
+    "reading": "しけん",
+    "meaning": "考试"
+   },
+   {
+    "word": "試す",
+    "reading": "ためす",
+    "meaning": "尝试"
+   }
+  ]
+ },
+ {
+  "char": "題",
+  "on": "ダイ",
+  "kun": "-",
+  "meaning": "题目",
+  "week": 3,
+  "parts": "是+頁",
+  "story": "写在头页的东西。",
+  "words": [
+   {
+    "word": "問題",
+    "reading": "もんだい",
+    "meaning": "问题"
+   },
+   {
+    "word": "宿題",
+    "reading": "しゅくだい",
+    "meaning": "作业"
+   }
+  ]
+ },
+ {
+  "char": "答",
+  "on": "トウ",
+  "kun": "こた-える",
+  "meaning": "回答",
+  "week": 3,
+  "parts": "竹+合",
+  "story": "竹简上写的合适回应。",
+  "words": [
+   {
+    "word": "答え",
+    "reading": "こたえ",
+    "meaning": "答案"
+   },
+   {
+    "word": "回答",
+    "reading": "かいとう",
+    "meaning": "回答"
+   }
+  ]
+ },
+ {
+  "char": "科",
+  "on": "カ",
+  "kun": "-",
+  "meaning": "科",
+  "week": 3,
+  "parts": "禾+斗",
+  "story": "用斗量禾谷来分类。",
+  "words": [
+   {
+    "word": "科学",
+    "reading": "かがく",
+    "meaning": "科学"
+   },
+   {
+    "word": "教科書",
+    "reading": "きょうかしょ",
+    "meaning": "教科书"
+   }
+  ]
+ },
+ {
+  "char": "化",
+  "on": "カ",
+  "kun": "ば-ける",
+  "meaning": "变化",
+  "week": 3,
+  "parts": "亻+匕",
+  "story": "人变了样。",
+  "words": [
+   {
+    "word": "化学",
+    "reading": "かがく",
+    "meaning": "化学"
+   },
+   {
+    "word": "文化",
+    "reading": "ぶんか",
+    "meaning": "文化"
+   }
+  ]
+ },
+ {
+  "char": "語",
+  "on": "ゴ",
+  "kun": "かた-る",
+  "meaning": "语言",
+  "week": 3,
+  "parts": "言+吾",
+  "story": "我说的话。",
+  "words": [
+   {
+    "word": "語学",
+    "reading": "ごがく",
+    "meaning": "语言学"
+   },
+   {
+    "word": "物語",
+    "reading": "ものがたり",
+    "meaning": "故事"
+   }
+  ]
+ },
+ {
+  "char": "練",
+  "on": "レン",
+  "kun": "ね-る",
+  "meaning": "练",
+  "week": 3,
+  "parts": "糸+東",
+  "story": "反复揉搓丝线。",
+  "words": [
+   {
+    "word": "練習",
+    "reading": "れんしゅう",
+    "meaning": "练习"
+   },
+   {
+    "word": "訓練",
+    "reading": "くんれん",
+    "meaning": "训练"
+   }
+  ]
+ },
+ {
+  "char": "習",
+  "on": "シュウ",
+  "kun": "なら-う",
+  "meaning": "学习",
+  "week": 3,
+  "parts": "羽+白",
+  "story": "小鸟反复扇翅学飞。",
+  "words": [
+   {
+    "word": "習う",
+    "reading": "ならう",
+    "meaning": "学"
+   },
+   {
+    "word": "練習",
+    "reading": "れんしゅう",
+    "meaning": "练习"
+   }
+  ]
+ },
+ {
+  "char": "級",
+  "on": "キュウ",
+  "kun": "-",
+  "meaning": "等级",
+  "week": 3,
+  "parts": "糸+及",
+  "story": "丝线的等级。",
+  "words": [
+   {
+    "word": "同級生",
+    "reading": "どうきゅうせい",
+    "meaning": "同学"
+   },
+   {
+    "word": "上級",
+    "reading": "じょうきゅう",
+    "meaning": "高级"
+   }
+  ]
+ },
+ {
+  "char": "校",
+  "on": "コウ",
+  "kun": "-",
+  "meaning": "学校",
+  "week": 3,
+  "parts": "木+交",
+  "story": "木头交错建的学堂。",
+  "words": [
+   {
+    "word": "学校",
+    "reading": "がっこう",
+    "meaning": "学校"
+   },
+   {
+    "word": "校長",
+    "reading": "こうちょう",
+    "meaning": "校长"
+   }
+  ]
+ },
+ {
+  "char": "努",
+  "on": "ド",
+  "kun": "つと-める",
+  "meaning": "努力",
+  "week": 3,
+  "parts": "奴+力",
+  "story": "像奴隶一样使劲。",
+  "words": [
+   {
+    "word": "努力",
+    "reading": "どりょく",
+    "meaning": "努力"
+   },
+   {
+    "word": "努める",
+    "reading": "つとめる",
+    "meaning": "努力"
+   }
+  ]
+ },
+ {
+  "char": "訳",
+  "on": "ヤク",
+  "kun": "わけ",
+  "meaning": "翻译；理由",
+  "week": 3,
+  "parts": "言+尺",
+  "story": "按尺度把话转过来。",
+  "words": [
+   {
+    "word": "翻訳",
+    "reading": "ほんやく",
+    "meaning": "翻译"
+   },
+   {
+    "word": "言い訳",
+    "reading": "いいわけ",
+    "meaning": "借口"
+   }
+  ]
+ },
+ {
+  "char": "写",
+  "on": "シャ",
+  "kun": "うつ-す",
+  "meaning": "抄写；拍",
+  "week": 3,
+  "parts": "冖+与",
+  "story": "盖起来照着描。",
+  "words": [
+   {
+    "word": "写真",
+    "reading": "しゃしん",
+    "meaning": "照片"
+   },
+   {
+    "word": "写す",
+    "reading": "うつす",
+    "meaning": "抄写"
+   }
+  ]
+ },
+ {
+  "char": "違",
+  "on": "イ",
+  "kun": "ちが-う",
+  "meaning": "不同；错",
+  "week": 3,
+  "parts": "辶+韋",
+  "story": "走的方向相反。",
+  "words": [
+   {
+    "word": "違う",
+    "reading": "ちがう",
+    "meaning": "不同"
+   },
+   {
+    "word": "間違い",
+    "reading": "まちがい",
+    "meaning": "错误"
+   }
+  ]
+ },
+ {
+  "char": "解",
+  "on": "カイ",
+  "kun": "と-く",
+  "meaning": "解开",
+  "week": 3,
+  "parts": "角+刀+牛",
+  "story": "用刀分解牛角。",
+  "words": [
+   {
+    "word": "解く",
+    "reading": "とく",
+    "meaning": "解答"
+   },
+   {
+    "word": "理解",
+    "reading": "りかい",
+    "meaning": "理解"
+   }
+  ]
+ },
+ {
+  "char": "暗",
+  "on": "アン",
+  "kun": "くら-い",
+  "meaning": "暗；背诵",
+  "week": 3,
+  "parts": "日+音",
+  "story": "太阳落下只剩声音。",
+  "words": [
+   {
+    "word": "暗い",
+    "reading": "くらい",
+    "meaning": "暗"
+   },
+   {
+    "word": "暗記",
+    "reading": "あんき",
+    "meaning": "背诵"
+   }
+  ]
+ },
+ {
+  "char": "易",
+  "on": "エキ",
+  "kun": "やさ-しい",
+  "meaning": "容易",
+  "week": 3,
+  "parts": "日+勿",
+  "story": "太阳一照就变——容易。",
+  "words": [
+   {
+    "word": "易しい",
+    "reading": "やさしい",
+    "meaning": "简单"
+   },
+   {
+    "word": "貿易",
+    "reading": "ぼうえき",
+    "meaning": "贸易"
+   }
+  ]
+ },
+ {
+  "char": "得",
+  "on": "トク",
+  "kun": "え-る",
+  "meaning": "得到；擅长",
+  "week": 3,
+  "parts": "彳+旦+寸",
+  "story": "走路时用手拿到了。",
+  "words": [
+   {
+    "word": "得意",
+    "reading": "とくい",
+    "meaning": "擅长"
+   },
+   {
+    "word": "得る",
+    "reading": "える",
+    "meaning": "得到"
+   }
+  ]
+ },
+ {
+  "char": "苦",
+  "on": "ク",
+  "kun": "くる-しい",
+  "meaning": "苦",
+  "week": 3,
+  "parts": "艹+古",
+  "story": "古老的草很苦。",
+  "words": [
+   {
+    "word": "苦手",
+    "reading": "にがて",
+    "meaning": "不擅长"
+   },
+   {
+    "word": "苦しい",
+    "reading": "くるしい",
+    "meaning": "痛苦"
+   }
+  ]
+ },
+ {
+  "char": "員",
+  "on": "イン",
+  "kun": "-",
+  "meaning": "成员",
+  "week": 4,
+  "parts": "口+貝",
+  "story": "有份额的人。",
+  "words": [
+   {
+    "word": "社員",
+    "reading": "しゃいん",
+    "meaning": "职员"
+   },
+   {
+    "word": "会員",
+    "reading": "かいいん",
+    "meaning": "会员"
+   }
+  ]
+ },
+ {
+  "char": "課",
+  "on": "カ",
+  "kun": "-",
+  "meaning": "科；课",
+  "week": 4,
+  "parts": "言+果",
+  "story": "分派结果的工作。",
+  "words": [
+   {
+    "word": "課長",
+    "reading": "かちょう",
+    "meaning": "科长"
+   },
+   {
+    "word": "課題",
+    "reading": "かだい",
+    "meaning": "课题"
+   }
+  ]
+ },
+ {
+  "char": "係",
+  "on": "ケイ",
+  "kun": "かかり",
+  "meaning": "负责人；关系",
+  "week": 4,
+  "parts": "亻+系",
+  "story": "人与人连起来。",
+  "words": [
+   {
+    "word": "係",
+    "reading": "かかり",
+    "meaning": "负责人"
+   },
+   {
+    "word": "関係",
+    "reading": "かんけい",
+    "meaning": "关系"
+   }
+  ]
+ },
+ {
+  "char": "業",
+  "on": "ギョウ",
+  "kun": "わざ",
+  "meaning": "行业",
+  "week": 4,
+  "parts": "象形",
+  "story": "乐器架上的装饰，引申为事业。",
+  "words": [
+   {
+    "word": "産業",
+    "reading": "さんぎょう",
+    "meaning": "产业"
+   },
+   {
+    "word": "授業",
+    "reading": "じゅぎょう",
+    "meaning": "上课"
+   }
+  ]
+ },
+ {
+  "char": "農",
+  "on": "ノウ",
+  "kun": "-",
+  "meaning": "农",
+  "week": 4,
+  "parts": "曲+辰",
+  "story": "在田里耕作。",
+  "words": [
+   {
+    "word": "農業",
+    "reading": "のうぎょう",
+    "meaning": "农业"
+   },
+   {
+    "word": "農家",
+    "reading": "のうか",
+    "meaning": "农户"
+   }
+  ]
+ },
+ {
+  "char": "貿",
+  "on": "ボウ",
+  "kun": "-",
+  "meaning": "贸易",
+  "week": 4,
+  "parts": "卯+貝",
+  "story": "用钱交换货物。",
+  "words": [
+   {
+    "word": "貿易",
+    "reading": "ぼうえき",
+    "meaning": "贸易"
+   }
+  ]
+ },
+ {
+  "char": "働",
+  "on": "ドウ",
+  "kun": "はたら-く",
+  "meaning": "工作",
+  "week": 4,
+  "parts": "亻+動",
+  "story": "人在动——工作。",
+  "words": [
+   {
+    "word": "働く",
+    "reading": "はたらく",
+    "meaning": "工作"
+   },
+   {
+    "word": "労働",
+    "reading": "ろうどう",
+    "meaning": "劳动"
+   }
+  ]
+ },
+ {
+  "char": "準",
+  "on": "ジュン",
+  "kun": "-",
+  "meaning": "标准；准备",
+  "week": 4,
+  "parts": "氵+隼",
+  "story": "水平面是标准。",
+  "words": [
+   {
+    "word": "準備",
+    "reading": "じゅんび",
+    "meaning": "准备"
+   },
+   {
+    "word": "基準",
+    "reading": "きじゅん",
+    "meaning": "基准"
+   }
+  ]
+ },
+ {
+  "char": "備",
+  "on": "ビ",
+  "kun": "そな-える",
+  "meaning": "准备",
+  "week": 4,
+  "parts": "亻+𤰈",
+  "story": "人把箭准备好。",
+  "words": [
+   {
+    "word": "準備",
+    "reading": "じゅんび",
+    "meaning": "准备"
+   },
+   {
+    "word": "備える",
+    "reading": "そなえる",
+    "meaning": "防备"
+   }
+  ]
+ },
+ {
+  "char": "普",
+  "on": "フ",
+  "kun": "-",
+  "meaning": "普遍",
+  "week": 4,
+  "parts": "並+日",
+  "story": "太阳普照大家。",
+  "words": [
+   {
+    "word": "普通",
+    "reading": "ふつう",
+    "meaning": "普通"
+   },
+   {
+    "word": "普及",
+    "reading": "ふきゅう",
+    "meaning": "普及"
+   }
+  ]
+ },
+ {
+  "char": "急",
+  "on": "キュウ",
+  "kun": "いそ-ぐ",
+  "meaning": "急",
+  "week": 4,
+  "parts": "刍+心",
+  "story": "心里急着赶路。",
+  "words": [
+   {
+    "word": "急ぐ",
+    "reading": "いそぐ",
+    "meaning": "赶快"
+   },
+   {
+    "word": "急行",
+    "reading": "きゅうこう",
+    "meaning": "快车"
+   }
+  ]
+ },
+ {
+  "char": "頭",
+  "on": "トウ",
+  "kun": "あたま",
+  "meaning": "头",
+  "week": 5,
+  "parts": "豆+頁",
+  "story": "头部像高脚豆器。",
+  "words": [
+   {
+    "word": "頭",
+    "reading": "あたま",
+    "meaning": "头"
+   },
+   {
+    "word": "頭痛",
+    "reading": "ずつう",
+    "meaning": "头痛"
+   }
+  ]
+ },
+ {
+  "char": "顔",
+  "on": "ガン",
+  "kun": "かお",
+  "meaning": "脸",
+  "week": 5,
+  "parts": "彦+頁",
+  "story": "头前面俊美的部分。",
+  "words": [
+   {
+    "word": "顔",
+    "reading": "かお",
+    "meaning": "脸"
+   },
+   {
+    "word": "笑顔",
+    "reading": "えがお",
+    "meaning": "笑脸"
+   }
+  ]
+ },
+ {
+  "char": "首",
+  "on": "シュ",
+  "kun": "くび",
+  "meaning": "脖子；首",
+  "week": 5,
+  "parts": "象形",
+  "story": "头和头发的样子。",
+  "words": [
+   {
+    "word": "首",
+    "reading": "くび",
+    "meaning": "脖子"
+   },
+   {
+    "word": "首都",
+    "reading": "しゅと",
+    "meaning": "首都"
+   }
+  ]
+ },
+ {
+  "char": "肩",
+  "on": "ケン",
+  "kun": "かた",
+  "meaning": "肩",
+  "week": 5,
+  "parts": "戸+月",
+  "story": "像门板一样平的身体部位。",
+  "words": [
+   {
+    "word": "肩",
+    "reading": "かた",
+    "meaning": "肩膀"
+   },
+   {
+    "word": "肩書き",
+    "reading": "かたがき",
+    "meaning": "头衔"
+   }
+  ]
+ },
+ {
+  "char": "背",
+  "on": "ハイ",
+  "kun": "せ",
+  "meaning": "背",
+  "week": 5,
+  "parts": "北+月",
+  "story": "身体背对着的一面。",
+  "words": [
+   {
+    "word": "背中",
+    "reading": "せなか",
+    "meaning": "后背"
+   },
+   {
+    "word": "背景",
+    "reading": "はいけい",
+    "meaning": "背景"
+   }
+  ]
+ },
+ {
+  "char": "胸",
+  "on": "キョウ",
+  "kun": "むね",
+  "meaning": "胸",
+  "week": 5,
+  "parts": "月+匈",
+  "story": "身体前面包住心的地方。",
+  "words": [
+   {
+    "word": "胸",
+    "reading": "むね",
+    "meaning": "胸"
+   },
+   {
+    "word": "度胸",
+    "reading": "どきょう",
+    "meaning": "胆量"
+   }
+  ]
+ },
+ {
+  "char": "指",
+  "on": "シ",
+  "kun": "ゆび",
+  "meaning": "手指",
+  "week": 5,
+  "parts": "扌+旨",
+  "story": "用手指着好吃的。",
+  "words": [
+   {
+    "word": "指",
+    "reading": "ゆび",
+    "meaning": "手指"
+   },
+   {
+    "word": "指示",
+    "reading": "しじ",
+    "meaning": "指示"
+   }
+  ]
+ },
+ {
+  "char": "歯",
+  "on": "シ",
+  "kun": "は",
+  "meaning": "牙",
+  "week": 5,
+  "parts": "止+米形",
+  "story": "嘴里一排米粒般的牙。",
+  "words": [
+   {
+    "word": "歯",
+    "reading": "は",
+    "meaning": "牙"
+   },
+   {
+    "word": "歯医者",
+    "reading": "はいしゃ",
+    "meaning": "牙医"
+   }
+  ]
+ },
+ {
+  "char": "舌",
+  "on": "ゼツ",
+  "kun": "した",
+  "meaning": "舌头",
+  "week": 5,
+  "parts": "象形",
+  "story": "从口里伸出的舌。",
+  "words": [
+   {
+    "word": "舌",
+    "reading": "した",
+    "meaning": "舌头"
+   }
+  ]
+ },
+ {
+  "char": "耳",
+  "on": "ジ",
+  "kun": "みみ",
+  "meaning": "耳朵",
+  "week": 5,
+  "parts": "象形",
+  "story": "耳朵的形状。",
+  "words": [
+   {
+    "word": "耳",
+    "reading": "みみ",
+    "meaning": "耳朵"
+   },
+   {
+    "word": "耳鼻科",
+    "reading": "じびか",
+    "meaning": "耳鼻科"
+   }
+  ]
+ },
+ {
+  "char": "髪",
+  "on": "ハツ",
+  "kun": "かみ",
+  "meaning": "头发",
+  "week": 5,
+  "parts": "髟+犮",
+  "story": "长长的毛发。",
+  "words": [
+   {
+    "word": "髪",
+    "reading": "かみ",
+    "meaning": "头发"
+   },
+   {
+    "word": "散髪",
+    "reading": "さんぱつ",
+    "meaning": "理发"
+   }
+  ]
+ },
+ {
+  "char": "皮",
+  "on": "ヒ",
+  "kun": "かわ",
+  "meaning": "皮",
+  "week": 5,
+  "parts": "象形",
+  "story": "手剥兽皮。",
+  "words": [
+   {
+    "word": "皮膚",
+    "reading": "ひふ",
+    "meaning": "皮肤"
+   },
+   {
+    "word": "皮",
+    "reading": "かわ",
+    "meaning": "皮"
+   }
+  ]
+ },
+ {
+  "char": "血",
+  "on": "ケツ",
+  "kun": "ち",
+  "meaning": "血",
+  "week": 5,
+  "parts": "皿+丿",
+  "story": "皿里滴下的血。",
+  "words": [
+   {
+    "word": "血",
+    "reading": "ち",
+    "meaning": "血"
+   },
+   {
+    "word": "血液",
+    "reading": "けつえき",
+    "meaning": "血液"
+   }
+  ]
+ },
+ {
+  "char": "息",
+  "on": "ソク",
+  "kun": "いき",
+  "meaning": "呼吸",
+  "week": 5,
+  "parts": "自+心",
+  "story": "从鼻（自）到心的气。",
+  "words": [
+   {
+    "word": "息",
+    "reading": "いき",
+    "meaning": "呼吸"
+   },
+   {
+    "word": "休息",
+    "reading": "きゅうそく",
+    "meaning": "休息"
+   }
+  ]
+ },
+ {
+  "char": "声",
+  "on": "セイ",
+  "kun": "こえ",
+  "meaning": "声音",
+  "week": 5,
+  "parts": "士+尸形",
+  "story": "敲击乐器发出的声音。",
+  "words": [
+   {
+    "word": "声",
+    "reading": "こえ",
+    "meaning": "声音"
+   },
+   {
+    "word": "音声",
+    "reading": "おんせい",
+    "meaning": "声音"
+   }
+  ]
+ },
+ {
+  "char": "熱",
+  "on": "ネツ",
+  "kun": "あつ-い",
+  "meaning": "热；发烧",
+  "week": 5,
+  "parts": "埶+灬",
+  "story": "火在下面烧。",
+  "words": [
+   {
+    "word": "熱",
+    "reading": "ねつ",
+    "meaning": "发烧"
+   },
+   {
+    "word": "熱心",
+    "reading": "ねっしん",
+    "meaning": "热心"
+   }
+  ]
+ },
+ {
+  "char": "邪",
+  "on": "ジャ",
+  "kun": "-",
+  "meaning": "邪",
+  "week": 5,
+  "parts": "牙+阝",
+  "story": "带牙的坏东西。",
+  "words": [
+   {
+    "word": "風邪",
+    "reading": "かぜ",
+    "meaning": "感冒"
+   },
+   {
+    "word": "邪魔",
+    "reading": "じゃま",
+    "meaning": "妨碍"
+   }
+  ]
+ },
+ {
+  "char": "薬",
+  "on": "ヤク",
+  "kun": "くすり",
+  "meaning": "药",
+  "week": 5,
+  "parts": "艹+楽",
+  "story": "让人快乐的草药。",
+  "words": [
+   {
+    "word": "薬",
+    "reading": "くすり",
+    "meaning": "药"
+   },
+   {
+    "word": "薬局",
+    "reading": "やっきょく",
+    "meaning": "药店"
+   }
+  ]
+ },
+ {
+  "char": "院",
+  "on": "イン",
+  "kun": "-",
+  "meaning": "院",
+  "week": 5,
+  "parts": "阝+完",
+  "story": "围墙完整的建筑。",
+  "words": [
+   {
+    "word": "病院",
+    "reading": "びょういん",
+    "meaning": "医院"
+   },
+   {
+    "word": "入院",
+    "reading": "にゅういん",
+    "meaning": "住院"
+   }
+  ]
+ },
+ {
+  "char": "医",
+  "on": "イ",
+  "kun": "-",
+  "meaning": "医",
+  "week": 5,
+  "parts": "匚+矢",
+  "story": "箱里放着治伤的箭镞。",
+  "words": [
+   {
+    "word": "医者",
+    "reading": "いしゃ",
+    "meaning": "医生"
+   },
+   {
+    "word": "医学",
+    "reading": "いがく",
+    "meaning": "医学"
+   }
+  ]
+ },
+ {
+  "char": "重",
+  "on": "ジュウ",
+  "kun": "おも-い",
+  "meaning": "重",
+  "week": 5,
+  "parts": "象形",
+  "story": "人背着重物。",
+  "words": [
+   {
+    "word": "体重",
+    "reading": "たいじゅう",
+    "meaning": "体重"
+   },
+   {
+    "word": "重い",
+    "reading": "おもい",
+    "meaning": "重"
+   }
+  ]
+ },
+ {
+  "char": "命",
+  "on": "メイ",
+  "kun": "いのち",
+  "meaning": "生命",
+  "week": 5,
+  "parts": "亼+叩",
+  "story": "上天下的命令。",
+  "words": [
+   {
+    "word": "命",
+    "reading": "いのち",
+    "meaning": "生命"
+   },
+   {
+    "word": "運命",
+    "reading": "うんめい",
+    "meaning": "命运"
+   }
+  ]
+ },
+ {
+  "char": "運",
+  "on": "ウン",
+  "kun": "はこ-ぶ",
+  "meaning": "运",
+  "week": 5,
+  "parts": "辶+軍",
+  "story": "军队走着运送。",
+  "words": [
+   {
+    "word": "運動",
+    "reading": "うんどう",
+    "meaning": "运动"
+   },
+   {
+    "word": "運ぶ",
+    "reading": "はこぶ",
+    "meaning": "搬运"
+   }
+  ]
+ },
+ {
+  "char": "折",
+  "on": "セツ",
+  "kun": "お-る",
+  "meaning": "折",
+  "week": 5,
+  "parts": "扌+斤",
+  "story": "用斧子把树枝折断。",
+  "words": [
+   {
+    "word": "折る",
+    "reading": "おる",
+    "meaning": "折"
+   },
+   {
+    "word": "骨折",
+    "reading": "こっせつ",
+    "meaning": "骨折"
+   }
+  ]
+ },
+ {
+  "char": "助",
+  "on": "ジョ",
+  "kun": "たす-ける",
+  "meaning": "帮助",
+  "week": 5,
+  "parts": "且+力",
+  "story": "叠加力量帮忙。",
+  "words": [
+   {
+    "word": "助ける",
+    "reading": "たすける",
+    "meaning": "救"
+   },
+   {
+    "word": "助手",
+    "reading": "じょしゅ",
+    "meaning": "助手"
+   }
+  ]
+ },
+ {
+  "char": "危",
+  "on": "キ",
+  "kun": "あぶ-ない",
+  "meaning": "危险",
+  "week": 5,
+  "parts": "⺈+厄",
+  "story": "人站在悬崖上。",
+  "words": [
+   {
+    "word": "危ない",
+    "reading": "あぶない",
+    "meaning": "危险"
+   },
+   {
+    "word": "危険",
+    "reading": "きけん",
+    "meaning": "危险"
+   }
+  ]
+ },
+ {
+  "char": "信",
+  "on": "シン",
+  "kun": "-",
+  "meaning": "信",
+  "week": 6,
+  "parts": "亻+言",
+  "story": "人说的话要可信。",
+  "words": [
+   {
+    "word": "信号",
+    "reading": "しんごう",
+    "meaning": "信号灯"
+   },
+   {
+    "word": "信じる",
+    "reading": "しんじる",
+    "meaning": "相信"
+   }
+  ]
+ },
+ {
+  "char": "号",
+  "on": "ゴウ",
+  "kun": "-",
+  "meaning": "号",
+  "week": 6,
+  "parts": "口+丂",
+  "story": "大声喊号。",
+  "words": [
+   {
+    "word": "信号",
+    "reading": "しんごう",
+    "meaning": "信号灯"
+   },
+   {
+    "word": "番号",
+    "reading": "ばんごう",
+    "meaning": "号码"
+   }
+  ]
+ },
+ {
+  "char": "差",
+  "on": "サ",
+  "kun": "さ-す",
+  "meaning": "差",
+  "week": 6,
+  "parts": "𦍌+工",
+  "story": "做工有差别。",
+  "words": [
+   {
+    "word": "交差点",
+    "reading": "こうさてん",
+    "meaning": "十字路口"
+   },
+   {
+    "word": "差",
+    "reading": "さ",
+    "meaning": "差距"
+   }
+  ]
+ },
+ {
+  "char": "横",
+  "on": "オウ",
+  "kun": "よこ",
+  "meaning": "横",
+  "week": 6,
+  "parts": "木+黄",
+  "story": "横着放的木头。",
+  "words": [
+   {
+    "word": "横断",
+    "reading": "おうだん",
+    "meaning": "横穿"
+   },
+   {
+    "word": "横",
+    "reading": "よこ",
+    "meaning": "旁边"
+   }
+  ]
+ },
+ {
+  "char": "断",
+  "on": "ダン",
+  "kun": "ことわ-る",
+  "meaning": "断；拒绝",
+  "week": 6,
+  "parts": "㡭+斤",
+  "story": "用斧子砍断丝。",
+  "words": [
+   {
+    "word": "横断歩道",
+    "reading": "おうだんほどう",
+    "meaning": "人行横道"
+   },
+   {
+    "word": "断る",
+    "reading": "ことわる",
+    "meaning": "拒绝"
+   }
+  ]
+ },
+ {
+  "char": "歩",
+  "on": "ホ",
+  "kun": "ある-く",
+  "meaning": "走",
+  "week": 6,
+  "parts": "止+少",
+  "story": "一步一步走。",
+  "words": [
+   {
+    "word": "歩道",
+    "reading": "ほどう",
+    "meaning": "人行道"
+   },
+   {
+    "word": "歩く",
+    "reading": "あるく",
+    "meaning": "走"
+   }
+  ]
+ },
+ {
+  "char": "踏",
+  "on": "トウ",
+  "kun": "ふ-む",
+  "meaning": "踩",
+  "week": 6,
+  "parts": "足+沓",
+  "story": "脚踏上去。",
+  "words": [
+   {
+    "word": "踏切",
+    "reading": "ふみきり",
+    "meaning": "道口"
+   },
+   {
+    "word": "踏む",
+    "reading": "ふむ",
+    "meaning": "踩"
+   }
+  ]
+ },
+ {
+  "char": "駐",
+  "on": "チュウ",
+  "kun": "-",
+  "meaning": "停驻",
+  "week": 6,
+  "parts": "馬+主",
+  "story": "马停在主人身边。",
+  "words": [
+   {
+    "word": "駐車場",
+    "reading": "ちゅうしゃじょう",
+    "meaning": "停车场"
+   }
+  ]
+ },
+ {
+  "char": "改",
+  "on": "カイ",
+  "kun": "あらた-める",
+  "meaning": "改",
+  "week": 6,
+  "parts": "己+攵",
+  "story": "敲打自己来改正。",
+  "words": [
+   {
+    "word": "改札",
+    "reading": "かいさつ",
+    "meaning": "检票口"
+   },
+   {
+    "word": "改める",
+    "reading": "あらためる",
+    "meaning": "改"
+   }
+  ]
+ },
+ {
+  "char": "線",
+  "on": "セン",
+  "kun": "-",
+  "meaning": "线",
+  "week": 6,
+  "parts": "糸+泉",
+  "story": "像泉水一样细长的线。",
+  "words": [
+   {
+    "word": "線路",
+    "reading": "せんろ",
+    "meaning": "铁轨"
+   },
+   {
+    "word": "直線",
+    "reading": "ちょくせん",
+    "meaning": "直线"
+   }
+  ]
+ },
+ {
+  "char": "路",
+  "on": "ロ",
+  "kun": "みち",
+  "meaning": "路",
+  "week": 6,
+  "parts": "足+各",
+  "story": "各人用脚走出的路。",
+  "words": [
+   {
+    "word": "道路",
+    "reading": "どうろ",
+    "meaning": "道路"
+   },
+   {
+    "word": "線路",
+    "reading": "せんろ",
+    "meaning": "铁轨"
+   }
+  ]
+ },
+ {
+  "char": "終",
+  "on": "シュウ",
+  "kun": "お-わる",
+  "meaning": "结束",
+  "week": 6,
+  "parts": "糸+冬",
+  "story": "丝线到了冬天就终了。",
+  "words": [
+   {
+    "word": "終点",
+    "reading": "しゅうてん",
+    "meaning": "终点"
+   },
+   {
+    "word": "終わる",
+    "reading": "おわる",
+    "meaning": "结束"
+   }
+  ]
+ },
+ {
+  "char": "始",
+  "on": "シ",
+  "kun": "はじ-める",
+  "meaning": "开始",
+  "week": 6,
+  "parts": "女+台",
+  "story": "万物从女性开始。",
+  "words": [
+   {
+    "word": "始発",
+    "reading": "しはつ",
+    "meaning": "首班车"
+   },
+   {
+    "word": "始める",
+    "reading": "はじめる",
+    "meaning": "开始"
+   }
+  ]
+ },
+ {
+  "char": "駅",
+  "on": "エキ",
+  "kun": "-",
+  "meaning": "车站",
+  "week": 6,
+  "parts": "馬+尺",
+  "story": "换马的站点。",
+  "words": [
+   {
+    "word": "駅",
+    "reading": "えき",
+    "meaning": "车站"
+   },
+   {
+    "word": "駅員",
+    "reading": "えきいん",
+    "meaning": "站务员"
+   }
+  ]
+ },
+ {
+  "char": "席",
+  "on": "セキ",
+  "kun": "-",
+  "meaning": "座位",
+  "week": 6,
+  "parts": "广+廿+巾",
+  "story": "屋里铺着的坐垫。",
+  "words": [
+   {
+    "word": "座席",
+    "reading": "ざせき",
+    "meaning": "座位"
+   },
+   {
+    "word": "出席",
+    "reading": "しゅっせき",
+    "meaning": "出席"
+   }
+  ]
+ },
+ {
+  "char": "座",
+  "on": "ザ",
+  "kun": "すわ-る",
+  "meaning": "坐",
+  "week": 6,
+  "parts": "广+坐",
+  "story": "屋里两人坐着。",
+  "words": [
+   {
+    "word": "座る",
+    "reading": "すわる",
+    "meaning": "坐"
+   },
+   {
+    "word": "座席",
+    "reading": "ざせき",
+    "meaning": "座位"
+   }
+  ]
+ },
+ {
+  "char": "券",
+  "on": "ケン",
+  "kun": "-",
+  "meaning": "票券",
+  "week": 6,
+  "parts": "龹+刀",
+  "story": "用刀刻的凭证。",
+  "words": [
+   {
+    "word": "定期券",
+    "reading": "ていきけん",
+    "meaning": "月票"
+   },
+   {
+    "word": "乗車券",
+    "reading": "じょうしゃけん",
+    "meaning": "车票"
+   }
+  ]
+ },
+ {
+  "char": "客",
+  "on": "キャク",
+  "kun": "-",
+  "meaning": "客人",
+  "week": 6,
+  "parts": "宀+各",
+  "story": "各地来到屋里的人。",
+  "words": [
+   {
+    "word": "乗客",
+    "reading": "じょうきゃく",
+    "meaning": "乘客"
+   },
+   {
+    "word": "客",
+    "reading": "きゃく",
+    "meaning": "客人"
+   }
+  ]
+ },
+ {
+  "char": "転",
+  "on": "テン",
+  "kun": "ころ-ぶ",
+  "meaning": "转；摔",
+  "week": 6,
+  "parts": "車+云",
+  "story": "车轮转动。",
+  "words": [
+   {
+    "word": "運転",
+    "reading": "うんてん",
+    "meaning": "驾驶"
+   },
+   {
+    "word": "転ぶ",
+    "reading": "ころぶ",
+    "meaning": "摔倒"
+   }
+  ]
+ },
+ {
+  "char": "故",
+  "on": "コ",
+  "kun": "ゆえ",
+  "meaning": "故；原因",
+  "week": 6,
+  "parts": "古+攵",
+  "story": "过去的事情。",
+  "words": [
+   {
+    "word": "事故",
+    "reading": "じこ",
+    "meaning": "事故"
+   },
+   {
+    "word": "故障",
+    "reading": "こしょう",
+    "meaning": "故障"
+   }
+  ]
+ },
+ {
+  "char": "近",
+  "on": "キン",
+  "kun": "ちか-い",
+  "meaning": "近",
+  "week": 6,
+  "parts": "辶+斤",
+  "story": "走几步就到。",
+  "words": [
+   {
+    "word": "近い",
+    "reading": "ちかい",
+    "meaning": "近"
+   },
+   {
+    "word": "最近",
+    "reading": "さいきん",
+    "meaning": "最近"
+   }
+  ]
+ },
+ {
+  "char": "遠",
+  "on": "エン",
+  "kun": "とお-い",
+  "meaning": "远",
+  "week": 6,
+  "parts": "辶+袁",
+  "story": "要走很久的路。",
+  "words": [
+   {
+    "word": "遠い",
+    "reading": "とおい",
+    "meaning": "远"
+   },
+   {
+    "word": "遠足",
+    "reading": "えんそく",
+    "meaning": "远足"
+   }
+  ]
+ },
+ {
+  "char": "角",
+  "on": "カク",
+  "kun": "かど",
+  "meaning": "角",
+  "week": 6,
+  "parts": "象形",
+  "story": "兽角的样子。",
+  "words": [
+   {
+    "word": "角",
+    "reading": "かど",
+    "meaning": "拐角"
+   },
+   {
+    "word": "三角",
+    "reading": "さんかく",
+    "meaning": "三角"
+   }
+  ]
+ },
+ {
+  "char": "向",
+  "on": "コウ",
+  "kun": "む-く",
+  "meaning": "朝向",
+  "week": 6,
+  "parts": "冂+口",
+  "story": "墙上开的窗口朝向北。",
+  "words": [
+   {
+    "word": "向かい",
+    "reading": "むかい",
+    "meaning": "对面"
+   },
+   {
+    "word": "方向",
+    "reading": "ほうこう",
+    "meaning": "方向"
+   }
+  ]
+ },
+ {
+  "char": "周",
+  "on": "シュウ",
+  "kun": "まわ-り",
+  "meaning": "周围",
+  "week": 6,
+  "parts": "冂+吉",
+  "story": "围起来的一圈。",
+  "words": [
+   {
+    "word": "周り",
+    "reading": "まわり",
+    "meaning": "周围"
+   },
+   {
+    "word": "一周",
+    "reading": "いっしゅう",
+    "meaning": "一圈"
+   }
+  ]
+ },
+ {
+  "char": "距",
+  "on": "キョ",
+  "kun": "-",
+  "meaning": "距离",
+  "week": 6,
+  "parts": "足+巨",
+  "story": "脚迈出很大一步。",
+  "words": [
+   {
+    "word": "距離",
+    "reading": "きょり",
+    "meaning": "距离"
+   }
+  ]
+ },
+ {
+  "char": "図",
+  "on": "ズ",
+  "kun": "はか-る",
+  "meaning": "图",
+  "week": 6,
+  "parts": "囗+図形",
+  "story": "框里画的图。",
+  "words": [
+   {
+    "word": "地図",
+    "reading": "ちず",
+    "meaning": "地图"
+   },
+   {
+    "word": "図書館",
+    "reading": "としょかん",
+    "meaning": "图书馆"
+   }
+  ]
+ },
+ {
+  "char": "空",
+  "on": "クウ",
+  "kun": "そら",
+  "meaning": "天空；空",
+  "week": 6,
+  "parts": "穴+工",
+  "story": "洞里空空的。",
+  "words": [
+   {
+    "word": "空港",
+    "reading": "くうこう",
+    "meaning": "机场"
+   },
+   {
+    "word": "空",
+    "reading": "そら",
+    "meaning": "天空"
+   }
+  ]
+ },
+ {
+  "char": "飛",
+  "on": "ヒ",
+  "kun": "と-ぶ",
+  "meaning": "飞",
+  "week": 6,
+  "parts": "象形",
+  "story": "鸟展翅飞。",
+  "words": [
+   {
+    "word": "飛行機",
+    "reading": "ひこうき",
+    "meaning": "飞机"
+   },
+   {
+    "word": "飛ぶ",
+    "reading": "とぶ",
+    "meaning": "飞"
+   }
+  ]
+ },
+ {
+  "char": "便",
+  "on": "ベン",
+  "kun": "たよ-り",
+  "meaning": "方便；航班",
+  "week": 6,
+  "parts": "亻+更",
+  "story": "人改一改就方便了。",
+  "words": [
+   {
+    "word": "便利",
+    "reading": "べんり",
+    "meaning": "方便"
+   },
+   {
+    "word": "便",
+    "reading": "びん",
+    "meaning": "航班"
+   }
+  ]
+ },
+ {
+  "char": "渡",
+  "on": "ト",
+  "kun": "わた-る",
+  "meaning": "渡",
+  "week": 6,
+  "parts": "氵+度",
+  "story": "测好深度过河。",
+  "words": [
+   {
+    "word": "渡る",
+    "reading": "わたる",
+    "meaning": "过"
+   },
+   {
+    "word": "渡す",
+    "reading": "わたす",
+    "meaning": "递交"
+   }
+  ]
+ },
+ {
+  "char": "通",
+  "on": "ツウ",
+  "kun": "とお-る",
+  "meaning": "通过",
+  "week": 6,
+  "parts": "辶+甬",
+  "story": "走过通道。",
+  "words": [
+   {
+    "word": "通る",
+    "reading": "とおる",
+    "meaning": "通过"
+   },
+   {
+    "word": "交通",
+    "reading": "こうつう",
+    "meaning": "交通"
+   }
+  ]
+ },
+ {
+  "char": "過",
+  "on": "カ",
+  "kun": "す-ぎる",
+  "meaning": "过",
+  "week": 6,
+  "parts": "辶+咼",
+  "story": "走过了头。",
+  "words": [
+   {
+    "word": "過ぎる",
+    "reading": "すぎる",
+    "meaning": "超过"
+   },
+   {
+    "word": "過去",
+    "reading": "かこ",
+    "meaning": "过去"
+   }
+  ]
+ },
+ {
+  "char": "止",
+  "on": "シ",
+  "kun": "と-まる",
+  "meaning": "停止",
+  "week": 6,
+  "parts": "象形",
+  "story": "脚停住的样子。",
+  "words": [
+   {
+    "word": "止まる",
+    "reading": "とまる",
+    "meaning": "停"
+   },
+   {
+    "word": "中止",
+    "reading": "ちゅうし",
+    "meaning": "中止"
+   }
+  ]
+ },
+ {
+  "char": "進",
+  "on": "シン",
+  "kun": "すす-む",
+  "meaning": "前进",
+  "week": 6,
+  "parts": "辶+隹",
+  "story": "鸟只会往前走。",
+  "words": [
+   {
+    "word": "進む",
+    "reading": "すすむ",
+    "meaning": "前进"
+   },
+   {
+    "word": "進学",
+    "reading": "しんがく",
+    "meaning": "升学"
+   }
+  ]
+ },
+ {
+  "char": "寄",
+  "on": "キ",
+  "kun": "よ-る",
+  "meaning": "靠近；顺路",
+  "week": 6,
+  "parts": "宀+奇",
+  "story": "在别人家里暂住。",
+  "words": [
+   {
+    "word": "寄る",
+    "reading": "よる",
+    "meaning": "顺路去"
+   },
+   {
+    "word": "寄付",
+    "reading": "きふ",
+    "meaning": "捐款"
+   }
+  ]
+ },
+ {
+  "char": "込",
+  "on": "-",
+  "kun": "こ-む",
+  "meaning": "拥挤；放入",
+  "week": 6,
+  "parts": "辶+入",
+  "story": "走进去挤满。",
+  "words": [
+   {
+    "word": "込む",
+    "reading": "こむ",
+    "meaning": "拥挤"
+   },
+   {
+    "word": "申し込む",
+    "reading": "もうしこむ",
+    "meaning": "申请"
+   }
+  ]
+ },
+ {
+  "char": "晴",
+  "on": "セイ",
+  "kun": "は-れる",
+  "meaning": "晴",
+  "week": 7,
+  "parts": "日+青",
+  "story": "太阳出来天青青。",
+  "words": [
+   {
+    "word": "晴れ",
+    "reading": "はれ",
+    "meaning": "晴天"
+   },
+   {
+    "word": "快晴",
+    "reading": "かいせい",
+    "meaning": "晴朗"
+   }
+  ]
+ },
+ {
+  "char": "曇",
+  "on": "ドン",
+  "kun": "くも-る",
+  "meaning": "阴",
+  "week": 7,
+  "parts": "日+雲",
+  "story": "太阳被云遮住。",
+  "words": [
+   {
+    "word": "曇り",
+    "reading": "くもり",
+    "meaning": "阴天"
+   }
+  ]
+ },
+ {
+  "char": "雪",
+  "on": "セツ",
+  "kun": "ゆき",
+  "meaning": "雪",
+  "week": 7,
+  "parts": "雨+彐",
+  "story": "下雨般飘落、可以扫的东西。",
+  "words": [
+   {
+    "word": "雪",
+    "reading": "ゆき",
+    "meaning": "雪"
+   },
+   {
+    "word": "大雪",
+    "reading": "おおゆき",
+    "meaning": "大雪"
+   }
+  ]
+ },
+ {
+  "char": "雲",
+  "on": "ウン",
+  "kun": "くも",
+  "meaning": "云",
+  "week": 7,
+  "parts": "雨+云",
+  "story": "天上带雨的云。",
+  "words": [
+   {
+    "word": "雲",
+    "reading": "くも",
+    "meaning": "云"
+   }
+  ]
+ },
+ {
+  "char": "星",
+  "on": "セイ",
+  "kun": "ほし",
+  "meaning": "星",
+  "week": 7,
+  "parts": "日+生",
+  "story": "天上生出的小光点。",
+  "words": [
+   {
+    "word": "星",
+    "reading": "ほし",
+    "meaning": "星星"
+   },
+   {
+    "word": "流れ星",
+    "reading": "ながれぼし",
+    "meaning": "流星"
+   }
+  ]
+ },
+ {
+  "char": "光",
+  "on": "コウ",
+  "kun": "ひかり",
+  "meaning": "光",
+  "week": 7,
+  "parts": "火+儿",
+  "story": "人头上举着火。",
+  "words": [
+   {
+    "word": "光",
+    "reading": "ひかり",
+    "meaning": "光"
+   },
+   {
+    "word": "観光",
+    "reading": "かんこう",
+    "meaning": "观光"
+   }
+  ]
+ },
+ {
+  "char": "影",
+  "on": "エイ",
+  "kun": "かげ",
+  "meaning": "影子",
+  "week": 7,
+  "parts": "景+彡",
+  "story": "景物投下的纹影。",
+  "words": [
+   {
+    "word": "影",
+    "reading": "かげ",
+    "meaning": "影子"
+   },
+   {
+    "word": "影響",
+    "reading": "えいきょう",
+    "meaning": "影响"
+   }
+  ]
+ },
+ {
+  "char": "季",
+  "on": "キ",
+  "kun": "-",
+  "meaning": "季节",
+  "week": 7,
+  "parts": "禾+子",
+  "story": "禾苗像孩子一样按季成长。",
+  "words": [
+   {
+    "word": "季節",
+    "reading": "きせつ",
+    "meaning": "季节"
+   },
+   {
+    "word": "四季",
+    "reading": "しき",
+    "meaning": "四季"
+   }
+  ]
+ },
+ {
+  "char": "節",
+  "on": "セツ",
+  "kun": "ふし",
+  "meaning": "节",
+  "week": 7,
+  "parts": "竹+即",
+  "story": "竹子一节一节。",
+  "words": [
+   {
+    "word": "季節",
+    "reading": "きせつ",
+    "meaning": "季节"
+   },
+   {
+    "word": "節約",
+    "reading": "せつやく",
+    "meaning": "节约"
+   }
+  ]
+ },
+ {
+  "char": "暑",
+  "on": "ショ",
+  "kun": "あつ-い",
+  "meaning": "热（天气）",
+  "week": 7,
+  "parts": "日+者",
+  "story": "太阳下的人很热。",
+  "words": [
+   {
+    "word": "暑い",
+    "reading": "あつい",
+    "meaning": "热"
+   },
+   {
+    "word": "暑さ",
+    "reading": "あつさ",
+    "meaning": "炎热"
+   }
+  ]
+ },
+ {
+  "char": "寒",
+  "on": "カン",
+  "kun": "さむ-い",
+  "meaning": "冷",
+  "week": 7,
+  "parts": "宀+⺼+冫",
+  "story": "屋里铺草还是冻得结冰。",
+  "words": [
+   {
+    "word": "寒い",
+    "reading": "さむい",
+    "meaning": "冷"
+   },
+   {
+    "word": "寒さ",
+    "reading": "さむさ",
+    "meaning": "寒冷"
+   }
+  ]
+ },
+ {
+  "char": "島",
+  "on": "トウ",
+  "kun": "しま",
+  "meaning": "岛",
+  "week": 7,
+  "parts": "鳥+山",
+  "story": "鸟落脚的海中山。",
+  "words": [
+   {
+    "word": "島",
+    "reading": "しま",
+    "meaning": "岛"
+   },
+   {
+    "word": "半島",
+    "reading": "はんとう",
+    "meaning": "半岛"
+   }
+  ]
+ },
+ {
+  "char": "森",
+  "on": "シン",
+  "kun": "もり",
+  "meaning": "森林",
+  "week": 7,
+  "parts": "木×3",
+  "story": "很多树——森林。",
+  "words": [
+   {
+    "word": "森",
+    "reading": "もり",
+    "meaning": "森林"
+   }
+  ]
+ },
+ {
+  "char": "林",
+  "on": "リン",
+  "kun": "はやし",
+  "meaning": "树林",
+  "week": 7,
+  "parts": "木+木",
+  "story": "两棵树——树林。",
+  "words": [
+   {
+    "word": "林",
+    "reading": "はやし",
+    "meaning": "树林"
+   }
+  ]
+ },
+ {
+  "char": "石",
+  "on": "セキ",
+  "kun": "いし",
+  "meaning": "石头",
+  "week": 7,
+  "parts": "象形",
+  "story": "山崖下的石块。",
+  "words": [
+   {
+    "word": "石",
+    "reading": "いし",
+    "meaning": "石头"
+   },
+   {
+    "word": "石油",
+    "reading": "せきゆ",
+    "meaning": "石油"
+   }
+  ]
+ },
+ {
+  "char": "波",
+  "on": "ハ",
+  "kun": "なみ",
+  "meaning": "波浪",
+  "week": 7,
+  "parts": "氵+皮",
+  "story": "水的表皮起伏。",
+  "words": [
+   {
+    "word": "波",
+    "reading": "なみ",
+    "meaning": "浪"
+   }
+  ]
+ },
+ {
+  "char": "草",
+  "on": "ソウ",
+  "kun": "くさ",
+  "meaning": "草",
+  "week": 7,
+  "parts": "艹+早",
+  "story": "早晨的草。",
+  "words": [
+   {
+    "word": "草",
+    "reading": "くさ",
+    "meaning": "草"
+   }
+  ]
+ },
+ {
+  "char": "葉",
+  "on": "ヨウ",
+  "kun": "は",
+  "meaning": "叶",
+  "week": 7,
+  "parts": "艹+世+木",
+  "story": "树上一代代的叶子。",
+  "words": [
+   {
+    "word": "葉",
+    "reading": "は",
+    "meaning": "叶子"
+   },
+   {
+    "word": "言葉",
+    "reading": "ことば",
+    "meaning": "语言"
+   }
+  ]
+ },
+ {
+  "char": "枝",
+  "on": "シ",
+  "kun": "えだ",
+  "meaning": "树枝",
+  "week": 7,
+  "parts": "木+支",
+  "story": "从树干分支出来。",
+  "words": [
+   {
+    "word": "枝",
+    "reading": "えだ",
+    "meaning": "树枝"
+   }
+  ]
+ },
+ {
+  "char": "種",
+  "on": "シュ",
+  "kun": "たね",
+  "meaning": "种子；种类",
+  "week": 7,
+  "parts": "禾+重",
+  "story": "重要的禾种。",
+  "words": [
+   {
+    "word": "種",
+    "reading": "たね",
+    "meaning": "种子"
+   },
+   {
+    "word": "種類",
+    "reading": "しゅるい",
+    "meaning": "种类"
+   }
+  ]
+ },
+ {
+  "char": "虫",
+  "on": "チュウ",
+  "kun": "むし",
+  "meaning": "虫",
+  "week": 7,
+  "parts": "象形",
+  "story": "蛇虫之形。",
+  "words": [
+   {
+    "word": "虫",
+    "reading": "むし",
+    "meaning": "虫子"
+   },
+   {
+    "word": "昆虫",
+    "reading": "こんちゅう",
+    "meaning": "昆虫"
+   }
+  ]
+ },
+ {
+  "char": "鳥",
+  "on": "チョウ",
+  "kun": "とり",
+  "meaning": "鸟",
+  "week": 7,
+  "parts": "象形",
+  "story": "鸟的样子。",
+  "words": [
+   {
+    "word": "鳥",
+    "reading": "とり",
+    "meaning": "鸟"
+   },
+   {
+    "word": "小鳥",
+    "reading": "ことり",
+    "meaning": "小鸟"
+   }
+  ]
+ },
+ {
+  "char": "降",
+  "on": "コウ",
+  "kun": "ふ-る",
+  "meaning": "降落",
+  "week": 7,
+  "parts": "阝+夅",
+  "story": "从坡上走下来。",
+  "words": [
+   {
+    "word": "降る",
+    "reading": "ふる",
+    "meaning": "下（雨）"
+   },
+   {
+    "word": "降りる",
+    "reading": "おりる",
+    "meaning": "下车"
+   }
+  ]
+ },
+ {
+  "char": "吹",
+  "on": "スイ",
+  "kun": "ふ-く",
+  "meaning": "吹",
+  "week": 7,
+  "parts": "口+欠",
+  "story": "张口吹气。",
+  "words": [
+   {
+    "word": "吹く",
+    "reading": "ふく",
+    "meaning": "吹"
+   }
+  ]
+ },
+ {
+  "char": "沈",
+  "on": "チン",
+  "kun": "しず-む",
+  "meaning": "沉",
+  "week": 7,
+  "parts": "氵+冘",
+  "story": "人沉入水中。",
+  "words": [
+   {
+    "word": "沈む",
+    "reading": "しずむ",
+    "meaning": "沉"
+   },
+   {
+    "word": "沈黙",
+    "reading": "ちんもく",
+    "meaning": "沉默"
+   }
+  ]
+ },
+ {
+  "char": "流",
+  "on": "リュウ",
+  "kun": "なが-れる",
+  "meaning": "流",
+  "week": 7,
+  "parts": "氵+㐬",
+  "story": "水流动。",
+  "words": [
+   {
+    "word": "流れる",
+    "reading": "ながれる",
+    "meaning": "流"
+   },
+   {
+    "word": "交流",
+    "reading": "こうりゅう",
+    "meaning": "交流"
+   }
+  ]
+ },
+ {
+  "char": "積",
+  "on": "セキ",
+  "kun": "つ-む",
+  "meaning": "堆积",
+  "week": 7,
+  "parts": "禾+責",
+  "story": "禾谷一捆捆堆起。",
+  "words": [
+   {
+    "word": "積もる",
+    "reading": "つもる",
+    "meaning": "积"
+   },
+   {
+    "word": "面積",
+    "reading": "めんせき",
+    "meaning": "面积"
+   }
+  ]
+ },
+ {
+  "char": "凍",
+  "on": "トウ",
+  "kun": "こお-る",
+  "meaning": "冻",
+  "week": 7,
+  "parts": "冫+東",
+  "story": "东边吹来冰冷的风。",
+  "words": [
+   {
+    "word": "凍る",
+    "reading": "こおる",
+    "meaning": "结冰"
+   },
+   {
+    "word": "冷凍",
+    "reading": "れいとう",
+    "meaning": "冷冻"
+   }
+  ]
+ },
+ {
+  "char": "植",
+  "on": "ショク",
+  "kun": "う-える",
+  "meaning": "种植",
+  "week": 7,
+  "parts": "木+直",
+  "story": "把树直着种下。",
+  "words": [
+   {
+    "word": "植える",
+    "reading": "うえる",
+    "meaning": "种"
+   },
+   {
+    "word": "植物",
+    "reading": "しょくぶつ",
+    "meaning": "植物"
+   }
+  ]
+ },
+ {
+  "char": "飼",
+  "on": "シ",
+  "kun": "か-う",
+  "meaning": "饲养",
+  "week": 7,
+  "parts": "食+司",
+  "story": "给动物喂食。",
+  "words": [
+   {
+    "word": "飼う",
+    "reading": "かう",
+    "meaning": "养"
+   },
+   {
+    "word": "飼育",
+    "reading": "しいく",
+    "meaning": "饲养"
+   }
+  ]
+ },
+ {
+  "char": "揺",
+  "on": "ヨウ",
+  "kun": "ゆ-れる",
+  "meaning": "摇",
+  "week": 7,
+  "parts": "扌+䍃",
+  "story": "用手摇晃。",
+  "words": [
+   {
+    "word": "揺れる",
+    "reading": "ゆれる",
+    "meaning": "摇晃"
+   }
+  ]
+ },
+ {
+  "char": "激",
+  "on": "ゲキ",
+  "kun": "はげ-しい",
+  "meaning": "激烈",
+  "week": 7,
+  "parts": "氵+敫",
+  "story": "水猛烈地拍打。",
+  "words": [
+   {
+    "word": "激しい",
+    "reading": "はげしい",
+    "meaning": "激烈"
+   },
+   {
+    "word": "感激",
+    "reading": "かんげき",
+    "meaning": "感激"
+   }
+  ]
+ },
+ {
+  "char": "喜",
+  "on": "キ",
+  "kun": "よろこ-ぶ",
+  "meaning": "喜",
+  "week": 8,
+  "parts": "壴+口",
+  "story": "敲鼓张口欢笑。",
+  "words": [
+   {
+    "word": "喜ぶ",
+    "reading": "よろこぶ",
+    "meaning": "高兴"
+   },
+   {
+    "word": "喜劇",
+    "reading": "きげき",
+    "meaning": "喜剧"
+   }
+  ]
+ },
+ {
+  "char": "悲",
+  "on": "ヒ",
+  "kun": "かな-しい",
+  "meaning": "悲",
+  "week": 8,
+  "parts": "非+心",
+  "story": "心里觉得\"不对\"——悲伤。",
+  "words": [
+   {
+    "word": "悲しい",
+    "reading": "かなしい",
+    "meaning": "悲伤"
+   },
+   {
+    "word": "悲劇",
+    "reading": "ひげき",
+    "meaning": "悲剧"
+   }
+  ]
+ },
+ {
+  "char": "怒",
+  "on": "ド",
+  "kun": "おこ-る",
+  "meaning": "怒",
+  "week": 8,
+  "parts": "奴+心",
+  "story": "被当奴隶，心里愤怒。",
+  "words": [
+   {
+    "word": "怒る",
+    "reading": "おこる",
+    "meaning": "生气"
+   },
+   {
+    "word": "怒り",
+    "reading": "いかり",
+    "meaning": "愤怒"
+   }
+  ]
+ },
+ {
+  "char": "驚",
+  "on": "キョウ",
+  "kun": "おどろ-く",
+  "meaning": "惊",
+  "week": 8,
+  "parts": "敬+馬",
+  "story": "马受惊。",
+  "words": [
+   {
+    "word": "驚く",
+    "reading": "おどろく",
+    "meaning": "吃惊"
+   }
+  ]
+ },
+ {
+  "char": "恐",
+  "on": "キョウ",
+  "kun": "おそ-れる",
+  "meaning": "恐惧",
+  "week": 8,
+  "parts": "巩+心",
+  "story": "心被抓住般害怕。",
+  "words": [
+   {
+    "word": "恐怖",
+    "reading": "きょうふ",
+    "meaning": "恐惧"
+   },
+   {
+    "word": "恐ろしい",
+    "reading": "おそろしい",
+    "meaning": "可怕"
+   }
+  ]
+ },
+ {
+  "char": "怖",
+  "on": "フ",
+  "kun": "こわ-い",
+  "meaning": "害怕",
+  "week": 8,
+  "parts": "忄+布",
+  "story": "心里布满恐惧。",
+  "words": [
+   {
+    "word": "怖い",
+    "reading": "こわい",
+    "meaning": "可怕"
+   }
+  ]
+ },
+ {
+  "char": "配",
+  "on": "ハイ",
+  "kun": "くば-る",
+  "meaning": "分配",
+  "week": 8,
+  "parts": "酉+己",
+  "story": "把酒分给自己人。",
+  "words": [
+   {
+    "word": "心配",
+    "reading": "しんぱい",
+    "meaning": "担心"
+   },
+   {
+    "word": "配る",
+    "reading": "くばる",
+    "meaning": "分发"
+   }
+  ]
+ },
+ {
+  "char": "興",
+  "on": "コウ",
+  "kun": "-",
+  "meaning": "兴趣；兴起",
+  "week": 8,
+  "parts": "舁+同",
+  "story": "大家一起抬起来。",
+  "words": [
+   {
+    "word": "興味",
+    "reading": "きょうみ",
+    "meaning": "兴趣"
+   },
+   {
+    "word": "興奮",
+    "reading": "こうふん",
+    "meaning": "兴奋"
+   }
+  ]
+ },
+ {
+  "char": "趣",
+  "on": "シュ",
+  "kun": "おもむき",
+  "meaning": "趣味",
+  "week": 8,
+  "parts": "走+取",
+  "story": "跑去取喜欢的东西。",
+  "words": [
+   {
+    "word": "趣味",
+    "reading": "しゅみ",
+    "meaning": "爱好"
+   }
+  ]
+ },
+ {
+  "char": "笑",
+  "on": "ショウ",
+  "kun": "わら-う",
+  "meaning": "笑",
+  "week": 8,
+  "parts": "竹+夭",
+  "story": "像竹叶摇曳般笑弯了腰。",
+  "words": [
+   {
+    "word": "笑う",
+    "reading": "わらう",
+    "meaning": "笑"
+   },
+   {
+    "word": "笑顔",
+    "reading": "えがお",
+    "meaning": "笑脸"
+   }
+  ]
+ },
+ {
+  "char": "泣",
+  "on": "キュウ",
+  "kun": "な-く",
+  "meaning": "哭",
+  "week": 8,
+  "parts": "氵+立",
+  "story": "站着流泪。",
+  "words": [
+   {
+    "word": "泣く",
+    "reading": "なく",
+    "meaning": "哭"
+   }
+  ]
+ },
+ {
+  "char": "性",
+  "on": "セイ",
+  "kun": "-",
+  "meaning": "性质",
+  "week": 8,
+  "parts": "忄+生",
+  "story": "天生的心性。",
+  "words": [
+   {
+    "word": "性格",
+    "reading": "せいかく",
+    "meaning": "性格"
+   },
+   {
+    "word": "女性",
+    "reading": "じょせい",
+    "meaning": "女性"
+   }
+  ]
+ },
+ {
+  "char": "格",
+  "on": "カク",
+  "kun": "-",
+  "meaning": "格；规格",
+  "week": 8,
+  "parts": "木+各",
+  "story": "各自的木格框。",
+  "words": [
+   {
+    "word": "性格",
+    "reading": "せいかく",
+    "meaning": "性格"
+   },
+   {
+    "word": "合格",
+    "reading": "ごうかく",
+    "meaning": "合格"
+   }
+  ]
+ },
+ {
+  "char": "癖",
+  "on": "ヘキ",
+  "kun": "くせ",
+  "meaning": "癖好",
+  "week": 8,
+  "parts": "疒+辟",
+  "story": "像病一样改不掉。",
+  "words": [
+   {
+    "word": "癖",
+    "reading": "くせ",
+    "meaning": "习惯"
+   }
+  ]
+ },
+ {
+  "char": "勇",
+  "on": "ユウ",
+  "kun": "いさ-む",
+  "meaning": "勇",
+  "week": 8,
+  "parts": "甬+力",
+  "story": "涌出力量。",
+  "words": [
+   {
+    "word": "勇気",
+    "reading": "ゆうき",
+    "meaning": "勇气"
+   }
+  ]
+ },
+ {
+  "char": "冗",
+  "on": "ジョウ",
+  "kun": "-",
+  "meaning": "多余",
+  "week": 8,
+  "parts": "冖+几",
+  "story": "屋里多余的桌子。",
+  "words": [
+   {
+    "word": "冗談",
+    "reading": "じょうだん",
+    "meaning": "玩笑"
+   }
+  ]
+ },
+ {
+  "char": "談",
+  "on": "ダン",
+  "kun": "-",
+  "meaning": "谈",
+  "week": 8,
+  "parts": "言+炎",
+  "story": "围着火谈话。",
+  "words": [
+   {
+    "word": "冗談",
+    "reading": "じょうだん",
+    "meaning": "玩笑"
+   },
+   {
+    "word": "相談",
+    "reading": "そうだん",
+    "meaning": "商量"
+   }
+  ]
+ },
+ {
+  "char": "嘘",
+  "on": "キョ",
+  "kun": "うそ",
+  "meaning": "谎话",
+  "week": 8,
+  "parts": "口+虚",
+  "story": "嘴里虚的东西。",
+  "words": [
+   {
+    "word": "嘘",
+    "reading": "うそ",
+    "meaning": "谎言"
+   }
+  ]
+ },
+ {
+  "char": "秘",
+  "on": "ヒ",
+  "kun": "ひ-める",
+  "meaning": "秘密",
+  "week": 8,
+  "parts": "禾+必",
+  "story": "必须藏起来的禾谷。",
+  "words": [
+   {
+    "word": "秘密",
+    "reading": "ひみつ",
+    "meaning": "秘密"
+   }
+  ]
+ },
+ {
+  "char": "密",
+  "on": "ミツ",
+  "kun": "-",
+  "meaning": "密",
+  "week": 8,
+  "parts": "宀+必+山",
+  "story": "山中屋里必藏之物。",
+  "words": [
+   {
+    "word": "秘密",
+    "reading": "ひみつ",
+    "meaning": "秘密"
+   },
+   {
+    "word": "密度",
+    "reading": "みつど",
+    "meaning": "密度"
+   }
+  ]
+ },
+ {
+  "char": "句",
+  "on": "ク",
+  "kun": "-",
+  "meaning": "句",
+  "week": 8,
+  "parts": "勹+口",
+  "story": "包起来的一段话。",
+  "words": [
+   {
+    "word": "文句",
+    "reading": "もんく",
+    "meaning": "牢骚"
+   },
+   {
+    "word": "俳句",
+    "reading": "はいく",
+    "meaning": "俳句"
+   }
+  ]
+ },
+ {
+  "char": "悪",
+  "on": "アク",
+  "kun": "わる-い",
+  "meaning": "坏",
+  "week": 8,
+  "parts": "亜+心",
+  "story": "心不正。",
+  "words": [
+   {
+    "word": "悪口",
+    "reading": "わるぐち",
+    "meaning": "坏话"
+   },
+   {
+    "word": "悪い",
+    "reading": "わるい",
+    "meaning": "坏"
+   }
+  ]
+ },
+ {
+  "char": "喧",
+  "on": "ケン",
+  "kun": "-",
+  "meaning": "喧哗",
+  "week": 8,
+  "parts": "口+宣",
+  "story": "大声宣扬。",
+  "words": [
+   {
+    "word": "喧嘩",
+    "reading": "けんか",
+    "meaning": "吵架"
+   }
+  ]
+ },
+ {
+  "char": "恋",
+  "on": "レン",
+  "kun": "こい",
+  "meaning": "恋爱",
+  "week": 8,
+  "parts": "亦+心",
+  "story": "心一直挂念。",
+  "words": [
+   {
+    "word": "恋人",
+    "reading": "こいびと",
+    "meaning": "恋人"
+   },
+   {
+    "word": "恋愛",
+    "reading": "れんあい",
+    "meaning": "恋爱"
+   }
+  ]
+ },
+ {
+  "char": "叱",
+  "on": "シツ",
+  "kun": "しか-る",
+  "meaning": "斥责",
+  "week": 8,
+  "parts": "口+七",
+  "story": "张口训人。",
+  "words": [
+   {
+    "word": "叱る",
+    "reading": "しかる",
+    "meaning": "训斥"
+   }
+  ]
+ },
+ {
+  "char": "褒",
+  "on": "ホウ",
+  "kun": "ほ-める",
+  "meaning": "夸奖",
+  "week": 8,
+  "parts": "衣+保",
+  "story": "给人加衣保护——赞扬。",
+  "words": [
+   {
+    "word": "褒める",
+    "reading": "ほめる",
+    "meaning": "表扬"
+   }
+  ]
+ },
+ {
+  "char": "困",
+  "on": "コン",
+  "kun": "こま-る",
+  "meaning": "困",
+  "week": 8,
+  "parts": "囗+木",
+  "story": "树被围住长不了。",
+  "words": [
+   {
+    "word": "困る",
+    "reading": "こまる",
+    "meaning": "为难"
+   },
+   {
+    "word": "困難",
+    "reading": "こんなん",
+    "meaning": "困难"
+   }
+  ]
+ },
+ {
+  "char": "悩",
+  "on": "ノウ",
+  "kun": "なや-む",
+  "meaning": "烦恼",
+  "week": 8,
+  "parts": "忄+𡿺",
+  "story": "头脑里乱成一团。",
+  "words": [
+   {
+    "word": "悩む",
+    "reading": "なやむ",
+    "meaning": "烦恼"
+   }
+  ]
+ },
+ {
+  "char": "恥",
+  "on": "チ",
+  "kun": "は-じる",
+  "meaning": "耻",
+  "week": 8,
+  "parts": "耳+心",
+  "story": "耳朵红到心里。",
+  "words": [
+   {
+    "word": "恥ずかしい",
+    "reading": "はずかしい",
+    "meaning": "害羞"
+   }
+  ]
+ },
+ {
+  "char": "飽",
+  "on": "ホウ",
+  "kun": "あ-きる",
+  "meaning": "饱；腻",
+  "week": 8,
+  "parts": "食+包",
+  "story": "吃得包不住了。",
+  "words": [
+   {
+    "word": "飽きる",
+    "reading": "あきる",
+    "meaning": "厌倦"
+   }
+  ]
+ },
+ {
+  "char": "諦",
+  "on": "テイ",
+  "kun": "あきら-める",
+  "meaning": "放弃",
+  "week": 8,
+  "parts": "言+帝",
+  "story": "看清道理而放下。",
+  "words": [
+   {
+    "word": "諦める",
+    "reading": "あきらめる",
+    "meaning": "放弃"
+   }
+  ]
+ },
+ {
+  "char": "張",
+  "on": "チョウ",
+  "kun": "は-る",
+  "meaning": "张开",
+  "week": 8,
+  "parts": "弓+長",
+  "story": "把弓拉长。",
+  "words": [
+   {
+    "word": "頑張る",
+    "reading": "がんばる",
+    "meaning": "加油"
+   },
+   {
+    "word": "緊張",
+    "reading": "きんちょう",
+    "meaning": "紧张"
+   }
+  ]
+ },
+ {
+  "char": "緊",
+  "on": "キン",
+  "kun": "-",
+  "meaning": "紧",
+  "week": 8,
+  "parts": "臤+糸",
+  "story": "丝线拉紧。",
+  "words": [
+   {
+    "word": "緊張",
+    "reading": "きんちょう",
+    "meaning": "紧张"
+   }
+  ]
+ },
+ {
+  "char": "寂",
+  "on": "ジャク",
+  "kun": "さび-しい",
+  "meaning": "寂寞",
+  "week": 8,
+  "parts": "宀+叔",
+  "story": "屋里静悄悄。",
+  "words": [
+   {
+    "word": "寂しい",
+    "reading": "さびしい",
+    "meaning": "寂寞"
+   }
+  ]
+ },
+ {
+  "char": "優",
+  "on": "ユウ",
+  "kun": "やさ-しい",
+  "meaning": "温柔；优秀",
+  "week": 8,
+  "parts": "亻+憂",
+  "story": "为人担忧的人很温柔。",
+  "words": [
+   {
+    "word": "優しい",
+    "reading": "やさしい",
+    "meaning": "温柔"
+   },
+   {
+    "word": "優勝",
+    "reading": "ゆうしょう",
+    "meaning": "冠军"
+   }
+  ]
+ },
+ {
+  "char": "偉",
+  "on": "イ",
+  "kun": "えら-い",
+  "meaning": "伟大",
+  "week": 8,
+  "parts": "亻+韋",
+  "story": "伟大的人。",
+  "words": [
+   {
+    "word": "偉い",
+    "reading": "えらい",
+    "meaning": "了不起"
+   }
+  ]
+ },
+ {
+  "char": "羨",
+  "on": "セン",
+  "kun": "うらや-む",
+  "meaning": "羡慕",
+  "week": 8,
+  "parts": "𦍌+次",
+  "story": "看着羊流口水。",
+  "words": [
+   {
+    "word": "羨ましい",
+    "reading": "うらやましい",
+    "meaning": "羡慕"
+   }
+  ]
+ },
+ {
+  "char": "悔",
+  "on": "カイ",
+  "kun": "くや-しい",
+  "meaning": "悔",
+  "week": 8,
+  "parts": "忄+毎",
+  "story": "每每想起就后悔。",
+  "words": [
+   {
+    "word": "悔しい",
+    "reading": "くやしい",
+    "meaning": "不甘心"
+   },
+   {
+    "word": "後悔",
+    "reading": "こうかい",
+    "meaning": "后悔"
+   }
+  ]
+ },
+ {
+  "char": "親",
+  "on": "シン",
+  "kun": "おや",
+  "meaning": "亲",
+  "week": 8,
+  "parts": "立+木+見",
+  "story": "站在树上看孩子的父母。",
+  "words": [
+   {
+    "word": "親切",
+    "reading": "しんせつ",
+    "meaning": "亲切"
+   },
+   {
+    "word": "両親",
+    "reading": "りょうしん",
+    "meaning": "父母"
+   }
+  ]
+ },
+ {
+  "char": "直",
+  "on": "チョク",
+  "kun": "なお-す",
+  "meaning": "直；修改",
+  "week": 8,
+  "parts": "十+目",
+  "story": "十只眼睛看——正直。",
+  "words": [
+   {
+    "word": "正直",
+    "reading": "しょうじき",
+    "meaning": "诚实"
+   },
+   {
+    "word": "直す",
+    "reading": "なおす",
+    "meaning": "修改"
+   }
+  ]
+ },
+ {
+  "char": "乱",
+  "on": "ラン",
+  "kun": "みだ-れる",
+  "meaning": "乱",
+  "week": 8,
+  "parts": "舌+乚",
+  "story": "乱了的线团。",
+  "words": [
+   {
+    "word": "乱暴",
+    "reading": "らんぼう",
+    "meaning": "粗暴"
+   },
+   {
+    "word": "混乱",
+    "reading": "こんらん",
+    "meaning": "混乱"
+   }
+  ]
+ },
+ {
+  "char": "暴",
+  "on": "ボウ",
+  "kun": "あば-れる",
+  "meaning": "暴",
+  "week": 8,
+  "parts": "日+共+水",
+  "story": "太阳下晒东西被打翻。",
+  "words": [
+   {
+    "word": "乱暴",
+    "reading": "らんぼう",
+    "meaning": "粗暴"
+   },
+   {
+    "word": "暴力",
+    "reading": "ぼうりょく",
+    "meaning": "暴力"
+   }
+  ]
+ },
+ {
+  "char": "幸",
+  "on": "コウ",
+  "kun": "しあわ-せ",
+  "meaning": "幸福",
+  "week": 8,
+  "parts": "象形",
+  "story": "逃过刑具的幸运。",
+  "words": [
+   {
+    "word": "幸せ",
+    "reading": "しあわせ",
+    "meaning": "幸福"
+   },
+   {
+    "word": "不幸",
+    "reading": "ふこう",
+    "meaning": "不幸"
+   }
+  ]
+ },
+ {
+  "char": "夢",
+  "on": "ム",
+  "kun": "ゆめ",
+  "meaning": "梦",
+  "week": 8,
+  "parts": "艹+罒+冖+夕",
+  "story": "夜里闭眼看到的景象。",
+  "words": [
+   {
+    "word": "夢",
+    "reading": "ゆめ",
+    "meaning": "梦"
+   },
+   {
+    "word": "夢中",
+    "reading": "むちゅう",
+    "meaning": "着迷"
+   }
+  ]
+ },
+ {
+  "char": "変",
+  "on": "ヘン",
+  "kun": "か-わる",
+  "meaning": "变",
+  "week": 9,
+  "parts": "亦+夊",
+  "story": "走着走着就变了。",
+  "words": [
+   {
+    "word": "変わる",
+    "reading": "かわる",
+    "meaning": "变化"
+   },
+   {
+    "word": "大変",
+    "reading": "たいへん",
+    "meaning": "够呛"
+   }
+  ]
+ },
+ {
+  "char": "決",
+  "on": "ケツ",
+  "kun": "き-める",
+  "meaning": "决定",
+  "week": 9,
+  "parts": "氵+夬",
+  "story": "决开堤坝。",
+  "words": [
+   {
+    "word": "決める",
+    "reading": "きめる",
+    "meaning": "决定"
+   },
+   {
+    "word": "決心",
+    "reading": "けっしん",
+    "meaning": "决心"
+   }
+  ]
+ },
+ {
+  "char": "増",
+  "on": "ゾウ",
+  "kun": "ふ-える",
+  "meaning": "增加",
+  "week": 9,
+  "parts": "土+曽",
+  "story": "土越堆越多。",
+  "words": [
+   {
+    "word": "増える",
+    "reading": "ふえる",
+    "meaning": "增加"
+   },
+   {
+    "word": "増加",
+    "reading": "ぞうか",
+    "meaning": "增加"
+   }
+  ]
+ },
+ {
+  "char": "減",
+  "on": "ゲン",
+  "kun": "へ-る",
+  "meaning": "减",
+  "week": 9,
+  "parts": "氵+咸",
+  "story": "水变少。",
+  "words": [
+   {
+    "word": "減る",
+    "reading": "へる",
+    "meaning": "减少"
+   },
+   {
+    "word": "減少",
+    "reading": "げんしょう",
+    "meaning": "减少"
+   }
+  ]
+ },
+ {
+  "char": "貼",
+  "on": "チョウ",
+  "kun": "は-る",
+  "meaning": "贴",
+  "week": 9,
+  "parts": "貝+占",
+  "story": "把贝壳占位粘上。",
+  "words": [
+   {
+    "word": "貼る",
+    "reading": "はる",
+    "meaning": "贴"
+   }
+  ]
+ },
+ {
+  "char": "掛",
+  "on": "カイ",
+  "kun": "か-ける",
+  "meaning": "挂",
+  "week": 9,
+  "parts": "扌+卦",
+  "story": "用手挂起。",
+  "words": [
+   {
+    "word": "掛ける",
+    "reading": "かける",
+    "meaning": "挂"
+   }
+  ]
+ },
+ {
+  "char": "数",
+  "on": "スウ",
+  "kun": "かぞ-える",
+  "meaning": "数",
+  "week": 9,
+  "parts": "米+女+攵",
+  "story": "一粒粒米地数。",
+  "words": [
+   {
+    "word": "数える",
+    "reading": "かぞえる",
+    "meaning": "数"
+   },
+   {
+    "word": "数学",
+    "reading": "すうがく",
+    "meaning": "数学"
+   }
+  ]
+ },
+ {
+  "char": "比",
+  "on": "ヒ",
+  "kun": "くら-べる",
+  "meaning": "比较",
+  "week": 9,
+  "parts": "象形",
+  "story": "两人并排比高低。",
+  "words": [
+   {
+    "word": "比べる",
+    "reading": "くらべる",
+    "meaning": "比较"
+   },
+   {
+    "word": "比較",
+    "reading": "ひかく",
+    "meaning": "比较"
+   }
+  ]
+ },
+ {
+  "char": "調",
+  "on": "チョウ",
+  "kun": "しら-べる",
+  "meaning": "调查",
+  "week": 9,
+  "parts": "言+周",
+  "story": "周全地问。",
+  "words": [
+   {
+    "word": "調べる",
+    "reading": "しらべる",
+    "meaning": "调查"
+   },
+   {
+    "word": "調子",
+    "reading": "ちょうし",
+    "meaning": "状态"
+   }
+  ]
+ },
+ {
+  "char": "借",
+  "on": "シャク",
+  "kun": "か-りる",
+  "meaning": "借",
+  "week": 9,
+  "parts": "亻+昔",
+  "story": "向从前的人借。",
+  "words": [
+   {
+    "word": "借りる",
+    "reading": "かりる",
+    "meaning": "借入"
+   }
+  ]
+ },
+ {
+  "char": "送",
+  "on": "ソウ",
+  "kun": "おく-る",
+  "meaning": "送",
+  "week": 9,
+  "parts": "辶+关",
+  "story": "走着把东西送出去。",
+  "words": [
+   {
+    "word": "送る",
+    "reading": "おくる",
+    "meaning": "寄送"
+   },
+   {
+    "word": "放送",
+    "reading": "ほうそう",
+    "meaning": "广播"
+   }
+  ]
+ },
+ {
+  "char": "受",
+  "on": "ジュ",
+  "kun": "う-ける",
+  "meaning": "接受",
+  "week": 9,
+  "parts": "爫+冖+又",
+  "story": "上面的手交，下面的手接。",
+  "words": [
+   {
+    "word": "受ける",
+    "reading": "うける",
+    "meaning": "接受"
+   },
+   {
+    "word": "受付",
+    "reading": "うけつけ",
+    "meaning": "前台"
+   }
+  ]
+ },
+ {
+  "char": "誘",
+  "on": "ユウ",
+  "kun": "さそ-う",
+  "meaning": "邀请",
+  "week": 9,
+  "parts": "言+秀",
+  "story": "用好话引诱。",
+  "words": [
+   {
+    "word": "誘う",
+    "reading": "さそう",
+    "meaning": "邀请"
+   }
+  ]
+ },
+ {
+  "char": "束",
+  "on": "ソク",
+  "kun": "たば",
+  "meaning": "束",
+  "week": 9,
+  "parts": "木+口",
+  "story": "把木柴捆成一束。",
+  "words": [
+   {
+    "word": "約束",
+    "reading": "やくそく",
+    "meaning": "约定"
+   },
+   {
+    "word": "花束",
+    "reading": "はなたば",
+    "meaning": "花束"
+   }
+  ]
+ },
+ {
+  "char": "説",
+  "on": "セツ",
+  "kun": "と-く",
+  "meaning": "说明",
+  "week": 9,
+  "parts": "言+兑",
+  "story": "用话解开。",
+  "words": [
+   {
+    "word": "説明",
+    "reading": "せつめい",
+    "meaning": "说明"
+   },
+   {
+    "word": "小説",
+    "reading": "しょうせつ",
+    "meaning": "小说"
+   }
+  ]
+ },
+ {
+  "char": "尋",
+  "on": "ジン",
+  "kun": "たず-ねる",
+  "meaning": "询问",
+  "week": 9,
+  "parts": "彐+工+口+寸",
+  "story": "伸手问询。",
+  "words": [
+   {
+    "word": "尋ねる",
+    "reading": "たずねる",
+    "meaning": "询问"
+   }
+  ]
+ },
+ {
+  "char": "呼",
+  "on": "コ",
+  "kun": "よ-ぶ",
+  "meaning": "叫",
+  "week": 9,
+  "parts": "口+乎",
+  "story": "张口呼喊。",
+  "words": [
+   {
+    "word": "呼ぶ",
+    "reading": "よぶ",
+    "meaning": "叫"
+   }
+  ]
+ },
+ {
+  "char": "探",
+  "on": "タン",
+  "kun": "さが-す",
+  "meaning": "找",
+  "week": 9,
+  "parts": "扌+罙",
+  "story": "手伸进深处找。",
+  "words": [
+   {
+    "word": "探す",
+    "reading": "さがす",
+    "meaning": "找"
+   }
+  ]
+ },
+ {
+  "char": "待",
+  "on": "タイ",
+  "kun": "ま-つ",
+  "meaning": "等",
+  "week": 9,
+  "parts": "彳+寺",
+  "story": "在寺前路边等候。",
+  "words": [
+   {
+    "word": "待つ",
+    "reading": "まつ",
+    "meaning": "等"
+   },
+   {
+    "word": "期待",
+    "reading": "きたい",
+    "meaning": "期待"
+   }
+  ]
+ },
+ {
+  "char": "着",
+  "on": "チャク",
+  "kun": "き-る",
+  "meaning": "穿；到达",
+  "week": 9,
+  "parts": "𦍌+目",
+  "story": "羊毛穿在身上。",
+  "words": [
+   {
+    "word": "着る",
+    "reading": "きる",
+    "meaning": "穿"
+   },
+   {
+    "word": "到着",
+    "reading": "とうちゃく",
+    "meaning": "到达"
+   }
+  ]
+ },
+ {
+  "char": "脱",
+  "on": "ダツ",
+  "kun": "ぬ-ぐ",
+  "meaning": "脱",
+  "week": 9,
+  "parts": "月+兑",
+  "story": "从身体上脱下。",
+  "words": [
+   {
+    "word": "脱ぐ",
+    "reading": "ぬぐ",
+    "meaning": "脱"
+   }
+  ]
+ },
+ {
+  "char": "当",
+  "on": "トウ",
+  "kun": "あ-たる",
+  "meaning": "中；当",
+  "week": 9,
+  "parts": "⺌+彐",
+  "story": "正好对上。",
+  "words": [
+   {
+    "word": "当たる",
+    "reading": "あたる",
+    "meaning": "中"
+   },
+   {
+    "word": "本当",
+    "reading": "ほんとう",
+    "meaning": "真的"
+   }
+  ]
+ },
+ {
+  "char": "押",
+  "on": "オウ",
+  "kun": "お-す",
+  "meaning": "推",
+  "week": 9,
+  "parts": "扌+甲",
+  "story": "用手按下。",
+  "words": [
+   {
+    "word": "押す",
+    "reading": "おす",
+    "meaning": "推"
+   }
+  ]
+ },
+ {
+  "char": "投",
+  "on": "トウ",
+  "kun": "な-げる",
+  "meaning": "投",
+  "week": 9,
+  "parts": "扌+殳",
+  "story": "用手扔出。",
+  "words": [
+   {
+    "word": "投げる",
+    "reading": "なげる",
+    "meaning": "扔"
+   }
+  ]
+ },
+ {
+  "char": "最",
+  "on": "サイ",
+  "kun": "もっと-も",
+  "meaning": "最",
+  "week": 10,
+  "parts": "日+取",
+  "story": "在太阳下取得最好的。",
+  "words": [
+   {
+    "word": "最近",
+    "reading": "さいきん",
+    "meaning": "最近"
+   },
+   {
+    "word": "最初",
+    "reading": "さいしょ",
+    "meaning": "最初"
+   }
+  ]
+ },
+ {
+  "char": "以",
+  "on": "イ",
+  "kun": "-",
+  "meaning": "以",
+  "week": 10,
+  "parts": "象形",
+  "story": "以此为界。",
+  "words": [
+   {
+    "word": "以前",
+    "reading": "いぜん",
+    "meaning": "以前"
+   },
+   {
+    "word": "以上",
+    "reading": "いじょう",
+    "meaning": "以上"
+   }
+  ]
+ },
+ {
+  "char": "全",
+  "on": "ゼン",
+  "kun": "まった-く",
+  "meaning": "全",
+  "week": 10,
+  "parts": "人+王",
+  "story": "人把玉护得完整。",
+  "words": [
+   {
+    "word": "全然",
+    "reading": "ぜんぜん",
+    "meaning": "完全"
+   },
+   {
+    "word": "全部",
+    "reading": "ぜんぶ",
+    "meaning": "全部"
+   }
+  ]
+ },
+ {
+  "char": "然",
+  "on": "ゼン",
+  "kun": "-",
+  "meaning": "然",
+  "week": 10,
+  "parts": "肰+灬",
+  "story": "烤肉自然熟。",
+  "words": [
+   {
+    "word": "全然",
+    "reading": "ぜんぜん",
+    "meaning": "完全"
+   },
+   {
+    "word": "自然",
+    "reading": "しぜん",
+    "meaning": "自然"
+   }
+  ]
+ },
+ {
+  "char": "必",
+  "on": "ヒツ",
+  "kun": "かなら-ず",
+  "meaning": "必定",
+  "week": 10,
+  "parts": "心+丿",
+  "story": "心里刻下记号——一定。",
+  "words": [
+   {
+    "word": "必ず",
+    "reading": "かならず",
+    "meaning": "一定"
+   },
+   {
+    "word": "必要",
+    "reading": "ひつよう",
+    "meaning": "必要"
+   }
+  ]
+ },
+ {
+  "char": "特",
+  "on": "トク",
+  "kun": "-",
+  "meaning": "特别",
+  "week": 10,
+  "parts": "牛+寺",
+  "story": "寺里特别的牛。",
+  "words": [
+   {
+    "word": "特に",
+    "reading": "とくに",
+    "meaning": "特别"
+   },
+   {
+    "word": "特急",
+    "reading": "とっきゅう",
+    "meaning": "特快"
+   }
+  ]
+ },
+ {
+  "char": "実",
+  "on": "ジツ",
+  "kun": "み",
+  "meaning": "果实；实际",
+  "week": 10,
+  "parts": "宀+美形",
+  "story": "屋里装满果实。",
+  "words": [
+   {
+    "word": "実は",
+    "reading": "じつは",
+    "meaning": "其实"
+   },
+   {
+    "word": "実",
+    "reading": "み",
+    "meaning": "果实"
+   }
+  ]
+ },
+ {
+  "char": "確",
+  "on": "カク",
+  "kun": "たし-か",
+  "meaning": "确实",
+  "week": 10,
+  "parts": "石+隺",
+  "story": "石头一样确定。",
+  "words": [
+   {
+    "word": "確かに",
+    "reading": "たしかに",
+    "meaning": "的确"
+   },
+   {
+    "word": "確認",
+    "reading": "かくにん",
+    "meaning": "确认"
+   }
+  ]
+ },
+ {
+  "char": "互",
+  "on": "ゴ",
+  "kun": "たが-い",
+  "meaning": "互相",
+  "week": 10,
+  "parts": "象形",
+  "story": "绞绳互相缠绕。",
+  "words": [
+   {
+    "word": "互いに",
+    "reading": "たがいに",
+    "meaning": "互相"
+   }
+  ]
+ },
+ {
+  "char": "次",
+  "on": "ジ",
+  "kun": "つぎ",
+  "meaning": "下一个",
+  "week": 10,
+  "parts": "冫+欠",
+  "story": "一个接一个。",
+  "words": [
+   {
+    "word": "次",
+    "reading": "つぎ",
+    "meaning": "下一个"
+   },
+   {
+    "word": "次々",
+    "reading": "つぎつぎ",
+    "meaning": "接连"
+   }
+  ]
+ },
+ {
+  "char": "突",
+  "on": "トツ",
+  "kun": "つ-く",
+  "meaning": "突然",
+  "week": 10,
+  "parts": "穴+犬",
+  "story": "狗突然从洞里窜出。",
+  "words": [
+   {
+    "word": "突然",
+    "reading": "とつぜん",
+    "meaning": "突然"
+   }
+  ]
+ },
+ {
+  "char": "偶",
+  "on": "グウ",
+  "kun": "-",
+  "meaning": "偶然；偶数",
+  "week": 10,
+  "parts": "亻+禺",
+  "story": "人偶然相遇。",
+  "words": [
+   {
+    "word": "偶然",
+    "reading": "ぐうぜん",
+    "meaning": "偶然"
+   }
+  ]
+ },
+ {
+  "char": "同",
+  "on": "ドウ",
+  "kun": "おな-じ",
+  "meaning": "相同",
+  "week": 10,
+  "parts": "冂+一+口",
+  "story": "同一个口径。",
+  "words": [
+   {
+    "word": "同時",
+    "reading": "どうじ",
+    "meaning": "同时"
+   },
+   {
+    "word": "同じ",
+    "reading": "おなじ",
+    "meaning": "相同"
+   }
+  ]
+ },
+ {
+  "char": "例",
+  "on": "レイ",
+  "kun": "たと-える",
+  "meaning": "例",
+  "week": 10,
+  "parts": "亻+列",
+  "story": "列出来给人看的例子。",
+  "words": [
+   {
+    "word": "例えば",
+    "reading": "たとえば",
+    "meaning": "例如"
+   }
+  ]
+ },
+ {
+  "char": "朝",
+  "on": "チョウ",
+  "kun": "あさ",
+  "meaning": "早上",
+  "week": 10,
+  "parts": "𠦝+月",
+  "story": "月亮还在、太阳从草间升起。",
+  "words": [
+   {
+    "word": "今朝",
+    "reading": "けさ",
+    "meaning": "今早"
+   },
+   {
+    "word": "朝",
+    "reading": "あさ",
+    "meaning": "早上"
+   }
+  ]
+ },
+ {
+  "char": "夜",
+  "on": "ヤ",
+  "kun": "よる",
+  "meaning": "夜",
+  "week": 10,
+  "parts": "亠+亻+夕",
+  "story": "人在月下。",
+  "words": [
+   {
+    "word": "今夜",
+    "reading": "こんや",
+    "meaning": "今晚"
+   },
+   {
+    "word": "夜中",
+    "reading": "よなか",
+    "meaning": "半夜"
+   }
+  ]
+ },
+ {
+  "char": "週",
+  "on": "シュウ",
+  "kun": "-",
+  "meaning": "周",
+  "week": 10,
+  "parts": "辶+周",
+  "story": "走一圈——一周。",
+  "words": [
+   {
+    "word": "週末",
+    "reading": "しゅうまつ",
+    "meaning": "周末"
+   },
+   {
+    "word": "毎週",
+    "reading": "まいしゅう",
+    "meaning": "每周"
+   }
+  ]
+ },
+ {
+  "char": "末",
+  "on": "マツ",
+  "kun": "すえ",
+  "meaning": "末",
+  "week": 10,
+  "parts": "木+一",
+  "story": "树梢的末端。",
+  "words": [
+   {
+    "word": "週末",
+    "reading": "しゅうまつ",
+    "meaning": "周末"
+   },
+   {
+    "word": "年末",
+    "reading": "ねんまつ",
+    "meaning": "年末"
+   }
+  ]
+ },
+ {
+  "char": "夕",
+  "on": "セキ",
+  "kun": "ゆう",
+  "meaning": "傍晚",
+  "week": 10,
+  "parts": "象形",
+  "story": "半个月亮。",
+  "words": [
+   {
+    "word": "夕方",
+    "reading": "ゆうがた",
+    "meaning": "傍晚"
+   }
+  ]
+ },
+ {
+  "char": "昼",
+  "on": "チュウ",
+  "kun": "ひる",
+  "meaning": "白天；中午",
+  "week": 10,
+  "parts": "尺+旦",
+  "story": "太阳当头。",
+  "words": [
+   {
+    "word": "昼間",
+    "reading": "ひるま",
+    "meaning": "白天"
+   }
+  ]
+ },
+ {
+  "char": "広",
+  "on": "コウ",
+  "kun": "ひろ-い",
+  "meaning": "宽",
+  "week": 11,
+  "parts": "广+厶",
+  "story": "宽敞的屋子。",
+  "words": [
+   {
+    "word": "広い",
+    "reading": "ひろい",
+    "meaning": "宽"
+   },
+   {
+    "word": "広告",
+    "reading": "こうこく",
+    "meaning": "广告"
+   }
+  ]
+ },
+ {
+  "char": "短",
+  "on": "タン",
+  "kun": "みじか-い",
+  "meaning": "短",
+  "week": 11,
+  "parts": "矢+豆",
+  "story": "比箭还短。",
+  "words": [
+   {
+    "word": "短い",
+    "reading": "みじかい",
+    "meaning": "短"
+   },
+   {
+    "word": "短所",
+    "reading": "たんしょ",
+    "meaning": "短处"
+   }
+  ]
+ },
+ {
+  "char": "低",
+  "on": "テイ",
+  "kun": "ひく-い",
+  "meaning": "低",
+  "week": 11,
+  "parts": "亻+氐",
+  "story": "人弯下来低。",
+  "words": [
+   {
+    "word": "低い",
+    "reading": "ひくい",
+    "meaning": "低"
+   }
+  ]
+ },
+ {
+  "char": "太",
+  "on": "タイ",
+  "kun": "ふと-い",
+  "meaning": "粗；胖",
+  "week": 11,
+  "parts": "大+丶",
+  "story": "比大还多一点。",
+  "words": [
+   {
+    "word": "太い",
+    "reading": "ふとい",
+    "meaning": "粗"
+   },
+   {
+    "word": "太陽",
+    "reading": "たいよう",
+    "meaning": "太阳"
+   }
+  ]
+ },
+ {
+  "char": "細",
+  "on": "サイ",
+  "kun": "ほそ-い",
+  "meaning": "细",
+  "week": 11,
+  "parts": "糸+田",
+  "story": "田间细丝。",
+  "words": [
+   {
+    "word": "細い",
+    "reading": "ほそい",
+    "meaning": "细"
+   }
+  ]
+ },
+ {
+  "char": "深",
+  "on": "シン",
+  "kun": "ふか-い",
+  "meaning": "深",
+  "week": 11,
+  "parts": "氵+罙",
+  "story": "水很深。",
+  "words": [
+   {
+    "word": "深い",
+    "reading": "ふかい",
+    "meaning": "深"
+   }
+  ]
+ },
+ {
+  "char": "浅",
+  "on": "セン",
+  "kun": "あさ-い",
+  "meaning": "浅",
+  "week": 11,
+  "parts": "氵+戋",
+  "story": "水少很浅。",
+  "words": [
+   {
+    "word": "浅い",
+    "reading": "あさい",
+    "meaning": "浅"
+   }
+  ]
+ },
+ {
+  "char": "厚",
+  "on": "コウ",
+  "kun": "あつ-い",
+  "meaning": "厚",
+  "week": 11,
+  "parts": "厂+旱形",
+  "story": "山崖层层厚。",
+  "words": [
+   {
+    "word": "厚い",
+    "reading": "あつい",
+    "meaning": "厚"
+   }
+  ]
+ },
+ {
+  "char": "丸",
+  "on": "ガン",
+  "kun": "まる-い",
+  "meaning": "圆",
+  "week": 11,
+  "parts": "象形",
+  "story": "弯曲成圆。",
+  "words": [
+   {
+    "word": "丸い",
+    "reading": "まるい",
+    "meaning": "圆"
+   }
+  ]
+ },
+ {
+  "char": "珍",
+  "on": "チン",
+  "kun": "めずら-しい",
+  "meaning": "珍稀",
+  "week": 11,
+  "parts": "王+㐱",
+  "story": "珍贵的玉。",
+  "words": [
+   {
+    "word": "珍しい",
+    "reading": "めずらしい",
+    "meaning": "罕见"
+   }
+  ]
+ },
+ {
+  "char": "美",
+  "on": "ビ",
+  "kun": "うつく-しい",
+  "meaning": "美",
+  "week": 11,
+  "parts": "羊+大",
+  "story": "大羊很美。",
+  "words": [
+   {
+    "word": "美しい",
+    "reading": "うつくしい",
+    "meaning": "美"
+   },
+   {
+    "word": "美術",
+    "reading": "びじゅつ",
+    "meaning": "美术"
+   }
+  ]
+ },
+ {
+  "char": "要",
+  "on": "ヨウ",
+  "kun": "い-る",
+  "meaning": "要",
+  "week": 11,
+  "parts": "覀+女",
+  "story": "女子叉腰——重要。",
+  "words": [
+   {
+    "word": "必要",
+    "reading": "ひつよう",
+    "meaning": "必要"
+   },
+   {
+    "word": "重要",
+    "reading": "じゅうよう",
+    "meaning": "重要"
+   }
+  ]
+ },
+ {
+  "char": "複",
+  "on": "フク",
+  "kun": "-",
+  "meaning": "复",
+  "week": 11,
+  "parts": "衤+复",
+  "story": "衣服一层又一层。",
+  "words": [
+   {
+    "word": "複雑",
+    "reading": "ふくざつ",
+    "meaning": "复杂"
+   }
+  ]
+ },
+ {
+  "char": "有",
+  "on": "ユウ",
+  "kun": "あ-る",
+  "meaning": "有",
+  "week": 11,
+  "parts": "𠂇+月",
+  "story": "手里拿着肉。",
+  "words": [
+   {
+    "word": "有名",
+    "reading": "ゆうめい",
+    "meaning": "有名"
+   }
+  ]
+ },
+ {
+  "char": "派",
+  "on": "ハ",
+  "kun": "-",
+  "meaning": "派",
+  "week": 11,
+  "parts": "氵+𠂢",
+  "story": "水的分支。",
+  "words": [
+   {
+    "word": "立派",
+    "reading": "りっぱ",
+    "meaning": "出色"
+   }
+  ]
+ },
+ {
+  "char": "素",
+  "on": "ソ",
+  "kun": "-",
+  "meaning": "素；朴素",
+  "week": 11,
+  "parts": "龶+糸",
+  "story": "原色的丝。",
+  "words": [
+   {
+    "word": "素敵",
+    "reading": "すてき",
+    "meaning": "极好"
+   },
+   {
+    "word": "素直",
+    "reading": "すなお",
+    "meaning": "坦率"
+   }
+  ]
+ },
+ {
+  "char": "敵",
+  "on": "テキ",
+  "kun": "かたき",
+  "meaning": "敌",
+  "week": 11,
+  "parts": "啇+攵",
+  "story": "敌人。",
+  "words": [
+   {
+    "word": "素敵",
+    "reading": "すてき",
+    "meaning": "极好"
+   },
+   {
+    "word": "敵",
+    "reading": "てき",
+    "meaning": "敌人"
+   }
+  ]
+ },
+ {
+  "char": "様",
+  "on": "ヨウ",
+  "kun": "さま",
+  "meaning": "样子",
+  "week": 11,
+  "parts": "木+羕",
+  "story": "木的样式。",
+  "words": [
+   {
+    "word": "様々",
+    "reading": "さまざま",
+    "meaning": "各种"
+   },
+   {
+    "word": "様子",
+    "reading": "ようす",
+    "meaning": "样子"
+   }
+  ]
+ },
+ {
+  "char": "暇",
+  "on": "カ",
+  "kun": "ひま",
+  "meaning": "空闲",
+  "week": 11,
+  "parts": "日+叚",
+  "story": "空出的日子。",
+  "words": [
+   {
+    "word": "暇",
+    "reading": "ひま",
+    "meaning": "空闲"
+   }
+  ]
+ },
+ {
+  "char": "駄",
+  "on": "ダ",
+  "kun": "-",
+  "meaning": "劣等",
+  "week": 11,
+  "parts": "馬+太",
+  "story": "驮东西的马——没用的。",
+  "words": [
+   {
+    "word": "無駄",
+    "reading": "むだ",
+    "meaning": "浪费"
+   }
+  ]
+ },
+ {
+  "char": "完",
+  "on": "カン",
+  "kun": "-",
+  "meaning": "完",
+  "week": 11,
+  "parts": "宀+元",
+  "story": "屋子造完。",
+  "words": [
+   {
+    "word": "完全",
+    "reading": "かんぜん",
+    "meaning": "完全"
+   },
+   {
+    "word": "完成",
+    "reading": "かんせい",
+    "meaning": "完成"
+   }
+  ]
+ },
+ {
+  "char": "服",
+  "on": "フク",
+  "kun": "-",
+  "meaning": "衣服",
+  "week": 12,
+  "parts": "月+𠬝",
+  "story": "贴身穿的东西。",
+  "words": [
+   {
+    "word": "洋服",
+    "reading": "ようふく",
+    "meaning": "衣服"
+   },
+   {
+    "word": "服",
+    "reading": "ふく",
+    "meaning": "衣服"
+   }
+  ]
+ },
+ {
+  "char": "帽",
+  "on": "ボウ",
+  "kun": "-",
+  "meaning": "帽子",
+  "week": 12,
+  "parts": "巾+冒",
+  "story": "盖在头上的巾。",
+  "words": [
+   {
+    "word": "帽子",
+    "reading": "ぼうし",
+    "meaning": "帽子"
+   }
+  ]
+ },
+ {
+  "char": "眼",
+  "on": "ガン",
+  "kun": "め",
+  "meaning": "眼",
+  "week": 12,
+  "parts": "目+艮",
+  "story": "眼睛。",
+  "words": [
+   {
+    "word": "眼鏡",
+    "reading": "めがね",
+    "meaning": "眼镜"
+   }
+  ]
+ },
+ {
+  "char": "傘",
+  "on": "サン",
+  "kun": "かさ",
+  "meaning": "伞",
+  "week": 12,
+  "parts": "象形",
+  "story": "撑开的伞。",
+  "words": [
+   {
+    "word": "傘",
+    "reading": "かさ",
+    "meaning": "伞"
+   }
+  ]
+ },
+ {
+  "char": "袖",
+  "on": "シュウ",
+  "kun": "そで",
+  "meaning": "袖子",
+  "week": 12,
+  "parts": "衤+由",
+  "story": "衣服伸出手的地方。",
+  "words": [
+   {
+    "word": "袖",
+    "reading": "そで",
+    "meaning": "袖子"
+   }
+  ]
+ },
+ {
+  "char": "柄",
+  "on": "ヘイ",
+  "kun": "がら",
+  "meaning": "花纹；柄",
+  "week": 12,
+  "parts": "木+丙",
+  "story": "木柄。",
+  "words": [
+   {
+    "word": "柄",
+    "reading": "がら",
+    "meaning": "花纹"
+   }
+  ]
+ },
+ {
+  "char": "形",
+  "on": "ケイ",
+  "kun": "かたち",
+  "meaning": "形状",
+  "week": 12,
+  "parts": "开+彡",
+  "story": "有花纹的样子。",
+  "words": [
+   {
+    "word": "形",
+    "reading": "かたち",
+    "meaning": "形状"
+   }
+  ]
+ },
+ {
+  "char": "倍",
+  "on": "バイ",
+  "kun": "-",
+  "meaning": "倍",
+  "week": 12,
+  "parts": "亻+咅",
+  "story": "人数翻倍。",
+  "words": [
+   {
+    "word": "倍",
+    "reading": "ばい",
+    "meaning": "倍"
+   }
+  ]
+ },
+ {
+  "char": "初",
+  "on": "ショ",
+  "kun": "はじ-め",
+  "meaning": "初",
+  "week": 12,
+  "parts": "衤+刀",
+  "story": "用刀裁衣是第一步。",
+  "words": [
+   {
+    "word": "最初",
+    "reading": "さいしょ",
+    "meaning": "最初"
+   },
+   {
+    "word": "初めて",
+    "reading": "はじめて",
+    "meaning": "第一次"
+   }
+  ]
+ },
+ {
+  "char": "容",
+  "on": "ヨウ",
+  "kun": "-",
+  "meaning": "容纳",
+  "week": 12,
+  "parts": "宀+谷",
+  "story": "屋子像山谷般容纳。",
+  "words": [
+   {
+    "word": "内容",
+    "reading": "ないよう",
+    "meaning": "内容"
+   }
+  ]
+ },
+ {
+  "char": "原",
+  "on": "ゲン",
+  "kun": "はら",
+  "meaning": "原",
+  "week": 12,
+  "parts": "厂+泉",
+  "story": "山崖下的泉源。",
+  "words": [
+   {
+    "word": "原因",
+    "reading": "げんいん",
+    "meaning": "原因"
+   }
+  ]
+ },
+ {
+  "char": "慣",
+  "on": "カン",
+  "kun": "な-れる",
+  "meaning": "习惯",
+  "week": 12,
+  "parts": "忄+貫",
+  "story": "心里贯通了。",
+  "words": [
+   {
+    "word": "習慣",
+    "reading": "しゅうかん",
+    "meaning": "习惯"
+   }
+  ]
+ },
+ {
+  "char": "未",
+  "on": "ミ",
+  "kun": "-",
+  "meaning": "未",
+  "week": 12,
+  "parts": "象形",
+  "story": "树枝还没长成。",
+  "words": [
+   {
+    "word": "未来",
+    "reading": "みらい",
+    "meaning": "未来"
+   }
+  ]
+ },
+ {
+  "char": "現",
+  "on": "ゲン",
+  "kun": "あらわ-れる",
+  "meaning": "现",
+  "week": 12,
+  "parts": "王+見",
+  "story": "玉的光泽显现。",
+  "words": [
+   {
+    "word": "現在",
+    "reading": "げんざい",
+    "meaning": "现在"
+   }
+  ]
+ },
+ {
+  "char": "誕",
+  "on": "タン",
+  "kun": "-",
+  "meaning": "诞生",
+  "week": 12,
+  "parts": "言+延",
+  "story": "延续的话——诞生。",
+  "words": [
+   {
+    "word": "誕生日",
+    "reading": "たんじょうび",
+    "meaning": "生日"
+   }
+  ]
+ },
+ {
+  "char": "歌",
+  "on": "カ",
+  "kun": "うた",
+  "meaning": "歌",
+  "week": 12,
+  "parts": "哥+欠",
+  "story": "张口唱歌。",
+  "words": [
+   {
+    "word": "歌",
+    "reading": "うた",
+    "meaning": "歌"
+   },
+   {
+    "word": "歌手",
+    "reading": "かしゅ",
+    "meaning": "歌手"
+   }
+  ]
+ },
+ {
+  "char": "絵",
+  "on": "カイ",
+  "kun": "え",
+  "meaning": "画",
+  "week": 12,
+  "parts": "糸+会",
+  "story": "丝线会合成的图。",
+  "words": [
+   {
+    "word": "絵",
+    "reading": "え",
+    "meaning": "画"
+   }
+  ]
+ },
+ {
+  "char": "勝",
+  "on": "ショウ",
+  "kun": "か-つ",
+  "meaning": "胜",
+  "week": 12,
+  "parts": "月+券+力",
+  "story": "用力获胜。",
+  "words": [
+   {
+    "word": "勝つ",
+    "reading": "かつ",
+    "meaning": "赢"
+   },
+   {
+    "word": "優勝",
+    "reading": "ゆうしょう",
+    "meaning": "冠军"
+   }
+  ]
+ },
+ {
+  "char": "負",
+  "on": "フ",
+  "kun": "ま-ける",
+  "meaning": "输",
+  "week": 12,
+  "parts": "⺈+貝",
+  "story": "背着债务——输。",
+  "words": [
+   {
+    "word": "負ける",
+    "reading": "まける",
+    "meaning": "输"
+   }
+  ]
+ },
+ {
+  "char": "釣",
+  "on": "チョウ",
+  "kun": "つ-る",
+  "meaning": "钓",
+  "week": 12,
+  "parts": "金+勺",
+  "story": "金属钩钓鱼。",
+  "words": [
+   {
+    "word": "釣り",
+    "reading": "つり",
+    "meaning": "钓鱼"
+   }
+  ]
+ },
+ {
+  "char": "泳",
+  "on": "エイ",
+  "kun": "およ-ぐ",
+  "meaning": "游泳",
+  "week": 12,
+  "parts": "氵+永",
+  "story": "在水里长久地游。",
+  "words": [
+   {
+    "word": "泳ぐ",
+    "reading": "およぐ",
+    "meaning": "游泳"
+   },
+   {
+    "word": "水泳",
+    "reading": "すいえい",
+    "meaning": "游泳"
+   }
+  ]
+ },
+ {
+  "char": "走",
+  "on": "ソウ",
+  "kun": "はし-る",
+  "meaning": "跑",
+  "week": 12,
+  "parts": "土+龰",
+  "story": "人甩开腿跑。",
+  "words": [
+   {
+    "word": "走る",
+    "reading": "はしる",
+    "meaning": "跑"
+   }
+  ]
+ },
+ {
+  "char": "遊",
+  "on": "ユウ",
+  "kun": "あそ-ぶ",
+  "meaning": "玩",
+  "week": 12,
+  "parts": "辶+斿",
+  "story": "到处走着玩。",
+  "words": [
+   {
+    "word": "遊ぶ",
+    "reading": "あそぶ",
+    "meaning": "玩"
+   }
+  ]
+ },
+ {
+  "char": "弾",
+  "on": "ダン",
+  "kun": "ひ-く",
+  "meaning": "弹",
+  "week": 12,
+  "parts": "弓+単",
+  "story": "拉弓弹出。",
+  "words": [
+   {
+    "word": "弾く",
+    "reading": "ひく",
+    "meaning": "弹奏"
+   }
+  ]
+ },
+ {
+  "char": "撮",
+  "on": "サツ",
+  "kun": "と-る",
+  "meaning": "拍摄",
+  "week": 12,
+  "parts": "扌+最",
+  "story": "用手抓住最好的瞬间。",
+  "words": [
+   {
+    "word": "撮る",
+    "reading": "とる",
+    "meaning": "拍照"
+   }
+  ]
+ }
+]
