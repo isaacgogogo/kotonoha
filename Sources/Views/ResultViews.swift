@@ -70,11 +70,12 @@ struct LessonResultView: View {
                 Text("🧿 封印了妖怪：" + sealed.joined(separator: "、")).font(.headline)
             }
 
-            if stage >= 1 && streakExtended { streakCard.transition(.scale.combined(with: .opacity)) }
-            if stage >= 1 { affinityCard.transition(.move(edge: .bottom).combined(with: .opacity)) }
-            if stage >= 2 { questCard.transition(.move(edge: .bottom).combined(with: .opacity)) }
-            if stage >= 3 { leagueCard.transition(.move(edge: .bottom).combined(with: .opacity)) }
-            if stage >= 4 && !events.achievements.isEmpty { achievementCard.transition(.scale.combined(with: .opacity)) }
+            // 所有卡片一开始就参与布局（先透明占位），窗口高度一次到位；之后只做淡入动画，不再撑高窗口
+            if streakExtended { streakCard.reveal(stage >= 1, pop: true) }
+            affinityCard.reveal(stage >= 1)
+            questCard.reveal(stage >= 2)
+            leagueCard.reveal(stage >= 3)
+            if !events.achievements.isEmpty { achievementCard.reveal(stage >= 4, pop: true) }
 
             HStack(spacing: 12) {
                 if let n = next {
@@ -271,6 +272,17 @@ struct LessonResultView: View {
 }
 
 // MARK: - 共用小组件
+
+extension View {
+    /// 占住位置的出场动画：未显示时透明且略微下移/缩小，但仍占据布局空间
+    func reveal(_ shown: Bool, pop: Bool = false) -> some View {
+        self.opacity(shown ? 1 : 0)
+            .scaleEffect(shown || !pop ? 1 : 0.6)
+            .offset(y: shown || pop ? 0 : 30)
+            .accessibilityHidden(!shown)
+            .allowsHitTesting(shown)
+    }
+}
 
 struct QuestRow: View {
     let q: QuestStatus

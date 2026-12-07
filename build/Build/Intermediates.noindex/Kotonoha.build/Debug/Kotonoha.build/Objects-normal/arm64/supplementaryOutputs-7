@@ -1,23 +1,23 @@
 {
-  "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/Sources/Engine/Tadoku.swift" : {
-    "const-values" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/Tadoku.swiftconstvalues",
-    "dependencies" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/Tadoku.d",
-    "diagnostics" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/Tadoku.dia",
-    "object" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/Tadoku.o",
-    "swift-dependencies" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/Tadoku.swiftdeps"
+  "/Volumes/硬盘盒/WorkSpace/Kotonoha/Sources/Services/SpeakingCoach.swift" : {
+    "const-values" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/SpeakingCoach.swiftconstvalues",
+    "dependencies" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/SpeakingCoach.d",
+    "diagnostics" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/SpeakingCoach.dia",
+    "object" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/SpeakingCoach.o",
+    "swift-dependencies" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/SpeakingCoach.swiftdeps"
   },
-  "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/Sources/Views/RootView.swift" : {
-    "const-values" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/RootView.swiftconstvalues",
-    "dependencies" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/RootView.d",
-    "diagnostics" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/RootView.dia",
-    "object" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/RootView.o",
-    "swift-dependencies" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/RootView.swiftdeps"
+  "/Volumes/硬盘盒/WorkSpace/Kotonoha/Sources/Services/SpeechService.swift" : {
+    "const-values" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/SpeechService.swiftconstvalues",
+    "dependencies" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/SpeechService.d",
+    "diagnostics" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/SpeechService.dia",
+    "object" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/SpeechService.o",
+    "swift-dependencies" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/SpeechService.swiftdeps"
   },
-  "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/Sources/Views/SessionView.swift" : {
-    "const-values" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/SessionView.swiftconstvalues",
-    "dependencies" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/SessionView.d",
-    "diagnostics" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/SessionView.dia",
-    "object" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/SessionView.o",
-    "swift-dependencies" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/SessionView.swiftdeps"
+  "/Volumes/硬盘盒/WorkSpace/Kotonoha/Sources/Views/SessionView.swift" : {
+    "const-values" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/SessionView.swiftconstvalues",
+    "dependencies" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/SessionView.d",
+    "diagnostics" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/SessionView.dia",
+    "object" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/SessionView.o",
+    "swift-dependencies" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/SessionView.swiftdeps"
   }
 }

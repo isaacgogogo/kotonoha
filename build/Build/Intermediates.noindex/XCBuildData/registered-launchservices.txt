@@ -68,3 +68,5 @@
 /Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Products/Debug/Kotonoha.app
 /Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Products/Debug/Kotonoha.app
 /Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Products/Debug/Kotonoha.app
+/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Products/Debug/Kotonoha.app
+/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Products/Debug/Kotonoha.app
