@@ -18,3 +18,6 @@
 /Volumes/硬盘盒/WorkSpace/Kotonoha/build/dd/Build/Products/Debug/Kotonoha.app
 /Volumes/硬盘盒/WorkSpace/Kotonoha/build/dd/Build/Products/Debug/Kotonoha.app
 /Volumes/硬盘盒/WorkSpace/Kotonoha/build/dd/Build/Products/Debug/Kotonoha.app
+/Volumes/硬盘盒/WorkSpace/Kotonoha/build/dd/Build/Products/Debug/Kotonoha.app
+/Volumes/硬盘盒/WorkSpace/Kotonoha/build/dd/Build/Products/Debug/Kotonoha.app
+/Volumes/硬盘盒/WorkSpace/Kotonoha/build/dd/Build/Products/Debug/Kotonoha.app

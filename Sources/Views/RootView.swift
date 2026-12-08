@@ -111,6 +111,8 @@ struct RootView: View {
     @State private var askGoal = false
     /// 调试：-resultDemo 用假数据预览结算页（不写入学习记录）
     @State private var resultDemo = false
+    /// 调试：-lightningDemo 预览守关妖怪、波次横幅和闪电挑战（不写入学习记录）
+    @State private var lightningDemo = false
 
     var body: some View {
         HStack(spacing: 0) {
@@ -205,6 +207,7 @@ struct RootView: View {
             if CommandLine.arguments.contains("-forceDark") { NSApp.appearance = NSAppearance(named: .darkAqua) }
             if CommandLine.arguments.contains("-forceLight") { NSApp.appearance = NSAppearance(named: .aqua) }
             if CommandLine.arguments.contains("-resultDemo") { resultDemo = true }
+            if CommandLine.arguments.contains("-lightningDemo") { lightningDemo = true }
             SpeakingCoach.selfTestIfRequested()
             AvatarSheet.renderIfRequested()
             CursorSheet.renderIfRequested()
@@ -218,6 +221,20 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             League.settleIfNeeded(); Quests.ensureToday(); var ev = MotivationEvents(); Quests.claim(into: &ev); Achievements.check(into: &ev); checkDailyGoal()
         }
+        #if DEBUG
+        .sheet(isPresented: $lightningDemo) {
+            VStack(spacing: 16) {
+                GuardianBar(name: "契約入道", emoji: "👺", hp: 3, maxHP: 5, hearts: 2, fled: false)
+                LightningRound(pool: Array(ContentLibrary.shared.vocab.prefix(30))) { _, _, _ in lightningDemo = false }
+                    .padding(26).background(GamePanelBackground(radius: 24))
+            }
+            .padding(28)
+            .frame(width: 760, height: 640)
+            .background(GameBackdrop())
+            .overlay { WaveBanner(info: WaveBannerInfo(title: "WAVE 2 CLEAR!", sub: "🎁 💰 +25 XP", next: "⚠️ 守关妖怪 👺「契約入道」出现！", color: .red)) }
+            .fontDesign(.rounded).tint(Theme.accent).buttonStyle(.gameSecondary)
+        }
+        #endif
         .sheet(isPresented: $resultDemo) {
             ScrollView {
                 LessonResultView(kind: .words, title: "結算デモ", stars: 3, correct: 12, answered: 12, xp: 180, bestCombo: 12,

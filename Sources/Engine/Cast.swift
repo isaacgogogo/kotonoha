@@ -172,7 +172,7 @@ enum Cast {
 
     static func host(for kind: LessonKind) -> Townie {
         switch kind {
-        case .review, .story: return kotone
+        case .review, .story, .tower: return kotone
         case .words: return haru
         case .kanji, .jlpt: return chiyo
         case .grammar, .reading: return shizuku

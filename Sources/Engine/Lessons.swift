@@ -3,7 +3,7 @@ import SwiftUI
 // MARK: - 闯关：把每天的学习拆成 3–5 分钟一关（参考多邻国的课程路线、开心词场的星级闯关）
 
 enum LessonKind: String, Codable {
-    case review, words, kanji, jlpt, grammar, reading, listening, translate, story
+    case review, words, kanji, jlpt, grammar, reading, listening, translate, story, tower
 
     var emoji: String {
         switch self {
@@ -16,6 +16,7 @@ enum LessonKind: String, Codable {
         case .listening: return "🎧"
         case .translate: return "✍️"
         case .story: return "📜"
+        case .tower: return "🗼"
         }
     }
     var name: String {
@@ -29,6 +30,7 @@ enum LessonKind: String, Codable {
         case .listening: return "聴解ラジオ"
         case .translate: return "翻訳工房"
         case .story: return "今日の物語"
+        case .tower: return "試練の塔"
         }
     }
     var color: Color {
@@ -42,10 +44,13 @@ enum LessonKind: String, Codable {
         case .listening: return .purple
         case .translate: return .pink
         case .story: return Theme.gold
+        case .tower: return Color(red: 0.45, green: 0.3, blue: 0.75)
         }
     }
     /// 每天只出现一次的关卡类型（其余类型按剩余学习量动态生成）
     var oncePerDay: Bool { [.jlpt, .listening, .translate].contains(self) }
+    /// 有「波次 + 守关妖怪 + 闪电挑战」的关卡（阅读、剧情是一整篇，不拆）
+    var hasWaves: Bool { ![.reading, .story].contains(self) }
 }
 
 struct Lesson: Identifiable {
@@ -56,7 +61,7 @@ struct Lesson: Identifiable {
     var steps: [SessionStep]
     var questionCount: Int { steps.filter(\.isQuestion).count }
     /// 粗估时长（分钟）
-    var seconds: Int { steps.reduce(0) { $0 + $1.estSeconds } }
+    var seconds: Int { steps.reduce(0) { $0 + $1.estSeconds } + (kind.hasWaves ? Planner.lightningSeconds + 20 : 0) }
     var minutes: Int { max(1, Int((Double(seconds) / 60).rounded())) }
 }
 
@@ -179,8 +184,10 @@ extension Planner {
         }
     }
 
-    /// 每一关的目标用时（秒）：约 4 分钟
-    static let lessonSeconds = 240
+    /// 每一关的目标用时（秒）：约 7 分钟（三个波次 + 守关妖怪），关末再加一轮闪电挑战
+    static let lessonSeconds = 420
+    /// 闪电挑战限时（秒）
+    static let lightningSeconds = 45
 
     /// 按估计用时把一段切成几关，每关时间尽量相等。
     /// atCardGroups：学新内容的段只在“新一组卡片开始”处切，保证先学后练不被拆开
@@ -224,6 +231,58 @@ extension Planner {
         }
         if !words.isEmpty { return words.prefix(4).joined(separator: "・") + (words.count > 4 ? "…" : "") }
         return "\(q) 题"
+    }
+}
+
+// MARK: - 试炼之塔：今日关卡全部通关后，可以一层一层往上爬（用已学内容加练）
+
+extension Planner {
+    /// 今天已经爬了几层
+    static var towerFloorsToday: Int { store.today.lessonList.filter { $0.kind == LessonKind.tower.rawValue }.count }
+
+    /// 下一层：挑已学、今天还没复习过、记得最不牢的内容
+    static func towerLesson() -> Lesson? {
+        let start = Calendar.current.startOfDay(for: Date())
+        let floor = towerFloorsToday + 1
+        let keys = store.state.cards
+            .filter { ($0.value.lastReview ?? .distantPast) < start && $0.value.reps > 0 }
+            .sorted { $0.value.stability < $1.value.stability }
+            .map(\.key)
+        // 层数越高题越多：10 题起，每层 +2，最多 20 题
+        let n = min(20, 10 + (floor - 1) * 2)
+        let qs = Array(keys.prefix(n * 2)).shuffled().prefix(n).compactMap { question(for: $0) }
+        guard qs.count >= 4 else { return nil }
+        return Lesson(kind: .tower, title: "試練の塔 \(floor)F", subtitle: "已学内容加练 \(qs.count) 题",
+                      steps: qs.map { .question($0) })
+    }
+
+    /// 闪电挑战的题库：已学单词（不够时用本关的新词补）
+    static func lightningPool(extra: [VocabItem] = []) -> [VocabItem] {
+        var vs = store.state.cards.keys.filter { $0.hasPrefix("v:") }.shuffled().prefix(40).compactMap { lib.vocabItem($0) }
+        for v in extra where !vs.contains(where: { $0.id == v.id }) { vs.append(v) }
+        return vs.count >= 6 ? vs.shuffled() : []
+    }
+}
+
+// MARK: - 关内战利品
+
+@MainActor
+enum LessonLoot {
+    /// 每清完一个波次掷一次：大多是经验，偶尔护身符 / 双倍经验
+    static func roll() -> (emoji: String, text: String, xp: Int) {
+        let store = UserStore.shared
+        let r = Double.random(in: 0..<1)
+        if r < 0.04 {
+            store.update { $0.omamori += 1 }
+            return ("🧿", "护身符 +1", 0)
+        }
+        if r < 0.12 && !store.boostActive {
+            store.update { $0.boostUntil = Date().addingTimeInterval(10 * 60) }
+            return ("⚡️", "10 分钟双倍经验", 0)
+        }
+        let xp = [10, 15, 20, 25, 30, 40].randomElement()!
+        let got = store.gainXP(xp)
+        return ("💰", "+\(got) XP", got)
     }
 }
 

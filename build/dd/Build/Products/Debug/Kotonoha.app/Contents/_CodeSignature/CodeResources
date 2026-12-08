@@ -855,7 +855,7 @@
 		<dict>
 			<key>cdhash</key>
 			<data>
-			jjf3eJQfFtSZ3OlMstqUbWuCw44=
+			Mk9bbT7XzqxLdej/KIXUabJDAZI=
 			</data>
 			<key>requirement</key>
 			<string>identifier "Kotonoha.debug" and anchor apple generic and certificate leaf[subject.CN] = "Apple Development: Jiang Wu (4CJ3N6EN6Y)" and certificate 1[field.1.2.840.113635.100.6.2.1] /* exists */</string>

@@ -13,11 +13,11 @@
     "object" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/dd/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/SpeechService.o",
     "swift-dependencies" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/dd/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/SpeechService.swiftdeps"
   },
-  "/Volumes/硬盘盒/WorkSpace/Kotonoha/Sources/Views/TadokuView.swift" : {
-    "const-values" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/dd/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/TadokuView.swiftconstvalues",
-    "dependencies" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/dd/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/TadokuView.d",
-    "diagnostics" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/dd/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/TadokuView.dia",
-    "object" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/dd/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/TadokuView.o",
-    "swift-dependencies" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/dd/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/TadokuView.swiftdeps"
+  "/Volumes/硬盘盒/WorkSpace/Kotonoha/Sources/Views/RootView.swift" : {
+    "const-values" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/dd/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/RootView.swiftconstvalues",
+    "dependencies" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/dd/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/RootView.d",
+    "diagnostics" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/dd/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/RootView.dia",
+    "object" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/dd/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/RootView.o",
+    "swift-dependencies" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/dd/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/RootView.swiftdeps"
   }
 }

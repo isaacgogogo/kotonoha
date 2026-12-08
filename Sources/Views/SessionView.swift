@@ -43,6 +43,19 @@ struct SessionView: View {
     @State private var extraSteps: [SessionStep] = []
     @State private var pendingRetry: [Question] = []
     @State private var retryIDs: Set<UUID> = []
+    // 关内玩法：波次 / 金色题 / 守关妖怪 / 闪电挑战
+    @State private var waveStarts: [Int] = []
+    @State private var golden: Set<UUID> = []
+    @State private var guardian: (name: String, emoji: String)?
+    @State private var guardianHP = 0
+    @State private var guardianMax = 0
+    @State private var hearts = 3
+    @State private var guardianFled = false
+    @State private var banner: WaveBannerInfo?
+    @State private var loot: [String] = []
+    @State private var lightning: [VocabItem] = []
+    @State private var inLightning = false
+    @State private var lightningDone = false
 
     let timer = Timer.publish(every: 15, on: .main, in: .common).autoconnect()
 
@@ -64,6 +77,13 @@ struct SessionView: View {
         return Cast.kotone
     }
 
+    var wavesOn: Bool { if case .lesson(let k) = session.mode, k.hasWaves { return true }; return false }
+    var waveCount: Int { waveStarts.count + 1 }
+    /// 当前第几波（关末的错题重做算最后一波）
+    var currentWave: Int { 1 + waveStarts.filter { index >= $0 }.count }
+    var inGuardianWave: Bool { guardian != nil && currentWave == waveCount }
+    var isGolden: Bool { if !finished, !inLightning, steps.indices.contains(index), case .question(let q) = steps[index] { return golden.contains(q.id) }; return false }
+
     var body: some View {
         VStack(spacing: 0) {
             header
@@ -84,7 +104,7 @@ struct SessionView: View {
                                          next: nextLesson, dayDone: dayDone,
                                          streakExtended: streakExtended, milestone: milestone,
                                          rankBefore: rankBefore, rankAfter: rankAfter, events: events,
-                                         host: host, affinityUp: affinityUp,
+                                         host: host, affinityUp: affinityUp, loot: loot,
                                          close: { router.session = nil },
                                          startNext: { l in
                                              router.session = ActiveSession(mode: .lesson(l.kind), title: l.title, steps: l.steps)
@@ -95,8 +115,22 @@ struct SessionView: View {
                                           readinessBefore: readinessBefore, bossWon: isBoss ? bossWon : nil) {
                             router.session = nil
                         }
+                    } else if inLightning {
+                        LightningRound(pool: lightning) { c, t, b in lightningEnded(c, t, b) }
+                            .padding(26)
+                            .background(GamePanelBackground(radius: 24))
+                            .padding(.bottom, 5)
                     } else {
                         VStack(alignment: .leading, spacing: 12) {
+                            if inGuardianWave, let g = guardian {
+                                GuardianBar(name: g.name, emoji: g.emoji, hp: guardianHP, maxHP: guardianMax, hearts: hearts, fled: guardianFled)
+                            }
+                            if isGolden {
+                                Label("金色题 · 答对经验 ×3", systemImage: "sparkles")
+                                    .font(.callout.weight(.heavy)).foregroundStyle(Color(red: 0.6, green: 0.4, blue: 0))
+                                    .padding(.horizontal, 12).padding(.vertical, 6)
+                                    .background(Capsule().fill(Theme.gold.opacity(0.3)))
+                            }
                             if case .question(let q) = steps[index], retryIDs.contains(q.id) {
                                 Label("错题重做 · 做对才算过关（还剩 \(retryLeft) 题）", systemImage: "arrow.counterclockwise.circle.fill")
                                     .font(.callout.bold()).foregroundStyle(.orange)
@@ -109,6 +143,14 @@ struct SessionView: View {
                         .padding(26)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(GamePanelBackground(radius: 24))
+                        .overlay {
+                            if isGolden {
+                                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                                    .strokeBorder(LinearGradient(colors: [Color(red: 1, green: 0.9, blue: 0.5), Theme.gold, Color(red: 0.8, green: 0.5, blue: 0.1)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 4)
+                                    .shadow(color: Theme.gold.opacity(0.6), radius: 8)
+                                    .allowsHitTesting(false)
+                            }
+                        }
                         .padding(.bottom, 5)
                     }
                 }
@@ -126,6 +168,10 @@ struct SessionView: View {
             bossHP = questionCount
             start = Date(); lastTick = Date()
             SFX.play(.start)
+            setupWaves()
+        }
+        .overlay {
+            if let b = banner { WaveBanner(info: b).id(b.id).transition(.opacity) }
         }
         .overlay(alignment: .bottomTrailing) {
             if let c = cheer, !finished, !store.state.settings.focusMode {
@@ -172,8 +218,18 @@ struct SessionView: View {
                     ProgressView(value: Double(bossHP), total: Double(max(1, questionCount))).tint(.red).frame(width: 120)
                     Text("❤️ \(playerHP)").monospacedDigit()
                 }
+            } else if inLightning {
+                Text("⚡️ BONUS").font(.headline.weight(.heavy)).foregroundStyle(.orange)
+                Spacer()
             } else {
                 FatProgressBar(value: Double(min(index, steps.count)) / Double(max(1, steps.count)), onFire: combo >= 5)
+                if wavesOn && !waveStarts.isEmpty && !finished {
+                    Text("WAVE \(min(currentWave, waveCount))/\(waveCount)")
+                        .font(.caption.weight(.heavy).monospacedDigit())
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 8).padding(.vertical, 3)
+                        .background(Capsule().fill(inGuardianWave ? Color.red : Theme.indigo))
+                }
             }
             if combo >= 3 && !store.state.settings.focusMode {
                 Text("\(combo) COMBO\(combo >= 10 ? " 🔥本気" : "")")
@@ -242,8 +298,108 @@ struct SessionView: View {
                     extraSteps += pendingRetry.map { .question($0) }
                     pendingRetry = []
                     index += 1
-                } else { finish() }
+                } else { endMain() }
             } else { index += 1 }
+        }
+        if wavesOn, waveStarts.contains(index) { waveCleared(currentWave - 1) }
+    }
+
+    /// 主线（含错题重做）做完：有闪电挑战就先玩一轮，再结算
+    func endMain() {
+        if wavesOn && !lightning.isEmpty && !lightningDone { inLightning = true } else { finish() }
+    }
+
+    func lightningEnded(_ c: Int, _ t: Int, _ best: Int) {
+        lightningDone = true
+        if t > 0 {
+            let g = store.gainXP(c * 4 + (best >= 10 ? 20 : 0))
+            xpGained += g
+            loot.append("⚡️ 闪电挑战 \(c)/\(t) · +\(g) XP")
+            store.markStudied()
+        }
+        inLightning = false
+        finish()
+    }
+
+    // MARK: 波次 / 金色题 / 守关妖怪
+
+    func setupWaves() {
+        guard wavesOn else { return }
+        let s = session.steps
+        lightning = Planner.lightningPool(extra: s.compactMap { if case .card(.vocab(let v)) = $0 { return v }; return nil })
+        let qIdx = s.indices.filter { s[$0].isQuestion }
+        guard qIdx.count >= 6 else { return }
+        let n = qIdx.count
+        let waves = n >= 9 ? 3 : 2
+        // 只在「上一步是题目」的地方分波，不把学习卡和它后面的练习拆开
+        let cands = s.indices.filter { i in
+            guard i > 0, s[i - 1].isQuestion else { return false }
+            if case .section = s[i] { return false }
+            return true
+        }
+        var starts: [Int] = []
+        for w in 1..<waves {
+            let target = qIdx[n * w / waves]
+            if let b = cands.filter({ $0 > (starts.last ?? 0) }).min(by: { abs($0 - target) < abs($1 - target) }) { starts.append(b) }
+        }
+        waveStarts = starts
+        guard !starts.isEmpty else { return }
+        // 每波随机一道金色题
+        let bounds = [0] + starts + [s.count]
+        for w in 0..<(bounds.count - 1) {
+            let qs = qIdx.filter { $0 >= bounds[w] && $0 < bounds[w + 1] }
+            if let p = qs.randomElement(), case .question(let q) = s[p], q.kind != .speak { golden.insert(q.id) }
+        }
+        // 最后一波由守关妖怪把守：它由这一波里的某个词化成
+        let last = qIdx.filter { $0 >= starts.last! }
+        let key = last.compactMap { i -> String? in if case .question(let q) = s[i] { return q.itemKey }; return nil }.randomElement()
+            ?? "guardian:\(session.title)"
+        let g = YokaiNamer.make(for: key)
+        guardian = (g.0, g.1)
+        guardianHP = last.count; guardianMax = last.count
+        showBanner(WaveBannerInfo(title: "WAVE 1", next: "共 \(waveCount) 波 · 最后一波有守关妖怪", color: Theme.indigo), after: 0.4)
+    }
+
+    func showBanner(_ b: WaveBannerInfo, after: Double = 0, hold: Double = 2.0) {
+        guard !store.state.settings.focusMode else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + after) {
+            withAnimation(.spring(response: 0.35)) { banner = b }
+            DispatchQueue.main.asyncAfter(deadline: .now() + hold) {
+                if banner?.id == b.id { withAnimation(.easeOut(duration: 0.3)) { banner = nil } }
+            }
+        }
+    }
+
+    func waveCleared(_ w: Int) {
+        let l = LessonLoot.roll()
+        xpGained += l.xp
+        loot.append("\(l.emoji) 第 \(w) 波宝箱 · \(l.text)")
+        SFX.play(.coin)
+        let lastNext = w + 1 == waveCount
+        showBanner(WaveBannerInfo(title: "WAVE \(w) CLEAR!", sub: "🎁 \(l.emoji) \(l.text)",
+                                  next: lastNext ? "⚠️ 守关妖怪 \(guardian?.emoji ?? "👹")「\(guardian?.name ?? "")」出现！" : "WAVE \(w + 1) START",
+                                  color: lastNext ? .red : Theme.matcha), hold: 2.2)
+    }
+
+    /// 守关妖怪：答对砍一刀，答错被反击掉一颗心
+    func guardianHit(_ ok: Bool) {
+        guard inGuardianWave, !guardianFled, guardianHP > 0, let g = guardian else { return }
+        if ok {
+            guardianHP -= 1
+            SFX.play(.bosshit)
+            if guardianHP == 0 {
+                let got = store.gainXP(30)
+                xpGained += got
+                loot.append("\(g.emoji) 讨伐「\(g.name)」 · +\(got) XP")
+                SFX.play(.victory)
+                showBanner(WaveBannerInfo(title: "討伐成功！", sub: "\(g.emoji) \(g.name) · +\(got) XP", color: Theme.gold), hold: 1.8)
+            }
+        } else {
+            hearts -= 1
+            if hearts <= 0 {
+                guardianFled = true
+                showBanner(WaveBannerInfo(title: "妖怪逃走了…", sub: "红心用完了，下次再讨伐它", color: .gray), hold: 1.8)
+            }
         }
     }
 
@@ -288,6 +444,7 @@ struct SessionView: View {
             // 重做的题：不再计入正确率、不再改记忆曲线，只给一点经验
             if v.ok { combo += 1; comboFlash.toggle(); maxCombo = max(maxCombo, combo); if combo == 3 || combo % 5 == 0 { showBurst() } } else { combo = 0 }
             reactToAnswer(v.ok)
+            guardianHit(v.ok)
             if v.ok { xpGained += store.gainXP(max(2, q.xp / 3)) }
             store.markStudied()
             next()
@@ -299,7 +456,9 @@ struct SessionView: View {
         maxCombo = max(maxCombo, combo)
         reactToAnswer(v.ok)
         store.state.bestCombo = max(store.state.bestCombo, combo)
-        let mult = combo >= 10 ? 1.5 : 1.0
+        let mult = (combo >= 10 ? 1.5 : 1.0) * (golden.contains(q.id) && v.ok ? 3 : 1)
+        guardianHit(v.ok)
+        if golden.contains(q.id) && v.ok { SFX.play(.coin) }
         let gain = store.gainXP(v.ok ? Int(Double(q.xp) * mult) : 2)
         xpGained += gain
         store.noteCombo(combo)
@@ -417,6 +576,8 @@ struct SessionView: View {
             LessonPlan.shared.rebuildNow()
             nextLesson = LessonPlan.shared.next
             dayDone = nextLesson == nil && !wasComplete
+            // 今日关卡打完了：下一关就是试炼之塔的下一层
+            if nextLesson == nil { nextLesson = Planner.towerLesson() }
             if dayDone { xpGained += store.boostActive ? 100 : 50 }   // 全部通关奖励已在 rebuildNow 里发放
             // 连胜：本次学习让连胜 +1
             streakExtended = streakBefore != store.state.streak && store.state.lastStudyDay == UserStore.todayKey

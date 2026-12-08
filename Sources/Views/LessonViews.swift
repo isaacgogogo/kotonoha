@@ -102,13 +102,43 @@ struct LessonPathView: View {
 
     var trophy: some View {
         let allDone = upcoming.isEmpty && ready
-        return HStack(spacing: 12) {
-            TreasureChest(open: allDone, size: 64).id(allDone)
-            Text(allDone ? "今日全部通关！" : "全部通关：+50 XP")
-                .font(.callout).foregroundStyle(allDone ? .primary : .secondary)
-                .frame(width: 150, alignment: .leading)
+        return VStack(spacing: 14) {
+            HStack(spacing: 12) {
+                TreasureChest(open: allDone, size: 64).id(allDone)
+                Text(allDone ? "今日全部通关！" : "全部通关：+50 XP")
+                    .font(.callout).foregroundStyle(allDone ? .primary : .secondary)
+                    .frame(width: 150, alignment: .leading)
+            }
+            .offset(x: 81)
+            tower(open: allDone)
         }
+    }
+
+    /// 试炼之塔：通关后开放，一层层往上爬
+    func tower(open: Bool) -> some View {
+        let floors = done.filter { $0.kind == LessonKind.tower.rawValue }.count
+        return Button {
+            if let l = Planner.towerLesson() { start(l) }
+        } label: {
+            HStack(spacing: 12) {
+                ZStack {
+                    Circle().fill(open ? LessonKind.tower.color : Color.secondary.opacity(0.15)).frame(width: 60, height: 60)
+                    Text("🗼").font(.system(size: 30)).grayscale(open ? 0 : 1).opacity(open ? 1 : 0.6)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(open ? "試練の塔 \(floors + 1)F ▶" : "🔒 試練の塔").font(.headline)
+                        .foregroundStyle(open ? LessonKind.tower.color : .secondary)
+                    Text(open ? (floors == 0 ? "用已学内容继续闯，越往上题越多" : "今天已爬到 \(floors)F，继续向上！")
+                              : "今日关卡全部通关后开放")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                .frame(width: 150, alignment: .leading)
+            }
+        }
+        .buttonStyle(.gamePlain)
+        .disabled(!open)
         .offset(x: 81)
+        .help(open ? "开始挑战试炼之塔" : "先完成今天的全部关卡")
     }
 }
 
@@ -126,3 +156,267 @@ struct StarRow: View {
     }
 }
 
+
+// MARK: - 关内：波次横幅
+
+struct WaveBannerInfo: Equatable {
+    var id = UUID()
+    var title: String
+    var sub: String = ""
+    var next: String = ""
+    var color: Color = Theme.accent
+}
+
+/// 波次切换时从中间弹出的大横幅（不挡操作，自动消失）
+struct WaveBanner: View {
+    let info: WaveBannerInfo
+    @State private var shown = false
+    var body: some View {
+        VStack(spacing: 8) {
+            RibbonTitle(text: info.title, color: info.color)
+                .scaleEffect(1.6)
+                .padding(.vertical, 10)
+            if !info.sub.isEmpty {
+                Text(info.sub).font(.title3.weight(.heavy))
+                    .padding(.horizontal, 14).padding(.vertical, 6)
+                    .background(GamePanelBackground(radius: 14))
+            }
+            if !info.next.isEmpty {
+                Text(info.next).font(.custom(Theme.jpFont, size: 20).weight(.heavy))
+                    .foregroundStyle(.white)
+                    .shadow(color: .black.opacity(0.5), radius: 0, y: 2)
+                    .shadow(color: .black.opacity(0.4), radius: 6)
+            }
+        }
+        .padding(30)
+        .background(Capsule().fill(.black.opacity(0.28)).blur(radius: 30))
+        .scaleEffect(shown ? 1 : 0.4)
+        .opacity(shown ? 1 : 0)
+        .onAppear { withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { shown = true } }
+        .allowsHitTesting(false)
+    }
+}
+
+// MARK: - 关内：守关妖怪
+
+struct GuardianBar: View {
+    let name: String, emoji: String
+    let hp: Int, maxHP: Int
+    let hearts: Int
+    let fled: Bool
+    @State private var shake = 0.0
+    @State private var flash = false
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(emoji).font(.system(size: 40))
+                .scaleEffect(hp == 0 ? 0.6 : 1)
+                .opacity(hp == 0 || fled ? 0.35 : 1)
+                .rotationEffect(.degrees(hp == 0 ? 90 : 0))
+                .offset(x: fled ? 40 : shake)
+                .colorMultiply(flash ? .red : .white)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text("守关妖怪").font(.caption2.weight(.heavy))
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(Capsule().fill(Color.red.opacity(0.85))).foregroundStyle(.white)
+                    Text(name).font(.custom(Theme.jpFont, size: 15).weight(.heavy))
+                    Spacer()
+                    Text(fled ? "逃走了…" : hp == 0 ? "討伐！" : "HP \(hp)/\(maxHP)")
+                        .font(.caption.weight(.heavy).monospacedDigit())
+                        .foregroundStyle(hp == 0 ? Theme.matcha : .secondary)
+                }
+                GameBar(value: Double(hp) / Double(max(1, maxHP)), height: 10).tint(.red)
+                    .animation(.spring(response: 0.4), value: hp)
+            }
+            HStack(spacing: 2) {
+                ForEach(0..<3, id: \.self) { i in
+                    Image(systemName: i < hearts ? "heart.fill" : "heart")
+                        .foregroundStyle(i < hearts ? Color.red : Color.secondary.opacity(0.5))
+                        .scaleEffect(i < hearts ? 1 : 0.85)
+                }
+            }
+            .font(.title3)
+            .help("答错会被妖怪反击，红心用完它就会逃走（拿不到讨伐奖励）")
+        }
+        .padding(.horizontal, 14).padding(.vertical, 10)
+        .background(GamePanelBackground(radius: 16, fill: Color.red.opacity(0.08)))
+        .onChange(of: hp) { _, _ in
+            withAnimation(.linear(duration: 0.05).repeatCount(5, autoreverses: true)) { shake = 8 }
+            flash = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { shake = 0; flash = false }
+        }
+        .animation(.spring(response: 0.5), value: fled)
+        .animation(.spring(response: 0.5), value: hearts)
+    }
+}
+
+// MARK: - 关末：闪电挑战（限时抢答，答错扣时间）
+
+struct LightningRound: View {
+    let pool: [VocabItem]
+    let done: (_ correct: Int, _ total: Int, _ best: Int) -> Void
+
+    struct Item { let prompt: String; let ask: String; let choices: [String]; let answer: String; let note: String }
+
+    @State private var started = false
+    @State private var over = false
+    @State private var left = Double(Planner.lightningSeconds)
+    @State private var items: [Item] = []
+    @State private var i = 0
+    @State private var picked: String?
+    @State private var correct = 0
+    @State private var total = 0
+    @State private var streak = 0
+    @State private var best = 0
+    @State private var penalty: Int?
+    let clock = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        VStack(spacing: 18) {
+            if !started { intro }
+            else if over { summary }
+            else if items.indices.contains(i) { play(items[i]) }
+        }
+        .frame(maxWidth: .infinity)
+        .onAppear { items = pool.map(Self.make) }
+        .onReceive(clock) { _ in
+            guard started, !over else { return }
+            left -= 0.1
+            if left <= 0 { left = 0; over = true; SFX.play(.victory) }
+        }
+    }
+
+    static func make(_ v: VocabItem) -> Item {
+        if JapaneseText.containsKanji(v.word) && Bool.random() {
+            let q = QuestionFactory.readingChoice(v)
+            return Item(prompt: v.word, ask: "读音是？", choices: q.choices, answer: v.reading, note: v.meaning)
+        }
+        var ms = [v.meaning]
+        for o in QuestionFactory.distractVocab(v, n: 6) where ms.count < 4 && !ms.contains(o.meaning) { ms.append(o.meaning) }
+        return Item(prompt: v.word, ask: "意思是？", choices: ms.shuffled(), answer: v.meaning, note: v.reading)
+    }
+
+    var intro: some View {
+        VStack(spacing: 16) {
+            Text("⚡️").font(.system(size: 70))
+            Text("闪电挑战").font(.custom(Theme.jpFont, size: 34).weight(.heavy))
+            Text("\(Planner.lightningSeconds) 秒内用已学的单词抢答：答对 +4 XP，连对 5 题加 2 秒，答错扣 3 秒")
+                .font(.title3).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            HStack(spacing: 12) {
+                Button { done(0, 0, 0) } label: { Text("跳过").frame(width: 90) }.controlSize(.large)
+                Button { SFX.play(.start); withAnimation { started = true } } label: { Text("开始 ⏎").frame(width: 140) }
+                    .buttonStyle(.game).tint(.orange).controlSize(.large)
+                    .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(.vertical, 30)
+    }
+
+    func play(_ it: Item) -> some View {
+        VStack(spacing: 18) {
+            HStack(spacing: 12) {
+                Text("⚡️").font(.title2)
+                GameBar(value: left / Double(Planner.lightningSeconds), height: 14)
+                    .tint(left < 10 ? .red : .orange)
+                    .animation(.linear(duration: 0.1), value: left)
+                Text(String(format: "%.0f", ceil(left))).font(.title2.weight(.heavy).monospacedDigit())
+                    .foregroundStyle(left < 10 ? .red : .primary)
+                    .frame(width: 40)
+                    .overlay(alignment: .top) {
+                        if let p = penalty {
+                            Text(p > 0 ? "+\(p)s" : "\(p)s").font(.headline.weight(.heavy))
+                                .foregroundStyle(p > 0 ? Theme.matcha : .red).offset(y: -22)
+                                .transition(.move(edge: .bottom).combined(with: .opacity))
+                        }
+                    }
+            }
+            HStack {
+                Text("✓ \(correct)").foregroundStyle(Theme.matcha)
+                if streak >= 3 { Text("\(streak) 連続").foregroundStyle(.orange) }
+                Spacer()
+                Text(it.ask).foregroundStyle(.secondary)
+            }
+            .font(.headline.monospacedDigit())
+            JPText(text: it.prompt, size: 54, furigana: false)
+                .padding(.vertical, 6)
+                .id(i)
+                .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity))
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                ForEach(Array(it.choices.enumerated()), id: \.offset) { n, c in
+                    Button { pick(c, it) } label: {
+                        HStack {
+                            Text("\(n + 1)").font(.caption.weight(.heavy)).foregroundStyle(.secondary)
+                            Text(c).font(.custom(Theme.jpFont, size: 17).weight(.bold)).lineLimit(2).minimumScaleFactor(0.7)
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.horizontal, 14).frame(maxWidth: .infinity, minHeight: 52)
+                    }
+                    .buttonStyle(TileButtonStyle(fill: tileColor(c, it)))
+                    .keyboardShortcut(KeyEquivalent(Character("\(n + 1)")), modifiers: [])
+                    .disabled(picked != nil)
+                }
+            }
+        }
+    }
+
+    func tileColor(_ c: String, _ it: Item) -> Color {
+        guard let p = picked else { return GameColors.tile }
+        if c == it.answer { return Theme.matcha.opacity(0.35) }
+        if c == p { return Color.red.opacity(0.3) }
+        return GameColors.tile
+    }
+
+    func pick(_ c: String, _ it: Item) {
+        guard picked == nil, !over else { return }
+        picked = c
+        total += 1
+        var bonus = 0
+        if c == it.answer {
+            correct += 1; streak += 1; best = max(best, streak)
+            SFX.play(streak % 5 == 0 ? .combo : .correct)
+            if streak % 5 == 0 { bonus = 2 }
+        } else {
+            streak = 0; bonus = -3
+            SFX.play(.wrong)
+        }
+        if bonus != 0 {
+            left = max(0, left + Double(bonus))
+            withAnimation(.spring(response: 0.3)) { penalty = bonus }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { withAnimation { penalty = nil } }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (c == it.answer ? 0.3 : 0.8)) {
+            guard !over else { return }
+            withAnimation(.easeOut(duration: 0.15)) {
+                picked = nil
+                i += 1
+                if i >= items.count { items = pool.shuffled().map(Self.make); i = 0 }
+            }
+        }
+    }
+
+    var summary: some View {
+        VStack(spacing: 14) {
+            Text("⏱ TIME UP!").font(.custom(Theme.jpFont, size: 34).weight(.heavy))
+            HStack(spacing: 14) {
+                stat("答对", "\(correct)/\(total)")
+                stat("最高连对", "\(best)")
+                stat("奖励", "+\(correct * 4 + (best >= 10 ? 20 : 0)) XP")
+            }
+            if best >= 10 { Text("🔥 连对 10 题以上，额外 +20 XP").foregroundStyle(.orange).font(.headline) }
+            Button { done(correct, total, best) } label: { Text("收下奖励 ⏎").frame(width: 160) }
+                .buttonStyle(.game).tint(Theme.gold).controlSize(.large)
+                .keyboardShortcut(.defaultAction)
+        }
+        .padding(.vertical, 24)
+    }
+
+    func stat(_ t: String, _ v: String) -> some View {
+        VStack(spacing: 4) {
+            Text(v).font(.title2.weight(.heavy).monospacedDigit())
+            Text(t).font(.caption).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity).padding(12)
+        .background(GamePanelBackground(radius: 14, fill: GameColors.tile))
+    }
+}

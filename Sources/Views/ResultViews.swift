@@ -17,6 +17,7 @@ struct LessonResultView: View {
     let events: MotivationEvents
     var host: Townie = Cast.kotone
     var affinityUp: Int? = nil
+    var loot: [String] = []
     let close: () -> Void
     let startNext: (Lesson) -> Void
 
@@ -103,6 +104,17 @@ struct LessonResultView: View {
             }
             if !sealed.isEmpty {
                 Text("🧿 封印了妖怪：" + sealed.joined(separator: "、")).font(.headline)
+            }
+            if !loot.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("🎁 本关战利品").font(.headline.weight(.heavy))
+                    ForEach(Array(loot.enumerated()), id: \.offset) { _, l in
+                        Text(l).font(.callout.weight(.semibold))
+                    }
+                }
+                .padding(14)
+                .frame(maxWidth: 460, alignment: .leading)
+                .background(GamePanelBackground(radius: 16, fill: GameColors.tile))
             }
 
             // 所有卡片一开始就参与布局（先透明占位），窗口高度一次到位；之后只做淡入动画，不再撑高窗口
