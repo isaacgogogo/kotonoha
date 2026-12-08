@@ -1,2 +1,0 @@
-Target dependency graph (1 target)
-Target 'Kotonoha' in project 'Kotonoha' (no dependencies)
