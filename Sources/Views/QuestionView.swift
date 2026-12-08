@@ -107,6 +107,14 @@ struct QuestionView: View {
 
     // MARK: 题干
 
+    /// 题干是中文（释义、中文例句、操作说明）：不标假名、不给朗读按钮
+    var promptIsChinese: Bool {
+        if [.match, .translateZhJa].contains(q.kind) { return true }
+        if q.kind == .reorder && q.title != "假名拼词" { return true }
+        if ["说日语", "选出对应的日语", "选出日语句子", "例句重组", "部件拼字"].contains(q.title) { return true }
+        return JapaneseText.looksChinese(q.prompt)
+    }
+
     @ViewBuilder var promptArea: some View {
         VStack(alignment: .leading, spacing: 8) {
             switch q.kind {
@@ -120,7 +128,7 @@ struct QuestionView: View {
                     if speech.isPlaying { Button("停止") { speech.stop() } }
                     Text("已播放 \(played) 次").font(.caption).foregroundStyle(.secondary)
                 }
-                if q.kind == .listen { JPText(text: q.prompt, size: 20).padding(.top, 6) }
+                if q.kind == .listen { JPText(text: q.prompt, size: 20, furigana: !promptIsChinese).padding(.top, 6) }
                 else { Text(q.prompt).font(.title3) }
             case .translateZhJa:
                 Text(q.prompt).font(.title2).textSelection(.enabled)
@@ -128,9 +136,13 @@ struct QuestionView: View {
                 HStack(alignment: .firstTextBaseline) {
                     // 考读音的题、模考：不标注音假名、不提供朗读，避免泄露答案
                     let revealsAnswer = examMode || q.title.hasPrefix("問題1") || ["假名拼词","读音输入", "汉字词读音", "读音判断", "选出对应的日语", "汉字书写", "形近字找茬"].contains(q.title)
-                    JPText(text: q.prompt, size: q.prompt.count <= 8 ? 40 : 24, furigana: !revealsAnswer)
-                    if !revealsAnswer, JapaneseText.containsKanji(q.prompt) || JapaneseText.isKana(q.prompt) {
-                        SpeakButton(text: q.prompt)
+                    if promptIsChinese {
+                        Text(q.prompt).font(.system(size: q.prompt.count <= 8 ? 34 : 22, weight: .medium)).textSelection(.enabled)
+                    } else {
+                        JPText(text: q.prompt, size: q.prompt.count <= 8 ? 40 : 24, furigana: !revealsAnswer)
+                        if !revealsAnswer, JapaneseText.containsKanji(q.prompt) || JapaneseText.isKana(q.prompt) {
+                            SpeakButton(text: q.prompt)
+                        }
                     }
                 }
             }
@@ -335,7 +347,10 @@ struct QuestionView: View {
         HStack(alignment: .top, spacing: 30) {
             VStack(spacing: 8) {
                 ForEach(q.pairs, id: \.left) { p in
-                    Button { selLeft = p.left } label: {
+                    Button {
+                        selLeft = p.left
+                        speech.speak(p.left, seed: p.left)   // 点日语就读出来
+                    } label: {
                         Text(p.left).font(.custom(Theme.jpFont, size: 18)).frame(maxWidth: .infinity).padding(12)
                             .contentShape(Rectangle())
                     }.buttonStyle(TileButtonStyle(
@@ -412,7 +427,10 @@ struct QuestionView: View {
         if examMode { onFinish(v, input); return }
         praise = (v.ok ? Praise.correct : Praise.wrong).randomElement()!
         hostLine = skippedSpeak ? Line("了解！また今度な", "了解！下次再练") : (v.ok ? host.correct : host.wrong).randomElement()
-        if let l = hostLine { let h = host; DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { TownieVoice.shared.say(h, l) } }
+        // 听力 / 听写题全程不让角色出声（只显示文字），免得和录音混在一起
+        if let l = hostLine, q.kind != .listen, q.kind != .dictation {
+            let h = host; DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { TownieVoice.shared.say(h, l) }
+        }
         withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) { verdict = v }
         if !v.ok { withAnimation(.linear(duration: 0.45)) { shake += 1 } }
         v.ok ? SFX.correct() : SFX.wrong()

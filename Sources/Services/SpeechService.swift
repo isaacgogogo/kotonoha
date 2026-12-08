@@ -151,6 +151,7 @@ final class SpeechService: NSObject, ObservableObject, AVAudioPlayerDelegate, AV
 
     func play(_ lines: [ListeningLine], seed: String, slow: Bool = false, owner o: UUID? = nil) {
         stop()
+        TownieVoice.shared.stop()   // 放录音时让角色闭嘴
         owner = o
         isPlaying = true
         let task = Task { [weak self] in

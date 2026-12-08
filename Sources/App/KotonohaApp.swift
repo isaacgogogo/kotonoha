@@ -170,7 +170,7 @@ struct JPText: View {
 
     var body: some View {
         let mode = store.state.settings.furigana
-        if !furigana || mode == 2 || !JapaneseText.containsKanji(text) {
+        if !furigana || mode == 2 || !JapaneseText.containsKanji(text) || JapaneseText.looksChinese(text) {
             Text(text).font(.custom(Theme.jpFont, size: size)).textSelection(.enabled)
         } else {
             let segs = JapaneseText.rubySegments(text)
@@ -206,10 +206,13 @@ struct SpeakButton: View {
     var speaker = "F"
     @EnvironmentObject var speech: SpeechService
     var body: some View {
-        Button { speech.speak(text, speaker: speaker, seed: text) } label: {
-            Image(systemName: "speaker.wave.2.fill")
+        // 中文不朗读（日语语音读中文是一串怪音）
+        if !JapaneseText.looksChinese(text) {
+            Button { speech.speak(text, speaker: speaker, seed: text) } label: {
+                Image(systemName: "speaker.wave.2.fill")
+            }
+            .buttonStyle(.borderless)
+            .help(speech.naturalAvailable ? "朗读" : "朗读（系统语音，建议在设置中配置自然语音）")
         }
-        .buttonStyle(.borderless)
-        .help(speech.naturalAvailable ? "朗读" : "朗读（系统语音，建议在设置中配置自然语音）")
     }
 }

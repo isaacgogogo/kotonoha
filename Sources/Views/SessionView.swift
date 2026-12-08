@@ -38,12 +38,24 @@ struct SessionView: View {
     @State private var cheer: (Expr, Line)?
     @State private var affinityUp: Int?
     @State private var cheerID = 0
+    @State private var burst: (combo: Int, id: Int)?
+    // 错题重做：本关做错的题，关末再做一遍，直到做对
+    @State private var extraSteps: [SessionStep] = []
+    @State private var pendingRetry: [Question] = []
+    @State private var retryIDs: Set<UUID> = []
 
     let timer = Timer.publish(every: 15, on: .main, in: .common).autoconnect()
 
-    var steps: [SessionStep] { session.steps }
+    var steps: [SessionStep] { session.steps + extraSteps }
+    /// 每日练习（闯关 / 每日课程）才有错题重做
+    var retriesWrong: Bool {
+        switch session.mode {
+        case .lesson, .daily: return true
+        default: return false
+        }
+    }
     var isBoss: Bool { if case .boss = session.mode { return true }; return false }
-    var questionCount: Int { steps.filter(\.isQuestion).count }
+    var questionCount: Int { session.steps.filter(\.isQuestion).count }
 
     /// 这一关的主持角色：闯关按关卡类型，其他练习按第一道题的技能
     var host: Townie {
@@ -77,14 +89,23 @@ struct SessionView: View {
                             router.session = nil
                         }
                     } else {
-                        stepView(steps[index]).id(steps[index].id)
-                            .environment(\.host, host)
+                        VStack(alignment: .leading, spacing: 12) {
+                            if case .question(let q) = steps[index], retryIDs.contains(q.id) {
+                                Label("错题重做 · 做对才算过关（还剩 \(retryLeft) 题）", systemImage: "arrow.counterclockwise.circle.fill")
+                                    .font(.callout.bold()).foregroundStyle(.orange)
+                                    .padding(.horizontal, 12).padding(.vertical, 6)
+                                    .background(Capsule().fill(Color.orange.opacity(0.14)))
+                            }
+                            stepView(steps[index]).id(steps[index].id)
+                                .environment(\.host, host)
+                        }
                     }
                 }
                 .padding(28)
                 .frame(maxWidth: 820)
                 .frame(maxWidth: .infinity)
             }
+            .scrollIndicators(.never)
         }
         .onAppear {
             readinessBefore = Readiness.report().overall
@@ -105,6 +126,18 @@ struct SessionView: View {
                 .id(cheerID)
             }
         }
+        .overlay {
+            // 连对反馈：窗口四周发光 + 里程碑时中央爆出连击数
+            if combo >= 3 && !finished && !store.state.settings.focusMode {
+                ComboGlow(combo: combo).padding(2).transition(.opacity)
+            }
+        }
+        .overlay {
+            if let b = burst, !store.state.settings.focusMode {
+                ComboBurst(combo: b.combo).id(b.id).transition(.opacity)
+            }
+        }
+        .animation(.easeInOut(duration: 0.3), value: combo >= 3)
         .onReceive(timer) { _ in tick() }
         .onDisappear { tick(); speech.stop() }
         .confirmationDialog("确定退出吗？已完成的部分会保存。", isPresented: $confirmQuit) {
@@ -177,11 +210,39 @@ struct SessionView: View {
         }
     }
 
+    /// 重做队列里还剩几题（含当前这题）
+    var retryLeft: Int {
+        let rest = steps.indices.filter { $0 >= index }.filter { i in
+            if case .question(let q) = steps[i] { return retryIDs.contains(q.id) } else { return false }
+        }.count
+        return rest + pendingRetry.count
+    }
+
     func next() {
         tick()
         withAnimation(.easeInOut(duration: 0.2)) {
-            if index + 1 >= steps.count { finish() } else { index += 1 }
+            if index + 1 >= steps.count {
+                if !pendingRetry.isEmpty {
+                    // 到关末了：把做错的题接到后面再做一轮
+                    if !extraSteps.contains(where: { if case .section = $0 { return true } else { return false } }) {
+                        extraSteps.append(.section(title: "错题重做", emoji: "🔁", detail: "刚才做错的 \(pendingRetry.count) 题再来一遍，做对才算过关"))
+                    }
+                    extraSteps += pendingRetry.map { .question($0) }
+                    pendingRetry = []
+                    index += 1
+                } else { finish() }
+            } else { index += 1 }
         }
+    }
+
+    /// 把做错的题放进重做队列（换个 id、打乱选项）
+    func queueRetry(_ q: Question) {
+        guard retriesWrong, !isBoss, q.kind != .speak else { return }
+        var r = q
+        r.id = UUID()
+        r.choices.shuffle()
+        retryIDs.insert(r.id)
+        pendingRetry.append(r)
     }
 
     func tick() {
@@ -209,8 +270,20 @@ struct SessionView: View {
     }
 
     func answer(_ q: Question, _ v: Verdict, _ ans: String) {
+        RecentQuestions.note(q)
+        if !v.ok { queueRetry(q) }
+        if retryIDs.contains(q.id) {
+            // 重做的题：不再计入正确率、不再改记忆曲线，只给一点经验
+            if v.ok { combo += 1; comboFlash.toggle(); maxCombo = max(maxCombo, combo); if combo == 3 || combo % 5 == 0 { showBurst() } } else { combo = 0 }
+            reactToAnswer(v.ok)
+            if v.ok { xpGained += store.gainXP(max(2, q.xp / 3)) }
+            store.markStudied()
+            next()
+            return
+        }
         answered += 1
         if v.ok { correct += 1; combo += 1; comboFlash.toggle(); if combo >= 5 && combo % 5 == 0 { SFX.play(.combo) } } else { combo = 0 }
+        if v.ok && (combo == 3 || combo % 5 == 0) { showBurst() }
         maxCombo = max(maxCombo, combo)
         reactToAnswer(v.ok)
         store.state.bestCombo = max(store.state.bestCombo, combo)
@@ -252,6 +325,15 @@ struct SessionView: View {
         }
         store.markStudied()
         next()
+    }
+
+    func showBurst() {
+        if combo == 3 { SFX.play(.combo) }
+        let id = (burst?.id ?? 0) + 1
+        burst = (combo, id)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) {
+            if burst?.id == id { withAnimation(.easeOut(duration: 0.3)) { burst = nil } }
+        }
     }
 
     /// コトネ 的即时反应：连对时夸奖，连错时安慰（多邻国式陪伴感）

@@ -56,19 +56,8 @@ struct Lesson: Identifiable {
     var steps: [SessionStep]
     var questionCount: Int { steps.filter(\.isQuestion).count }
     /// 粗估时长（分钟）
-    var minutes: Int {
-        var s = 0
-        for st in steps {
-            switch st {
-            case .card: s += 20
-            case .question: s += 25
-            case .reading: s += 240
-            case .story: s += 40
-            case .section: break
-            }
-        }
-        return max(1, Int((Double(s) / 60).rounded()))
-    }
+    var seconds: Int { steps.reduce(0) { $0 + $1.estSeconds } }
+    var minutes: Int { max(1, Int((Double(seconds) / 60).rounded())) }
 }
 
 /// 已完成的一关（写入当天 DayLog）
@@ -95,6 +84,27 @@ extension DayLog {
     var lessonStars: Int { lessonList.reduce(0) { $0 + $1.stars } }
 }
 
+// MARK: - 估时：每一步大概要多少秒
+
+extension SessionStep {
+    var estSeconds: Int {
+        switch self {
+        case .section: return 4
+        case .card(let c):
+            switch c {
+            case .vocab: return 15
+            case .kanji: return 25
+            case .grammar: return 45
+            }
+        case .question(let q): return q.estSeconds + 4     // 看反馈、点继续
+        case .reading(let p):
+            // 约 300 字/分 读完 + 每题 35 秒
+            return JapaneseText.charCount(p.text) * 60 / 300 + p.questions.count * 35
+        case .story(let ep): return 10 + ep.scenes.count * 8
+        }
+    }
+}
+
 // MARK: - 生成今天的关卡
 
 extension Planner {
@@ -103,7 +113,6 @@ extension Planner {
         let today = store.today.lessonList
         let doneKinds = Set(today.map(\.kind))
         let startOfDay = Calendar.current.startOfDay(for: Date())
-        let now = Date()
 
         // 1) 按环节分段
         var segments: [(LessonKind, [SessionStep])] = []
@@ -120,9 +129,9 @@ extension Planner {
                 var k = cur ?? .review
                 if k == .words, case .card(.kanji) = s { k = .kanji }
                 if k == .words || k == .kanji, case .question(let q) = s, q.itemKey?.hasPrefix("k:") == true { k = .kanji }
-                // 复习：今天已经复习过、且还没到期的题（例如妖怪）不再重复出现，否则关卡永远做不完
+                // 复习：今天已经复习过的题不再重复出现（答错的当关就会重做到对，明天再复习），否则关卡永远做不完
                 if k == .review, case .question(let q) = s, let key = q.itemKey, let c = store.state.cards[key],
-                   let last = c.lastReview, last >= startOfDay, c.due > now { continue }
+                   let last = c.lastReview, last >= startOfDay { continue }
                 if let i = segments.indices.last, segments[i].0 == k { segments[i].1.append(s) }
                 else { segments.append((k, [s])) }
             }
@@ -134,13 +143,12 @@ extension Planner {
         for (k, ss) in segments {
             if k.oncePerDay && doneKinds.contains(k.rawValue) { continue }
             if k == .reading { if readingsLeft == 0 { continue }; readingsLeft -= 1 }
+            // 按估计用时切：每关都在 lessonSeconds 左右
             let chunks: [[SessionStep]]
             switch k {
-            case .review: chunks = ss.chunked(10)
-            case .words: chunks = split(ss, minSteps: 8)
-            case .kanji: chunks = split(ss, minSteps: 6)
-            case .grammar: chunks = split(ss, minSteps: 6)
-            default: chunks = [ss]
+            case .words, .kanji, .grammar: chunks = split(ss, target: lessonSeconds, atCardGroups: true)
+            case .reading, .story: chunks = [ss]
+            default: chunks = split(ss, target: lessonSeconds, atCardGroups: false)
             }
             for c in chunks where !c.isEmpty {
                 lessons.append(Lesson(kind: k, title: k.name, subtitle: subtitle(k, c), steps: c))
@@ -171,20 +179,31 @@ extension Planner {
         }
     }
 
-    /// 在“卡片开始新一组”的位置切开，保证每关至少 minSteps 步；太短的尾巴并进上一关
-    static func split(_ ss: [SessionStep], minSteps: Int) -> [[SessionStep]] {
+    /// 每一关的目标用时（秒）：约 4 分钟
+    static let lessonSeconds = 240
+
+    /// 按估计用时把一段切成几关，每关时间尽量相等。
+    /// atCardGroups：学新内容的段只在“新一组卡片开始”处切，保证先学后练不被拆开
+    static func split(_ ss: [SessionStep], target: Int, atCardGroups: Bool) -> [[SessionStep]] {
+        let total = ss.reduce(0) { $0 + $1.estSeconds }
+        let n = max(1, Int((Double(total) / Double(target)).rounded()))
+        guard n > 1 else { return [ss] }
+        let per = Double(total) / Double(n)
         var out: [[SessionStep]] = []
         var cur: [SessionStep] = []
-        var sawQuestion = false
+        var acc = 0, sawQuestion = false
         for s in ss {
-            if case .card = s, sawQuestion, cur.count >= minSteps {
-                out.append(cur); cur = []; sawQuestion = false
+            let canCut: Bool
+            if atCardGroups { if case .card = s { canCut = sawQuestion } else { canCut = false } } else { canCut = true }
+            if canCut, !cur.isEmpty, Double(acc) >= per * 0.85, out.count < n - 1 {
+                out.append(cur); cur = []; acc = 0; sawQuestion = false
             }
             if case .question = s { sawQuestion = true }
-            cur.append(s)
+            cur.append(s); acc += s.estSeconds
         }
         if !cur.isEmpty {
-            if cur.count < minSteps / 2, !out.isEmpty { out[out.count - 1] += cur } else { out.append(cur) }
+            // 太短的尾巴并进上一关
+            if Double(acc) < per * 0.4, !out.isEmpty { out[out.count - 1] += cur } else { out.append(cur) }
         }
         return out
     }

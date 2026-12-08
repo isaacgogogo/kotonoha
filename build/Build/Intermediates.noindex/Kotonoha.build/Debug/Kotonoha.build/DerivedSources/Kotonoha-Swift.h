@@ -390,6 +390,7 @@ SWIFT_CLASS("_TtC8Kotonoha13SpeechService")
 
 SWIFT_CLASS("_TtC8Kotonoha11TownieVoice")
 @interface TownieVoice : NSObject <AVAudioPlayerDelegate>
+- (void)audioPlayerDidFinishPlaying:(AVAudioPlayer * _Nonnull)p successfully:(BOOL)flag;
 - (nonnull instancetype)init OBJC_DESIGNATED_INITIALIZER;
 @end
 

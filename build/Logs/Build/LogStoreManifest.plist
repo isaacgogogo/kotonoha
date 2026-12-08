@@ -6,7 +6,7 @@
 	<integer>13</integer>
 	<key>logs</key>
 	<dict>
-		<key>00B859E3-EC4F-4CE4-B7C5-EA50C8C6FCC1</key>
+		<key>417E1B42-BFCA-4EB3-BB26-50F32906D79C</key>
 		<dict>
 			<key>className</key>
 			<string>IDECommandLineBuildLog</string>
@@ -15,7 +15,7 @@
 			<key>domainType</key>
 			<string>Xcode.IDEActivityLogDomainType.BuildLog</string>
 			<key>fileName</key>
-			<string>00B859E3-EC4F-4CE4-B7C5-EA50C8C6FCC1.xcactivitylog</string>
+			<string>417E1B42-BFCA-4EB3-BB26-50F32906D79C.xcactivitylog</string>
 			<key>hasPrimaryLog</key>
 			<true/>
 			<key>primaryObservable</key>
@@ -29,7 +29,7 @@
 				<key>totalNumberOfTestFailures</key>
 				<integer>0</integer>
 				<key>totalNumberOfWarnings</key>
-				<integer>363</integer>
+				<integer>8</integer>
 			</dict>
 			<key>schemeIdentifier-containerName</key>
 			<string>Kotonoha project</string>
@@ -40,15 +40,15 @@
 			<key>signature</key>
 			<string>Building project Kotonoha with scheme Kotonoha and configuration Debug</string>
 			<key>timeStartedRecording</key>
-			<real>818340802.27227104</real>
+			<real>818386741.67642105</real>
 			<key>timeStoppedRecording</key>
-			<real>818340821.41886699</real>
+			<real>818386750.16853094</real>
 			<key>title</key>
 			<string>Building project Kotonoha with scheme Kotonoha and configuration Debug</string>
 			<key>uniqueIdentifier</key>
-			<string>00B859E3-EC4F-4CE4-B7C5-EA50C8C6FCC1</string>
+			<string>417E1B42-BFCA-4EB3-BB26-50F32906D79C</string>
 		</dict>
-		<key>C9DC12E4-0E1E-4B60-935D-48F6BCAE4B41</key>
+		<key>DE309179-40B0-47B5-A115-FDCAE6A9BD22</key>
 		<dict>
 			<key>className</key>
 			<string>IDECommandLineBuildLog</string>
@@ -57,7 +57,7 @@
 			<key>domainType</key>
 			<string>Xcode.IDEActivityLogDomainType.BuildLog</string>
 			<key>fileName</key>
-			<string>C9DC12E4-0E1E-4B60-935D-48F6BCAE4B41.xcactivitylog</string>
+			<string>DE309179-40B0-47B5-A115-FDCAE6A9BD22.xcactivitylog</string>
 			<key>hasPrimaryLog</key>
 			<true/>
 			<key>primaryObservable</key>
@@ -71,7 +71,7 @@
 				<key>totalNumberOfTestFailures</key>
 				<integer>0</integer>
 				<key>totalNumberOfWarnings</key>
-				<integer>12</integer>
+				<integer>8</integer>
 			</dict>
 			<key>schemeIdentifier-containerName</key>
 			<string>Kotonoha project</string>
@@ -82,13 +82,13 @@
 			<key>signature</key>
 			<string>Building project Kotonoha with scheme Kotonoha and configuration Debug</string>
 			<key>timeStartedRecording</key>
-			<real>818341164.02741098</real>
+			<real>818398611.19911003</real>
 			<key>timeStoppedRecording</key>
-			<real>818341173.89865804</real>
+			<real>818398620.51673698</real>
 			<key>title</key>
 			<string>Building project Kotonoha with scheme Kotonoha and configuration Debug</string>
 			<key>uniqueIdentifier</key>
-			<string>C9DC12E4-0E1E-4B60-935D-48F6BCAE4B41</string>
+			<string>DE309179-40B0-47B5-A115-FDCAE6A9BD22</string>
 		</dict>
 	</dict>
 </dict>

@@ -9,7 +9,7 @@
       "guid" : "f2a50fd477d5e71ea2d2f868c6e5ffc86bf2e0b25367d71fa10ce34db5f0dcfa"
     }
   ],
-  "containerPath" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/Kotonoha.xcodeproj",
+  "containerPath" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/Kotonoha.xcodeproj",
   "continueBuildingAfterErrors" : false,
   "dependencyScope" : "workspace",
   "enableIndexBuildArena" : false,
@@ -31,13 +31,13 @@
       "targetArchitecture" : "arm64"
     },
     "arenaInfo" : {
-      "buildIntermediatesPath" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex",
-      "buildProductsPath" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Products",
-      "derivedDataPath" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build",
-      "indexDataStoreFolderPath" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Index.noindex/DataStore",
+      "buildIntermediatesPath" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex",
+      "buildProductsPath" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Products",
+      "derivedDataPath" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build",
+      "indexDataStoreFolderPath" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Index.noindex/DataStore",
       "indexEnableDataStore" : true,
-      "indexPCHPath" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Index.noindex/PrecompiledHeaders",
-      "pchPath" : "/Volumes/硬盘盒/WorkSpace/学日语/Kotonoha/build/Build/Intermediates.noindex/PrecompiledHeaders"
+      "indexPCHPath" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Index.noindex/PrecompiledHeaders",
+      "pchPath" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/PrecompiledHeaders"
     },
     "configurationName" : "Debug",
     "overrides" : {

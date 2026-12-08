@@ -19,12 +19,5 @@
     "diagnostics" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/GameFX.dia",
     "object" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/GameFX.o",
     "swift-dependencies" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/GameFX.swiftdeps"
-  },
-  "/Volumes/硬盘盒/WorkSpace/Kotonoha/Sources/Views/HomeView.swift" : {
-    "const-values" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/HomeView.swiftconstvalues",
-    "dependencies" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/HomeView.d",
-    "diagnostics" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/HomeView.dia",
-    "object" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/HomeView.o",
-    "swift-dependencies" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/HomeView.swiftdeps"
   }
 }

@@ -19,6 +19,19 @@ enum JapaneseText {
         s.unicodeScalars.allSatisfy { (0x3040...0x30FF).contains($0.value) || $0 == "ー" }
     }
 
+    static func containsKana(_ s: String) -> Bool {
+        s.unicodeScalars.contains { (0x3041...0x30FA).contains($0.value) }
+    }
+
+    /// 简体中文专用字（日语里不会出现），用来识别没有假名的中文句子
+    private static let zhOnly = Set("们这么吗呢吧个让给说过还对时为啥哪样该从问题词语读听选择")
+
+    /// 看起来是中文（不含假名，且有中文标点或简体专用字）：不标注音假名、不朗读
+    static func looksChinese(_ s: String) -> Bool {
+        guard containsKanji(s), !containsKana(s) else { return false }
+        return s.contains { zhOnly.contains($0) || "，？！：；“”".contains($0) }
+    }
+
     static func containsKanji(_ s: String) -> Bool {
         s.unicodeScalars.contains { (0x4E00...0x9FFF).contains($0.value) || (0x3400...0x4DBF).contains($0.value) }
     }

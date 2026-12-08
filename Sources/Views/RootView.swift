@@ -199,6 +199,7 @@ struct RootView: View {
         .onAppear { DispatchQueue.main.async { League.settleIfNeeded(); Quests.ensureToday(); var ev = MotivationEvents(); Quests.claim(into: &ev); Achievements.check(into: &ev); checkDailyGoal(); TownieVoice.shared.prefetchAll()
             #if DEBUG
             SpeakingCoach.selfTestIfRequested()
+            AvatarSheet.renderIfRequested()
             if CommandLine.arguments.contains("-speakDemo") {
                 let vs = ContentLibrary.shared.vocab.filter { !$0.exJa.isEmpty && $0.exJa.count <= 30 }.shuffled().prefix(2)
                 let qs = vs.map { QuestionFactory.speak($0.exJa, zh: $0.exZh, skill: .vocab, key: nil, title: "口语 · 读句子", explanation: $0.word) }

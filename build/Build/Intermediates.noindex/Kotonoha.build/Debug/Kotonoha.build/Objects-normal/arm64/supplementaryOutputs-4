@@ -1,17 +1,17 @@
 {
-  "/Volumes/硬盘盒/WorkSpace/Kotonoha/Sources/Engine/MockPaper.swift" : {
-    "const-values" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/MockPaper.swiftconstvalues",
-    "dependencies" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/MockPaper.d",
-    "diagnostics" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/MockPaper.dia",
-    "object" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/MockPaper.o",
-    "swift-dependencies" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/MockPaper.swiftdeps"
+  "/Volumes/硬盘盒/WorkSpace/Kotonoha/Sources/Engine/Lessons.swift" : {
+    "const-values" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/Lessons.swiftconstvalues",
+    "dependencies" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/Lessons.d",
+    "diagnostics" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/Lessons.dia",
+    "object" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/Lessons.o",
+    "swift-dependencies" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/Lessons.swiftdeps"
   },
-  "/Volumes/硬盘盒/WorkSpace/Kotonoha/Sources/Engine/N3.swift" : {
-    "const-values" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/N3.swiftconstvalues",
-    "dependencies" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/N3.d",
-    "diagnostics" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/N3.dia",
-    "object" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/N3.o",
-    "swift-dependencies" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/N3.swiftdeps"
+  "/Volumes/硬盘盒/WorkSpace/Kotonoha/Sources/Views/LessonViews.swift" : {
+    "const-values" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/LessonViews.swiftconstvalues",
+    "dependencies" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/LessonViews.d",
+    "diagnostics" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/LessonViews.dia",
+    "object" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/LessonViews.o",
+    "swift-dependencies" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/LessonViews.swiftdeps"
   },
   "/Volumes/硬盘盒/WorkSpace/Kotonoha/Sources/Views/LibraryViews.swift" : {
     "const-values" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/LibraryViews.swiftconstvalues",
@@ -19,12 +19,5 @@
     "diagnostics" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/LibraryViews.dia",
     "object" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/LibraryViews.o",
     "swift-dependencies" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/LibraryViews.swiftdeps"
-  },
-  "/Volumes/硬盘盒/WorkSpace/Kotonoha/Sources/Views/MotivationViews.swift" : {
-    "const-values" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/MotivationViews.swiftconstvalues",
-    "dependencies" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/MotivationViews.d",
-    "diagnostics" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/MotivationViews.dia",
-    "object" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/MotivationViews.o",
-    "swift-dependencies" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/MotivationViews.swiftdeps"
   }
 }

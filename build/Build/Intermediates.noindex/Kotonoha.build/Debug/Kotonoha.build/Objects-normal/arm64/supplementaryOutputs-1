@@ -6,13 +6,6 @@
     "object" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/Cast.o",
     "swift-dependencies" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/Cast.swiftdeps"
   },
-  "/Volumes/硬盘盒/WorkSpace/Kotonoha/Sources/Models/Content.swift" : {
-    "const-values" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/Content.swiftconstvalues",
-    "dependencies" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/Content.d",
-    "diagnostics" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/Content.dia",
-    "object" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/Content.o",
-    "swift-dependencies" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/Content.swiftdeps"
-  },
   "/Volumes/硬盘盒/WorkSpace/Kotonoha/Sources/Views/CastView.swift" : {
     "const-values" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/CastView.swiftconstvalues",
     "dependencies" : "/Volumes/硬盘盒/WorkSpace/Kotonoha/build/Build/Intermediates.noindex/Kotonoha.build/Debug/Kotonoha.build/Objects-normal/arm64/CastView.d",

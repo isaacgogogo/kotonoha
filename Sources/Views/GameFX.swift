@@ -106,3 +106,84 @@ enum Praise {
     static let correct = ["素晴らしい！", "正解！", "その通り！", "完璧！", "いいね！", "さすが！", "お見事！"]
     static let wrong = ["惜しい！", "ドンマイ！", "もう一息！", "次は大丈夫！"]
 }
+
+// MARK: - 连对反馈
+
+/// 连对里程碑（3、5、10…）时在屏幕中央爆出的大号连击字样 + 火花
+struct ComboBurst: View {
+    let combo: Int
+    @State private var shown = false
+    @State private var start = Date()
+    @State private var sparks: [(angle: Double, speed: CGFloat, size: CGFloat, color: Color)] = []
+
+    var color: Color { combo >= 10 ? .red : combo >= 5 ? .orange : Theme.gold }
+
+    var body: some View {
+        ZStack {
+            // 火花向四周飞散
+            TimelineView(.animation) { tl in
+                Canvas { ctx, size in
+                    let t = tl.date.timeIntervalSince(start)
+                    guard t < 1.1 else { return }
+                    let c = CGPoint(x: size.width / 2, y: size.height / 2)
+                    for s in sparks {
+                        let d = s.speed * CGFloat(t) * (1.4 - CGFloat(t) * 0.5)
+                        let p = CGPoint(x: c.x + cos(s.angle) * d, y: c.y + sin(s.angle) * d)
+                        var g = ctx
+                        g.opacity = max(0, 1 - t / 1.1)
+                        g.fill(Path(ellipseIn: CGRect(x: p.x - s.size / 2, y: p.y - s.size / 2, width: s.size, height: s.size)), with: .color(s.color))
+                    }
+                }
+            }
+            .frame(width: 520, height: 360)
+            // 光环
+            Circle()
+                .stroke(color.opacity(0.55), lineWidth: 10)
+                .frame(width: 150, height: 150)
+                .scaleEffect(shown ? 2.4 : 0.3)
+                .opacity(shown ? 0 : 1)
+            VStack(spacing: 0) {
+                Text("🔥").font(.system(size: combo >= 10 ? 64 : 52))
+                Text("\(combo)").font(.system(size: combo >= 10 ? 96 : 80, weight: .black, design: .rounded))
+                    .foregroundStyle(LinearGradient(colors: [Theme.gold, color], startPoint: .top, endPoint: .bottom))
+                    .shadow(color: color.opacity(0.8), radius: 14)
+                Text(combo >= 10 ? "連続正解！本気モード XP×1.5" : "連続正解！")
+                    .font(.custom(Theme.jpFont, size: 24).bold())
+                    .foregroundStyle(color)
+                    .padding(.horizontal, 14).padding(.vertical, 4)
+                    .background(Capsule().fill(.regularMaterial))
+            }
+            .scaleEffect(shown ? 1 : 0.2)
+            .rotationEffect(.degrees(shown ? 0 : -12))
+        }
+        .allowsHitTesting(false)
+        .onAppear {
+            start = Date()
+            let cs: [Color] = [Theme.gold, .orange, .red, .yellow, .pink]
+            sparks = (0..<(combo >= 10 ? 70 : 44)).map { _ in
+                (Double.random(in: 0..<(2 * .pi)), CGFloat.random(in: 160...360), CGFloat.random(in: 5...11), cs.randomElement()!)
+            }
+            withAnimation(.spring(response: 0.38, dampingFraction: 0.55)) { shown = true }
+        }
+    }
+}
+
+/// 连对 3 题以上时窗口四周发光，连得越多越亮，像“手感火热”
+struct ComboGlow: View {
+    let combo: Int
+    @State private var pulse = false
+    var body: some View {
+        let level = min(1, Double(combo - 2) / 8)   // 3 连 → 0.125，10 连 → 1
+        let c: Color = combo >= 10 ? .red : .orange
+        RoundedRectangle(cornerRadius: 14)
+            .strokeBorder(
+                LinearGradient(colors: [c.opacity(0.9), Theme.gold.opacity(0.7), c.opacity(0.9)], startPoint: .topLeading, endPoint: .bottomTrailing),
+                lineWidth: 3 + 5 * level)
+            .blur(radius: 6)
+            .opacity((0.35 + 0.55 * level) * (pulse ? 1 : 0.6))
+            .allowsHitTesting(false)
+            .onAppear {
+                withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { pulse = true }
+            }
+    }
+}

@@ -287,6 +287,10 @@ struct MockRunner: View {
     @State private var right = [0, 0, 0]
     @State private var start = Date()
     @State private var finished = false
+    /// 每道题的作答记录，交卷后逐题看对错和解析
+    @State private var log: [MockAnswer] = []
+    @State private var reviewing = false
+    @State private var reviewIndex = 0
 
     static func build(full: Bool) -> Exam {
         let lib = ContentLibrary.shared
@@ -328,17 +332,24 @@ struct MockRunner: View {
             Divider()
             ScrollView {
                 Group {
-                    if finished { result } else if let it = exam.items[safe: i] {
+                    if finished { if reviewing { review } else { result } } else if let it = exam.items[safe: i] {
                         switch it.step {
                         case .question(let q):
-                            QuestionView(q: q, examMode: true) { v, _ in if v.ok { right[it.section] += 1 }; advance() }.id(q.id)
+                            QuestionView(q: q, examMode: true) { v, input in
+                                if v.ok { right[it.section] += 1 }
+                                log.append(MockAnswer(question: q, section: it.section, mine: input, verdict: v))
+                                advance()
+                            }.id(q.id)
                         case .reading(let p):
-                            ReadingStepView(passage: p, examMode: true) { ok, _, _ in right[1] += ok; advance() }.id(p.id)
+                            ReadingStepView(passage: p, examMode: true, onExamAnswer: { rq, pick in
+                                log.append(MockAnswer(reading: rq, passage: p, pick: pick))
+                            }) { ok, _, _ in right[1] += ok; advance() }.id(p.id)
                         default: EmptyView()
                         }
                     }
                 }.padding(28).frame(maxWidth: 820).frame(maxWidth: .infinity)
             }
+            .scrollIndicators(.never)
         }
     }
 
@@ -366,8 +377,125 @@ struct MockRunner: View {
                 }
             }
             Text("合格基准（N\(exam.level)）：总分 \(r.passLine) 分以上，且各科不低于 19 分。").foregroundStyle(.secondary)
-            Button("保存成绩") { done(r) }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
+            HStack(spacing: 14) {
+                Button { reviewIndex = log.firstIndex { !$0.ok } ?? 0; reviewing = true } label: {
+                    Label("逐题看对错和解析", systemImage: "list.bullet.clipboard")
+                }.disabled(log.isEmpty)
+                Button("保存成绩") { done(r) }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
+            }
         }
+    }
+
+    // MARK: 交卷后逐题复盘（一次看一题，不用滚动）
+
+    var review: some View {
+        let a = log[safe: reviewIndex]
+        return VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                Text("📋 答题复盘").font(.title2.bold())
+                Text("答对 \(log.filter(\.ok).count) / \(log.count)").foregroundStyle(.secondary)
+                Spacer()
+                Button("返回成绩") { reviewing = false }
+                Button("保存成绩") { done(record) }.buttonStyle(.borderedProminent)
+            }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 30, maximum: 30), spacing: 6)], alignment: .leading, spacing: 6) {
+                ForEach(log.indices, id: \.self) { n in
+                    let e = log[n]
+                    Button { reviewIndex = n } label: {
+                        Text("\(n + 1)").font(.caption.bold().monospacedDigit())
+                            .frame(width: 30, height: 30)
+                            .background(Circle().fill((e.ok ? Color.green : Color.red).opacity(n == reviewIndex ? 0.85 : 0.2)))
+                            .foregroundStyle(n == reviewIndex ? .white : (e.ok ? .green : .red))
+                            .contentShape(Circle())
+                    }.buttonStyle(.plain).help(["言語知識", "読解", "聴解"][e.section])
+                }
+            }
+            if let a {
+                CardBox {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            Pill(text: ["言語知識", "読解", "聴解"][a.section], color: Theme.matcha)
+                            Text(a.title).font(.callout).foregroundStyle(.secondary).lineLimit(1)
+                            Spacer()
+                            Label(a.ok ? "答对" : "答错", systemImage: a.ok ? "checkmark.circle.fill" : "xmark.circle.fill")
+                                .font(.headline).foregroundStyle(a.ok ? .green : .red)
+                        }
+                        if !a.prompt.isEmpty { JPText(text: a.prompt, size: 19) }
+                        if !a.choices.isEmpty {
+                            ForEach(a.choices.indices, id: \.self) { c in
+                                let isAns = a.choices[c] == a.answer
+                                let mine = a.choices[c] == a.mine
+                                HStack {
+                                    Text("\(c + 1)").font(.caption.bold())
+                                    Text(a.choices[c]).font(.custom(Theme.jpFont, size: 16))
+                                    Spacer()
+                                    if mine { Text("你的选择").font(.caption).foregroundStyle(.secondary) }
+                                    if isAns { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green) }
+                                    else if mine { Image(systemName: "xmark.circle.fill").foregroundStyle(.red) }
+                                }
+                                .padding(.horizontal, 12).padding(.vertical, 7)
+                                .background(RoundedRectangle(cornerRadius: 10).fill(isAns ? Color.green.opacity(0.15) : mine ? Color.red.opacity(0.13) : Color.primary.opacity(0.04)))
+                            }
+                            if a.mine.isEmpty { Text("你没有作答").font(.callout).foregroundStyle(.red) }
+                        } else {
+                            Text("你的答案：\(a.mine.isEmpty ? "（未作答）" : a.mine)").font(.custom(Theme.jpFont, size: 16)).foregroundStyle(a.ok ? .green : .red)
+                            if !a.answer.isEmpty { Text("正确答案：\(a.answer)").font(.custom(Theme.jpFont, size: 16)).foregroundStyle(.green) }
+                        }
+                        if !a.evidence.isEmpty {
+                            Text("原文依据：\(a.evidence)").font(.custom(Theme.jpFont, size: 15)).padding(8)
+                                .background(RoundedRectangle(cornerRadius: 8).fill(Theme.gold.opacity(0.12)))
+                        }
+                        if !a.explanation.isEmpty {
+                            Text("解析：\(a.explanation)").font(.callout).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+            HStack {
+                Button("◀ 上一题") { reviewIndex -= 1 }.disabled(reviewIndex == 0).keyboardShortcut(.leftArrow, modifiers: [])
+                Spacer()
+                Button("下一道错题") { if let n = log.indices.first(where: { $0 > reviewIndex && !log[$0].ok }) { reviewIndex = n } }
+                    .disabled(!log.indices.contains { $0 > reviewIndex && !log[$0].ok })
+                Spacer()
+                Button("下一题 ▶") { reviewIndex += 1 }.disabled(reviewIndex + 1 >= log.count).keyboardShortcut(.rightArrow, modifiers: [])
+            }
+        }
+    }
+}
+
+/// 模考里一道题的作答记录
+struct MockAnswer {
+    var section: Int
+    var title: String
+    var prompt: String
+    var choices: [String] = []
+    var mine: String
+    var answer: String
+    var ok: Bool
+    var explanation: String
+    var evidence = ""
+
+    init(question q: Question, section: Int, mine: String, verdict v: Verdict) {
+        self.section = section
+        title = q.title
+        prompt = q.kind == .match ? q.pairs.map { "\($0.left) ＝ \($0.right)" }.joined(separator: "\n") : q.prompt
+        choices = q.kind == .choice || q.kind == .listen ? q.choices : []
+        self.mine = q.kind == .match ? v.feedback : mine
+        answer = q.kind == .match ? "" : (q.answers.first ?? q.reference)
+        ok = v.ok
+        explanation = [q.explanation, v.ok || q.kind == .match ? "" : v.feedback].filter { !$0.isEmpty && $0 != mine }.joined(separator: "\n")
+    }
+
+    init(reading rq: ReadingQuestion, passage p: ReadingPassage, pick: Int?) {
+        section = 1
+        title = "読解：\(p.title)"
+        prompt = rq.q
+        choices = rq.choices
+        mine = pick.flatMap { rq.choices[safe: $0] } ?? ""
+        answer = rq.choices[safe: rq.answer] ?? ""
+        ok = pick == rq.answer
+        explanation = rq.explain
+        if let e = rq.evidence { evidence = p.sentences[safe: e] ?? "" }
     }
 }
 

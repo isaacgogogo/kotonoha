@@ -16,7 +16,7 @@ enum QKind: String {
 struct MatchPair: Hashable { let left: String; let right: String }
 
 struct Question: Identifiable {
-    let id = UUID()
+    var id = UUID()
     var kind: QKind
     var skill: Skill
     var itemKey: String? = nil
@@ -44,6 +44,66 @@ extension Question {
     var levelTag: String? {
         if itemKey?.hasPrefix("s:") == true { return nil }
         return "N\(level ?? ContentLibrary.shared.level(forKey: itemKey) ?? 2)"
+    }
+}
+
+extension Question {
+    /// 判断“是不是同一道题”用的指纹：题型 + 题干 + 答案
+    var signature: String { "\(kind.rawValue)|\(title)|\(prompt)|\(answers.first ?? reference)|\(pairs.map(\.left).joined())" }
+
+    /// 粗估作答时间（秒）：用来把每一关切成差不多长
+    var estSeconds: Int {
+        let audioChars = audio.reduce(0) { $0 + $1.text.count }
+        switch kind {
+        case .choice:
+            // 选项/题干是长句时要多读一会儿
+            let longest = choices.map(\.count).max() ?? 0
+            return 10 + min(25, (prompt.count + longest * 2) / 12)
+        case .input: return 20
+        case .dictation: return 22
+        case .reorder: return 18 + chunks.count * 3
+        case .match: return 12 + pairs.count * 6
+        case .translateZhJa: return 70
+        case .translateJaZh: return 55
+        case .errorFix: return 45
+        case .speak: return 25
+        case .listen: return 15 + audioChars * 3 / 10   // 约 6 字/秒，多半会重听一遍
+        }
+    }
+}
+
+/// 最近做过的题（按指纹记时间）：出题时把做过的往后放
+@MainActor
+enum RecentQuestions {
+    private static let key = "recentQuestions"
+    private static var cache: [String: Double]? = nil
+
+    private static var all: [String: Double] {
+        if let c = cache { return c }
+        let d = (UserDefaults.standard.dictionary(forKey: key) as? [String: Double]) ?? [:]
+        cache = d
+        return d
+    }
+
+    static func note(_ q: Question) {
+        var d = all
+        let now = Date().timeIntervalSince1970
+        d[q.signature] = now
+        if d.count > 1500 {   // 只留最近 7 天、最多 1500 条
+            d = d.filter { now - $0.value < 7 * 86400 }
+            if d.count > 1500 { d = Dictionary(uniqueKeysWithValues: d.sorted { $0.value > $1.value }.prefix(1200).map { ($0.key, $0.value) }) }
+        }
+        cache = d
+        UserDefaults.standard.set(d, forKey: key)
+    }
+
+    static func lastSeen(_ q: Question) -> Date? {
+        all[q.signature].map { Date(timeIntervalSince1970: $0) }
+    }
+
+    static func isRecent(_ q: Question, hours: Double = 20) -> Bool {
+        guard let d = lastSeen(q) else { return false }
+        return Date().timeIntervalSince(d) < hours * 3600
     }
 }
 

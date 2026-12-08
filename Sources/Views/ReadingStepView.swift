@@ -5,6 +5,8 @@ struct ReadingStepView: View {
     let passage: ReadingPassage
     var withSummary = false
     var examMode = false
+    /// 模考：每道小题交上去时回报（题目、选了哪个），交卷后看解析用
+    var onExamAnswer: ((ReadingQuestion, Int?) -> Void)? = nil
     let done: (Int, Int, Double) -> Void
 
     @EnvironmentObject var ai: ClaudeService
@@ -25,6 +27,10 @@ struct ReadingStepView: View {
     @State private var summary = ""
     @State private var summaryFeedback = ""
     @State private var grading = false
+    /// 每道题选项的显示顺序（打乱，避免答案总在同一个位置）
+    @State private var order: [[Int]] = []
+    /// 模考时当前选中的选项（可以改，不显示对错）
+    @State private var examPick: Int?
 
     var sentences: [String] { passage.sentences }
 
@@ -63,7 +69,10 @@ struct ReadingStepView: View {
                 summaryView
             }
         }
-        .onAppear { startRead = Date() }
+        .onAppear {
+            startRead = Date()
+            if order.isEmpty { order = passage.questions.map { Array($0.choices.indices).shuffled() } }
+        }
     }
 
     var passageView: some View {
@@ -124,53 +133,47 @@ struct ReadingStepView: View {
         let q = passage.questions[qi]
         VStack(alignment: .leading, spacing: 10) {
             Text("問\(qi + 1)　\(q.q)").font(.custom(Theme.jpFont, size: 19).bold())
-            ForEach(Array(q.choices.enumerated()), id: \.offset) { i, c in
-                Button {
-                    guard picked == nil else { return }
-                    picked = i
-                    if i == q.answer { correct += 1; SFX.correct() } else { SFX.wrong(); logMistake(q, c) }
-                    let h = envHost ?? Cast.shizuku
-                    hostLine = (i == q.answer ? h.correct : h.wrong).randomElement()
-                    if let l = hostLine { TownieVoice.shared.say(h, l) }
-                    if q.evidence != nil && i == q.answer { awaitingEvidence = true }
-                } label: {
-                    HStack {
-                        Text("\(i + 1)").font(.caption.bold())
-                        Text(c).font(.custom(Theme.jpFont, size: 17)).multilineTextAlignment(.leading)
-                        Spacer()
-                        if picked != nil && i == q.answer { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green) }
-                        if picked == i && i != q.answer { Image(systemName: "xmark.circle.fill").foregroundStyle(.red) }
-                    }
-                    .padding(12)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(TileButtonStyle(
-                    fill: picked == nil ? Color(nsColor: .controlBackgroundColor) : i == q.answer ? .green.opacity(0.22) : picked == i ? .red.opacity(0.2) : Color(nsColor: .controlBackgroundColor).opacity(0.5),
-                    edge: picked == nil ? Color.primary.opacity(0.18) : i == q.answer ? .green.opacity(0.7) : picked == i ? .red.opacity(0.7) : Color.primary.opacity(0.08),
-                    stroke: picked == nil ? Color.primary.opacity(0.15) : i == q.answer ? .green.opacity(0.7) : picked == i ? .red.opacity(0.7) : Color.primary.opacity(0.08)))
-                .keyboardShortcut(KeyEquivalent(Character("\(i + 1)")), modifiers: [])
+            // id 带上题号：换题时整组按钮重建，不会沿用上一题的点击处理
+            ForEach(Array((order[safe: qi] ?? Array(q.choices.indices)).enumerated()), id: \.element) { pos, i in
+                choiceButton(q, pos: pos, i: i)
             }
-            if picked == nil && !examMode {
+            .id(qi)
+            if examMode {
+                // 模考：只选不判，选好了进入下一题，可以改选；对错在交卷后统一看
+                HStack {
+                    Text("模考中不显示对错，交卷后统一出成绩").font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    Button(qi + 1 < passage.questions.count ? "下一题 ⏎" : "完成 ⏎") { advance() }
+                        .buttonStyle(ChunkyButtonStyle(color: examPick == nil ? .gray : Theme.matcha))
+                        .disabled(examPick == nil)
+                        .keyboardShortcut(.defaultAction)
+                }
+            } else if picked == nil {
                 HStack {
                     Spacer()
-                    Button { picked = -1; logMistake(q, "（查看了答案）", revealed: true) } label: { Label("显示答案", systemImage: "eye") }
+                    Button { reveal() } label: { Label("显示答案", systemImage: "eye") }
                         .buttonStyle(.borderless).foregroundStyle(.secondary).help("直接看答案，本题记为答错")
                 }
             }
-            if awaitingEvidence {
+            if !examMode, awaitingEvidence {
                 HStack {
                     Text("🔍 答对了！再在原文中点出作为依据的句子").foregroundStyle(Theme.gold)
                     Spacer()
                     Button("确认依据") {
-                        if evidencePick == q.evidence { evidenceCorrect += 1; SFX.correct() }
+                        if evidencePick == passage.questions[qi].evidence { evidenceCorrect += 1; SFX.correct() }
                         awaitingEvidence = false
                     }.disabled(evidencePick == nil).buttonStyle(ChunkyButtonStyle(color: evidencePick == nil ? .gray : Theme.gold))
                 }
-            } else if picked != nil {
+            } else if !examMode, let p = picked {
                 CardBox {
                     VStack(alignment: .leading, spacing: 6) {
+                        // 对错、角色台词都由同一个 pickedRight 决定，不会互相矛盾
+                        let right = p == q.answer
+                        Label(right ? "正解！答对了" : p == -1 ? "已显示答案（记为答错）" : "不正解…正确答案是：\(q.choices[safe: q.answer] ?? "")",
+                              systemImage: right ? "checkmark.circle.fill" : "xmark.circle.fill")
+                            .font(.headline).foregroundStyle(right ? .green : .red)
                         if let l = hostLine {
-                            TownieSays(t: envHost ?? Cast.shizuku, expr: picked == q.answer ? .happy : .sad, line: l, size: 48)
+                            TownieSays(t: envHost ?? Cast.shizuku, expr: right ? .happy : .sad, line: l, size: 48)
                         }
                         if let e = q.evidence, evidencePick != nil {
                             Text(evidencePick == e ? "✅ 依据找对了！" : "依据句是绿色高亮的那句").font(.callout.bold())
@@ -187,6 +190,50 @@ struct ReadingStepView: View {
         }
     }
 
+    func choiceButton(_ q: ReadingQuestion, pos: Int, i: Int) -> some View {
+        let c = q.choices[i]
+        let selected = examMode ? examPick == i : picked == i
+        let show = !examMode && picked != nil          // 练习模式答完才显示对错
+        let isAns = i == q.answer
+        let fill: Color = show ? (isAns ? .green.opacity(0.22) : selected ? .red.opacity(0.2) : Color(nsColor: .controlBackgroundColor).opacity(0.5))
+            : selected ? Color.blue.opacity(0.18) : Color(nsColor: .controlBackgroundColor)
+        let edge: Color = show ? (isAns ? .green.opacity(0.7) : selected ? .red.opacity(0.7) : Color.primary.opacity(0.08))
+            : selected ? .blue.opacity(0.7) : Color.primary.opacity(0.18)
+        return Button { pick(i) } label: {
+            HStack {
+                Text("\(pos + 1)").font(.caption.bold())
+                Text(c).font(.custom(Theme.jpFont, size: 17)).multilineTextAlignment(.leading)
+                Spacer()
+                if show && isAns { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green) }
+                if show && selected && !isAns { Image(systemName: "xmark.circle.fill").foregroundStyle(.red) }
+            }
+            .padding(12)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(TileButtonStyle(fill: fill, edge: edge, stroke: edge))
+        .keyboardShortcut(KeyEquivalent(Character("\(pos + 1)")), modifiers: [])
+    }
+
+    /// 选了第 i 个选项：一律按“当前这道题”判，不用按钮创建时记下的旧题
+    func pick(_ i: Int) {
+        let q = passage.questions[qi]
+        if examMode { examPick = i; SFX.play(.tap); return }
+        guard picked == nil else { return }
+        picked = i
+        let right = i == q.answer
+        if right { correct += 1; SFX.correct() } else { SFX.wrong(); logMistake(q, q.choices[i]) }
+        let h = envHost ?? Cast.shizuku
+        hostLine = (right ? h.correct : h.wrong).randomElement()
+        if let l = hostLine { TownieVoice.shared.say(h, l) }
+        if q.evidence != nil && right { awaitingEvidence = true }
+    }
+
+    func reveal() {
+        guard picked == nil else { return }
+        picked = -1; hostLine = nil
+        logMistake(passage.questions[qi], "（查看了答案）", revealed: true)
+    }
+
     func logMistake(_ rq: ReadingQuestion, _ ans: String, revealed: Bool = false) {
         guard !examMode, rq.choices.indices.contains(rq.answer) else { return }
         let q = Question(kind: .choice, skill: .reading, title: "阅读：\(passage.title)", prompt: rq.q, subPrompt: passage.text,
@@ -195,8 +242,13 @@ struct ReadingStepView: View {
     }
 
     func advance() {
+        if examMode {   // 模考：交卷时才算分
+            if examPick == passage.questions[qi].answer { correct += 1 }
+            onExamAnswer?(passage.questions[qi], examPick)
+            examPick = nil
+        }
         if qi + 1 < passage.questions.count {
-            qi += 1; picked = nil; evidencePick = nil
+            qi += 1; picked = nil; evidencePick = nil; hostLine = nil; awaitingEvidence = false
         } else if withSummary {
             phase = 2
         } else { finish() }

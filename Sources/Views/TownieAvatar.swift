@@ -1,360 +1,710 @@
 import SwiftUI
 
-// MARK: - 角色头像：矢量绘制，会眨眼，表情随答题变化
+// MARK: - 角色：矢量绘制的全身像，会眨眼、会挥手，表情随答题变化
 
 enum Expr: Equatable { case neutral, happy, excited, sad, surprised, smug }
 
+/// size ≥ 56 时画全身（宽 size、高 1.5×size）；更小的地方只画胸像（size×size）。
+/// 角色一直在动：呼吸、晃头、眨眼、东张西望、头发飘动，偶尔做自己的小动作；说话时嘴会动。
 struct TownieAvatar: View {
     let t: Townie
     var expr: Expr = .neutral
     var size: CGFloat = 64
+    /// nil = 按尺寸自动决定
+    var fullBody: Bool? = nil
 
-    @State private var blink = false
-    @State private var hop: CGFloat = 0
-    @State private var tilt: Double = 0
-    @State private var breathe = false
+    @State private var start = Date()
+    @State private var reactAt = Date.distantPast
+    @ObservedObject private var voice = TownieVoice.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var isFull: Bool { fullBody ?? (size >= 56) }
 
     var body: some View {
-        Canvas { ctx, sz in
-            ctx.scaleBy(x: sz.width / 100, y: sz.height / 100)
-            AvatarPainter(t: t, expr: expr, blink: blink).draw(&ctx)
-        }
-        .frame(width: size, height: size)
-        .scaleEffect(x: 1, y: breathe ? 1.015 : 1, anchor: .bottom)
-        .offset(y: hop)
-        .rotationEffect(.degrees(tilt), anchor: .bottom)
-        .onAppear {
-            withAnimation(.easeInOut(duration: 1.8).repeatForever(autoreverses: true)) { breathe = true }
-            react(expr)
-        }
-        .onChange(of: expr) { _, e in react(e) }
-        .task {
-            // 每 2.5〜5 秒眨一次眼
-            while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: UInt64.random(in: 2_500_000_000...5_000_000_000))
-                blink = true
-                try? await Task.sleep(nanoseconds: 120_000_000)
-                blink = false
+        TimelineView(.animation(minimumInterval: isFull ? 1.0 / 40 : 1.0 / 20, paused: reduceMotion)) { tl in
+            let pose = Pose(t: tl.date.timeIntervalSince(start), r: tl.date.timeIntervalSince(reactAt),
+                            talking: voice.speakingID == t.id, seed: Pose.seed(t.id))
+            Canvas { ctx, sz in
+                // 四周留一点空，跳起来、举手时不会被裁掉
+                if isFull {
+                    let k = sz.height / 158
+                    ctx.translateBy(x: (sz.width - 100 * k) / 2, y: 6 * k)
+                    ctx.scaleBy(x: k, y: k)
+                } else {
+                    let k = sz.width / 106
+                    ctx.translateBy(x: 3 * k, y: 4 * k)
+                    ctx.scaleBy(x: k, y: k)
+                }
+                AvatarPainter(t: t, expr: expr, pose: pose).draw(&ctx)
             }
         }
-    }
-
-    func react(_ e: Expr) {
-        switch e {
-        case .happy, .excited:
-            withAnimation(.spring(response: 0.25, dampingFraction: 0.35)) { hop = -size * 0.14 }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) {
-                withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { hop = 0 }
-            }
-        case .sad:
-            withAnimation(.easeInOut(duration: 0.1).repeatCount(4, autoreverses: true)) { tilt = 5 }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.42) { withAnimation { tilt = 0 } }
-        case .surprised:
-            withAnimation(.spring(response: 0.2, dampingFraction: 0.4)) { hop = -size * 0.08 }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) { withAnimation(.spring()) { hop = 0 } }
-        default: break
-        }
+        .frame(width: size, height: isFull ? size * 1.5 : size)
+        .onAppear { reactAt = Date() }
+        .onChange(of: expr) { _, _ in reactAt = Date() }
     }
 }
 
-/// 在 100×100 的坐标里画角色
+/// 某一时刻的动作参数
+struct Pose {
+    var t: Double = 0          // 出现以来的秒数（持续的小动作）
+    var r: Double = 99         // 表情变化以来的秒数（反应动作）
+    var talking = false
+    var seed: Double = 0       // 每个角色错开节奏，不会整齐划一
+
+    static func seed(_ id: String) -> Double {
+        Double(id.unicodeScalars.reduce(0) { ($0 * 31 + Int($1.value)) % 1000 }) / 97
+    }
+}
+
+/// 在 100×150 的坐标里画角色（胸像只显示上面 100×100）
 struct AvatarPainter {
     let t: Townie
     let expr: Expr
-    let blink: Bool
+    var pose = Pose()
     var L: Look { t.look }
-    var isCat: Bool { L.style == .cat }
-    let ink = Color(red: 0.18, green: 0.13, blue: 0.13)
+    let ink = Color(red: 0.2, green: 0.14, blue: 0.13)
+
+    // 脸部基准
+    let eyeY: CGFloat = 42
+    let eyeL: CGFloat = 40, eyeR: CGFloat = 60
+    let mouthY: CGFloat = 55
+
+    var isGirl: Bool { ["kotone", "shizuku", "minami", "chiyo"].contains(t.id) }
+    var skinShade: Color { L.skin.mix(.brown, 0.18) }
+    var hairShade: Color { L.hair.mix(.black, 0.22) }
+    var hairLight: Color { L.hair.mix(.white, 0.35) }
+
+    // MARK: 动作
+
+    var T: Double { pose.t + pose.seed }
+    var R: Double { pose.r }
+    /// 0→1→0 的包络
+    func env(_ x: Double) -> Double { x <= 0 || x >= 1 ? 0 : sin(.pi * x) }
+
+    /// 闲着时每隔几秒做一次自己的小动作（推眼镜、比耶、整理领带…），返回进行到的程度 0…1
+    var fidget: Double {
+        guard expr == .neutral, !pose.talking, R > 2 else { return 0 }
+        let cycle = 6.5 + pose.seed.truncatingRemainder(dividingBy: 3)
+        let ph = (pose.t + pose.seed * 1.7).truncatingRemainder(dividingBy: cycle)
+        return env(ph / 1.6)
+    }
+
+    var blink: Bool {
+        let ph = T.truncatingRemainder(dividingBy: 3.3 + pose.seed.truncatingRemainder(dividingBy: 1.5))
+        return ph < 0.12 || (ph > 0.3 && ph < 0.4 && Int(T / 3.3) % 3 == 0)   // 偶尔连眨两下
+    }
+
+    /// 整个人跳起来的高度（负数向上）
+    var jump: CGFloat {
+        switch expr {
+        case .excited:
+            if R < 1.6 { return -CGFloat(abs(sin(R * 8.5)) * 8 * (1 - R / 1.6)) }
+            return -CGFloat(abs(sin(T * 4)) * 1.5)
+        case .happy: return R < 0.6 ? -CGFloat(sin(R / 0.6 * .pi) * 5) : 0
+        case .surprised: return R < 0.45 ? -CGFloat(sin(R / 0.45 * .pi) * 6) : 0
+        default:
+            if t.id == "haru" { return -CGFloat(abs(sin(fidget * .pi * 2)) * 5) }   // 原地蹦两下
+            return 0
+        }
+    }
+
+    /// 呼吸：上身微微起伏
+    var breath: CGFloat { CGFloat(sin(T * 2.1)) * 0.7 + (expr == .sad ? 1.5 : 0) }
+
+    /// 头的倾斜角度（度）
+    var headAngle: Double {
+        var a = sin(T * 0.8) * 2.5
+        switch expr {
+        case .sad: a = 7 + sin(T * 0.6) * 1.5
+        case .smug: a = -6 + sin(T * 1.6) * 1
+        case .happy: a = sin(T * 3) * 4
+        case .excited: a = R < 1.6 ? sin(R * 9) * 6 : sin(T * 4) * 3
+        case .surprised: a = R < 0.5 ? -5 * env(R / 0.5) : sin(T * 0.8) * 2
+        case .neutral: if t.id == "kotone" { a += 8 * fidget }   // 歪头
+        }
+        if pose.talking { a += sin(T * 5) * 2 }   // 说话时点头晃脑
+        return a
+    }
+
+    var headDY: CGFloat {
+        var y: CGFloat = expr == .sad ? 2 : 0
+        if t.id == "chiyo" || t.id == "gonda" { y += CGFloat(2.5 * fidget) }   // 慢慢点头
+        if pose.talking { y += CGFloat(abs(sin(T * 6))) * 0.8 }
+        return y
+    }
+
+    /// 头发飘动
+    var sway: CGFloat { CGFloat(sin(T * 1.7)) * 2 + jump * 0.25 }
+
+    /// 眼睛往哪边看
+    var glance: CGFloat {
+        let g = sin(T * 0.37) + 0.4 * sin(T * 1.1)
+        return g > 0.9 ? 1.4 : g < -0.9 ? -1.4 : 0
+    }
 
     func draw(_ c: inout GraphicsContext) {
-        body(&c)
-        backHair(&c)
-        if isCat { catEars(&c) }
-        head(&c)
-        frontHair(&c)
-        eyes(&c)
-        if L.glasses != .none { glasses(&c) }
-        cheeks(&c)
-        mouth(&c)
-        extras(&c)
+        // 地上的影子：跳得越高越小
+        let sh = 36 * (1 + jump / 24)
+        fill(&c, ellipse(50 - sh / 2, 145, sh, 5), Color.black.opacity(0.13))
+
+        var all = c; all.translateBy(x: 0, y: jump)
+        var up = all; up.translateBy(x: 0, y: breath)
+        var head = up
+        head.translateBy(x: 50, y: 62); head.rotate(by: .degrees(headAngle)); head.translateBy(x: -50, y: -62)
+        head.translateBy(x: 0, y: headDY)
+
+        backHair(&head)
+        legs(&all)
+        neck(&up)
+        torso(&up)
+        arms(&up)
+        ears(&head)
+        face(&head)
+        frontHair(&head)
+        eyes(&head)
+        if L.glasses != .none { glasses(&head) }
+        nose(&head)
+        cheeks(&head)
+        mouth(&head)
+        props(&up)
     }
+
+    // MARK: 工具
 
     func fill(_ c: inout GraphicsContext, _ p: Path, _ col: Color) { c.fill(p, with: .color(col)) }
     func stroke(_ c: inout GraphicsContext, _ p: Path, _ col: Color, _ w: CGFloat) {
         c.stroke(p, with: .color(col), style: StrokeStyle(lineWidth: w, lineCap: .round, lineJoin: .round))
     }
     func ellipse(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> Path { Path(ellipseIn: CGRect(x: x, y: y, width: w, height: h)) }
-
-    // MARK: 身体
-
-    func body(_ c: inout GraphicsContext) {
-        let p = Path(roundedRect: CGRect(x: 16, y: 80, width: 68, height: 40), cornerRadius: 22)
-        fill(&c, p, L.outfit)
-        if t.id == "gonda" {   // 衬衫领口 + 领带
-            var v = Path(); v.move(to: CGPoint(x: 42, y: 80)); v.addLine(to: CGPoint(x: 50, y: 92)); v.addLine(to: CGPoint(x: 58, y: 80)); v.closeSubpath()
-            fill(&c, v, .white)
-            var tie = Path(); tie.move(to: CGPoint(x: 48, y: 84)); tie.addLine(to: CGPoint(x: 52, y: 84)); tie.addLine(to: CGPoint(x: 53, y: 100)); tie.addLine(to: CGPoint(x: 47, y: 100)); tie.closeSubpath()
-            fill(&c, tie, L.accent)
-        }
-        if t.id == "kotone" {   // 水手服：白色水手领 + 红领巾
-            var collar = Path(); collar.move(to: CGPoint(x: 28, y: 82)); collar.addLine(to: CGPoint(x: 50, y: 104)); collar.addLine(to: CGPoint(x: 72, y: 82)); collar.closeSubpath()
-            fill(&c, collar, .white)
-            var inner = Path(); inner.move(to: CGPoint(x: 36, y: 80)); inner.addLine(to: CGPoint(x: 50, y: 96)); inner.addLine(to: CGPoint(x: 64, y: 80)); inner.closeSubpath()
-            fill(&c, inner, L.skin)
-            stroke(&c, Path { $0.move(to: CGPoint(x: 31, y: 85)); $0.addLine(to: CGPoint(x: 49, y: 103)) }, L.outfit, 1.2)
-            stroke(&c, Path { $0.move(to: CGPoint(x: 69, y: 85)); $0.addLine(to: CGPoint(x: 51, y: 103)) }, L.outfit, 1.2)
-            var scarf = Path(); scarf.move(to: CGPoint(x: 42, y: 94)); scarf.addLine(to: CGPoint(x: 58, y: 94)); scarf.addLine(to: CGPoint(x: 50, y: 110)); scarf.closeSubpath()
-            fill(&c, scarf, L.accent)
-            fill(&c, ellipse(46, 91, 8, 6), L.accent)
-        }
-        if isCat {   // 红项圈 + 铃铛
-            fill(&c, Path(roundedRect: CGRect(x: 30, y: 76, width: 40, height: 6), cornerRadius: 3), L.outfit)
-            fill(&c, ellipse(45, 79, 10, 10), L.accent)
-            stroke(&c, Path { $0.move(to: CGPoint(x: 46, y: 84)); $0.addLine(to: CGPoint(x: 54, y: 84)) }, ink.opacity(0.5), 1)
-        }
+    func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: y) }
+    func poly(_ ps: [(CGFloat, CGFloat)]) -> Path {
+        var p = Path()
+        p.move(to: pt(ps[0].0, ps[0].1))
+        for q in ps.dropFirst() { p.addLine(to: pt(q.0, q.1)) }
+        p.closeSubpath()
+        return p
+    }
+    func line(_ a: (CGFloat, CGFloat), _ b: (CGFloat, CGFloat)) -> Path {
+        Path { $0.move(to: pt(a.0, a.1)); $0.addLine(to: pt(b.0, b.1)) }
     }
 
-    // MARK: 头发（后层）
+    // MARK: 头发（后层：长发、马尾、双马尾、发髻，都在身体后面）
 
     func backHair(_ c: inout GraphicsContext) {
+        // 后脑勺的头发，让头顶有厚度
+        fill(&c, ellipse(22, 7, 56, 50), L.hair)
         switch L.style {
         case .long:
-            fill(&c, Path(roundedRect: CGRect(x: 19, y: 20, width: 62, height: 70), cornerRadius: 26), L.hair)
+            var p = Path()
+            p.move(to: pt(24, 24))
+            p.addCurve(to: pt(18 + sway, 96), control1: pt(16, 50), control2: pt(14 + sway / 2, 80))
+            p.addQuadCurve(to: pt(50 + sway, 100), control: pt(34 + sway, 104))
+            p.addQuadCurve(to: pt(82 + sway, 96), control: pt(66 + sway, 104))
+            p.addCurve(to: pt(76, 24), control1: pt(86 + sway / 2, 80), control2: pt(84, 50))
+            p.closeSubpath()
+            fill(&c, p, L.hair)
+            stroke(&c, Path { $0.move(to: pt(22, 60)); $0.addQuadCurve(to: pt(24, 94), control: pt(19, 80)) }, hairShade, 1)
+            stroke(&c, Path { $0.move(to: pt(78, 60)); $0.addQuadCurve(to: pt(76, 94), control: pt(81, 80)) }, hairShade, 1)
         case .twintails:
-            fill(&c, ellipse(4, 34, 22, 44), L.hair)
-            fill(&c, ellipse(74, 34, 22, 44), L.hair)
-            fill(&c, ellipse(18, 30, 8, 8), L.accent)
-            fill(&c, ellipse(74, 30, 8, 8), L.accent)
+            for side in [-1.0, 1.0] as [CGFloat] {
+                let x0: CGFloat = 50 + side * 26
+                var p = Path()
+                p.move(to: pt(x0, 24))
+                let sw = sway * 1.6 + side * abs(jump) * 0.6   // 跳起来时两条辫子往外甩
+                p.addCurve(to: pt(50 + side * 34 + sw, 104 + jump * 0.3), control1: pt(50 + side * 46, 36), control2: pt(50 + side * 44 + sw / 2, 80))
+                p.addQuadCurve(to: pt(50 + side * 28 + sw, 96 + jump * 0.3), control: pt(50 + side * 28 + sw, 104))
+                p.addCurve(to: pt(50 + side * 22, 32), control1: pt(50 + side * 34 + sw / 2, 70), control2: pt(50 + side * 32, 44))
+                p.closeSubpath()
+                fill(&c, p, L.hair)
+                stroke(&c, Path { $0.move(to: pt(50 + side * 34, 48)); $0.addQuadCurve(to: pt(50 + side * 34, 92), control: pt(50 + side * 40, 70)) }, hairShade, 1)
+            }
         case .ponytail:
-            // 头顶的蓬松感 + 甩向右后方的高马尾
-            fill(&c, ellipse(20, 13, 60, 52), L.hair)
-            var tail = Path()
-            tail.move(to: CGPoint(x: 68, y: 20))
-            tail.addQuadCurve(to: CGPoint(x: 92, y: 74), control: CGPoint(x: 100, y: 30))
-            tail.addQuadCurve(to: CGPoint(x: 80, y: 56), control: CGPoint(x: 84, y: 66))
-            tail.addQuadCurve(to: CGPoint(x: 64, y: 28), control: CGPoint(x: 82, y: 36))
-            tail.closeSubpath()
-            fill(&c, tail, L.hair)
+            var p = Path()
+            p.move(to: pt(66, 14))
+            let sw = sway * 2.2
+            p.addCurve(to: pt(84 + sw, 86 + jump * 0.4), control1: pt(92, 18), control2: pt(96 + sw / 2, 56))
+            p.addQuadCurve(to: pt(76 + sw, 70), control: pt(78 + sw, 82))
+            p.addCurve(to: pt(64, 24), control1: pt(84 + sw / 2, 50), control2: pt(78, 30))
+            p.closeSubpath()
+            fill(&c, p, L.hair)
+            stroke(&c, Path { $0.move(to: pt(80, 30)); $0.addQuadCurve(to: pt(84, 76), control: pt(90, 52)) }, hairShade, 1)
         case .bun:
-            fill(&c, ellipse(37, 3, 26, 22), L.hair)
-            stroke(&c, Path { $0.move(to: CGPoint(x: 40, y: 12)); $0.addLine(to: CGPoint(x: 62, y: 8)) }, Color(red: 0.5, green: 0.3, blue: 0.2), 2)
+            fill(&c, ellipse(36, -1, 28, 20), L.hair)
+            stroke(&c, Path { $0.move(to: pt(40, 6)); $0.addQuadCurve(to: pt(60, 6), control: pt(50, 12)) }, hairShade, 1)
         default: break
         }
     }
 
-    func catEars(_ c: inout GraphicsContext) {
-        for (a, b, tip) in [(CGPoint(x: 22, y: 36), CGPoint(x: 44, y: 22), CGPoint(x: 24, y: 8)),
-                            (CGPoint(x: 78, y: 36), CGPoint(x: 56, y: 22), CGPoint(x: 76, y: 8))] {
-            var p = Path(); p.move(to: a); p.addLine(to: tip); p.addLine(to: b); p.closeSubpath()
-            fill(&c, p, .white)
-            stroke(&c, p, ink.opacity(0.25), 1.2)
-            var inner = Path()
-            inner.move(to: CGPoint(x: (a.x * 2 + tip.x) / 3 + (b.x - a.x) * 0.12, y: (a.y * 2 + tip.y) / 3))
-            inner.addLine(to: CGPoint(x: tip.x + (b.x - tip.x) * 0.15, y: tip.y + 6))
-            inner.addLine(to: CGPoint(x: (b.x * 2 + tip.x) / 3, y: (b.y * 2 + tip.y) / 3 + 2))
-            inner.closeSubpath()
-            fill(&c, inner, Color(red: 1, green: 0.7, blue: 0.75))
+    // MARK: 下半身
+
+    func legs(_ c: inout GraphicsContext) {
+        let shoe = Color(red: 0.25, green: 0.2, blue: 0.2)
+        switch t.id {
+        case "chiyo":   // 和服下摆一直到脚
+            fill(&c, poly([(33, 100), (67, 100), (70, 144), (30, 144)]), L.outfit)
+            stroke(&c, line((50, 104), (52, 144)), L.outfit.mix(.black, 0.25), 1)
+            fill(&c, ellipse(36, 142, 12, 6), .white); fill(&c, ellipse(52, 142, 12, 6), .white)
+        case "gonda":   // 西裤 + 皮鞋
+            let pants = L.outfit.mix(.black, 0.2)
+            fill(&c, poly([(31, 104), (49, 104), (48, 144), (36, 144)]), pants)
+            fill(&c, poly([(51, 104), (69, 104), (64, 144), (52, 144)]), pants)
+            fill(&c, ellipse(33, 141, 16, 7), shoe); fill(&c, ellipse(51, 141, 16, 7), shoe)
+        case "haru":   // 球裤 + 长筒袜 + 球鞋
+            fill(&c, poly([(32, 104), (68, 104), (70, 120), (52, 120), (50, 114), (48, 120), (30, 120)]), .white)
+            for x in [38.0, 54.0] as [CGFloat] {
+                fill(&c, Path(CGRect(x: x, y: 119, width: 8, height: 10)), L.skin)
+                fill(&c, Path(CGRect(x: x, y: 128, width: 8, height: 15)), L.outfit)
+                fill(&c, Path(CGRect(x: x, y: 130, width: 8, height: 2)), .white)
+                fill(&c, ellipse(x - 3, 140, 14, 7), shoe)
+            }
+        default:   // 裙子：水手服百褶裙 / 偶像的蓬蓬裙 / 雫的长裙
+            let long = t.id == "shizuku"
+            let skirt = t.id == "kotone" ? L.outfit.mix(.black, 0.35) : t.id == "minami" ? L.hair : Color(red: 0.25, green: 0.27, blue: 0.4)
+            let bottom: CGFloat = long ? 134 : 124
+            let legCol = long ? Color(red: 0.2, green: 0.2, blue: 0.25) : L.skin
+            for x in [40.0, 53.0] as [CGFloat] {
+                fill(&c, Path(CGRect(x: x, y: 112, width: 7.5, height: 31)), legCol)
+                if t.id == "kotone" { fill(&c, Path(CGRect(x: x, y: 130, width: 7.5, height: 12)), .white) }   // 白袜
+                fill(&c, ellipse(x - 3, 140, 13.5, 7), t.id == "minami" ? L.accent.mix(.orange, 0.3) : shoe)
+            }
+            var p = Path()
+            p.move(to: pt(33, 102)); p.addLine(to: pt(67, 102))
+            p.addLine(to: pt(long ? 70 : 74, bottom))
+            p.addQuadCurve(to: pt(long ? 30 : 26, bottom), control: pt(50, bottom + 4))
+            p.closeSubpath()
+            fill(&c, p, skirt)
+            // 褶子
+            for x in [38.0, 46.0, 54.0, 62.0] as [CGFloat] {
+                stroke(&c, line((x + (x - 50) * 0.05, 106), (x + (x - 50) * 0.3, bottom)), skirt.mix(.black, 0.25), 0.8)
+            }
+            if t.id == "minami" {   // 裙摆花边
+                for i in 0..<8 { fill(&c, ellipse(26 + CGFloat(i) * 6, bottom - 2, 6, 5), .white) }
+            }
         }
+    }
+
+    // MARK: 脖子、上身、手臂
+
+    func neck(_ c: inout GraphicsContext) {
+        fill(&c, Path(roundedRect: CGRect(x: 44, y: 56, width: 12, height: 18), cornerRadius: 3), L.skin)
+        fill(&c, ellipse(43, 58, 14, 7), skinShade.opacity(0.7))   // 下巴的影子
+    }
+
+    var shoulderW: CGFloat { t.id == "gonda" ? 26 : t.id == "haru" ? 24 : 21 }
+
+    func torso(_ c: inout GraphicsContext) {
+        let w = shoulderW
+        var p = Path()
+        p.move(to: pt(50 - w + 6, 70))
+        p.addLine(to: pt(50 + w - 6, 70))
+        p.addQuadCurve(to: pt(50 + w, 80), control: pt(50 + w, 71))
+        p.addLine(to: pt(50 + w - 4, 106))
+        p.addLine(to: pt(50 - w + 4, 106))
+        p.addLine(to: pt(50 - w, 80))
+        p.addQuadCurve(to: pt(50 - w + 6, 70), control: pt(50 - w, 71))
+        p.closeSubpath()
+        let base: Color = t.id == "kotone" ? Color(white: 0.97) : L.outfit
+        fill(&c, p, base)
+
+        switch t.id {
+        case "kotone":   // 水手服：蓝色大领 + 红领巾
+            fill(&c, poly([(33, 70), (67, 70), (64, 80), (50, 92), (36, 80)]), L.outfit)
+            fill(&c, poly([(42, 70), (58, 70), (50, 84)]), L.skin)
+            stroke(&c, Path { $0.move(to: pt(36, 74)); $0.addLine(to: pt(50, 88)); $0.addLine(to: pt(64, 74)) }, .white, 1)
+            fill(&c, poly([(44, 86), (56, 86), (50, 100)]), L.accent)
+            fill(&c, ellipse(46, 83, 8, 6), L.accent)
+        case "gonda":   // 西装：白衬衫 + 领带 + 翻领
+            fill(&c, poly([(42, 70), (58, 70), (54, 104), (46, 104)]), .white)
+            fill(&c, poly([(48, 74), (52, 74), (53.5, 96), (50, 100), (46.5, 96)]), L.accent)
+            fill(&c, poly([(47, 71), (53, 71), (52, 75), (48, 75)]), L.accent.mix(.black, 0.2))
+            fill(&c, poly([(40, 70), (47, 70), (46, 90)]), L.outfit.mix(.black, 0.15))
+            fill(&c, poly([(60, 70), (53, 70), (54, 90)]), L.outfit.mix(.black, 0.15))
+            fill(&c, ellipse(55.5, 95, 2.4, 2.4), ink.opacity(0.4))
+        case "haru":   // 球衣：V 领 + 号码
+            fill(&c, poly([(44, 70), (56, 70), (50, 78)]), L.skin)
+            stroke(&c, Path { $0.move(to: pt(43, 70)); $0.addLine(to: pt(50, 79)); $0.addLine(to: pt(57, 70)) }, .white, 1.6)
+            c.draw(Text("10").font(.system(size: 13, weight: .heavy)).foregroundColor(.white), at: pt(50, 92))
+        case "shizuku":   // 白衬衫领 + 开衫
+            fill(&c, poly([(43, 70), (57, 70), (50, 80)]), .white)
+            fill(&c, poly([(45, 70), (55, 70), (50, 75)]), L.skin)
+            stroke(&c, line((50, 80), (50, 106)), L.outfit.mix(.black, 0.25), 1)
+            for y in [86.0, 94.0, 102.0] as [CGFloat] { fill(&c, ellipse(51, y, 2.4, 2.4), .white.opacity(0.8)) }
+        case "chiyo":   // 和服：白色交领 + 腰带
+            fill(&c, poly([(42, 70), (50, 70), (56, 92), (50, 92)]), .white)
+            fill(&c, poly([(58, 70), (50, 70), (44, 92), (50, 92)]), .white.opacity(0.92))
+            fill(&c, poly([(45, 70), (55, 70), (50, 80)]), L.skin)
+            fill(&c, Path(CGRect(x: 30, y: 92, width: 40, height: 10)), L.accent)
+            stroke(&c, line((30, 97), (70, 97)), .white.opacity(0.6), 1)
+        case "minami":   // 偶像服：领口蝴蝶结 + 亮片
+            fill(&c, poly([(44, 70), (56, 70), (50, 77)]), L.skin)
+            fill(&c, poly([(42, 74), (50, 78), (42, 82)]), L.hair); fill(&c, poly([(58, 74), (50, 78), (58, 82)]), L.hair)
+            fill(&c, ellipse(47.5, 75.5, 5, 5), L.hair.mix(.black, 0.15))
+            for (x, y) in [(38.0, 92.0), (60.0, 88.0), (52.0, 100.0)] as [(CGFloat, CGFloat)] { star(&c, at: pt(x, y), r: 2.2, col: .white) }
+        default: break
+        }
+    }
+
+    func arms(_ c: inout GraphicsContext) {
+        let w = shoulderW
+        let sleeve: Color = t.id == "kotone" ? Color(white: 0.95) : L.outfit
+        func arm(_ from: CGPoint, _ elbow: CGPoint, _ hand: CGPoint) {
+            var p = Path(); p.move(to: from); p.addQuadCurve(to: hand, control: elbow)
+            stroke(&c, p, sleeve.mix(.black, 0.12), 9.5)
+            stroke(&c, p, sleeve, 8)
+            if t.id == "haru" {   // 短袖：小臂露出来
+                var fore = Path(); fore.move(to: CGPoint(x: (from.x + hand.x * 2) / 3, y: (from.y + hand.y * 2) / 3)); fore.addLine(to: hand)
+                stroke(&c, fore, L.skin, 6.5)
+            }
+            fill(&c, ellipse(hand.x - 4.2, hand.y - 4.2, 8.4, 8.4), L.skin)
+        }
+        let ls = pt(50 - w + 3, 76), rs = pt(50 + w - 3, 76)
+        let swing = CGFloat(sin(T * 1.1)) * 1.2          // 闲着时手臂轻轻摆
+        let f = CGFloat(fidget)
+        func mixP(_ a: CGPoint, _ b: CGPoint, _ k: CGFloat) -> CGPoint { pt(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k) }
+        let restL = pt(28 + swing, 106), restR = pt(72 - swing, 106)
+
+        // 雫：平时、难过、得意时都抱着书（右手偶尔去推眼镜）
+        if holdsBook {
+            arm(ls, pt(28, 96), pt(42, 98))
+            arm(rs, mixP(pt(72, 96), pt(76, 70), f), mixP(pt(58, 98), pt(61, 42), f))
+            return
+        }
+        if pose.talking && expr == .neutral {
+            // 说话时边说边比划
+            let g = CGFloat(sin(T * 4))
+            arm(ls, pt(24, 92), restL)
+            arm(rs, pt(78, 88), pt(74 + g * 3, 92 - abs(g) * 6))
+            return
+        }
+        switch expr {
+        case .excited:
+            // 先双手举高欢呼，再单手握拳上下挥
+            let both = R < 1.6
+            let pump = CGFloat(abs(sin(T * 7))) * 8
+            arm(ls, both ? pt(16, 66) : pt(24, 92), both ? pt(18, 46 + pump) : pt(28, 104))
+            arm(rs, pt(84, 66), pt(84, 44 + pump))
+        case .happy:     // 挥手
+            let wv = CGFloat(sin(T * 10))
+            arm(ls, pt(24, 92), restL)
+            arm(rs, pt(82, 80), pt(82 + wv * 5, 60 + abs(wv) * 2))
+        case .sad:       // 垂着手，微微晃
+            arm(ls, pt(31, 93), pt(35 + swing * 0.5, 107))
+            arm(rs, pt(69, 93), pt(65 - swing * 0.5, 107))
+        case .surprised: // 双手张开，开头抖一下
+            let jit = R < 0.8 ? CGFloat(sin(R * 60)) * 1.5 : 0
+            arm(ls, pt(18, 84), pt(16 + jit, 72))
+            arm(rs, pt(82, 84), pt(84 - jit, 72))
+        case .smug:      // 叉腰
+            arm(ls, pt(18, 90), pt(32, 100))
+            arm(rs, pt(82, 90), pt(68, 100))
+        case .neutral:
+            switch t.id {
+            case "shizuku":   // 推眼镜
+                arm(ls, pt(28, 96), pt(42, 98))
+                arm(rs, mixP(pt(72, 96), pt(76, 70), f), mixP(pt(58, 98), pt(61, 42), f))
+            case "gonda":     // 整理领带
+                arm(ls, pt(25, 92), restL)
+                arm(rs, mixP(pt(75, 92), pt(72, 86), f), mixP(restR, pt(53, 78), f))
+            case "minami":    // 比耶
+                arm(ls, pt(25, 92), restL)
+                let h = mixP(restR, pt(72, 50), f)
+                arm(rs, mixP(pt(75, 92), pt(80, 70), f), h)
+                if f > 0.6 { peace(&c, at: h) }
+            case "kotone":    // 招手
+                let wv = CGFloat(sin(T * 11)) * f
+                arm(ls, pt(25, 92), restL)
+                arm(rs, mixP(pt(75, 92), pt(82, 80), f), mixP(restR, pt(82 + wv * 5, 60), f))
+            case "haru":      // 握拳
+                arm(ls, pt(25, 92), restL)
+                arm(rs, mixP(pt(75, 92), pt(84, 72), f), mixP(restR, pt(80, 56), f))
+            default:
+                arm(ls, pt(25, 92), restL)
+                arm(rs, pt(75, 92), restR)
+            }
+        }
+    }
+
+    var holdsBook: Bool { t.id == "shizuku" && [.neutral, .sad, .smug].contains(expr) }
+
+    /// 比耶的两根手指
+    func peace(_ c: inout GraphicsContext, at h: CGPoint) {
+        stroke(&c, Path { $0.move(to: pt(h.x - 1, h.y - 2)); $0.addLine(to: pt(h.x - 3.5, h.y - 9)) }, L.skin, 2.4)
+        stroke(&c, Path { $0.move(to: pt(h.x + 1, h.y - 2)); $0.addLine(to: pt(h.x + 3.5, h.y - 9)) }, L.skin, 2.4)
     }
 
     // MARK: 脸
 
-    func head(_ c: inout GraphicsContext) {
-        let p = ellipse(23, 18, 54, 60)
-        fill(&c, p, L.skin)
-        if isCat {
-            stroke(&c, p, ink.opacity(0.2), 1.2)
-            fill(&c, ellipse(54, 20, 18, 15), L.hair)   // 橘色花斑
+    func ears(_ c: inout GraphicsContext) {
+        for x in [22.5, 70.5] as [CGFloat] {
+            fill(&c, ellipse(x, 37, 7, 11), L.skin)
+            fill(&c, ellipse(x + 2, 40, 3, 5), skinShade.opacity(0.6))
         }
     }
 
-    // MARK: 头发（前层）
+    var facePath: Path {
+        var p = Path()
+        p.move(to: pt(26, 36))
+        p.addCurve(to: pt(50, 63), control1: pt(26, 52), control2: pt(38, 63))
+        p.addCurve(to: pt(74, 36), control1: pt(62, 63), control2: pt(74, 52))
+        p.addCurve(to: pt(50, 12), control1: pt(74, 21), control2: pt(64, 12))
+        p.addCurve(to: pt(26, 36), control1: pt(36, 12), control2: pt(26, 21))
+        p.closeSubpath()
+        return p
+    }
+
+    func face(_ c: inout GraphicsContext) {
+        fill(&c, facePath, L.skin)
+        if t.id == "chiyo" {   // 奶奶的皱纹
+            stroke(&c, Path { $0.move(to: pt(30, 46)); $0.addQuadCurve(to: pt(33, 50), control: pt(30, 49)) }, skinShade, 0.8)
+            stroke(&c, Path { $0.move(to: pt(70, 46)); $0.addQuadCurve(to: pt(67, 50), control: pt(70, 49)) }, skinShade, 0.8)
+        }
+    }
+
+    // MARK: 头发（前层：盖住整个头顶，再加刘海和鬓角）
+
+    /// 头顶发帽：从左鬓角经过头顶（高于头皮）到右鬓角，再沿刘海边缘回来
+    func cap(_ fringe: [(CGFloat, CGFloat)], top: CGFloat = 5, sideY: CGFloat = 46) -> Path {
+        var p = Path()
+        p.move(to: pt(23, sideY))
+        p.addCurve(to: pt(50, top), control1: pt(19, 18), control2: pt(32, top))
+        p.addCurve(to: pt(77, sideY), control1: pt(68, top), control2: pt(81, 18))
+        for f in fringe { p.addLine(to: pt(f.0, f.1)) }
+        p.closeSubpath()
+        return p
+    }
+
+    func lock(_ c: inout GraphicsContext, side: CGFloat, to y: CGFloat, width: CGFloat = 6) {
+        let x: CGFloat = side < 0 ? 26 : 74
+        var p = Path()
+        p.move(to: pt(x - side * 1, 28))
+        p.addQuadCurve(to: pt(x + side * 1, y), control: pt(x - side * 4, (28 + y) / 2))
+        p.addQuadCurve(to: pt(x + side * width, 34), control: pt(x + side * width * 0.6, (34 + y) / 2))
+        p.closeSubpath()
+        fill(&c, p, L.hair)
+    }
 
     func frontHair(_ c: inout GraphicsContext) {
         switch L.style {
-        case .spiky:
+        case .ponytail:   // 琴音：斜刘海 + 鬓发 + 发圈 + 发夹
             var p = Path()
-            p.move(to: CGPoint(x: 20, y: 44))
-            let tips: [(CGFloat, CGFloat)] = [(18, 22), (30, 26), (30, 6), (42, 20), (50, 2), (58, 20), (70, 6), (70, 26), (82, 22)]
-            var x: CGFloat = 20
+            p.move(to: pt(23, 46))
+            p.addCurve(to: pt(50, 5), control1: pt(19, 18), control2: pt(32, 5))
+            p.addCurve(to: pt(77, 46), control1: pt(68, 5), control2: pt(81, 18))
+            p.addLine(to: pt(74, 34))
+            p.addQuadCurve(to: pt(56, 22), control: pt(68, 24))
+            p.addQuadCurve(to: pt(34, 36), control: pt(44, 30))
+            p.addLine(to: pt(36, 28))
+            p.addQuadCurve(to: pt(27, 40), control: pt(29, 31))
+            p.closeSubpath()
+            fill(&c, p, L.hair)
+            lock(&c, side: -1, to: 56); lock(&c, side: 1, to: 54)
+            fill(&c, ellipse(64, 9, 10, 9), L.accent)
+            fill(&c, Path(roundedRect: CGRect(x: 29, y: 29, width: 9, height: 2.6), cornerRadius: 1.3), Theme.gold)
+        case .spiky:   // 阳翔：翘起的短发 + 头带
+            var p = Path()
+            p.move(to: pt(23, 44))
+            let tips: [(CGFloat, CGFloat)] = [(20, 20), (28, 16), (27, 2), (39, 10), (46, -2), (54, 8), (64, 0), (66, 12), (78, 8), (76, 20), (82, 22)]
             for (i, tp) in tips.enumerated() {
-                p.addLine(to: CGPoint(x: tp.0, y: tp.1))
-                x = i < tips.count - 1 ? (tp.0 + tips[i + 1].0) / 2 : 80
-                p.addLine(to: CGPoint(x: x, y: 26))
+                p.addLine(to: pt(tp.0, tp.1))
+                if i < tips.count - 1 { p.addLine(to: pt((tp.0 + tips[i + 1].0) / 2, min(tp.1, tips[i + 1].1) + 8)) }
             }
-            p.addLine(to: CGPoint(x: 80, y: 44))
-            p.addQuadCurve(to: CGPoint(x: 20, y: 44), control: CGPoint(x: 50, y: 18))
-            fill(&c, p, L.hair)
-            fill(&c, Path(roundedRect: CGRect(x: 22, y: 30, width: 56, height: 6), cornerRadius: 3), L.accent)  // 头带
-        case .long, .twintails:
-            var p = Path()
-            p.move(to: CGPoint(x: 22, y: 50))
-            p.addQuadCurve(to: CGPoint(x: 78, y: 50), control: CGPoint(x: 50, y: 4))
-            p.addLine(to: CGPoint(x: 72, y: 36))
-            p.addLine(to: CGPoint(x: 64, y: 40))
-            p.addLine(to: CGPoint(x: 57, y: 33))
-            p.addLine(to: CGPoint(x: 50, y: 39))
-            p.addLine(to: CGPoint(x: 43, y: 33))
-            p.addLine(to: CGPoint(x: 36, y: 40))
-            p.addLine(to: CGPoint(x: 28, y: 36))
+            p.addLine(to: pt(77, 44))
+            p.addLine(to: pt(72, 30)); p.addLine(to: pt(66, 34)); p.addLine(to: pt(60, 27)); p.addLine(to: pt(54, 33))
+            p.addLine(to: pt(48, 27)); p.addLine(to: pt(42, 33)); p.addLine(to: pt(36, 27)); p.addLine(to: pt(30, 33)); p.addLine(to: pt(26, 30))
             p.closeSubpath()
             fill(&c, p, L.hair)
-            if L.style == .twintails { star(&c, at: CGPoint(x: 70, y: 26), r: 6, col: L.accent) }
-        case .combover:
-            fill(&c, ellipse(19, 38, 10, 22), L.hair)
-            fill(&c, ellipse(71, 38, 10, 22), L.hair)
-            for dx in [0, 6, 12] as [CGFloat] {
-                stroke(&c, Path { $0.move(to: CGPoint(x: 30 + dx, y: 26 + dx / 3)); $0.addQuadCurve(to: CGPoint(x: 70, y: 24), control: CGPoint(x: 50, y: 14 + dx)) }, L.hair, 2)
+            fill(&c, Path(roundedRect: CGRect(x: 24, y: 21, width: 52, height: 5), cornerRadius: 2.5), L.accent)
+            fill(&c, poly([(23, 44), (27, 34), (28, 47)]), L.hair)     // 鬓角
+            fill(&c, poly([(77, 44), (73, 34), (72, 47)]), L.hair)
+        case .long:   // 雫：齐刘海 + 两侧垂下的长发
+            fill(&c, cap([(74, 30), (68, 33), (62, 29), (56, 34), (50, 30), (44, 34), (38, 29), (32, 33), (26, 30)]), L.hair)
+            lock(&c, side: -1, to: 74, width: 7); lock(&c, side: 1, to: 74, width: 7)
+        case .twintails:   // 美波：空气刘海 + 发带 + 星星发卡
+            fill(&c, cap([(75, 32), (70, 29), (64, 33), (58, 28), (52, 33), (46, 28), (40, 33), (34, 28), (28, 32)]), L.hair)
+            lock(&c, side: -1, to: 52); lock(&c, side: 1, to: 52)
+            for x in [20.0, 80.0] as [CGFloat] {   // 双马尾上的蝴蝶结
+                fill(&c, poly([(x - 7, 15), (x, 20), (x - 7, 25)]), L.accent)
+                fill(&c, poly([(x + 7, 15), (x, 20), (x + 7, 25)]), L.accent)
+                fill(&c, ellipse(x - 2.5, 17.5, 5, 5), L.accent.mix(.orange, 0.3))
             }
-        case .bun:
+            star(&c, at: pt(66, 22), r: 4.5, col: .white)
+        case .combover:   // 权田：偏分短发、两鬓斑白
             var p = Path()
-            p.move(to: CGPoint(x: 23, y: 46))
-            p.addQuadCurve(to: CGPoint(x: 77, y: 46), control: CGPoint(x: 50, y: 6))
-            p.addQuadCurve(to: CGPoint(x: 50, y: 30), control: CGPoint(x: 66, y: 28))
-            p.addQuadCurve(to: CGPoint(x: 23, y: 46), control: CGPoint(x: 34, y: 28))
-            fill(&c, p, L.hair)
-        case .ponytail:
-            // 斜刘海 + 红色发圈
-            var p = Path()
-            p.move(to: CGPoint(x: 22, y: 50))
-            p.addQuadCurve(to: CGPoint(x: 78, y: 48), control: CGPoint(x: 50, y: 4))
-            p.addLine(to: CGPoint(x: 76, y: 38))
-            p.addQuadCurve(to: CGPoint(x: 46, y: 42), control: CGPoint(x: 64, y: 30))
-            p.addLine(to: CGPoint(x: 40, y: 34))
-            p.addQuadCurve(to: CGPoint(x: 26, y: 46), control: CGPoint(x: 30, y: 36))
+            p.move(to: pt(23, 46))
+            p.addCurve(to: pt(50, 7), control1: pt(19, 18), control2: pt(32, 7))
+            p.addCurve(to: pt(77, 46), control1: pt(68, 7), control2: pt(81, 18))
+            p.addLine(to: pt(75, 32))
+            p.addQuadCurve(to: pt(40, 22), control: pt(62, 18))
+            p.addQuadCurve(to: pt(26, 34), control: pt(30, 24))
             p.closeSubpath()
             fill(&c, p, L.hair)
-            fill(&c, ellipse(64, 15, 11, 11), L.accent)
-            fill(&c, Path(roundedRect: CGRect(x: 27, y: 36, width: 9, height: 3), cornerRadius: 1.5), Theme.gold)   // 发夹
-        case .cat: break
+            stroke(&c, Path { $0.move(to: pt(37, 10)); $0.addQuadCurve(to: pt(38, 22), control: pt(36, 16)) }, hairShade, 1.2)   // 分线
+            for dx in [0.0, 7.0, 14.0] as [CGFloat] {
+                stroke(&c, Path { $0.move(to: pt(42 + dx, 13)); $0.addQuadCurve(to: pt(68, 24 + dx / 3), control: pt(58 + dx / 2, 12)) }, hairLight.opacity(0.6), 0.9)
+            }
+            fill(&c, poly([(23, 46), (26, 32), (28, 47)]), Color(white: 0.75))   // 斑白的鬓角
+            fill(&c, poly([(77, 46), (74, 32), (72, 47)]), Color(white: 0.75))
+        case .bun:   // 千代：中分、往后梳的银发 + 簪子
+            var p = Path()
+            p.move(to: pt(23, 46))
+            p.addCurve(to: pt(50, 6), control1: pt(19, 18), control2: pt(32, 6))
+            p.addCurve(to: pt(77, 46), control1: pt(68, 6), control2: pt(81, 18))
+            p.addQuadCurve(to: pt(50, 21), control: pt(74, 22))
+            p.addQuadCurve(to: pt(23, 46), control: pt(26, 22))
+            p.closeSubpath()
+            fill(&c, p, L.hair)
+            stroke(&c, line((50, 8), (50, 20)), hairShade, 1)
+            for dx in [-12.0, -6.0, 6.0, 12.0] as [CGFloat] {
+                stroke(&c, Path { $0.move(to: pt(50 + dx * 0.3, 21)); $0.addQuadCurve(to: pt(50 + dx * 2.2, 12), control: pt(50 + dx * 1.6, 20)) }, hairShade.opacity(0.6), 0.8)
+            }
+            stroke(&c, line((58, 3), (74, 0)), Color(red: 0.55, green: 0.32, blue: 0.2), 1.8)   // 簪子
+            fill(&c, ellipse(72, -2.5, 5, 5), L.accent)
+        case .cat:
+            fill(&c, cap([(74, 32), (26, 32)]), L.hair)
         }
+        // 高光
+        stroke(&c, Path { $0.move(to: pt(36, 14)); $0.addQuadCurve(to: pt(56, 10), control: pt(45, 9)) }, hairLight.opacity(0.55), 1.6)
     }
 
-    // MARK: 眼睛
-
-    var eyeY: CGFloat { 50 }
-    let eyeL: CGFloat = 39, eyeR: CGFloat = 61
+    // MARK: 五官
 
     func eyes(_ c: inout GraphicsContext) {
-        if blink && expr != .happy && expr != .excited {
-            for x in [eyeL, eyeR] { stroke(&c, Path { $0.move(to: CGPoint(x: x - 4, y: eyeY)); $0.addLine(to: CGPoint(x: x + 4, y: eyeY)) }, ink, 2.2) }
-            return
+        let iris = L.hair.mix(.black, 0.45)
+        let gx = glance
+        let closed = t.id == "chiyo" && fidget > 0.3       // 奶奶点头时眯着眼笑
+        let wink = t.id == "minami" && fidget > 0.6        // 美波比耶时眨一只眼
+        if closed {
+            for x in [eyeL, eyeR] { stroke(&c, Path { $0.move(to: pt(x - 4.5, eyeY + 1.5)); $0.addQuadCurve(to: pt(x + 4.5, eyeY + 1.5), control: pt(x, eyeY - 4)) }, ink, 2) }
+        } else if blink && expr != .happy && expr != .excited {
+            for x in [eyeL, eyeR] { stroke(&c, Path { $0.move(to: pt(x - 4, eyeY)); $0.addQuadCurve(to: pt(x + 4, eyeY), control: pt(x, eyeY + 2)) }, ink, 1.8) }
+        } else {
+            switch expr {
+            case .happy, .excited:
+                for x in [eyeL, eyeR] {
+                    stroke(&c, Path { $0.move(to: pt(x - 4.5, eyeY + 1.5)); $0.addQuadCurve(to: pt(x + 4.5, eyeY + 1.5), control: pt(x, eyeY - 5)) }, ink, 2.2)
+                }
+                if expr == .excited {   // 闪烁的星星
+                    let tw = CGFloat(sin(T * 8))
+                    star(&c, at: pt(14, 20), r: 4 + tw, col: Theme.gold)
+                    star(&c, at: pt(88, 24), r: 3 - tw * 0.8, col: Theme.gold)
+                }
+            case .surprised:
+                for x in [eyeL, eyeR] {
+                    fill(&c, ellipse(x - 4.5, eyeY - 5.5, 9, 11), .white)
+                    stroke(&c, ellipse(x - 4.5, eyeY - 5.5, 9, 11), ink, 1.2)
+                    fill(&c, ellipse(x - 2, eyeY - 2.5, 4, 5), iris)
+                }
+            case .smug:
+                for x in [eyeL, eyeR] {
+                    fill(&c, ellipse(x - 3.5, eyeY - 1.5, 7, 5), iris)
+                    stroke(&c, Path { $0.move(to: pt(x - 5, eyeY - 1)); $0.addLine(to: pt(x + 5, eyeY - 2)) }, ink, 1.7)
+                }
+            default:
+                for x in [eyeL, eyeR] {
+                    if wink && x == eyeL {
+                        stroke(&c, Path { $0.move(to: pt(x - 4.5, eyeY + 1)); $0.addQuadCurve(to: pt(x + 4.5, eyeY + 1), control: pt(x, eyeY - 4)) }, ink, 2)
+                        continue
+                    }
+                    fill(&c, ellipse(x - 3.8, eyeY - 4.2, 7.6, 8.4), .white)
+                    fill(&c, ellipse(x - 3 + gx, eyeY - 3.8, 6, 7.6), iris)
+                    fill(&c, ellipse(x - 1.6 + gx, eyeY - 2.2, 3.2, 3.6), ink)
+                    fill(&c, ellipse(x - 0.2 + gx, eyeY - 3.2, 2, 2), .white)
+                    stroke(&c, Path { $0.move(to: pt(x - 4.5, eyeY - 3)); $0.addQuadCurve(to: pt(x + 4.5, eyeY - 3.5), control: pt(x, eyeY - 6.5)) }, ink, 1.4)   // 上睫毛
+                }
+            }
         }
-        switch expr {
-        case .happy, .excited:
-            for x in [eyeL, eyeR] {
-                stroke(&c, Path { $0.move(to: CGPoint(x: x - 5, y: eyeY + 2)); $0.addQuadCurve(to: CGPoint(x: x + 5, y: eyeY + 2), control: CGPoint(x: x, y: eyeY - 6)) }, ink, 2.6)
-            }
-            if expr == .excited {
-                star(&c, at: CGPoint(x: 18, y: 26), r: 4, col: Theme.gold)
-                star(&c, at: CGPoint(x: 84, y: 30), r: 3, col: Theme.gold)
-            }
-        case .surprised:
-            for x in [eyeL, eyeR] {
-                fill(&c, ellipse(x - 5, eyeY - 6, 10, 12), .white)
-                stroke(&c, ellipse(x - 5, eyeY - 6, 10, 12), ink, 1.5)
-                fill(&c, ellipse(x - 2.5, eyeY - 3, 5, 6), ink)
-            }
-        case .smug:
-            for x in [eyeL, eyeR] {
-                fill(&c, ellipse(x - 4, eyeY - 2, 8, 6), ink)
-                fill(&c, Path(CGRect(x: x - 6, y: eyeY - 5, width: 12, height: 4)), isCat ? .white : L.skin)
-                stroke(&c, Path { $0.move(to: CGPoint(x: x - 5, y: eyeY - 1)); $0.addLine(to: CGPoint(x: x + 5, y: eyeY - 2)) }, ink, 1.8)
-            }
-        default:
-            for x in [eyeL, eyeR] {
-                fill(&c, ellipse(x - 3.8, eyeY - 4.5, 7.6, 9), ink)
-                fill(&c, ellipse(x - 1.2, eyeY - 3.2, 2.6, 2.6), .white)
-            }
-        }
-        // 眉毛
-        let browY = eyeY - 10
+        // 眉毛（颜色跟发色）
+        let brow = L.hair.mix(.black, 0.3)
+        let by = eyeY - 8
         switch expr {
         case .sad:
-            stroke(&c, Path { $0.move(to: CGPoint(x: eyeL - 5, y: browY + 1)); $0.addLine(to: CGPoint(x: eyeL + 4, y: browY - 3)) }, ink.opacity(0.8), 1.8)
-            stroke(&c, Path { $0.move(to: CGPoint(x: eyeR + 5, y: browY + 1)); $0.addLine(to: CGPoint(x: eyeR - 4, y: browY - 3)) }, ink.opacity(0.8), 1.8)
-            fill(&c, ellipse(eyeR + 3, eyeY + 4, 4, 7), Color(red: 0.5, green: 0.75, blue: 1))   // 眼泪
+            stroke(&c, line((eyeL - 5, by + 1), (eyeL + 4, by - 2)), brow, 1.6)
+            stroke(&c, line((eyeR + 5, by + 1), (eyeR - 4, by - 2)), brow, 1.6)
+            fill(&c, ellipse(eyeR + 3, eyeY + 3, 3.5, 6), Color(red: 0.5, green: 0.75, blue: 1))   // 眼泪
         case .surprised:
-            for x in [eyeL, eyeR] { stroke(&c, Path { $0.move(to: CGPoint(x: x - 4, y: browY - 3)); $0.addQuadCurve(to: CGPoint(x: x + 4, y: browY - 3), control: CGPoint(x: x, y: browY - 7)) }, ink.opacity(0.8), 1.6) }
+            for x in [eyeL, eyeR] { stroke(&c, Path { $0.move(to: pt(x - 4, by - 2)); $0.addQuadCurve(to: pt(x + 4, by - 2), control: pt(x, by - 6)) }, brow, 1.5) }
         case .smug:
-            stroke(&c, Path { $0.move(to: CGPoint(x: eyeR - 4, y: browY - 1)); $0.addLine(to: CGPoint(x: eyeR + 5, y: browY - 4)) }, ink.opacity(0.8), 1.8)
-        default: break
+            stroke(&c, line((eyeL - 5, by), (eyeL + 4, by)), brow, 1.6)
+            stroke(&c, line((eyeR - 4, by - 1), (eyeR + 5, by - 3)), brow, 1.6)
+        default:
+            for x in [eyeL, eyeR] { stroke(&c, Path { $0.move(to: pt(x - 4.5, by)); $0.addQuadCurve(to: pt(x + 4.5, by), control: pt(x, by - 2.5)) }, brow, 1.5) }
+        }
+        if t.id == "gonda" {   // 浓眉
+            for x in [eyeL, eyeR] { stroke(&c, line((x - 5, by - 0.5), (x + 5, by - 0.5)), L.hair.mix(.black, 0.2), 2.4) }
         }
     }
 
     func glasses(_ c: inout GraphicsContext) {
         let col = L.glasses == .round ? Color(red: 0.55, green: 0.35, blue: 0.2) : ink
         for x in [eyeL, eyeR] {
-            let r = CGRect(x: x - 8, y: eyeY - 7, width: 16, height: 14)
-            stroke(&c, L.glasses == .round ? Path(ellipseIn: r) : Path(roundedRect: r, cornerRadius: 3), col, 1.6)
+            let r = CGRect(x: x - 7.5, y: eyeY - 6.5, width: 15, height: 13)
+            fill(&c, L.glasses == .round ? Path(ellipseIn: r) : Path(roundedRect: r, cornerRadius: 3), .white.opacity(0.12))
+            stroke(&c, L.glasses == .round ? Path(ellipseIn: r) : Path(roundedRect: r, cornerRadius: 3), col, 1.4)
         }
-        stroke(&c, Path { $0.move(to: CGPoint(x: eyeL + 8, y: eyeY - 1)); $0.addLine(to: CGPoint(x: eyeR - 8, y: eyeY - 1)) }, col, 1.6)
+        stroke(&c, Path { $0.move(to: pt(eyeL + 7.5, eyeY - 1)); $0.addQuadCurve(to: pt(eyeR - 7.5, eyeY - 1), control: pt(50, eyeY - 3)) }, col, 1.4)
+        if t.id == "shizuku" && fidget > 0.7 {   // 推眼镜时镜片反光
+            for x in [eyeL, eyeR] { stroke(&c, line((x - 4, eyeY + 3), (x + 3, eyeY - 4)), .white.opacity(0.9), 1.6) }
+        }
+        stroke(&c, line((eyeL - 7.5, eyeY - 2), (26, eyeY - 3)), col, 1.2)
+        stroke(&c, line((eyeR + 7.5, eyeY - 2), (74, eyeY - 3)), col, 1.2)
+    }
+
+    func nose(_ c: inout GraphicsContext) {
+        stroke(&c, Path { $0.move(to: pt(50.5, 47)); $0.addQuadCurve(to: pt(49, 51), control: pt(51.5, 50)) }, skinShade, 1.2)
     }
 
     func cheeks(_ c: inout GraphicsContext) {
-        let o: Double = (expr == .happy || expr == .excited) ? 0.55 : (t.id == "minami" || t.id == "chiyo" || isCat ? 0.3 : 0)
+        let o: Double = (expr == .happy || expr == .excited) ? 0.5 : (isGirl ? 0.25 : 0)
         guard o > 0 else { return }
-        fill(&c, ellipse(26, 56, 10, 6), Color(red: 1, green: 0.5, blue: 0.55).opacity(o))
-        fill(&c, ellipse(64, 56, 10, 6), Color(red: 1, green: 0.5, blue: 0.55).opacity(o))
+        fill(&c, ellipse(28, 48, 9, 5), Color(red: 1, green: 0.5, blue: 0.55).opacity(o))
+        fill(&c, ellipse(63, 48, 9, 5), Color(red: 1, green: 0.5, blue: 0.55).opacity(o))
     }
 
-    // MARK: 嘴
-
     func mouth(_ c: inout GraphicsContext) {
-        let y: CGFloat = 63
-        if isCat {
-            // ω 嘴 + 胡子
-            var w = Path()
-            w.move(to: CGPoint(x: 44, y: y - 2)); w.addQuadCurve(to: CGPoint(x: 50, y: y - 1), control: CGPoint(x: 47, y: y + 3))
-            w.addQuadCurve(to: CGPoint(x: 56, y: y - 2), control: CGPoint(x: 53, y: y + 3))
-            stroke(&c, w, ink, 1.8)
-            fill(&c, ellipse(48, y - 6, 4, 3), Color(red: 1, green: 0.55, blue: 0.6))
-            for (x1, x2, dy) in [(14.0, 34.0, -2.0), (14.0, 34.0, 3.0), (66.0, 86.0, -2.0), (66.0, 86.0, 3.0)] as [(CGFloat, CGFloat, CGFloat)] {
-                stroke(&c, Path { $0.move(to: CGPoint(x: x1, y: y - 4 + dy * 1.5)); $0.addLine(to: CGPoint(x: x2, y: y - 4 + dy * 0.5)) }, ink.opacity(0.35), 1)
-            }
-            if expr == .excited || expr == .surprised {
-                fill(&c, ellipse(46, y + 1, 8, 6), Color(red: 0.6, green: 0.15, blue: 0.2))
-            }
-            if expr == .sad { stroke(&c, Path { $0.move(to: CGPoint(x: 45, y: y + 4)); $0.addQuadCurve(to: CGPoint(x: 55, y: y + 4), control: CGPoint(x: 50, y: y)) }, ink, 1.6) }
-            return
-        }
+        let y = mouthY
         if t.id == "gonda" {   // 小胡子
             var m = Path()
-            m.move(to: CGPoint(x: 38, y: y - 3)); m.addQuadCurve(to: CGPoint(x: 50, y: y - 5), control: CGPoint(x: 44, y: y - 9))
-            m.addQuadCurve(to: CGPoint(x: 62, y: y - 3), control: CGPoint(x: 56, y: y - 9))
-            m.addQuadCurve(to: CGPoint(x: 38, y: y - 3), control: CGPoint(x: 50, y: y + 1))
-            fill(&c, m, L.hair)
+            m.move(to: pt(41, y - 2)); m.addQuadCurve(to: pt(50, y - 3.5), control: pt(45, y - 7))
+            m.addQuadCurve(to: pt(59, y - 2), control: pt(55, y - 7))
+            m.addQuadCurve(to: pt(41, y - 2), control: pt(50, y + 0.5))
+            fill(&c, m, L.hair.mix(.black, 0.2))
+        }
+        let lip = Color(red: 0.6, green: 0.2, blue: 0.22)
+        if pose.talking {
+            // 对口型：开合大小随时间起伏
+            let o = CGFloat(abs(sin(T * 13)) * 0.7 + abs(sin(T * 7.3)) * 0.3)
+            let h = 1.2 + o * 5.5
+            fill(&c, ellipse(50 - 3.5 - o, y - 1, 7 + o * 2, h), lip)
+            if h > 3.5 { fill(&c, ellipse(48, y - 1 + h * 0.55, 4 + o, h * 0.35), Color(red: 1, green: 0.5, blue: 0.55)) }
+            return
         }
         switch expr {
         case .happy:
-            stroke(&c, Path { $0.move(to: CGPoint(x: 43, y: y)); $0.addQuadCurve(to: CGPoint(x: 57, y: y), control: CGPoint(x: 50, y: y + 7)) }, ink, 2)
+            stroke(&c, Path { $0.move(to: pt(45, y)); $0.addQuadCurve(to: pt(55, y), control: pt(50, y + 5)) }, ink, 1.6)
         case .excited:
-            var p = Path(); p.move(to: CGPoint(x: 42, y: y - 1)); p.addLine(to: CGPoint(x: 58, y: y - 1))
-            p.addQuadCurve(to: CGPoint(x: 42, y: y - 1), control: CGPoint(x: 50, y: y + 12)); p.closeSubpath()
-            fill(&c, p, Color(red: 0.55, green: 0.12, blue: 0.18))
-            fill(&c, ellipse(46, y + 3, 8, 4), Color(red: 1, green: 0.5, blue: 0.55))
+            var p = Path(); p.move(to: pt(44, y - 1)); p.addLine(to: pt(56, y - 1))
+            p.addQuadCurve(to: pt(44, y - 1), control: pt(50, y + 9)); p.closeSubpath()
+            fill(&c, p, lip)
+            fill(&c, ellipse(47, y + 2, 6, 3), Color(red: 1, green: 0.5, blue: 0.55))
         case .sad:
-            stroke(&c, Path { $0.move(to: CGPoint(x: 44, y: y + 4)); $0.addQuadCurve(to: CGPoint(x: 56, y: y + 4), control: CGPoint(x: 50, y: y - 1)) }, ink, 2)
+            stroke(&c, Path { $0.move(to: pt(46, y + 3)); $0.addQuadCurve(to: pt(54, y + 3), control: pt(50, y - 0.5)) }, ink, 1.6)
         case .surprised:
-            fill(&c, ellipse(46.5, y - 1, 7, 8), Color(red: 0.55, green: 0.12, blue: 0.18))
+            fill(&c, ellipse(47.5, y - 1, 5, 6), lip)
         case .smug:
-            stroke(&c, Path { $0.move(to: CGPoint(x: 44, y: y + 2)); $0.addQuadCurve(to: CGPoint(x: 57, y: y - 2), control: CGPoint(x: 52, y: y + 4)) }, ink, 2)
+            stroke(&c, Path { $0.move(to: pt(45, y + 1.5)); $0.addQuadCurve(to: pt(55, y - 1.5), control: pt(52, y + 3)) }, ink, 1.6)
         case .neutral:
-            stroke(&c, Path { $0.move(to: CGPoint(x: 45, y: y + 1)); $0.addQuadCurve(to: CGPoint(x: 55, y: y + 1), control: CGPoint(x: 50, y: y + 3)) }, ink, 1.8)
+            stroke(&c, Path { $0.move(to: pt(46.5, y + 0.5)); $0.addQuadCurve(to: pt(53.5, y + 0.5), control: pt(50, y + 2)) }, ink, 1.4)
         }
     }
 
-    func extras(_ c: inout GraphicsContext) {
-        if t.id == "shizuku" {   // 书
-            fill(&c, Path(roundedRect: CGRect(x: 58, y: 84, width: 20, height: 14), cornerRadius: 2), Color(red: 0.75, green: 0.25, blue: 0.25))
-            fill(&c, Path(CGRect(x: 60, y: 86, width: 16, height: 2)), .white.opacity(0.7))
-        }
-        if t.id == "chiyo" {   // 和服衣领
-            var v = Path(); v.move(to: CGPoint(x: 38, y: 80)); v.addLine(to: CGPoint(x: 50, y: 96)); v.addLine(to: CGPoint(x: 62, y: 80))
-            stroke(&c, v, .white.opacity(0.85), 3)
-        }
-        if t.id == "haru" {   // 球衣号码
-            c.draw(Text("10").font(.system(size: 9, weight: .heavy)).foregroundColor(.white), at: CGPoint(x: 50, y: 92))
+    // MARK: 小道具
+
+    func props(_ c: inout GraphicsContext) {
+        if holdsBook {   // 抱在胸前的书（手压在书上）
+            fill(&c, Path(roundedRect: CGRect(x: 38, y: 88, width: 24, height: 17), cornerRadius: 2), Color(red: 0.72, green: 0.25, blue: 0.25))
+            fill(&c, Path(CGRect(x: 40, y: 90, width: 20, height: 2)), .white.opacity(0.7))
+            fill(&c, ellipse(38, 94, 8.4, 8.4), L.skin)
+            if fidget < 0.05 { fill(&c, ellipse(53.6, 94, 8.4, 8.4), L.skin) }
         }
     }
 
@@ -363,11 +713,22 @@ struct AvatarPainter {
         for i in 0..<10 {
             let a = Double(i) * .pi / 5 - .pi / 2
             let rr = i % 2 == 0 ? r : r * 0.45
-            let pt = CGPoint(x: p.x + rr * cos(a), y: p.y + rr * sin(a))
-            i == 0 ? s.move(to: pt) : s.addLine(to: pt)
+            let q = CGPoint(x: p.x + rr * cos(a), y: p.y + rr * sin(a))
+            i == 0 ? s.move(to: q) : s.addLine(to: q)
         }
         s.closeSubpath()
         fill(&c, s, col)
+    }
+}
+
+extension Color {
+    /// 和另一种颜色按比例混合（用来做阴影/高光）
+    func mix(_ o: Color, _ f: Double) -> Color {
+        let a = NSColor(self).usingColorSpace(.deviceRGB) ?? .gray
+        let b = NSColor(o).usingColorSpace(.deviceRGB) ?? .gray
+        return Color(red: a.redComponent * (1 - f) + b.redComponent * f,
+                     green: a.greenComponent * (1 - f) + b.greenComponent * f,
+                     blue: a.blueComponent * (1 - f) + b.blueComponent * f)
     }
 }
 
@@ -413,3 +774,40 @@ struct BubbleShape: Shape {
         return p
     }
 }
+
+#if DEBUG
+/// 调试：-renderAvatars <输出.png> 把全部角色 × 表情画成一张图后退出
+enum AvatarSheet {
+    @MainActor static func renderIfRequested() {
+        let args = CommandLine.arguments
+        guard let i = args.firstIndex(of: "-renderAvatars"), i + 1 < args.count else { return }
+        // -avatarT 秒数：画某一时刻的动作（默认 0.4 秒，正好在反应动作中间）
+        let frameT = args.firstIndex(of: "-avatarT").flatMap { Double(args[safe: $0 + 1] ?? "") } ?? 0.4
+        let exprs: [Expr] = [.neutral, .happy, .excited, .sad, .surprised, .smug]
+        let sheet = VStack(alignment: .leading, spacing: 8) {
+            ForEach(Cast.all) { t in
+                HStack(alignment: .bottom, spacing: 10) {
+                    ForEach(Array(exprs.enumerated()), id: \.offset) { _, e in
+                        Canvas { ctx, sz in
+                            ctx.scaleBy(x: sz.width / 100, y: sz.width / 100)
+                            AvatarPainter(t: t, expr: e, pose: Pose(t: frameT, r: frameT, talking: false, seed: Pose.seed(t.id))).draw(&ctx)
+                        }.frame(width: 120, height: 186)
+                    }
+                    Canvas { ctx, sz in
+                        ctx.scaleBy(x: sz.width / 100, y: sz.width / 100)
+                        AvatarPainter(t: t, expr: .neutral, pose: Pose(t: frameT, r: frameT, talking: true, seed: Pose.seed(t.id))).draw(&ctx)
+                    }.frame(width: 40, height: 40)
+                }
+            }
+        }
+        .padding(10).background(Color(white: 0.12))
+        let r = ImageRenderer(content: sheet)
+        r.scale = 1
+        if let img = r.nsImage, let tiff = img.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
+           let png = rep.representation(using: .png, properties: [:]) {
+            try? png.write(to: URL(fileURLWithPath: args[i + 1]))
+        }
+        exit(0)
+    }
+}
+#endif

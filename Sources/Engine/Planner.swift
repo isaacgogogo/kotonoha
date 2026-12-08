@@ -144,14 +144,14 @@ enum Planner {
         }
 
         // ②′ N2 题型小练：語形成・言い換え類義・用法（真题形式）
-        let nJ = minutes < 15 ? 0 : min(6, max(2, Int((2 * scale).rounded())))
-        if nJ > 0 {
+        // 题量按用时凑满一关（约 4 分钟），做过的题往后放
+        if minutes >= 15 {
             var rng = SystemRandomNumberGenerator()
             let j = lib.jlpt
-            var pool: [Question] = j.goukei.shuffled().prefix(nJ).map { QuestionFactory.goukei($0, &rng) }
-            pool += j.iikae.shuffled().prefix(nJ).map { QuestionFactory.iikae($0, &rng) }
-            pool += j.youhou.shuffled().prefix(nJ).map { QuestionFactory.youhou($0, &rng) }
-            let qs = Array(pool.shuffled().prefix(nJ))
+            var pool: [Question] = j.goukei.shuffled().prefix(30).map { QuestionFactory.goukei($0, &rng) }
+            pool += j.iikae.shuffled().prefix(30).map { QuestionFactory.iikae($0, &rng) }
+            pool += j.youhou.shuffled().prefix(30).map { QuestionFactory.youhou($0, &rng) }
+            let qs = fill(freshFirst(pool.shuffled()), seconds: Planner.lessonSeconds)
             if !qs.isEmpty {
                 steps.append(.section(title: "語彙力チェック", emoji: "🧱", detail: "N2 真题形式：語形成・言い換え類義・用法 \(qs.count) 题"))
                 steps += qs.map { .question($0) }
@@ -177,7 +177,15 @@ enum Planner {
         }
 
         // ⑤ 听力（仅在有自然语音时）
-        let ls = SpeechService.shared.naturalAvailable ? nextListenings(listeningPerDay) : []
+        // 篇数至少凑够大半关的时间，免得一关只有一道题
+        var ls = SpeechService.shared.naturalAvailable ? nextListenings(listeningPerDay) : []
+        if !ls.isEmpty {
+            let more = nextListenings(listeningPerDay + 6)
+            for l in more where !ls.contains(l) {
+                if ls.reduce(0, { $0 + QuestionFactory.listening($1).estSeconds }) >= Planner.lessonSeconds * 7 / 10 { break }
+                ls.append(l)
+            }
+        }
         if !ls.isEmpty {
             steps.append(.section(title: "聴解ラジオ", emoji: "🎧", detail: ls.map { "\($0.kind)「\($0.title)」" }.joined(separator: "、")))
             steps += ls.map { .question(QuestionFactory.listening($0)) }
@@ -186,14 +194,19 @@ enum Planner {
         // ⑥ 翻译工坊：用已学语法
         let learnedG = store.state.cards.keys.filter { $0.hasPrefix("g:") }.compactMap { lib.grammarItem($0) }
         let pool = (learnedG + ng).shuffled()
-        let nT = minutes < 15 ? 0 : min(12, max(2, Int((4 * scale).rounded())))
-        var trans: [Question] = pool.prefix(nT).map { g in
-            Bool.random() || g.examples.count < 1
-                ? QuestionFactory.grammar(g, mastery: 3)
-                : QuestionFactory.grammar(g, mastery: 2)
-        }.filter { $0.kind == .translateZhJa || $0.kind == .translateJaZh || $0.kind == .errorFix || $0.kind == .input }
-        if Double.random(in: 0...1) < 0.6, let k = lib.keigo.randomElement() {
-            trans.append((Bool.random() ? QuestionFactory.keigoChoice(k) : nil) ?? QuestionFactory.keigo(k))
+        // 直接用固定题型出题（以前随机出题后再过滤，常常只剩一两题），题量按用时：至少一关，时间多的人多几关
+        var trans: [Question] = []
+        if minutes >= 15 && !pool.isEmpty {
+            var cand: [Question] = []
+            for g in pool.prefix(40) {
+                let makers: [(GrammarItem) -> Question?] = [{ QuestionFactory.grammarZhJa($0) }, { QuestionFactory.grammarJaZh($0) }, { QuestionFactory.grammarErrorFix($0) }]
+                if let q = makers.shuffled().lazy.compactMap({ $0(g) }).first { cand.append(q) }
+            }
+            if let k = lib.keigo.randomElement() {
+                cand.insert((Bool.random() ? QuestionFactory.keigoChoice(k) : nil) ?? QuestionFactory.keigo(k), at: min(2, cand.count))
+            }
+            let budget = Planner.lessonSeconds * max(1, Int((scale * 1.5).rounded()))
+            trans = fill(freshFirst(cand), seconds: min(budget, 3 * Planner.lessonSeconds))
         }
         if !trans.isEmpty {
             steps.append(.section(title: "翻訳工房", emoji: "✍️", detail: "汉译日 · 日译汉 · 敬语"))
@@ -207,7 +220,57 @@ enum Planner {
             steps.append(.story(ep))
         }
         _ = area
-        return steps
+        return dedupe(steps)
+    }
+
+    /// 同一天的课程里不出两道一样的题；最近做过的题换个题型再出（实在换不了就往后放/去掉）
+    static func dedupe(_ steps: [SessionStep]) -> [SessionStep] {
+        var seen = Set<String>()
+        var out: [SessionStep] = []
+        for s in steps {
+            guard case .question(var q) = s else { out.append(s); continue }
+            // 真题形式的题不换题型；其他有知识点的题可以换个题型重出
+            let canRegen = q.itemKey != nil && !q.title.hasPrefix("問題") && q.kind != .listen
+            var tries = 0
+            while canRegen, tries < 5, seen.contains(q.signature) || RecentQuestions.isRecent(q),
+                  let key = q.itemKey, let nq = regenerate(key, like: q) {
+                q = nq; tries += 1
+            }
+            if seen.contains(q.signature) { continue }
+            seen.insert(q.signature)
+            out.append(.question(q))
+        }
+        return out
+    }
+
+    /// 同一个知识点换一道题（尽量保持难度）
+    static func regenerate(_ key: String, like q: Question) -> Question? {
+        if let g = lib.grammarItem(key), store.state.cards[key] == nil {
+            return QuestionFactory.grammar(g, mastery: Int.random(in: 0...1))
+        }
+        if let v = lib.vocabItem(key), store.state.cards[key] == nil {
+            return QuestionFactory.vocab(v, mastery: 0, listeningOK: false)
+        }
+        if let k = lib.kanjiItem(key), store.state.cards[key] == nil {
+            return QuestionFactory.kanji(k, mastery: 0)
+        }
+        return question(for: key)
+    }
+
+    /// 没做过的在前，做过的按时间从久到近往后排
+    static func freshFirst(_ qs: [Question]) -> [Question] {
+        let t = qs.map { RecentQuestions.lastSeen($0)?.timeIntervalSince1970 ?? 0 }
+        return zip(qs, t).enumerated().sorted { ($0.element.1, $0.offset) < ($1.element.1, $1.offset) }.map(\.element.0)
+    }
+
+    /// 从前往后取题，直到估计用时够 seconds
+    static func fill(_ qs: [Question], seconds: Int) -> [Question] {
+        var out: [Question] = [], acc = 0
+        var seen = Set<String>()
+        for q in qs where acc < seconds && seen.insert(q.signature).inserted {
+            out.append(q); acc += q.estSeconds + 4
+        }
+        return out
     }
 
     /// 剧情按课程进度解锁：每天最多一话，最后两话需模考合格

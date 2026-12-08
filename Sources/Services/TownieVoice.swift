@@ -21,6 +21,8 @@ final class TownieVoice: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     @AppStorage("townieVoiceOn") var enabled = true
     @Published private(set) var progress: (done: Int, total: Int)?
+    /// 正在说话的角色（头像据此对口型）
+    @Published private(set) var speakingID: String?
     private var player: AVAudioPlayer?
     private var prefetching = false
 
@@ -52,20 +54,31 @@ final class TownieVoice: NSObject, ObservableObject, AVAudioPlayerDelegate {
     /// 角色说一句话（找不到录音时，如果配置了 Azure 就当场录一句并保存）
     func say(_ t: Townie, _ l: Line) {
         guard enabled, !UserStore.shared.state.settings.focusMode else { return }
-        if let u = localURL(t.id, l.ja) { play(u); return }
+        // 正在放题目录音/朗读时角色不说话，免得盖住听力内容
+        guard !SpeechService.shared.isPlaying else { return }
+        if let u = localURL(t.id, l.ja) { play(u, id: t.id); return }
         guard !UserStore.shared.azureKey.isEmpty else { return }
         Task {
-            if let u = try? await record(t.id, l.ja) { play(u) }
+            if let u = try? await record(t.id, l.ja), !SpeechService.shared.isPlaying { play(u, id: t.id) }
         }
     }
 
-    func stop() { player?.stop() }
+    func stop() { player?.stop(); speakingID = nil }
 
-    private func play(_ u: URL) {
+    private func play(_ u: URL, id: String) {
         player?.stop()
         player = try? AVAudioPlayer(contentsOf: u)
+        player?.delegate = self
         player?.volume = 0.9
-        player?.play()
+        if player?.play() == true { speakingID = id } else { speakingID = nil }
+    }
+
+    nonisolated func audioPlayerDidFinishPlaying(_ p: AVAudioPlayer, successfully flag: Bool) {
+        let ref = ObjectIdentifier(p)
+        Task { @MainActor in
+            // 只有当前这段播完才算说完（被新台词替换掉的旧播放器不算）
+            if let cur = self.player, ObjectIdentifier(cur) == ref { self.speakingID = nil }
+        }
     }
 
     // MARK: 录音
