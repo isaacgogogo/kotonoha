@@ -45,6 +45,26 @@ for p in files('vocab', '*.tsv'):
         vocab.append(dict(id=f's{sc}-{n:04d}', word=word, reading=reading, meaning=zh, week=sc, pos=pos,
                           exJa=exja, exZh=exzh, level=int(lv)))
 
+
+def masu_forms(a):
+    """敬语答案的ます形也算对：参る→参ります、いらっしゃる→いらっしゃいます、存じている→存じております"""
+    out = []
+    if a.endswith('ます') or a.endswith('です'):
+        return out
+    if a.endswith('ている'):
+        out += [a[:-2] + 'います', a[:-3] + 'ております']
+    elif a.endswith('だ'):
+        out.append(a[:-1] + 'です')
+    elif a.endswith('する'):
+        out.append(a[:-2] + 'します')
+    elif any(a.endswith(x) for x in ('いらっしゃる', 'おっしゃる', 'なさる', 'くださる', 'ござる')):
+        out.append(a[:-1] + 'います')
+    elif a.endswith('れる') or a.endswith('上げる') or a.endswith('える'):
+        out.append(a[:-1] + 'ます')
+    elif a[-1] in 'うくぐすつぬぶむる':
+        out.append(a[:-1] + 'いきぎしちにびみり'['うくぐすつぬぶむる'.index(a[-1])] + 'ます')
+    return out
+
 # ---------------- grammar ----------------
 grammar = []
 base_g = {}
@@ -282,7 +302,9 @@ if os.path.exists(kp):
         if not line or line.startswith('#'): continue
         c = [x.strip() for x in line.split(' | ')]
         if len(c) != 4: err(f'keigo:{ln}'); continue
-        keigo.append(dict(plain=c[0], target=c[1], answers=[x.strip() for x in c[2].split('/')], note=c[3]))
+        ans = [x.strip() for x in c[2].split('/')]
+        keigo.append(dict(plain=c[0], target=c[1], answers=ans + [v for a in ans for v in masu_forms(a) if v not in ans], note=c[3]))
+
 
 
 # ---------------- 证据句：按句号切分后，找与正确选项字符重合最多的句子 ----------------
@@ -306,6 +328,12 @@ for r in readings:
             sc = sum(1 for g in grams if g in s_)
             if sc > best: best, bi = sc, i
         q['evidence'] = bi if best >= 2 else None
+# 自动匹配不准的个别题，人工指定证据句（篇章 id, 题号）→ 句子下标
+EVIDENCE_FIX = {('r1-009', 1): 5, ('r2-034', 0): 2, ('r2-034', 1): 3, ('r5-008', 0): 1,
+                ('r8-002', 0): 2, ('r6-023', 2): 6, ('r1-032', 1): 5}
+for r in readings:
+    for i, q in enumerate(r['questions']):
+        if (r['id'], i) in EVIDENCE_FIX: q['evidence'] = EVIDENCE_FIX[(r['id'], i)]
 
 # ---------------- 场景 ----------------
 areas = [

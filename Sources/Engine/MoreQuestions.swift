@@ -235,7 +235,7 @@ extension QuestionFactory {
 
     static func trueFalseGrammar(_ g: GrammarItem) -> Question {
         let truth = Bool.random()
-        let shown = truth ? g.meaning : (similarGrammar(g, n: 1).first?.meaning ?? g.meaning)
+        let shown = truth ? g.meaning : (similarGrammar(g, n: 4).first { $0.meaning != g.meaning && !$0.meaning.contains(g.meaning) && !g.meaning.contains($0.meaning) }?.meaning ?? g.meaning)
         let right = shown == g.meaning ? tfChoices[0] : tfChoices[1]
         return Question(kind: .choice, skill: .grammar, itemKey: g.key, title: ExtraType.trueFalseGrammar.title,
                         prompt: g.pattern, subPrompt: "意思是「\(shown)」吗？",

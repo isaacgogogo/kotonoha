@@ -354,9 +354,11 @@ enum QuestionFactory {
                             choices: ([g.meaning] + ds).shuffled(), answers: [g.meaning], explanation: explain)
         default: // 语法选择填空
             let blank = ex.ja.replacingOccurrences(of: ex.hit, with: "（　　）")
-            let ds = similarGrammar(g, n: 3).compactMap { $0.examples.first?.hit }.filter { $0 != ex.hit }
+            // 干扰项排除意思相同的近义语法，并始终给出中文句意，避免出现两个都对的选项
+            let ds = similarGrammar(g, n: 8).filter { $0.meaning != g.meaning }
+                .compactMap { $0.examples.first?.hit }.filter { $0 != ex.hit && !ex.ja.contains($0) }
             return Question(kind: .choice, skill: .grammar, itemKey: g.key, title: "语法选择",
-                            prompt: blank, subPrompt: mastery == 0 ? ex.zh : "",
+                            prompt: blank, subPrompt: ex.zh,
                             choices: ([ex.hit] + ds.prefix(3)).uniqued().shuffled(), answers: [ex.hit], explanation: explain)
         }
     }

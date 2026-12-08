@@ -244,7 +244,7 @@ extension Tadoku {
     @MainActor
     static func mine(_ s: TadokuSentence, source: String) {
         guard !isMined(s.ja) else { return }
-        let m = MinedSentence(id: String(Int(Date().timeIntervalSince1970 * 1000)), ja: s.ja, zh: s.zh, source: source)
+        let m = MinedSentence(id: String(Int(Date().timeIntervalSince1970 * 1000)), ja: QuestionFactory.minedText(s.ja), zh: s.zh, source: source)
         var c = SRSCard()
         c.due = Date().addingTimeInterval(86400)
         UserStore.shared.update { st in

@@ -244,8 +244,8 @@ struct AvatarPainter {
             fill(&c, poly([(33, 100), (67, 100), (70, 144), (30, 144)]), L.outfit)
             stroke(&c, line((50, 104), (52, 144)), L.outfit.mix(.black, 0.25), 1)
             fill(&c, ellipse(36, 142, 12, 6), .white); fill(&c, ellipse(52, 142, 12, 6), .white)
-        case "gonda":   // 西裤 + 皮鞋
-            let pants = L.outfit.mix(.black, 0.2)
+        case "gonda", "shiraishi", "gen":   // 男性角色：长裤 + 鞋
+            let pants = t.id == "gen" ? Color(red: 0.22, green: 0.22, blue: 0.26) : t.id == "shiraishi" ? Color(red: 0.3, green: 0.3, blue: 0.34) : L.outfit.mix(.black, 0.2)
             fill(&c, poly([(31, 104), (49, 104), (48, 144), (36, 144)]), pants)
             fill(&c, poly([(51, 104), (69, 104), (64, 144), (52, 144)]), pants)
             fill(&c, ellipse(33, 141, 16, 7), shoe); fill(&c, ellipse(51, 141, 16, 7), shoe)
@@ -290,7 +290,7 @@ struct AvatarPainter {
         fill(&c, ellipse(43, 58, 14, 7), skinShade.opacity(0.7))   // 下巴的影子
     }
 
-    var shoulderW: CGFloat { t.id == "gonda" ? 26 : t.id == "haru" ? 24 : 21 }
+    var shoulderW: CGFloat { t.id == "gonda" || t.id == "gen" ? 26 : t.id == "haru" || t.id == "shiraishi" ? 24 : 21 }
 
     func torso(_ c: inout GraphicsContext) {
         let w = shoulderW
@@ -320,6 +320,16 @@ struct AvatarPainter {
             fill(&c, poly([(40, 70), (47, 70), (46, 90)]), L.outfit.mix(.black, 0.15))
             fill(&c, poly([(60, 70), (53, 70), (54, 90)]), L.outfit.mix(.black, 0.15))
             fill(&c, ellipse(55.5, 95, 2.4, 2.4), ink.opacity(0.4))
+        case "shiraishi":   // 老师：衬衫 + 领带 + 开衫
+            fill(&c, poly([(43, 70), (57, 70), (54, 104), (46, 104)]), Color(white: 0.96))
+            fill(&c, poly([(48.5, 73), (51.5, 73), (52.5, 94), (50, 97), (47.5, 94)]), Color(red: 0.55, green: 0.2, blue: 0.22))
+            stroke(&c, line((45, 72), (45, 106)), L.outfit.mix(.black, 0.3), 1)
+            stroke(&c, line((55, 72), (55, 106)), L.outfit.mix(.black, 0.3), 1)
+        case "gen":   // 厨师：白色围裙
+            fill(&c, poly([(44, 70), (56, 70), (50, 78)]), L.skin)
+            fill(&c, poly([(36, 80), (64, 80), (66, 106), (34, 106)]), Color(white: 0.96))
+            stroke(&c, line((38, 80), (44, 70)), Color(white: 0.96), 1.5)
+            stroke(&c, line((62, 80), (56, 70)), Color(white: 0.96), 1.5)
         case "haru":   // 球衣：V 领 + 号码
             fill(&c, poly([(44, 70), (56, 70), (50, 78)]), L.skin)
             stroke(&c, Path { $0.move(to: pt(43, 70)); $0.addLine(to: pt(50, 79)); $0.addLine(to: pt(57, 70)) }, .white, 1.6)

@@ -100,16 +100,59 @@ enum Tadoku {
 // MARK: - 摘句复习题
 
 extension QuestionFactory {
-    static func mined(_ m: MinedSentence, mastery: Int) -> Question {
-        let ch = JapaneseText.chunks(m.ja, target: 5)
-        let explain = "\(m.ja)\n\(m.zh)\n出处：\(m.source)"
-        if !m.zh.isEmpty && (mastery >= 2 || ch.count < 3) {
+    /// 去掉对话里的说话人标记（「A：」「Ｂ：」「店員：」之类），出题只用句子本身
+    static func minedText(_ ja: String) -> String {
+        ja.replacingOccurrences(of: "^[^。、！？「」]{1,6}[：:]\\s*", with: "", options: .regularExpression)
+    }
+
+    /// 摘句复习：在排列、填空、选词块、汉译日之间轮换，不会每次都是同一种题
+    @MainActor static func mined(_ m: MinedSentence, mastery: Int) -> Question {
+        let ja = minedText(m.ja)
+        let ch = JapaneseText.chunks(ja, target: 5)
+        let explain = "\(ja)\(m.zh.isEmpty ? "" : "\n\(m.zh)")\n出处：\(m.source)"
+        let hintZh = m.zh.isEmpty ? "出处：\(m.source)" : m.zh
+        var forms = [0, 1, 2]                        // 0 排列 1 填空 2 选词块
+        if ch.count < 3 { forms = [1] }
+        if mastery >= 1 { forms.removeAll { $0 == 0 } }
+        if !m.zh.isEmpty && mastery >= 1 { forms += [3, 3] }   // 3 汉译日
+        if forms.isEmpty { forms = [1] }
+        // 挖空：挑一个不在句首、长度适中的词块
+        let gapIdx = ch.indices.filter { $0 > 0 && ch[$0].count >= 2 }.randomElement() ?? (ch.count > 1 ? 1 : 0)
+        let gap = ch.indices.contains(gapIdx) ? ch[gapIdx].trimmingCharacters(in: CharacterSet(charactersIn: "、。")) : ja
+        let blanked = ch.enumerated().map { i, c in
+            guard i == gapIdx else { return c }
+            return "（　　）" + (c.hasSuffix("、") ? "、" : c.hasSuffix("。") ? "。" : "")
+        }.joined()
+        switch forms.randomElement()! {
+        case 3:
             return Question(kind: .translateZhJa, skill: .translation, itemKey: m.key, title: "摘句 · 汉译日",
                             prompt: m.zh, subPrompt: "还记得原句吗？出处：\(m.source)",
-                            reference: m.ja, placeholder: "输入日语原句", xp: 18)
+                            reference: ja, placeholder: "输入日语原句", xp: 18)
+        case 1 where !gap.isEmpty && gap != ja:
+            return Question(kind: .input, skill: .reading, itemKey: m.key, title: "摘句 · 填空",
+                            prompt: blanked, subPrompt: hintZh, hint: "提示：\(gap.count) 个字，以「\(gap.prefix(1))」开头",
+                            answers: [gap], explanation: explain, placeholder: "填入空格部分", xp: 14)
+        case 2 where !gap.isEmpty && gap != ja:
+            // 干扰项：其他摘句或阅读文章里的词块
+            let others = UserStore.shared.state.mined.filter { $0.id != m.id }.flatMap { JapaneseText.chunks(minedText($0.ja), target: 5) }
+                + ContentLibrary.shared.readings.shuffled().prefix(6).flatMap { JapaneseText.chunks(JapaneseText.splitSentences($0.text).randomElement() ?? "", target: 5) }
+            let ds = others.map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "、。")) }
+                .filter { !$0.isEmpty && $0 != gap && !ja.contains($0) }.uniqued().shuffled().prefix(3)
+            if ds.count == 3 {
+                return Question(kind: .choice, skill: .reading, itemKey: m.key, title: "摘句 · 选词块",
+                                prompt: blanked, subPrompt: hintZh, choices: ([gap] + ds).shuffled(), answers: [gap],
+                                explanation: explain, xp: 12)
+            }
+            fallthrough
+        default:
+            if ch.count >= 3 {
+                return Question(kind: .reorder, skill: .reading, itemKey: m.key, title: "摘句 · 排列",
+                                prompt: m.zh.isEmpty ? "把词块排成原句" : m.zh, subPrompt: "出处：\(m.source)",
+                                answers: [ja], explanation: explain, chunks: ch, xp: 12)
+            }
+            return Question(kind: .input, skill: .reading, itemKey: m.key, title: "摘句 · 填空",
+                            prompt: blanked, subPrompt: hintZh, answers: [gap], explanation: explain,
+                            placeholder: "填入空格部分", xp: 14)
         }
-        return Question(kind: .reorder, skill: .reading, itemKey: m.key, title: "摘句 · 排列",
-                        prompt: m.zh.isEmpty ? "把词块排成原句" : m.zh, subPrompt: "出处：\(m.source)",
-                        answers: [m.ja], explanation: explain, chunks: ch.count >= 2 ? ch : [m.ja], xp: 12)
     }
 }
