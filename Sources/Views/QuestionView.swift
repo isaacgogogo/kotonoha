@@ -425,6 +425,8 @@ struct QuestionView: View {
 
     func finishVerdict(_ v: Verdict) {
         if examMode { onFinish(v, input); return }
+        var v = v
+        if v.ok && showHint && !q.hint.isEmpty { v.assisted = true }   // 看了提示才答对：按“困难”记
         praise = (v.ok ? Praise.correct : Praise.wrong).randomElement()!
         hostLine = skippedSpeak ? Line("了解！また今度な", "了解！下次再练") : (v.ok ? host.correct : host.wrong).randomElement()
         // 听力 / 听写题全程不让角色出声（只显示文字），免得和录音混在一起
@@ -509,7 +511,7 @@ struct QuestionView: View {
                     if !v.ok && !revealed && (q.kind == .translateZhJa || q.kind == .translateJaZh || q.kind == .errorFix || q.kind == .input) {
                         Button("我的答案其实也对") {
                             if logsMistakes { UserStore.shared.forgiveMistake(q) }
-                            var nv = v; nv.ok = true; onFinish(nv, input)
+                            var nv = v; nv.ok = true; nv.assisted = true; onFinish(nv, input)
                         }.help("自评为正确（用于离线评估或输入法差异）")
                     }
                     Spacer()

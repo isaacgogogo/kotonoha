@@ -133,7 +133,9 @@ struct Verdict {
     var score: Int? = nil
     var feedback: String = ""
     var corrected: String = ""
-    var rating: Rating { ok ? .good : .again }
+    /// 对了，但借助了提示 / 自评改判 / 离线模糊判对：记忆曲线按“困难”算，宁可多出现一次
+    var assisted: Bool = false
+    var rating: Rating { ok ? (assisted ? .hard : .good) : .again }
 }
 
 // MARK: - 出题工厂
@@ -391,6 +393,19 @@ enum QuestionFactory {
                         requiredPattern: v.word, reference: v.exJa, placeholder: "输入日语译文", xp: 20)
     }
 
+    /// 易混辨析：同组（如「判断·推测」）的语法放在一起，选出句子里该用哪一个
+    static func grammarContrast(_ g: GrammarItem) -> Question? {
+        guard let ex = g.examples.randomElement() else { return nil }
+        let others = lib.grammarSet(g).filter { $0.id != g.id && $0.group == g.group }.shuffled()
+        let ds = others.compactMap { $0.examples.first?.hit }.filter { $0 != ex.hit }.uniqued()
+        guard ds.count >= 2 else { return nil }
+        let explain = "\(g.pattern)：\(g.meaning)\n接续：\(g.connection)\n\(g.nuance)\n例：\(ex.ja)\n　　\(ex.zh)\n\n同组易混：" +
+            others.prefix(3).map { "\($0.pattern)（\($0.meaning)）" }.joined(separator: "、")
+        return Question(kind: .choice, skill: .grammar, itemKey: g.key, title: "易混辨析",
+                        prompt: ex.ja.replacingOccurrences(of: ex.hit, with: "（　　）"), subPrompt: ex.zh,
+                        choices: ([ex.hit] + ds.prefix(3)).shuffled(), answers: [ex.hit], explanation: explain, xp: 14)
+    }
+
     static func similarGrammar(_ g: GrammarItem, n: Int) -> [GrammarItem] {
         let same = lib.grammarSet(g).filter { $0.id != g.id && $0.group == g.group }.shuffled()
         let rest = lib.grammarSet(g).filter { $0.id != g.id && $0.group != g.group }.shuffled()
@@ -452,6 +467,7 @@ enum Checker {
 
     /// 无 AI 时的离线评估
     static func offlineTranslation(_ q: Question, input: String) -> Verdict {
+        if q.kind == .errorFix { return offlineErrorFix(q, input: input) }
         // 三种相似度取最大：表层字符、假名读音、词语覆盖率（容许语序/敬语变化等不同说法）
         let surface = JapaneseText.similarity(input, q.reference)
         let readSim = JapaneseText.similarity(JapaneseText.reading(of: input), JapaneseText.reading(of: q.reference))
@@ -477,7 +493,30 @@ enum Checker {
         if !ok && usesPattern && sim >= 0.45 { fb += "可能只是说法不同——如果你确信没问题，点「我的答案其实也对」。" }
         if !usesPattern { fb += "没有使用指定语法「\(q.requiredPattern)」。" }
         fb += "\n参考答案：\(q.reference)"
-        return Verdict(ok: ok, score: score, feedback: fb, corrected: q.reference)
+        // 离线只能比相似度：没有和参考答案一字不差的“对”，按困难记
+        let exact = JapaneseText.normalize(input) == JapaneseText.normalize(q.reference)
+        return Verdict(ok: ok, score: score, feedback: fb, corrected: q.reference, assisted: ok && !exact)
+    }
+
+    /// 改错题离线评估：错误往往只差一个助词/活用，词语覆盖率和模糊相似度都会误判，
+    /// 所以只认与参考答案完全一致（写法或读音），其余一律判错并给出字符相似度供参考。
+    static func offlineErrorFix(_ q: Question, input: String) -> Verdict {
+        let norm = JapaneseText.normalize(input)
+        let ref = JapaneseText.normalize(q.reference)
+        let readOK = !norm.isEmpty
+            && JapaneseText.normalize(JapaneseText.reading(of: input)) == JapaneseText.normalize(JapaneseText.reading(of: q.reference))
+        if norm == ref || readOK {
+            return Verdict(ok: true, score: 100, feedback: "与参考答案一致。\n参考答案：\(q.reference)", corrected: q.reference)
+        }
+        let score = min(99, Int(JapaneseText.similarity(input, q.reference) * 100))
+        var fb: String
+        if norm == JapaneseText.normalize(q.prompt) {
+            fb = "句子没有改动，错误还在。"
+        } else {
+            fb = "与参考答案不一致（字符相似度 \(score)%）。如果你确信改法也正确，点「我的答案其实也对」。"
+        }
+        fb += "\n参考答案：\(q.reference)"
+        return Verdict(ok: false, score: score, feedback: fb, corrected: q.reference)
     }
 }
 

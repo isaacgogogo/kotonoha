@@ -293,7 +293,7 @@ struct SessionView: View {
                 if !pendingRetry.isEmpty {
                     // 到关末了：把做错的题接到后面再做一轮
                     if !extraSteps.contains(where: { if case .section = $0 { return true } else { return false } }) {
-                        extraSteps.append(.section(title: "错题重做", emoji: "🔁", detail: "刚才做错的 \(pendingRetry.count) 题再来一遍，做对才算过关"))
+                        extraSteps.append(.section(title: "错题重做", emoji: "🔁", detail: "刚才做错的 \(pendingRetry.count) 个知识点换个题型再考一次，做对才算过关"))
                     }
                     extraSteps += pendingRetry.map { .question($0) }
                     pendingRetry = []
@@ -403,10 +403,16 @@ struct SessionView: View {
         }
     }
 
-    /// 把做错的题放进重做队列（换个 id、打乱选项）
+    /// 把做错的题放进重做队列：尽量换个题型考同一个知识点（练规则，而不是记住这道题的答案）
     func queueRetry(_ q: Question) {
         guard retriesWrong, !isBoss, q.kind != .speak else { return }
         var r = q
+        if let key = q.itemKey, !q.title.hasPrefix("問題"), q.kind != .listen {
+            for _ in 0..<8 {
+                guard let nq = Planner.question(for: key) else { break }
+                if nq.kind != q.kind || nq.title != q.title, nq.kind != .speak { r = nq; break }
+            }
+        }
         r.id = UUID()
         r.choices.shuffle()
         retryIDs.insert(r.id)
@@ -423,12 +429,8 @@ struct SessionView: View {
 
     func learned(_ c: StudyCard) {
         SFX.play(.flip)
-        let key: String
-        switch c {
-        case .vocab(let v): key = v.key
-        case .kanji(let k): key = k.key
-        case .grammar(let g): key = g.key
-        }
+        if case .contrast = c { next(); return }
+        let key = c.key
         if store.state.cards[key] == nil {
             store.update { $0.cards[key] = SRSCard() }
             newItems += 1
@@ -474,13 +476,7 @@ struct SessionView: View {
         if let key = q.itemKey {
             results.append((key, v.ok))
             if session.mode != .placement {
-                var card = store.state.cards[key] ?? SRSCard()
-                let wasNew = store.state.cards[key] == nil
-                var rating = v.rating
-                if v.ok, let s = v.score, s >= 95, card.reps > 2 { rating = .easy }
-                if v.ok, let s = v.score, s < 80 { rating = .hard }
-                card = FSRS.review(card, rating: rating)
-                store.update { $0.cards[key] = card }
+                let wasNew = StudyLoad.apply(q, v, answer: ans)
                 if wasNew { newItems += 1; var d = store.today; d.newItems += 1; store.today = d }
                 else { var d = store.today; d.reviews += 1; store.today = d }
                 if v.ok {
@@ -538,6 +534,9 @@ struct SessionView: View {
 
     func readingDone(_ p: ReadingPassage, _ ok: Int, _ total: Int, _ cpm: Double) {
         answered += total; correct += ok
+        // 读到的已学词算一次隐性复习
+        let seen = StudyLoad.passiveExposure(p.text)
+        if seen > 0 { loot.append("📖 文中遇到 \(seen) 个已学词 · 复习时间顺延") }
         let gain = store.gainXP(ok * 18 + 10)
         xpGained += gain
         for i in 0..<total { store.record(skill: .reading, ok: i < ok) }
@@ -637,6 +636,7 @@ struct StudyCardView: View {
             case .vocab(let v): vocab(v)
             case .kanji(let k): kanji(k)
             case .grammar(let g): grammar(g)
+            case .contrast(let g, let o): contrast(g, o)
             }
             HStack {
                 Spacer()
@@ -650,7 +650,11 @@ struct StudyCardView: View {
     func vocab(_ v: VocabItem) -> some View {
         CardBox(padding: 24) {
             VStack(alignment: .leading, spacing: 12) {
-                HStack { Pill(text: "新词 · \(v.pos)"); LevelPill(level: v.jlpt); Spacer(); Pill(text: "第 \(v.week) 周", color: .secondary) }
+                HStack {
+                    if UserStore.shared.state.cards[v.key]?.isLeech == true { Pill(text: "难点重学 · \(v.pos)", color: .orange) }
+                    else { Pill(text: "新词 · \(v.pos)") }
+                    LevelPill(level: v.jlpt); Spacer(); Pill(text: "第 \(v.week) 周", color: .secondary)
+                }
                 Text(v.reading).font(.title3).foregroundStyle(.secondary)
                 HStack(alignment: .firstTextBaseline) {
                     JPText(text: v.word, size: 52)
@@ -671,6 +675,45 @@ struct StudyCardView: View {
             }
         }
         .onAppear { if speech.naturalAvailable { speech.speak(v.word, seed: v.id) } }
+    }
+
+    /// 易混对比卡：老是错的语法和同组的几个并排看
+    func contrast(_ g: GrammarItem, _ others: [GrammarItem]) -> some View {
+        CardBox(padding: 24) {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack {
+                    Pill(text: "难点 · 易混辨析", color: .orange)
+                    Pill(text: g.group, color: .secondary)
+                    Spacer()
+                }
+                Text("「\(g.pattern)」已经错了好几次。和同组容易混的放在一起，看清区别再做题。")
+                    .font(.callout).foregroundStyle(.secondary)
+                ForEach([g] + others, id: \.id) { x in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                            JPText(text: x.pattern, size: x.id == g.id ? 24 : 20)
+                            Text(x.meaning).font(.headline)
+                            if x.id == g.id { Pill(text: "本题", color: .orange) }
+                        }
+                        Text("接续：\(x.connection)").font(.callout)
+                        if !x.nuance.isEmpty { Text(x.nuance).font(.callout).foregroundStyle(.secondary) }
+                        if let ex = x.examples.first {
+                            HStack(alignment: .top) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    JPText(text: ex.ja, size: 17)
+                                    Text(ex.zh).font(.callout).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                SpeakButton(text: ex.ja)
+                            }
+                        }
+                    }
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(x.id == g.id ? Color.orange.opacity(0.10) : Color.secondary.opacity(0.07)))
+                }
+            }
+        }
     }
 
     func kanji(_ k: KanjiItem) -> some View {

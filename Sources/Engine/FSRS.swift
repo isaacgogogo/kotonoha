@@ -9,6 +9,10 @@ struct SRSCard: Codable {
     var reps: Int = 0
     var lapses: Int = 0
     var learnedAt: Date = Date()
+    /// 最近一次在“产出”题型（汉译日、听写、说日语、改错、口语等）上独立答对的时间
+    var produced: Date? = nil
+    /// 最近一次在阅读中遇到（隐性复习）的时间，每天最多算一次
+    var passive: Date? = nil
 
     /// 熟练度 0 认识 / 1 会读 / 2 会写 / 3 会用
     var mastery: Int {
@@ -20,6 +24,12 @@ struct SRSCard: Codable {
         }
     }
     var isMastered: Bool { stability >= 7 }
+    /// 稳定掌握：记忆稳定性 ≥ 21 天，并且至少在一种产出题型上独立答对过
+    var isStable: Bool { stability >= 21 && produced != nil }
+    /// 难点（leech）：反复遗忘，光重复已经不管用，需要换讲法
+    var isLeech: Bool { lapses >= 4 && stability < 21 }
+    /// 毕业：记得很牢、也能用出来，不再专门复习，交给阅读维持
+    var retired: Bool { stability >= 120 && produced != nil }
 
     func retrievability(at now: Date = Date()) -> Double {
         guard let last = lastReview, stability > 0 else { return 0 }
@@ -36,7 +46,8 @@ enum FSRS {
                               2.9898, 0.51655, 0.6621]
     static let decay = -0.5
     static let factor = 19.0 / 81.0
-    static let desiredRetention = 0.9
+    /// 目标记忆率：到期时希望还记得的概率。越低复习越少（设置里可调，默认 85%）
+    nonisolated(unsafe) static var desiredRetention = 0.85
 
     static func retrievability(t: Double, s: Double) -> Double {
         pow(1 + factor * t / s, decay)

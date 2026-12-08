@@ -139,6 +139,7 @@
 		7948C41D858BA52976977455 /* v_haru_e66ef3054cf8093e.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = E8151E0ADC732163F87504E6 /* v_haru_e66ef3054cf8093e.mp3 */; };
 		797790BF7DD8546C95045C1E /* v_kotone_a4bdbfe95a4eaea9.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = D76F961B174EB797D1F67981 /* v_kotone_a4bdbfe95a4eaea9.mp3 */; };
 		7A2D784AF7DDB07B68B12739 /* v_kotone_cbcb9da49f285263.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 6384F68972229B8D6FE7AB53 /* v_kotone_cbcb9da49f285263.mp3 */; };
+		7B23144CD4E1F2189777E285 /* StudyLoad.swift in Sources */ = {isa = PBXBuildFile; fileRef = A14D7BEAA99B7E46A280FDC4 /* StudyLoad.swift */; };
 		7B85E82A2776A330CC8BBA1E /* n3_kanji.json in Resources */ = {isa = PBXBuildFile; fileRef = 141D9739F6915C0F3D6BCE18 /* n3_kanji.json */; };
 		7F7499D852447FD026C28DC4 /* v_kotone_f1b5388e7f178532.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 063AEBC981327AA835152DF4 /* v_kotone_f1b5388e7f178532.mp3 */; };
 		807E52A050E963B9A19FED23 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 27BAFDCD566E050341ABBAB5 /* Assets.xcassets */; };
@@ -188,6 +189,7 @@
 		A6ECFD0D554D965E9AFB2B19 /* MoreQuestions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C4FCBBB78F7B30ADC2741D3 /* MoreQuestions.swift */; };
 		A79D5056C3E562FD84489243 /* v_chiyo_33b055523758eec1.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = F0B121EC1C055191245792E5 /* v_chiyo_33b055523758eec1.mp3 */; };
 		A9C6618ADCE28C1A5441134C /* MotivationViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C6CDF20EBC233E8D1B82703 /* MotivationViews.swift */; };
+		AA85FD9BA848DE122EC00EA1 /* LoadViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10192CDC5F7F39AE1B4CC377 /* LoadViews.swift */; };
 		AAF0BC0AACBDF5B836E183E6 /* n3_reading.json in Resources */ = {isa = PBXBuildFile; fileRef = E91CAD29AAA1A10FCF6183E6 /* n3_reading.json */; };
 		AB8297C4A8512D895540B1C4 /* v_kotone_57be888fd4d8addc.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = BD9E52752D77B68261A038FA /* v_kotone_57be888fd4d8addc.mp3 */; };
 		AC9AD39486D3D9C2F20AD7EE /* v_kotone_caab40b4db5ca4fc.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 4B1E50F3109A1470FD3D3E88 /* v_kotone_caab40b4db5ca4fc.mp3 */; };
@@ -279,6 +281,7 @@
 		0F3F29FC45C6FD6F5D23092D /* v_minami_11e61bbc71854620.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = v_minami_11e61bbc71854620.mp3; sourceTree = "<group>"; };
 		0F6A20401D75E66502194B8D /* v_haru_2ab733760731e6aa.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = v_haru_2ab733760731e6aa.mp3; sourceTree = "<group>"; };
 		0FF77BBD03A43BB8268FD4B7 /* v_kotone_f39cef19e9c6726d.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = v_kotone_f39cef19e9c6726d.mp3; sourceTree = "<group>"; };
+		10192CDC5F7F39AE1B4CC377 /* LoadViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoadViews.swift; sourceTree = "<group>"; };
 		1293EB9149389DB7B3FBB8D6 /* v_haru_dd7593d22c976c88.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = v_haru_dd7593d22c976c88.mp3; sourceTree = "<group>"; };
 		141D9739F6915C0F3D6BCE18 /* n3_kanji.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = n3_kanji.json; sourceTree = "<group>"; };
 		1429AC6BCECAC5CC15689BFA /* v_kotone_5806bab8a5303a64.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = v_kotone_5806bab8a5303a64.mp3; sourceTree = "<group>"; };
@@ -417,6 +420,7 @@
 		A00E2C0CF34026E83316836C /* n3_listening.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = n3_listening.json; sourceTree = "<group>"; };
 		A0637CF0620D286F03BCA1BE /* v_kotone_6cee5a3705248a6e.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = v_kotone_6cee5a3705248a6e.mp3; sourceTree = "<group>"; };
 		A133064A4B6C8305FCF799DA /* v_kotone_9c92fad4a252bf4c.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = v_kotone_9c92fad4a252bf4c.mp3; sourceTree = "<group>"; };
+		A14D7BEAA99B7E46A280FDC4 /* StudyLoad.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyLoad.swift; sourceTree = "<group>"; };
 		A261BD5684F2ECACB272C4CD /* v_shizuku_05a5479637949adf.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = v_shizuku_05a5479637949adf.mp3; sourceTree = "<group>"; };
 		A4574F8FD62A6F4A50B30687 /* ResultViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultViews.swift; sourceTree = "<group>"; };
 		A4B1C9C7803BDE7373E928E5 /* Cast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Cast.swift; sourceTree = "<group>"; };
@@ -466,7 +470,7 @@
 		CAA54BBED5EC02430647A0B7 /* v_haru_ceb14461c43cb541.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = v_haru_ceb14461c43cb541.mp3; sourceTree = "<group>"; };
 		CAA945BFB3F7D3615EF9ED48 /* v_shizuku_42d6cb4c7cf1dc86.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = v_shizuku_42d6cb4c7cf1dc86.mp3; sourceTree = "<group>"; };
 		CD05D0EDF0C8E37511E22777 /* v_gonda_176f5b911326e3f8.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = v_gonda_176f5b911326e3f8.mp3; sourceTree = "<group>"; };
-		CDA0CC500003B66874499EB9 /* n3_vocab.tsv */ = {isa = PBXFileReference; lastKnownFileType = text; path = n3_vocab.tsv; sourceTree = "<group>"; };
+		CDA0CC500003B66874499EB9 /* n3_vocab.tsv */ = {isa = PBXFileReference; path = n3_vocab.tsv; sourceTree = "<group>"; };
 		CF1C1C4EEE3E637025D248AD /* v_gonda_1343e0430cdb4b3d.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = v_gonda_1343e0430cdb4b3d.mp3; sourceTree = "<group>"; };
 		CF4096576559C9CE9E8AD6F1 /* Motivation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Motivation.swift; sourceTree = "<group>"; };
 		D13D8B4CD3E1611FBE11AFB1 /* v_kotone_c34b5e5df50bc893.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = v_kotone_c34b5e5df50bc893.mp3; sourceTree = "<group>"; };
@@ -501,7 +505,7 @@
 		F0A0B41F23ED414E12816E68 /* v_kotone_a9233a4f23970285.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = v_kotone_a9233a4f23970285.mp3; sourceTree = "<group>"; };
 		F0A3C2A7D9A393CB34289A9C /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		F0B121EC1C055191245792E5 /* v_chiyo_33b055523758eec1.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = v_chiyo_33b055523758eec1.mp3; sourceTree = "<group>"; };
-		F11D79A6035B8BDCB6D8FCA6 /* vocab.tsv */ = {isa = PBXFileReference; lastKnownFileType = text; path = vocab.tsv; sourceTree = "<group>"; };
+		F11D79A6035B8BDCB6D8FCA6 /* vocab.tsv */ = {isa = PBXFileReference; path = vocab.tsv; sourceTree = "<group>"; };
 		F1469CBC6C8BCF2D060F27AA /* DailyGoalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyGoalView.swift; sourceTree = "<group>"; };
 		F3C13A17C15BDABFE7887D16 /* v_kotone_c10fed305efbeb0a.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = v_kotone_c10fed305efbeb0a.mp3; sourceTree = "<group>"; };
 		F4FCA58564AFD4B175C66A2F /* v_shizuku_6e33f778a00f5b0b.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = v_shizuku_6e33f778a00f5b0b.mp3; sourceTree = "<group>"; };
@@ -720,6 +724,7 @@
 				BFFC1A62DDAF731E85447B8F /* Particles.swift */,
 				E9D0CBCAF6DAF662ACFA3EA5 /* Planner.swift */,
 				FCA3AD77B2EBCDF828E2C7ED /* Questions.swift */,
+				A14D7BEAA99B7E46A280FDC4 /* StudyLoad.swift */,
 				D1872710146B6B03651159FA /* Tadoku.swift */,
 				F0451228E4B2430E4AFA19AA /* WordBank.swift */,
 			);
@@ -779,6 +784,7 @@
 				4B55DCAFDFE77859EA8EFB81 /* HomeView.swift */,
 				D7BEABCDFCD7F57239BA878D /* LessonViews.swift */,
 				DCD0358D05C19DF82F3F7D52 /* LibraryViews.swift */,
+				10192CDC5F7F39AE1B4CC377 /* LoadViews.swift */,
 				9C6CDF20EBC233E8D1B82703 /* MotivationViews.swift */,
 				8DDA8B06C4A7787963DAF3DA /* N3View.swift */,
 				082860650F501B7A75F9BE02 /* PracticeViews.swift */,
@@ -891,6 +897,11 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					271C1C84CDDC61F093B3EDDD = {
+						ProvisioningStyle = Manual;
+					};
+				};
 			};
 			buildConfigurationList = 4E464822EC891E7EE861B189 /* Build configuration list for PBXProject "Kotonoha" */;
 			developmentRegion = en;
@@ -1153,6 +1164,7 @@
 				5A539DB0D6936CC9A2B18021 /* LessonViews.swift in Sources */,
 				2C80C75CD263B58D06C421CF /* Lessons.swift in Sources */,
 				9360CF7F1BE04059B5AEC142 /* LibraryViews.swift in Sources */,
+				AA85FD9BA848DE122EC00EA1 /* LoadViews.swift in Sources */,
 				4F8960CD0BA847AFE27077BD /* MockPaper.swift in Sources */,
 				A6ECFD0D554D965E9AFB2B19 /* MoreQuestions.swift in Sources */,
 				55D8D2D69057D4BA8A3A656B /* Motivation.swift in Sources */,
@@ -1171,6 +1183,7 @@
 				4E33E6DEDE8364E19C444747 /* SessionView.swift in Sources */,
 				35E213785C46B49053F04AFF /* SpeakingCoach.swift in Sources */,
 				D489DA72C02ECF919137E7DA /* SpeechService.swift in Sources */,
+				7B23144CD4E1F2189777E285 /* StudyLoad.swift in Sources */,
 				FC27F85F88BD79844793DFB0 /* Tadoku.swift in Sources */,
 				97867ADE1FAF9CC98DB6FCB5 /* TadokuView.swift in Sources */,
 				44F1A0B6E6771B3D5B48EF12 /* TownieAvatar.swift in Sources */,
@@ -1310,10 +1323,9 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_IDENTITY = "Apple Development";
-				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				DEVELOPMENT_TEAM = 2B34ABV9RT;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -1325,9 +1337,8 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = app.isaac.kotonoha;
+				PRODUCT_BUNDLE_IDENTIFIER = app.kotonoha.n2;
 				PRODUCT_NAME = Kotonoha;
-				PROVISIONING_PROFILE_SPECIFIER = "";
 				SDKROOT = macosx;
 			};
 			name = Debug;
@@ -1336,10 +1347,9 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_IDENTITY = "Apple Development";
-				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				DEVELOPMENT_TEAM = 2B34ABV9RT;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -1351,9 +1361,8 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = app.isaac.kotonoha;
+				PRODUCT_BUNDLE_IDENTIFIER = app.kotonoha.n2;
 				PRODUCT_NAME = Kotonoha;
-				PROVISIONING_PROFILE_SPECIFIER = "";
 				SDKROOT = macosx;
 			};
 			name = Release;

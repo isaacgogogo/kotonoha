@@ -536,7 +536,9 @@ struct StatsView: View {
                     tile("最高连击", "\(store.state.bestCombo)")
                     tile("已学知识点", "\(store.state.cards.count)")
                     tile("已掌握", "\(store.state.cards.values.filter(\.isMastered).count)")
+                    tile("稳定掌握", "\(store.state.cards.values.filter(\.isStable).count)")
                 }
+                LoadDetailSection()
                 CardBox {
                     VStack(alignment: .leading) {
                         Text("N2 就绪度 · \(rep.distanceText)").font(.headline)
@@ -656,6 +658,7 @@ struct SettingsView: View {
                     }
                 }
             }
+            SRSSettingsSection()
             Section("每日提醒") {
                 Toggle("开启提醒", isOn: Binding(get: { store.state.settings.remindersOn }, set: { v in store.update { $0.settings.remindersOn = v }; reschedule() }))
                 DatePicker("时间", selection: Binding(get: {
@@ -766,8 +769,7 @@ struct QuickReviewView: View {
             if let q {
                 QuestionView(q: q) { v, ans in
                     if let key = q.itemKey {
-                        let c = FSRS.review(store.state.cards[key] ?? SRSCard(), rating: v.rating)
-                        store.update { $0.cards[key] = c }
+                        if !StudyLoad.apply(q, v, answer: ans) { var d = store.today; d.reviews += 1; store.today = d }
                         if v.ok { store.hitYokai(key) } else { store.spawnYokai(for: key, wrongAnswer: ans) }
                     }
                     store.record(skill: q.skill, ok: v.ok)
@@ -788,7 +790,7 @@ struct QuickReviewView: View {
     }
 
     func nextQ() {
-        let keys = Planner.dueKeys() + store.activeYokai.map(\.key)
+        let keys = StudyLoad.reviewQueue() + Planner.dueKeys()
         q = keys.first.flatMap { Planner.question(for: $0) }
             ?? store.state.cards.keys.randomElement().flatMap { Planner.question(for: $0) }
     }

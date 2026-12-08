@@ -32,10 +32,11 @@ struct MinutesPicker: View {
     }
 
     private var detail: String {
-        var parts = ["新词 \(Planner.newVocab(minutes))", "汉字 \(Planner.newKanji(minutes))", "语法 \(Planner.newGrammar(minutes))"]
-        if minutes < 20 { parts.append("只做复习和新知识点，不排阅读/听力") }
-        var s = "每天：" + parts.joined(separator: " · ")
-        if showEstimate { s += "\n按这个节奏，预计约 \(Planner.estimateDays(minutes: minutes)) 天达到 N2。" }
+        let budget = UserStore.shared.state.settings.reviewBudgetMinutes
+        var s = "新学数量由复习预算（\(budget) 分钟）自动决定，时间长短不影响，避免复习越积越多。"
+        if minutes < 20 { s += "\n只做复习和新知识点，不排阅读/听力。" }
+        else if minutes > budget { s += "\n多出的约 \(Planner.minutesText(minutes - budget)) 安排阅读、听力和翻译，它们不会产生复习负担。" }
+        if showEstimate { s += "\n按预算的长期节奏，预计约 \(Planner.estimateDays()) 天学完 N2 内容。" }
         return s
     }
 }
@@ -54,7 +55,7 @@ struct DailyGoalSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             Text("🌸 おはよう！今天打算学多久？").font(.custom(Theme.jpFont, size: 24).bold())
-            Kotone(mood: "😺", line: "选好时长，我会按这个量安排今天的新词、语法、阅读和听力。上次设的是 \(Planner.minutesText(store.state.settings.dailyMinutes))。")
+            Kotone(mood: "😺", line: "选好时长：复习和新学按预算安排，多出来的时间给阅读、听力和翻译。上次设的是 \(Planner.minutesText(store.state.settings.dailyMinutes))。")
             MinutesPicker(minutes: $minutes)
             HStack {
                 Button("和上次一样（\(Planner.minutesText(store.state.settings.dailyMinutes))）") { save(store.state.settings.dailyMinutes) }

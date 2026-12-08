@@ -98,6 +98,9 @@ struct HomeView: View {
                     .frame(width: 280)
                 }
 
+                // 记忆负荷：今天复习多少、能学几个新的、未来一周的负担
+                if store.state.placementDone && !store.state.cards.isEmpty { MemoryLoadCard() }
+
                 HStack(spacing: 16) {
                     bossCard(week: week, area: area)
                     yokaiCard
@@ -116,7 +119,7 @@ struct HomeView: View {
             }
             .padding(24)
         }
-        .onAppear { plan.ensure(); League.settleIfNeeded(); Quests.ensureToday() }
+        .onAppear { plan.ensure(); League.settleIfNeeded(); Quests.ensureToday(); StudyLoad.computeFrequencyIfNeeded() }
         .onChange(of: router.session == nil) { _, idle in if idle { plan.ensure() } }
         .onChange(of: store.state.settings.dailyMinutes) { _, _ in plan.invalidate(); plan.ensure() }
     }

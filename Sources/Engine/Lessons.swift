@@ -100,6 +100,7 @@ extension SessionStep {
             case .vocab: return 15
             case .kanji: return 25
             case .grammar: return 45
+            case .contrast(_, let o): return 30 + o.count * 15
             }
         case .question(let q): return q.estSeconds + 4     // 看反馈、点继续
         case .reading(let p):
@@ -136,6 +137,9 @@ extension Planner {
                 if k == .words || k == .kanji, case .question(let q) = s, q.itemKey?.hasPrefix("k:") == true { k = .kanji }
                 // 复习：今天已经复习过的题不再重复出现（答错的当关就会重做到对，明天再复习），否则关卡永远做不完
                 if k == .review, case .question(let q) = s, let key = q.itemKey, let c = store.state.cards[key],
+                   let last = c.lastReview, last >= startOfDay { continue }
+                // 难点重学卡跟着它的复习题走：题今天做过了，卡也不再出
+                if k == .review, case .card(let sc) = s, let c = store.state.cards[sc.key],
                    let last = c.lastReview, last >= startOfDay { continue }
                 if let i = segments.indices.last, segments[i].0 == k { segments[i].1.append(s) }
                 else { segments.append((k, [s])) }
@@ -201,7 +205,9 @@ extension Planner {
         var acc = 0, sawQuestion = false
         for s in ss {
             let canCut: Bool
-            if atCardGroups { if case .card = s { canCut = sawQuestion } else { canCut = false } } else { canCut = true }
+            if atCardGroups { if case .card = s { canCut = sawQuestion } else { canCut = false } }
+            else if case .some(.card) = cur.last { canCut = false }   // 学习卡和它后面的题不拆开
+            else { canCut = true }
             if canCut, !cur.isEmpty, Double(acc) >= per * 0.85, out.count < n - 1 {
                 out.append(cur); cur = []; acc = 0; sawQuestion = false
             }

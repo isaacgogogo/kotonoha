@@ -144,6 +144,14 @@ enum JapaneseText {
         return (fallback, nil)
     }
 
+    /// 文中出现的词汇卡 key（不走缓存，可在后台线程调用；用于统计词频）
+    static func lexiconKeys(in s: String) -> [String] {
+        wordTokens(s).compactMap { t in
+            guard containsKanji(t.text) else { return nil }
+            return lookup(t.text, fallback: t.reading).key
+        }
+    }
+
     /// 振假名计算较耗时（分词器），按原文缓存；词库重载时清空
     nonisolated(unsafe) private static var rubyCache: [String: [RubySeg]] = [:]
 

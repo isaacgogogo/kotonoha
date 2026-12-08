@@ -416,6 +416,7 @@ struct TadokuReaderView: View {
                              pass: pass, lookups: lookups, level: story.level)
         recordID = r.id
         store.update { $0.tadokuLog.append(r) }
+        StudyLoad.passiveExposure(story.text)   // 读到的已学词算一次隐性复习
         store.addTime(min(seconds, 3600))
         store.gainXP(max(5, story.chars / 60))
         store.markStudied()

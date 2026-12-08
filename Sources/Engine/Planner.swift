@@ -4,6 +4,17 @@ enum StudyCard {
     case vocab(VocabItem)
     case kanji(KanjiItem)
     case grammar(GrammarItem)
+    /// 易混对比卡：一个老是错的语法 + 同组容易混的几个
+    case contrast(GrammarItem, [GrammarItem])
+
+    var key: String {
+        switch self {
+        case .vocab(let v): return v.key
+        case .kanji(let k): return k.key
+        case .grammar(let g): return g.key
+        case .contrast(let g, _): return g.key
+        }
+    }
 }
 
 enum SessionStep: Identifiable {
@@ -21,6 +32,7 @@ enum SessionStep: Identifiable {
             case .vocab(let v): return "cv-\(v.id)"
             case .kanji(let k): return "ck-\(k.char)"
             case .grammar(let g): return "cg-\(g.id)"
+            case .contrast(let g, _): return "cc-\(g.id)"
             }
         case .question(let q): return q.id.uuidString
         case .reading(let p): return "r-\(p.id)"
@@ -53,22 +65,47 @@ enum Planner {
     static func scale(_ m: Int) -> Double { Double(min(maxMinutes, max(minMinutes, m))) / 60.0 }
     static var scale: Double { scale(minutes) }
 
-    static func newVocab(_ m: Int) -> Int { max(3, Int((25 * scale(m)).rounded())) }
-    static func newKanji(_ m: Int) -> Int { max(1, Int((5 * scale(m)).rounded())) }
-    static func newGrammar(_ m: Int) -> Int { max(1, Int((3 * scale(m)).rounded())) }
-    static var newVocabPerDay: Int { newVocab(minutes) }
-    static var newKanjiPerDay: Int { newKanji(minutes) }
-    static var newGrammarPerDay: Int { newGrammar(minutes) }
-    static var reviewCap: Int { max(15, Int(75 * scale)) }
+    // 新学数量不再随学习时长放大，而是由复习时间预算反推（见 StudyLoad）
+    static var newVocabPerDay: Int { StudyLoad.quota().vocab }
+    static var newKanjiPerDay: Int { StudyLoad.quota().kanji }
+    static var newGrammarPerDay: Int { StudyLoad.quota().grammar }
+
+    /// 新词顺序：仍按周推进，同一周里在阅读/听力素材中出现得多的词先学
+    private static var _vocabOrder: [String]?
+    static var vocabOrder: [String] {
+        if let o = _vocabOrder { return o }
+        let f = StudyLoad.vocabFrequency
+        let base = lib.orderedVocabKeys
+        guard !f.isEmpty else { return base }
+        let idx = Dictionary(uniqueKeysWithValues: base.enumerated().map { ($1, $0) })
+        let o = base.sorted { a, b in
+            let wa = lib.vocabItem(a)?.week ?? 0, wb = lib.vocabItem(b)?.week ?? 0
+            if wa != wb { return wa < wb }
+            let fa = f[a] ?? 0, fb = f[b] ?? 0
+            if fa != fb { return fa > fb }
+            return idx[a]! < idx[b]!
+        }
+        _vocabOrder = o
+        return o
+    }
+    static func resetVocabOrder() { _vocabOrder = nil }
+
+    /// 同组易混语法（对比卡用），优先已学过的
+    static func confusables(_ g: GrammarItem, n: Int = 3) -> [GrammarItem] {
+        let cards = store.state.cards
+        return Array(lib.grammarSet(g).filter { $0.id != g.id && $0.group == g.group }
+            .sorted { (cards[$0.key] != nil ? 0 : 1, $0.id) < (cards[$1.key] != nil ? 0 : 1, $1.id) }
+            .prefix(n))
+    }
     /// 阅读/听力篇数：20 分钟以下不安排，之后每小时 1 篇，最多 4 篇
     static var readingPerDay: Int { minutes < 20 ? 0 : min(4, max(1, Int(scale))) }
     static var listeningPerDay: Int { minutes < 20 ? 0 : min(6, max(1, Int((1.5 * scale).rounded()))) }
 
-    /// 按某个每日时长粗估达到 N2 的天数（用于设置界面预览）
-    static func estimateDays(minutes m: Int) -> Int {
+    /// 按复习预算的长期节奏粗估学完全部 N2 内容的天数（用于设置界面预览）
+    static func estimateDays(budgetMinutes b: Int? = nil) -> Int {
         let left = Double(unlearned(lib.orderedVocabKeys).count + unlearned(lib.orderedKanjiKeys).count + unlearned(lib.orderedGrammarKeys).count)
-        let pace = Double(newVocab(m) + newKanji(m) + newGrammar(m))
-        return Int((left / pace * 7 / 6 + 25 * min(1, 60 / Double(m)) + 10).rounded(.up))
+        let pace = max(1, StudyLoad.steadyNewPerDay(budgetMinutes: b))
+        return Int((left / pace + 25).rounded(.up))
     }
 
     static func minutesText(_ m: Int) -> String {
@@ -93,8 +130,9 @@ enum Planner {
         return un.min() ?? 12
     }
 
+    /// 所有到期的（不含已毕业的）。今天实际要做的见 StudyLoad.reviewQueue()
     static func dueKeys(now: Date = Date()) -> [String] {
-        store.state.cards.filter { $0.value.due <= now }.sorted { $0.value.due < $1.value.due }.map(\.key)
+        store.state.cards.filter { $0.value.due <= now && !$0.value.retired }.sorted { $0.value.due < $1.value.due }.map(\.key)
     }
 
     static func question(for key: String) -> Question? {
@@ -117,18 +155,18 @@ enum Planner {
         var steps: [SessionStep] = []
         let area = lib.area(week: currentWeek)
 
-        // ① 晨间复习（含妖怪）
-        let yokaiKeys = store.activeYokai.map(\.key)
-        var review = Array(dueKeys().prefix(reviewCap))
-        for y in yokaiKeys where !review.contains(y) { review.append(y) }
-        review = Array(review.prefix(reviewCap + 10)).shuffled()
+        // ① 晨间复习：只出预算内的量（最快忘的、难点、妖怪优先），剩下的顺延
+        let yokaiKeys = Set(store.activeYokai.map(\.key))
+        let review = interleave(StudyLoad.reviewQueue())
         if !review.isEmpty {
-            steps.append(.section(title: "朝の復習", emoji: "🌅", detail: "到期复习 \(review.count) 项 · 其中妖怪 \(yokaiKeys.filter { review.contains($0) }.count) 只"))
-            steps += review.compactMap { question(for: $0) }.map { .question($0) }
+            let deferred = StudyLoad.deferredCount
+            steps.append(.section(title: "朝の復習", emoji: "🌅", detail: "今天复习 \(review.count) 项 · 其中妖怪 \(review.filter { yokaiKeys.contains($0) }.count) 只"
+                                  + (deferred > 0 ? " · 另有 \(deferred) 项顺延到之后几天" : "")))
+            steps += reviewSteps(review)
         }
 
         // ② 今日词汇 + 汉字
-        let nv = Array(unlearned(lib.orderedVocabKeys).prefix(vocabLeftToday)).compactMap { lib.vocabItem($0) }
+        let nv = Array(unlearned(vocabOrder).prefix(vocabLeftToday)).compactMap { lib.vocabItem($0) }
         let nk = Array(unlearned(lib.orderedKanjiKeys).prefix(kanjiLeftToday)).compactMap { lib.kanjiItem($0) }
         if !nv.isEmpty || !nk.isEmpty {
             steps.append(.section(title: "今日の言葉", emoji: "📚", detail: "新词 \(nv.count) 个 · 新汉字 \(nk.count) 个"))
@@ -221,6 +259,40 @@ enum Planner {
         }
         _ = area
         return dedupe(steps)
+    }
+
+    /// 复习打散：同一个知识点不连着出，同组语法尽量分开
+    static func interleave(_ keys: [String]) -> [String] {
+        var pool = keys.shuffled(), out: [String] = []
+        func group(_ k: String) -> String { lib.grammarItem(k)?.group ?? String(k.prefix(2)) }
+        while !pool.isEmpty {
+            let lastG = out.last.map(group)
+            let i = pool.firstIndex { group($0) != lastG || !$0.hasPrefix("g:") } ?? 0
+            out.append(pool.remove(at: i))
+        }
+        return out
+    }
+
+    /// 复习步骤：难点先重新学一遍（语法还要看对比卡、做易混辨析），反复错过的语法加一道易混题
+    static func reviewSteps(_ keys: [String]) -> [SessionStep] {
+        var out: [SessionStep] = []
+        for k in keys {
+            let c = store.state.cards[k]
+            if c?.isLeech == true {
+                if let v = lib.vocabItem(k) { out.append(.card(.vocab(v))) }
+                else if let kk = lib.kanjiItem(k) { out.append(.card(.kanji(kk))) }
+                else if let g = lib.grammarItem(k) {
+                    let others = confusables(g)
+                    out.append(.card(others.isEmpty ? .grammar(g) : .contrast(g, others)))
+                }
+            }
+            if let g = lib.grammarItem(k), (c?.lapses ?? 0) >= 2, let q = QuestionFactory.grammarContrast(g) {
+                out.append(.question(q))
+                continue
+            }
+            if let q = question(for: k) { out.append(.question(q)) }
+        }
+        return out
     }
 
     /// 同一天的课程里不出两道一样的题；最近做过的题换个题型再出（实在换不了就往后放/去掉）
@@ -467,7 +539,7 @@ enum Readiness {
         // 预计天数：按设定的每日新学量 + 巩固期
         let recentDays = st.days.sorted { $0.key > $1.key }.prefix(7).map(\.value)
         let observed = recentDays.isEmpty ? 0 : Double(recentDays.map(\.newItems).reduce(0, +)) / 7.0
-        let planned = Double(Planner.newVocabPerDay + Planner.newGrammarPerDay + Planner.newKanjiPerDay)
+        let planned = StudyLoad.steadyNewPerDay()
         let pace = observed > 3 ? (observed * 0.5 + planned * 0.5) : planned
         let remainingItems = Double(rv + rk + rg)
         let learnDays = remainingItems / max(pace, 1) * 7 / 6   // 每周 6 天学新

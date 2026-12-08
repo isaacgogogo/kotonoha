@@ -198,6 +198,8 @@ struct AppSettings: Codable {
     var voiceMale: String = ""
     var voiceNarrator: String = ""
     var speechRate: Double = 0.5        // AVSpeechUtterance.rate，0.5 为正常语速
+    var reviewBudgetMinutes: Int = 30   // 每天间隔重复（复习 + 新学）的时间预算；新学多少由它反推
+    var targetRetention: Double = 0.85  // 目标记忆率 0.80–0.92
 }
 
 struct UserState: Codable {
@@ -239,6 +241,14 @@ struct UserState: Codable {
     var monthQuests: [String: Int] = [:]     // 每月完成的任务数（yyyy-MM → 数量）
     var monthBadges: [String] = []           // 获得的月度挑战徽章（yyyy-MM）
     var affinity: [String: Int] = [:]        // 和各角色的羁绊值
+    var errorLog: [ErrorEntry] = []          // 错因记录（新在后，最多 800 条）
+}
+
+/// 一次答错的错因标签（助词、活用・接续、用词、汉字读写、语法辨析、听辨……）
+struct ErrorEntry: Codable {
+    var date = Date()
+    var tag: String
+    var key: String?
 }
 
 
@@ -263,6 +273,8 @@ extension AppSettings {
         voiceMale = try c.decodeIfPresent(String.self, forKey: .voiceMale) ?? d.voiceMale
         voiceNarrator = try c.decodeIfPresent(String.self, forKey: .voiceNarrator) ?? d.voiceNarrator
         speechRate = try c.decodeIfPresent(Double.self, forKey: .speechRate) ?? d.speechRate
+        reviewBudgetMinutes = (try? c.decodeIfPresent(Int.self, forKey: .reviewBudgetMinutes)) ?? d.reviewBudgetMinutes
+        targetRetention = (try? c.decodeIfPresent(Double.self, forKey: .targetRetention)) ?? d.targetRetention
     }
 }
 
@@ -289,6 +301,7 @@ extension UserState {
         monthQuests = (try? c.decodeIfPresent([String: Int].self, forKey: .monthQuests)) ?? d.monthQuests
         monthBadges = (try? c.decodeIfPresent([String].self, forKey: .monthBadges)) ?? d.monthBadges
         affinity = (try? c.decodeIfPresent([String: Int].self, forKey: .affinity)) ?? d.affinity
+        errorLog = (try? c.decodeIfPresent([ErrorEntry].self, forKey: .errorLog)) ?? d.errorLog
         days = try c.decodeIfPresent([String: DayLog].self, forKey: .days) ?? d.days
         skills = try c.decodeIfPresent([String: SkillStat].self, forKey: .skills) ?? d.skills
         readingRecords = try c.decodeIfPresent([ReadingRecord].self, forKey: .readingRecords) ?? d.readingRecords
@@ -318,7 +331,7 @@ extension UserState {
 @MainActor
 final class UserStore: ObservableObject {
     static let shared = UserStore()
-    @Published var state: UserState { didSet { revision &+= 1 } }
+    @Published var state: UserState { didSet { revision &+= 1; FSRS.desiredRetention = state.settings.targetRetention } }
     /// 每次学习数据变化时递增，用于缓存派生数据（如 N2 进度）
     private(set) var revision = 0
     private var saveTask: Task<Void, Never>?
@@ -339,6 +352,7 @@ final class UserStore: ObservableObject {
         for (k, d) in state.days where d.xp == nil && (d.correct > 0 || d.newItems > 0) {
             var nd = d; nd.xp = d.correct * 10 + d.newItems * 2; state.days[k] = nd
         }
+        FSRS.desiredRetention = state.settings.targetRetention
         refreshStreak()
     }
 

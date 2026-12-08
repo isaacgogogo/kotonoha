@@ -81,8 +81,10 @@ enum Quests {
             QuestSpec(kind: .correct, target: max(15, min(60, m))),
             QuestSpec(kind: .minutes, target: max(10, min(60, m / 2))),
         ]
-        if Planner.unlearned(ContentLibrary.shared.orderedVocabKeys).count > 20 {
-            pool.append(QuestSpec(kind: .newItems, target: max(3, min(12, Planner.newVocabPerDay / 2))))
+        // 新学配额由复习负荷决定：配额太少的日子（复习积压）不出“学新词”任务
+        let quota = StudyLoad.quota().total
+        if Planner.unlearned(ContentLibrary.shared.orderedVocabKeys).count > 20 && quota >= 4 {
+            pool.append(QuestSpec(kind: .newItems, target: max(2, min(12, quota / 2))))
         }
         if store.activeYokai.count >= 3 { pool.append(QuestSpec(kind: .yokai, target: min(3, store.activeYokai.count / 3 + 1))) }
         return [QuestSpec(kind: .xp, target: xpTarget)] + Array(pool.shuffled(using: &rng).prefix(2))
