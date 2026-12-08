@@ -365,8 +365,8 @@ enum StudyLoad {
         guard !freqStarted else { return }
         freqStarted = true
         let lib = ContentLibrary.shared
-        let texts = lib.readings.map(\.text) + lib.n3.readings.map(\.text)
-            + (lib.listening + lib.n3.listening).flatMap { $0.lines.map(\.text) }
+        let texts = lib.readings.map(\.text)
+            + lib.listening.flatMap { $0.lines.map(\.text) }
         Task.detached(priority: .utility) {
             var m: [String: Int] = [:]
             for t in texts { for k in JapaneseText.lexiconKeys(in: t) { m[k, default: 0] += 1 } }

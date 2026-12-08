@@ -11,6 +11,10 @@ struct LessonPathView: View {
     /// 节点左右摆动的偏移，形成蜿蜒小路
     static let wiggle: [CGFloat] = [0, 46, 70, 46, 0, -46, -70, -46]
     @State private var pulse = false
+    @Environment(\.isCompact) private var compact
+    /// 手机上收窄摆动、不再把圆点挪到中线，避免超出屏幕
+    private func wig(_ i: Int) -> CGFloat { Self.wiggle[i % Self.wiggle.count] * (compact ? 0.3 : 1) }
+    private var shift: CGFloat { compact ? 0 : 81 }
 
     var body: some View {
         let shownDone = Array(done.suffix(2))
@@ -22,20 +26,20 @@ struct LessonPathView: View {
                 Text("✓ 已通关 \(done.count) 关").font(.caption).foregroundStyle(.secondary)
             }
             ForEach(Array(shownDone.enumerated()), id: \.offset) { i, r in
-                doneNode(r).offset(x: Self.wiggle[(hiddenDone + i) % Self.wiggle.count])
+                doneNode(r).offset(x: wig((hiddenDone + i)))
             }
             if !ready {
                 ProgressView().controlSize(.small).padding()
             }
             ForEach(Array(shownUp.enumerated()), id: \.element.id) { i, l in
                 let pos = done.count + i
-                if i == 0 { currentNode(l).offset(x: Self.wiggle[pos % Self.wiggle.count]) }
-                else { lockedNode(l).offset(x: Self.wiggle[pos % Self.wiggle.count]) }
+                if i == 0 { currentNode(l).offset(x: wig(pos)) }
+                else { lockedNode(l).offset(x: wig(pos)) }
             }
             if hiddenUp > 0 {
                 Text("… 还有 \(hiddenUp) 关").font(.caption).foregroundStyle(.secondary)
             }
-            trophy.offset(x: Self.wiggle[(done.count + upcoming.count) % Self.wiggle.count])
+            trophy.offset(x: wig((done.count + upcoming.count)))
         }
         .frame(maxWidth: .infinity)
         .onAppear { pulse = true }
@@ -54,7 +58,7 @@ struct LessonPathView: View {
             }
             .frame(width: 150, alignment: .leading)
         }
-        .offset(x: 81)   // 让圆点本身落在中线上
+        .offset(x: shift)   // 让圆点本身落在中线上
     }
 
     func currentNode(_ l: Lesson) -> some View {
@@ -81,7 +85,7 @@ struct LessonPathView: View {
             }
         }
         .buttonStyle(.gamePlain)
-        .offset(x: 81)
+        .offset(x: shift)
         .help("开始这一关")
     }
 
@@ -97,7 +101,7 @@ struct LessonPathView: View {
             }
             .frame(width: 150, alignment: .leading)
         }
-        .offset(x: 81)
+        .offset(x: shift)
     }
 
     var trophy: some View {
@@ -109,7 +113,7 @@ struct LessonPathView: View {
                     .font(.callout).foregroundStyle(allDone ? .primary : .secondary)
                     .frame(width: 150, alignment: .leading)
             }
-            .offset(x: 81)
+            .offset(x: shift)
             tower(open: allDone)
         }
     }
@@ -137,7 +141,7 @@ struct LessonPathView: View {
         }
         .buttonStyle(.gamePlain)
         .disabled(!open)
-        .offset(x: 81)
+        .offset(x: shift)
         .help(open ? "开始挑战试炼之塔" : "先完成今天的全部关卡")
     }
 }

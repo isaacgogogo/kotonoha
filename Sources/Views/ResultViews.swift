@@ -1,6 +1,6 @@
 import SwiftUI
 
-// MARK: - 关卡结算：星级 → 连胜 → 每日任务 → 联赛名次 → 成就，依次弹出
+// MARK: - 关卡结算：星级 → 正确率 → 连续学习天数
 
 struct LessonResultView: View {
     let kind: LessonKind
@@ -100,10 +100,10 @@ struct LessonResultView: View {
                 stat("正确率", answered == 0 ? "—" : "\(shownAcc)%", .green)
                 stat("用时", seconds < 60 ? "\(seconds) 秒" : "\(seconds / 60) 分 \(seconds % 60) 秒", .blue)
                 stat("最大连击", "\(bestCombo)", .orange)
-                stat(store.boostActive ? "经验 ⚡️2倍" : "经验", "+\(shownXP)", Theme.gold)
+                stat("经验", "+\(shownXP)", Theme.gold)
             }
             if !sealed.isEmpty {
-                Text("🧿 封印了妖怪：" + sealed.joined(separator: "、")).font(.headline)
+                Text("✅ 掌握了错题：" + sealed.joined(separator: "、")).font(.headline)
             }
             if !loot.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
@@ -119,10 +119,6 @@ struct LessonResultView: View {
 
             // 所有卡片一开始就参与布局（先透明占位），窗口高度一次到位；之后只做淡入动画，不再撑高窗口
             if streakExtended { streakCard.reveal(stage >= 1, pop: true) }
-            affinityCard.reveal(stage >= 1)
-            questCard.reveal(stage >= 2)
-            leagueCard.reveal(stage >= 3)
-            if !events.achievements.isEmpty { achievementCard.reveal(stage >= 4, pop: true) }
 
             HStack(spacing: 12) {
                 if let n = next {
@@ -137,7 +133,7 @@ struct LessonResultView: View {
                     .buttonStyle(ChunkyButtonStyle(color: n.kind.color))
                     .keyboardShortcut(.defaultAction)
                 } else {
-                    Button { close() } label: { Text("回到小镇 ⏎").frame(width: 160) }
+                    Button { close() } label: { Text("回到首页 ⏎").frame(width: 160) }
                         .buttonStyle(ChunkyButtonStyle(color: Theme.accent))
                         .keyboardShortcut(.defaultAction)
                 }
@@ -150,7 +146,7 @@ struct LessonResultView: View {
         .frame(maxWidth: .infinity)
         .padding(.top, 6)
         .overlay(alignment: .top) {
-            if stars >= 2 || dayDone || milestone || !events.achievements.isEmpty {
+            if stars == 3 || dayDone || milestone {
                 ConfettiView().frame(height: 700).offset(y: -40)
             }
         }
@@ -183,46 +179,11 @@ struct LessonResultView: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.9 + Double(st) * 0.45) {
                 withAnimation(.spring(response: 0.45, dampingFraction: 0.75)) { stage = st }
                 if st == 1 && streakExtended { SFX.play(milestone ? .victory : .combo) }
-                if st == 2 && !events.questsDone.isEmpty { SFX.play(.seal) }
-                if st == 4 && !events.achievements.isEmpty { SFX.play(.levelup) }
             }
         }
     }
 
     // MARK: 连胜
-
-    /// 羁绊：这一关的经验也加到主持角色的羁绊上
-    var affinityCard: some View {
-        let total = store.state.affinity[host.id] ?? 0
-        let lv = Cast.affinityLevel(total)
-        return CardBox(padding: 14) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 10) {
-                    TownieAvatar(t: host, expr: affinityUp != nil ? .excited : .happy, size: 40)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("💗 和\(host.name)的羁绊 +\(xp)").font(.headline)
-                        Text(affinityUp != nil ? "羁绊升到 Lv\(lv)！解锁了新的身世故事，去「小镇伙伴」看看吧" : "羁绊 Lv\(lv)" + (lv < Cast.affinityLevels.count ? " · 升到 Lv\(lv + 1) 能解锁\(host.name)的下一段故事" : " · 已满级"))
-                            .font(.caption).foregroundStyle(affinityUp != nil ? .pink : .secondary)
-                    }
-                    Spacer()
-                    Text("Lv\(lv)").font(.title2.bold()).foregroundStyle(.pink)
-                }
-                if let p = Cast.affinityProgress(total) {
-                    FatProgressBar(value: Double(p.cur) / Double(p.need)).frame(height: 10)
-                }
-                if affinityUp != nil, lv >= 2, lv - 2 < host.stories.count {
-                    let st = host.stories[lv - 2]
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("「\(st.ja)」").font(.custom(Theme.jpFont, size: 15))
-                        Text(st.zh).font(.caption).foregroundStyle(.secondary)
-                    }
-                    .padding(10).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(Color.pink.opacity(0.1)))
-                }
-            }
-        }
-        .frame(maxWidth: 560)
-    }
 
     var streakCard: some View {
         let n = store.state.streak
@@ -230,8 +191,8 @@ struct LessonResultView: View {
             Text("🔥").font(.system(size: 54))
                 .scaleEffect(stage >= 1 ? 1 : 0.3)
             VStack(alignment: .leading, spacing: 4) {
-                Text(milestone ? "\(n) 天连胜里程碑！" : "连胜 \(n) 天！").font(.title2.bold()).foregroundStyle(.orange)
-                Text(milestone ? "奖励一个御守り（断签保护）🧿" : StreakInfo.message(n)).font(.callout).foregroundStyle(.secondary)
+                Text(milestone ? "连续学习 \(n) 天里程碑！" : "连续学习 \(n) 天！").font(.title2.bold()).foregroundStyle(.orange)
+                Text(StreakInfo.message(n)).font(.callout).foregroundStyle(.secondary)
                 WeekDots().padding(.top, 2)
             }
             Spacer()
@@ -240,79 +201,6 @@ struct LessonResultView: View {
         .frame(maxWidth: 560)
         .background(RoundedRectangle(cornerRadius: 16).fill(Color.orange.opacity(0.12)))
         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.orange.opacity(0.4), lineWidth: 2))
-    }
-
-    // MARK: 每日任务
-
-    var questCard: some View {
-        let st = Quests.statuses()
-        let newly = Set(events.questsDone.map(\.id))
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("📜 每日任务").font(.headline)
-                Spacer()
-                Text("\(st.filter(\.done).count)/\(st.count)").font(.callout.monospacedDigit()).foregroundStyle(.secondary)
-            }
-            ForEach(st) { q in
-                QuestRow(q: q, highlight: newly.contains(q.id))
-            }
-            if events.allQuestsBonus {
-                Text("🎉 今日任务全部完成！双倍经验 \(Quests.boostMinutes) 分钟开始 ⚡️")
-                    .font(.callout.bold()).foregroundStyle(.purple)
-            }
-            if let m = events.monthBadge {
-                Text("🏅 获得 \(m) 月度挑战徽章！").font(.callout.bold()).foregroundStyle(Theme.gold)
-            }
-        }
-        .padding(16)
-        .frame(maxWidth: 560)
-        .background(RoundedRectangle(cornerRadius: 16).fill(GameColors.tile))
-    }
-
-    // MARK: 联赛
-
-    var leagueCard: some View {
-        let t = League.tier(store.state.league.tier)
-        let s = League.standings()
-        let up = rankBefore - rankAfter
-        return HStack(spacing: 14) {
-            Text(t.emoji).font(.system(size: 40))
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                    Text("\(t.name)联赛").font(.headline)
-                    Text("第 \(rankAfter) 名").font(.headline.monospacedDigit()).foregroundStyle(t.color)
-                    if up > 0 {
-                        Text("▲\(up)").font(.callout.bold()).foregroundStyle(.green)
-                    }
-                }
-                Text(up > 0 ? "超过了 \(up) 个人！" + League.gapText(s) : League.gapText(s))
-                    .font(.callout).foregroundStyle(.secondary)
-            }
-            Spacer()
-        }
-        .padding(16)
-        .frame(maxWidth: 560)
-        .background(RoundedRectangle(cornerRadius: 16).fill(t.color.opacity(0.12)))
-        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(t.color.opacity(0.4), lineWidth: 2))
-    }
-
-    // MARK: 成就
-
-    var achievementCard: some View {
-        VStack(spacing: 10) {
-            Text("🏅 解锁成就").font(.headline)
-            HStack(spacing: 14) {
-                ForEach(events.achievements) { a in
-                    VStack(spacing: 4) {
-                        BadgeIcon(emoji: a.def.emoji, level: a.level, size: 64)
-                        Text("\(a.def.name) \(Achievements.roman(a.level))").font(.caption.bold())
-                    }
-                }
-            }
-        }
-        .padding(16)
-        .frame(maxWidth: 560)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Theme.gold.opacity(0.12)))
     }
 
     func stat(_ t: String, _ v: String, _ c: Color) -> some View {
@@ -480,3 +368,20 @@ struct Hexagon: InsettableShape {
         return p
     }
 }
+
+struct SealStamp: View {
+    let text: String
+    var color: Color = Color(red: 0.82, green: 0.15, blue: 0.18)
+    var size: CGFloat = 18
+    var body: some View {
+        Text(text)
+            .font(.custom(Theme.jpFont, size: size).weight(.heavy))
+            .foregroundStyle(color)
+            .padding(.horizontal, size * 0.6).padding(.vertical, size * 0.3)
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(color, lineWidth: size * 0.15))
+            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(color.opacity(0.6), lineWidth: 1).padding(size * 0.2))
+            .opacity(0.88)
+            .allowsHitTesting(false)
+    }
+}
+

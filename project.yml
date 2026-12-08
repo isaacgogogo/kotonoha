@@ -1,8 +1,12 @@
 name: Kotonoha
+configFiles:
+  Debug: Config/Signing.xcconfig
+  Release: Config/Signing.xcconfig
 options:
   bundleIdPrefix: app.kotonoha
   deploymentTarget:
     macOS: "14.0"
+    iOS: "17.0"
 settings:
   base:
     SWIFT_VERSION: "5.0"
@@ -16,6 +20,9 @@ targets:
       - path: Sources
       - path: Resources
         buildPhase: resources
+      - path: Speech
+        type: folder
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.kotonoha.n2
@@ -26,7 +33,34 @@ targets:
         INFOPLIST_KEY_NSMicrophoneUsageDescription: 口语题需要用麦克风录下你的发音来打分。
         INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: 没有配置 Azure 时，用系统语音识别判断你说得对不对。
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        CODE_SIGN_IDENTITY: "-"
-        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: $(KOTONOHA_MAC_IDENTITY_$(KOTONOHA_ICLOUD))
+        CODE_SIGN_STYLE: $(KOTONOHA_MAC_STYLE_$(KOTONOHA_ICLOUD))
+        CODE_SIGN_ENTITLEMENTS: $(KOTONOHA_ENT_$(KOTONOHA_ICLOUD))
         ENABLE_HARDENED_RUNTIME: NO
         ENABLE_APP_SANDBOX: NO
+  KotonohaiOS:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: Resources
+        buildPhase: resources
+      - path: Speech
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.kotonoha.n2
+        PRODUCT_NAME: Kotonoha
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_KEY_CFBundleDisplayName: 言の葉町
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.education
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: 口语题需要用麦克风录下你的发音来打分。
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: 没有配置 Azure 时，用系统语音识别判断你说得对不对。
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_ENTITLEMENTS: $(KOTONOHA_ENT_$(KOTONOHA_ICLOUD))

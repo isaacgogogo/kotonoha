@@ -18,12 +18,12 @@ struct ChatView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
+            AdaptiveRow {
                 Text("💬 NPC 对话").font(.largeTitle.weight(.heavy))
                 Spacer()
                 Picker("场景", selection: $areaWeek) {
                     ForEach(ContentLibrary.shared.areas) { a in Text("\(a.emoji) \(a.nameJa)").tag(a.week) }
-                }.frame(width: 220)
+                }.adaptiveWidth(220)
                 Button("重新开始") { restart() }
             }
             if let a = area {
@@ -69,7 +69,7 @@ struct ChatView: View {
                 Button("发送") { send() }.buttonStyle(.game).disabled(input.isEmpty || busy)
             }
         }
-        .padding(24)
+        .pagePadding()
         .onAppear { areaWeek = min(Planner.currentWeek, ContentLibrary.shared.areas.count); if history.isEmpty { restart() } }
         .onChange(of: areaWeek) { _, _ in restart() }
     }
@@ -125,11 +125,11 @@ struct EssayView: View {
     var body: some View {
         HStack(alignment: .top, spacing: 20) {
             VStack(alignment: .leading, spacing: 12) {
-                Text("📝 周作文").font(.largeTitle.weight(.heavy))
+                Text("📝 场景作文").font(.largeTitle.weight(.heavy))
                 Picker("题目", selection: $topic) {
                     ForEach(ContentLibrary.shared.areas) { a in Text(a.essayTopic).tag(a.essayTopic) }
                 }
-                Text("要求：300–400 字，文体统一，尽量使用本周学过的 N2 语法。").font(.callout).foregroundStyle(.secondary)
+                Text("要求：300–400 字，文体统一，尽量使用这个场景学过的语法。").font(.callout).foregroundStyle(.secondary)
                 TextEditor(text: $text)
                     .font(.custom(Theme.jpFont, size: 17))
                     .padding(6)
@@ -177,7 +177,7 @@ struct EssayView: View {
             }
             .frame(minWidth: 340)
         }
-        .padding(24)
+        .pagePadding()
         .onAppear { if topic.isEmpty { topic = ContentLibrary.shared.area(week: Planner.currentWeek)?.essayTopic ?? "" } }
     }
 
@@ -263,8 +263,8 @@ struct MockExamView: View {
                 .gamePanelList()
             } else { Spacer() }
         }
-        .padding(24)
-        .sheet(item: $running) { e in
+        .pagePadding()
+        .sessionCover(item: $running) { e in
             MockRunner(exam: e) { rec in
                 if let rec {
                     store.update {
@@ -273,7 +273,7 @@ struct MockExamView: View {
                     }
                 }
                 running = nil
-            }.frame(minWidth: 860, minHeight: 680)
+            }.sheetMinFrame(minWidth: 860, minHeight: 680)
         }
     }
 }
@@ -297,19 +297,19 @@ struct MockRunner: View {
         let lib = ContentLibrary.shared
         var items: [Item] = []
         let nV = full ? 14 : 7, nG = full ? 14 : 7, nK = full ? 6 : 3
-        for v in lib.vocab.shuffled().prefix(nV) {
+        for v in lib.vocab.filter({ $0.jlpt <= 2 }).shuffled().prefix(nV) {
             let q = Bool.random() && JapaneseText.containsKanji(v.word) ? QuestionFactory.readingChoice(v) : QuestionFactory.vocab(v, mastery: 0, listeningOK: false)
             items.append(Item(section: 0, step: .question(q)))
         }
-        for k in lib.kanji.shuffled().prefix(nK) { items.append(Item(section: 0, step: .question(QuestionFactory.kanji(k, mastery: 3)))) }
-        for g in lib.grammar.shuffled().prefix(nG) {
+        for k in lib.kanji(level: 2).shuffled().prefix(nK) { items.append(Item(section: 0, step: .question(QuestionFactory.kanji(k, mastery: 3)))) }
+        for g in lib.grammar(level: 2).shuffled().prefix(nG) {
             var q = QuestionFactory.grammar(g, mastery: 0)
             for _ in 0..<6 where q.kind != .choice && q.kind != .reorder { q = QuestionFactory.grammar(g, mastery: 1) }
             items.append(Item(section: 0, step: .question(q)))
         }
-        for p in lib.readings.shuffled().prefix(full ? 4 : 2) { items.append(Item(section: 1, step: .reading(p))) }
+        for p in lib.readings.filter({ $0.jlpt <= 2 }).shuffled().prefix(full ? 4 : 2) { items.append(Item(section: 1, step: .reading(p))) }
         if SpeechService.shared.naturalAvailable {
-            for l in lib.listening.shuffled().prefix(full ? 8 : 4) { items.append(Item(section: 2, step: .question(QuestionFactory.listening(l)))) }
+            for l in lib.listening.filter({ $0.jlpt <= 2 }).shuffled().prefix(full ? 8 : 4) { items.append(Item(section: 2, step: .question(QuestionFactory.listening(l)))) }
         }
         var counts = [0, 0, 0]
         for it in items {
@@ -364,7 +364,7 @@ struct MockRunner: View {
         let r = record
         return VStack(spacing: 18) {
             Text(r.passed ? "🎊 合格ライン到達！" : "もう少し！").font(.largeTitle.weight(.heavy))
-            HStack(spacing: 30) {
+            HStack(spacing: Device.isPhone ? 12 : 30) {
                 ForEach(0..<3, id: \.self) { s in
                     VStack {
                         Text("\(score(s))").font(.system(size: 40, weight: .bold).monospacedDigit())
@@ -618,7 +618,7 @@ struct StatsView: View {
                     }
                 }
             }
-            .padding(24)
+            .pagePadding()
         }
     }
 
@@ -640,6 +640,7 @@ struct SettingsView: View {
     @EnvironmentObject var ai: ClaudeService
     @State private var testMsg = ""
     @State private var confirmReset = false
+    @ObservedObject private var sync = CloudSync.shared
 
     var body: some View {
         Form {
@@ -713,6 +714,15 @@ struct SettingsView: View {
                     Text(testMsg).font(.caption).lineLimit(2)
                 }
             }
+            Section("iCloud 同步") {
+                Toggle("在我的所有设备间同步学习进度", isOn: $sync.enabled)
+                Text(sync.statusText).font(.caption).foregroundStyle(.secondary)
+                Text("同步复习进度、学习记录和设置。Claude / Azure 的 API Key 不会同步，需要在每台设备上分别填写。")
+                    .font(.caption).foregroundStyle(.secondary)
+                if sync.status == .ready {
+                    Button("立即同步") { sync.pushNow(); sync.pull() }
+                }
+            }
             Section("数据") {
                 Text("数据保存在：\(Persistence.dir.path)").font(.caption).textSelection(.enabled)
                 HStack {
@@ -725,8 +735,7 @@ struct SettingsView: View {
         .scrollContentBackground(.hidden)
         .confirmationDialog("将清空所有学习记录，无法恢复。确定吗？", isPresented: $confirmReset) {
             Button("全部重置", role: .destructive) {
-                let s = store.state.settings
-                store.state = UserState(); store.state.settings = s; store.save()
+                store.resetAll()
             }
         }
     }
@@ -804,7 +813,7 @@ struct TownieVoiceSetting: View {
     @AppStorage("speakQuestionsOn") var speakOn = true
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Toggle("小镇伙伴说话（Azure 神经语音，提前录好存在本地）", isOn: $on)
+            Toggle("场景 NPC 说话（内置语音，缺的部分用 Azure 神经语音补录）", isOn: $on)
             Toggle("出口语题（用麦克风跟读，Azure 发音评测打分）", isOn: Binding(get: { speakOn }, set: { speakOn = $0; Speaking.on = $0; if $0 { Speaking.snoozedUntil = .distantPast } }))
             if let p = voice.progress {
                 ProgressView(value: Double(p.done), total: Double(max(p.total, 1))) {

@@ -103,7 +103,7 @@ final class SpeechService: NSObject, ObservableObject, AVAudioPlayerDelegate, AV
 
     /// 是否具备“自然”的语音来源（听力功能开关）
     var naturalAvailable: Bool {
-        azureConfigured || (UserStore.shared.state.settings.allowSystemVoice && !bestSystemVoices.isEmpty)
+        Self.hasBundledSpeech || azureConfigured || (UserStore.shared.state.settings.allowSystemVoice && !bestSystemVoices.isEmpty)
     }
 
     // MARK: 声音分配
@@ -174,7 +174,38 @@ final class SpeechService: NSObject, ObservableObject, AVAudioPlayerDelegate, AV
         playTask = task
     }
 
+    // MARK: App 内置语音（Tools/voices/build_voices.py 离线生成，放在 Speech/ 文件夹）
+
+    static let bundledDir: URL? = Bundle.main.resourceURL?.appendingPathComponent("Speech", isDirectory: true)
+
+    static func bundledKey(_ cls: String, _ text: String) -> String {
+        let h = SHA256.hash(data: Data("\(cls)|\(cleanForSpeech(text))".utf8)).map { String(format: "%02x", $0) }.joined()
+        return "s_\(h.prefix(16))"
+    }
+
+    /// 找内置录音：先找同一说话人类型（女/男/旁白），没有就用别的类型的同一句
+    static func bundledURL(_ l: ListeningLine) -> URL? {
+        guard let dir = bundledDir else { return nil }
+        let cls = l.speaker == "M" ? "M" : l.speaker == "N" ? "N" : "F"
+        for c in [cls] + ["F", "M", "N"].filter({ $0 != cls }) {
+            let u = dir.appendingPathComponent(bundledKey(c, l.text) + ".m4a")
+            if FileManager.default.fileExists(atPath: u.path) { return u }
+        }
+        return nil
+    }
+
+    /// App 带了内置语音包
+    static let hasBundledSpeech: Bool = {
+        guard let d = bundledDir, let n = try? FileManager.default.contentsOfDirectory(atPath: d.path).count else { return false }
+        return n > 100
+    }()
+
     private func playLine(_ l: ListeningLine, seed: String, slow: Bool) async {
+        // 优先用 App 内置的录音（离线、无需任何 Key）；设置了 Azure 时仍优先用 Azure 的自然人声
+        if !azureConfigured, let u = Self.bundledURL(l) {
+            await playFile(u, rate: slow ? 0.78 : 1)
+            return
+        }
         if azureConfigured {
             do {
                 let url = try await azureAudio(text: l.text, voice: azureVoice(for: l.speaker, seed: seed), slow: slow)
@@ -187,11 +218,12 @@ final class SpeechService: NSObject, ObservableObject, AVAudioPlayerDelegate, AV
         await speakSystem(l, slow: slow)
     }
 
-    private func playFile(_ url: URL) async {
+    private func playFile(_ url: URL, rate: Float = 1) async {
         await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
             do {
                 let p = try AVAudioPlayer(contentsOf: url)
                 p.delegate = self
+                if rate != 1 { p.enableRate = true; p.rate = rate }
                 self.player = p
                 self.continuation = c
                 self.waitingFor = ObjectIdentifier(p)

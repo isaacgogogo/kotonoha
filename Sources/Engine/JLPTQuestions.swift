@@ -104,7 +104,7 @@ extension QuestionFactory {
         var byReading: [String: Set<Character>] = [:]
         var readingsOf: [Character: [String]] = [:]
         // 汉字表里的音读 + 词汇中出现的所有汉字（用系统分词器取单字读音）
-        for k in ContentLibrary.shared.kanji + ContentLibrary.shared.n3.kanji {
+        for k in ContentLibrary.shared.kanji {
             guard let c = k.char.first else { continue }
             readingsOf[c] = k.on.split(whereSeparator: { "・、, /".contains($0) }).map { JapaneseText.toHiragana(String($0)) }.filter { !$0.isEmpty }
         }
@@ -122,7 +122,7 @@ extension QuestionFactory {
 
     private static var allKanjiChars: [Character] = {
         var s = Set<Character>()
-        for v in ContentLibrary.shared.vocab + ContentLibrary.shared.n3.vocab { for ch in v.word where JapaneseText.containsKanji(String(ch)) { s.insert(ch) } }
+        for v in ContentLibrary.shared.vocab { for ch in v.word where JapaneseText.containsKanji(String(ch)) { s.insert(ch) } }
         return Array(s)
     }()
 

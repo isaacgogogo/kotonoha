@@ -2,7 +2,7 @@ import AVFoundation
 import CryptoKit
 import SwiftUI
 
-// MARK: - 小镇伙伴的语音：用 Azure 神经语音提前录好全部台词，放在本地，说话时直接播放
+// MARK: - 场景 NPC 的语音：台词都提前录好放在 App 里（Speech/、Voices/），配置了 Azure 时可补录
 
 @MainActor
 final class TownieVoice: NSObject, ObservableObject, AVAudioPlayerDelegate {
@@ -11,12 +11,14 @@ final class TownieVoice: NSObject, ObservableObject, AVAudioPlayerDelegate {
     /// 每个角色的声音设定（Azure 神经语音 + 语气 + 音高/语速微调）
     struct Spec { let voice: String; var style: String? = nil; var pitch = "0%"; var rate = "0%" }
     static let specs: [String: Spec] = [
-        "kotone":  Spec(voice: "ja-JP-NanamiNeural", style: "cheerful", pitch: "+6%", rate: "+8%"),   // 活泼的高二女生
-        "haru":    Spec(voice: "ja-JP-DaichiNeural", pitch: "+6%", rate: "+12%"),                    // 热血足球少年
-        "shizuku": Spec(voice: "ja-JP-ShioriNeural", pitch: "-4%", rate: "-6%"),                     // 冷淡的书虫
+        "shiraishi": Spec(voice: "ja-JP-KeitaNeural", pitch: "-4%", rate: "-6%"),                    // 学校的老师
+        "shizuku": Spec(voice: "ja-JP-ShioriNeural", pitch: "-4%", rate: "-6%"),                     // 冷静的护士
         "gonda":   Spec(voice: "ja-JP-NaokiNeural", pitch: "-8%", rate: "-4%"),                      // 大叔部长
-        "chiyo":   Spec(voice: "ja-JP-MayuNeural", pitch: "-12%", rate: "-16%"),                     // 温柔的老奶奶
-        "minami":  Spec(voice: "ja-JP-AoiNeural", pitch: "+8%", rate: "+6%"),                        // 偶像志愿
+        "haru":    Spec(voice: "ja-JP-DaichiNeural", pitch: "+6%", rate: "+12%"),                    // 便利店的大学生
+        "gen":     Spec(voice: "ja-JP-NaokiNeural", pitch: "-14%", rate: "+2%"),                     // 定食屋老板
+        "chiyo":   Spec(voice: "ja-JP-MayuNeural", pitch: "-12%", rate: "-16%"),                     // 隔壁的老奶奶
+        "kotone":  Spec(voice: "ja-JP-NanamiNeural", style: "cheerful", pitch: "+6%", rate: "+8%"),   // 寄宿家庭的姐姐
+        "minami":  Spec(voice: "ja-JP-AoiNeural", pitch: "+8%", rate: "+6%"),                        // 服装店店员
     ]
 
     @AppStorage("townieVoiceOn") var enabled = true
@@ -47,6 +49,10 @@ final class TownieVoice: NSObject, ObservableObject, AVAudioPlayerDelegate {
     func localURL(_ id: String, _ text: String) -> URL? {
         let k = Self.key(id, text)
         if let u = Bundle.main.url(forResource: k, withExtension: "mp3") { return u }
+        if let d = SpeechService.bundledDir {
+            let u = d.appendingPathComponent(k + ".m4a")
+            if FileManager.default.fileExists(atPath: u.path) { return u }
+        }
         let f = Self.dir.appendingPathComponent(k + ".mp3")
         return FileManager.default.fileExists(atPath: f.path) ? f : nil
     }

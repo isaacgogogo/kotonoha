@@ -274,18 +274,9 @@ extension Planner {
 
 @MainActor
 enum LessonLoot {
-    /// 每清完一个波次掷一次：大多是经验，偶尔护身符 / 双倍经验
+    /// 每清完一个波次奖励一点经验
     static func roll() -> (emoji: String, text: String, xp: Int) {
         let store = UserStore.shared
-        let r = Double.random(in: 0..<1)
-        if r < 0.04 {
-            store.update { $0.omamori += 1 }
-            return ("🧿", "护身符 +1", 0)
-        }
-        if r < 0.12 && !store.boostActive {
-            store.update { $0.boostUntil = Date().addingTimeInterval(10 * 60) }
-            return ("⚡️", "10 分钟双倍经验", 0)
-        }
         let xp = [10, 15, 20, 25, 30, 40].randomElement()!
         let got = store.gainXP(xp)
         return ("💰", "+\(got) XP", got)

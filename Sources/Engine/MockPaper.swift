@@ -34,7 +34,7 @@ enum MockPaper {
 
         // ── 言語知識（文字・語彙）：問題1〜6
         typealias F = QuestionFactory
-        let vs = share(lib.vocab, paper: n, salt: 1)
+        let vs = share(lib.vocab.filter { $0.jlpt <= 2 }, paper: n, salt: 1)
         let inEx = vs.filter { $0.exJa.contains($0.word) }
         var used = Set<String>()
         func pick(_ pool: [VocabItem], _ k: Int) -> [VocabItem] {
@@ -49,14 +49,17 @@ enum MockPaper {
         for it in share(lib.jlpt.youhou, paper: n, salt: 5).prefix(5) { add(0, F.youhou(it, &rng)) }
 
         // ── 言語知識（文法）：問題7〜8
-        let gs = share(lib.grammar.filter { !$0.examples.isEmpty }, paper: n, salt: 2)
+        let gs = share(lib.grammar(level: 2).filter { !$0.examples.isEmpty }, paper: n, salt: 2)
         for g in gs.prefix(12) { add(0, F.bunpou(g, &rng)) }
         for g in gs.dropFirst(12).prefix(5) { add(0, F.star(g, &rng)) }
 
         // ── 読解
         let plan: [(String, Int)] = [("短文", 3), ("中文", 2), ("統合理解", 1), ("長文", 1), ("情報検索", 1)]
         for (i, (kind, k)) in plan.enumerated() {
-            let pool = share(lib.readings.filter { $0.kind == kind }.sorted { $0.id < $1.id }, paper: n, salt: 10 + UInt64(i))
+            // N2 卷以 N2/N1 文章为主，篇数不够时补 N3
+            var src = lib.readings.filter { $0.kind == kind && $0.jlpt <= 2 }
+            if src.count < k * count { src += lib.readings.filter { $0.kind == kind && $0.jlpt == 3 } }
+            let pool = share(src.sorted { $0.id < $1.id }, paper: n, salt: 10 + UInt64(i))
             for p in pool.prefix(k) { items.append(Item(section: 1, step: .reading(p))) }
         }
 
@@ -64,7 +67,9 @@ enum MockPaper {
         if SpeechService.shared.naturalAvailable {
             let lplan: [(String, Int)] = [("課題理解", 3), ("ポイント理解", 3), ("概要理解", 2), ("即時応答", 4)]
             for (i, (kind, k)) in lplan.enumerated() {
-                let pool = share(lib.listening.filter { $0.kind == kind }.sorted { $0.id < $1.id }, paper: n, salt: 20 + UInt64(i))
+                var src = lib.listening.filter { $0.kind == kind && $0.jlpt <= 2 }
+                if src.count < k * count { src += lib.listening.filter { $0.kind == kind && $0.jlpt == 3 } }
+                let pool = share(src.sorted { $0.id < $1.id }, paper: n, salt: 20 + UInt64(i))
                 for l in pool.prefix(k) { add(2, QuestionFactory.listening(l)) }
             }
         }

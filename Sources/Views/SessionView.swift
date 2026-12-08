@@ -5,6 +5,7 @@ struct SessionView: View {
     @EnvironmentObject var store: UserStore
     @EnvironmentObject var router: Router
     @EnvironmentObject var speech: SpeechService
+    @Environment(\.isCompact) private var compact
 
     @State private var index = 0
     @State private var combo = 0
@@ -77,7 +78,8 @@ struct SessionView: View {
         return Cast.kotone
     }
 
-    var wavesOn: Bool { if case .lesson(let k) = session.mode, k.hasWaves { return true }; return false }
+    /// 波次 / 守关妖怪 / 闪电挑战已移除：每关就是一组场景题
+    var wavesOn: Bool { false }
     var waveCount: Int { waveStarts.count + 1 }
     /// 当前第几波（关末的错题重做算最后一波）
     var currentWave: Int { 1 + waveStarts.filter { index >= $0 }.count }
@@ -140,7 +142,7 @@ struct SessionView: View {
                             stepView(steps[index]).id(steps[index].id)
                                 .environment(\.host, host)
                         }
-                        .padding(26)
+                        .padding(compact ? 16 : 26)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(GamePanelBackground(radius: 24))
                         .overlay {
@@ -154,7 +156,7 @@ struct SessionView: View {
                         .padding(.bottom, 5)
                     }
                 }
-                .padding(28)
+                .pagePadding(28)
                 .frame(maxWidth: 820)
                 .frame(maxWidth: .infinity)
             }
@@ -164,7 +166,6 @@ struct SessionView: View {
         .onAppear {
             readinessBefore = Readiness.report().overall
             streakBefore = store.state.lastStudyDay == UserStore.todayKey ? store.state.streak : -1
-            rankBefore = League.myRank()
             bossHP = questionCount
             start = Date(); lastTick = Date()
             SFX.play(.start)
@@ -179,7 +180,7 @@ struct SessionView: View {
                     .frame(maxWidth: 380, alignment: .trailing)
                     .padding(16)
                     .background(GamePanelBackground(radius: 20).shadow(color: .black.opacity(0.2), radius: 8, y: 3))
-                    .padding(24)
+                    .pagePadding()
                 .transition(.move(edge: .trailing).combined(with: .opacity))
                 .id(cheerID)
             }
@@ -211,7 +212,9 @@ struct SessionView: View {
         HStack(spacing: 14) {
             Button { if finished { router.session = nil } else { confirmQuit = true } } label: { Image(systemName: "xmark").font(.system(size: 12, weight: .black)) }
                 .buttonStyle(.gameSecondary).controlSize(.small).keyboardShortcut(.escape, modifiers: [])
-            Text(session.title).font(.custom(Theme.jpFont, size: 16).weight(.heavy))
+            if !compact {
+                Text(session.title).font(.custom(Theme.jpFont, size: 16).weight(.heavy))
+            }
             if isBoss && !finished {
                 HStack(spacing: 4) {
                     Text(store.state.settings.focusMode ? "" : "👹")
@@ -237,12 +240,6 @@ struct SessionView: View {
                     .scaleEffect(comboFlash ? 1.3 : 1).animation(.spring(response: 0.25), value: comboFlash)
             }
             Spacer()
-            if store.boostActive {
-                Text("⚡️2倍").font(.caption.bold()).foregroundStyle(.white)
-                    .padding(.horizontal, 7).padding(.vertical, 3)
-                    .background(Capsule().fill(Color.purple))
-                    .help("双倍经验进行中")
-            }
             Text("✓ \(correct)/\(answered)").monospacedDigit().foregroundStyle(.secondary)
             Text("+\(xpGained) XP").monospacedDigit().foregroundStyle(Theme.gold)
                 .overlay(alignment: .top) {
@@ -577,14 +574,10 @@ struct SessionView: View {
             dayDone = nextLesson == nil && !wasComplete
             // 今日关卡打完了：下一关就是试炼之塔的下一层
             if nextLesson == nil { nextLesson = Planner.towerLesson() }
-            if dayDone { xpGained += store.boostActive ? 100 : 50 }   // 全部通关奖励已在 rebuildNow 里发放
+            if dayDone { xpGained += 50 }   // 全部通关奖励已在 rebuildNow 里发放
             // 连胜：本次学习让连胜 +1
             streakExtended = streakBefore != store.state.streak && store.state.lastStudyDay == UserStore.todayKey
             if streakExtended { milestone = StreakInfo.reward(streak: store.state.streak) }
-            Quests.claim(into: &events)
-            Achievements.check(into: &events)
-            rankAfter = League.myRank()
-            affinityUp = store.addAffinity(host.id, xpGained)
             SFX.play(dayDone ? .victory : .levelup)
         case .daily:
             var d = store.today; d.completedSession = true; d.readinessAfter = Readiness.report().overall; store.today = d
@@ -593,13 +586,6 @@ struct SessionView: View {
         case .boss(let w):
             if bossWon { store.update { if !$0.bossCleared.contains(w) { $0.bossCleared.append(w) } }; xpGained += store.gainXP(200); SFX.fanfare() }
         default: break
-        }
-        if case .lesson = session.mode {} else {
-            // 其他练习也算每日任务和成就（不单独弹窗，首页会显示）
-            _ = store.addAffinity(host.id, xpGained)
-            var ev = MotivationEvents()
-            Quests.claim(into: &ev)
-            Achievements.check(into: &ev)
         }
     }
 }
@@ -653,7 +639,7 @@ struct StudyCardView: View {
                 HStack {
                     if UserStore.shared.state.cards[v.key]?.isLeech == true { Pill(text: "难点重学 · \(v.pos)", color: .orange) }
                     else { Pill(text: "新词 · \(v.pos)") }
-                    LevelPill(level: v.jlpt); Spacer(); Pill(text: "第 \(v.week) 周", color: .secondary)
+                    LevelPill(level: v.jlpt); Spacer(); Pill(text: ContentLibrary.shared.sceneLabel(v.week), color: .secondary)
                 }
                 Text(v.reading).font(.title3).foregroundStyle(.secondary)
                 HStack(alignment: .firstTextBaseline) {
@@ -746,7 +732,7 @@ struct StudyCardView: View {
     func grammar(_ g: GrammarItem) -> some View {
         CardBox(padding: 24) {
             VStack(alignment: .leading, spacing: 12) {
-                HStack { Pill(text: "新语法 · \(g.group)", color: Theme.indigo); LevelPill(level: g.jlpt); Spacer(); Pill(text: "第 \(g.week) 周", color: .secondary) }
+                HStack { Pill(text: "新语法 · \(g.group)", color: Theme.indigo); LevelPill(level: g.jlpt); Spacer(); Pill(text: ContentLibrary.shared.sceneLabel(g.week), color: .secondary) }
                 JPText(text: g.pattern, size: 38)
                 Text(g.meaning).font(.title2)
                 LabeledContent("接续", value: g.connection)
@@ -876,8 +862,8 @@ struct SessionResultView: View {
         let rep = Readiness.report()
         VStack(spacing: 22) {
             if let won = bossWon {
-                Text(won ? "🏆 Boss 討伐成功！" : "💀 Boss に敗北…").font(.largeTitle.weight(.heavy))
-                Text(won ? "下一区域已解锁，额外获得 200 XP" : "正确率需要 ≥ 70%，复习一下再来挑战吧").foregroundStyle(.secondary)
+                Text(won ? "🎓 結業試験 合格！" : "📚 結業試験 不合格…").font(.largeTitle.weight(.heavy))
+                Text(won ? "这个场景结业了，额外获得 200 XP" : "正确率需要 ≥ 70%，复习一下再来挑战吧").foregroundStyle(.secondary)
             } else if session.mode == .placement {
                 Text("🧭 诊断完成").font(.largeTitle.weight(.heavy))
                 Text(String(format: "答对 %d/%d。已掌握的内容已直接加入复习队列。", correct, answered)).foregroundStyle(.secondary)
@@ -892,7 +878,7 @@ struct SessionResultView: View {
                 stat("连续打卡", "🔥\(store.state.streak)")
             }
             if !sealed.isEmpty {
-                CardBox { Text("🧿 封印了妖怪：" + sealed.joined(separator: "、")).font(.headline) }
+                CardBox { Text("✅ 掌握了错题：" + sealed.joined(separator: "、")).font(.headline) }
             }
             CardBox(padding: 20) {
                 HStack(spacing: 24) {

@@ -13,8 +13,9 @@ struct VocabLibraryView: View {
     @State private var generating = false
     @State private var msg = ""
     @State private var lv = 0
+    @Environment(\.isCompact) private var compact
 
-    var all: [VocabItem] { .byLevel(lv, n2: ContentLibrary.shared.vocab, n3: ContentLibrary.shared.n3.vocab) }
+    var all: [VocabItem] { ContentLibrary.shared.vocab.level(lv) }
 
     var items: [VocabItem] {
         all.filter { v in
@@ -34,7 +35,7 @@ struct VocabLibraryView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
+            AdaptiveRow {
                 Text("📘 词汇本").font(.largeTitle.weight(.heavy))
                 Text("\(all.count) 词").foregroundStyle(.secondary)
                 Spacer()
@@ -47,18 +48,18 @@ struct VocabLibraryView: View {
                     }
                 }.disabled(items.isEmpty)
             }
-            HStack {
-                TextField("搜索 単語 / よみ / 中文", text: $search).textFieldStyle(GameTextFieldStyle()).frame(width: 240)
+            AdaptiveRow {
+                TextField("搜索 単語 / よみ / 中文", text: $search).textFieldStyle(GameTextFieldStyle()).adaptiveWidth(240)
                 LevelFilter(level: $lv)
-                Picker("周", selection: $week) {
-                    Text("全部周").tag(0)
-                    ForEach(1...12, id: \.self) { Text("第 \($0) 周").tag($0) }
-                }.frame(width: 130)
+                Picker("场景", selection: $week) {
+                    Text("全部场景").tag(0)
+                    ForEach(1...Planner.sceneCount, id: \.self) { Text(ContentLibrary.shared.sceneLabel($0)).tag($0) }
+                }.adaptiveWidth(130)
                 GameSegmented(selection: $filter, options: [("全部", 0), ("未学", 1), ("学习中", 2), ("已掌握", 3)])
-                    .frame(width: 290)
+                    .adaptiveWidth(290)
             }
             if ai.available {
-                HStack {
+                AdaptiveStack(spacing: 8, alignment: .center) {
                     TextField("AI 扩充词库：输入主题（如「金融」「環境問題」）", text: $genTheme).textFieldStyle(GameTextFieldStyle())
                     Button(generating ? "生成中…" : "生成 20 个 N2 词") {
                         generating = true; msg = ""
@@ -71,20 +72,44 @@ struct VocabLibraryView: View {
                 }
                 if !msg.isEmpty { Text(msg).font(.caption).foregroundStyle(.secondary) }
             }
+            if compact {
+                List(items) { v in
+                    HStack(alignment: .top, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            HStack(spacing: 6) {
+                                Text(v.word).font(.custom(Theme.jpFont, size: 18))
+                                Text(v.reading).font(.caption).foregroundStyle(.secondary)
+                                LevelPill(level: v.jlpt)
+                            }
+                            Text(v.meaning).font(.callout)
+                            if !v.exJa.isEmpty {
+                                Text(v.exJa).font(.custom(Theme.jpFont, size: 13)).foregroundStyle(.secondary).lineLimit(2)
+                            }
+                            masteryView(store.state.cards[v.key])
+                        }
+                        Spacer(minLength: 0)
+                        SpeakButton(text: v.word)
+                    }
+                    .padding(.vertical, 2)
+                }
+                .listStyle(.plain)
+                .gamePanelList()
+            } else {
             Table(items) {
                 TableColumn("単語") { v in Text(v.word).font(.custom(Theme.jpFont, size: 16)) }.width(min: 80, ideal: 110)
                 TableColumn("読み") { v in Text(v.reading) }.width(min: 80, ideal: 120)
                 TableColumn("中文") { v in Text(v.meaning) }.width(min: 100, ideal: 160)
                 TableColumn("例句") { v in Text(v.exJa).font(.custom(Theme.jpFont, size: 13)).help(v.exZh) }
                 TableColumn("级别") { v in LevelPill(level: v.jlpt) }.width(40)
-                TableColumn("周") { v in Text("\(v.week)") }.width(30)
+                TableColumn("场景") { v in Text(ContentLibrary.shared.sceneLabel(v.week)) }.width(70)
                 TableColumn("熟练度") { v in masteryView(store.state.cards[v.key]) }.width(90)
                 TableColumn("") { v in SpeakButton(text: v.word) }.width(30)
             }
-            .alternatingRowBackgrounds(.disabled)
+            .plainTableRows()
             .gamePanelList()
+            }
         }
-        .padding(24)
+        .pagePadding()
     }
 }
 
@@ -110,8 +135,10 @@ struct GrammarDictView: View {
     @State private var search = ""
     @State private var sel: GrammarItem.ID?
     @State private var lv = 0
+    @State private var sheetItem: GrammarItem?
+    @Environment(\.isCompact) private var compact
 
-    var all: [GrammarItem] { .byLevel(lv, n2: ContentLibrary.shared.grammar, n3: ContentLibrary.shared.n3.grammar) }
+    var all: [GrammarItem] { ContentLibrary.shared.grammar.level(lv) }
 
     var groups: [(String, [GrammarItem])] {
         let items = all.filter {
@@ -122,57 +149,92 @@ struct GrammarDictView: View {
     }
 
     var body: some View {
-        HSplitView {
-            VStack(alignment: .leading) {
-                TextField("搜索语法", text: $search).textFieldStyle(GameTextFieldStyle())
-                LevelFilter(level: $lv)
-                List(selection: $sel) {
-                    ForEach(groups, id: \.0) { g in
-                        Section(g.0) {
-                            ForEach(g.1) { item in
-                                HStack {
-                                    Text(item.pattern).font(.custom(Theme.jpFont, size: 15))
-                                    Spacer()
-                                    if let c = store.state.cards[item.key] {
-                                        Circle().fill(c.isMastered ? Theme.matcha : Theme.gold).frame(width: 8, height: 8)
-                                    }
-                                }.tag(item.id)
+        if compact {
+            // 手机：只显示列表，点一项弹出详情
+            listPane
+                .pagePadding()
+                .sheet(item: $sheetItem) { g in
+                    NavigationStack {
+                        ScrollView { detail(g) }
+                            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { sheetItem = nil } } }
+                    }
+                }
+        } else {
+            SplitPane {
+                listPane
+                    .frame(minWidth: 240, maxWidth: 320)
+                    .padding(12)
+                ScrollView {
+                    if let id = sel, let g = ContentLibrary.shared.grammar.first(where: { $0.id == id }) {
+                        detail(g)
+                    } else {
+                        Text("← 选择一个语法").foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity).padding(60)
+                    }
+                }
+            }
+        }
+    }
+
+    func row(_ item: GrammarItem) -> some View {
+        HStack {
+            Text(item.pattern).font(.custom(Theme.jpFont, size: 15))
+            Spacer()
+            if let c = store.state.cards[item.key] {
+                Circle().fill(c.isMastered ? Theme.matcha : Theme.gold).frame(width: 8, height: 8)
+            }
+        }
+    }
+
+    var listPane: some View {
+        VStack(alignment: .leading) {
+            TextField("搜索语法", text: $search).textFieldStyle(GameTextFieldStyle())
+            LevelFilter(level: $lv)
+            List(selection: $sel) {
+                ForEach(groups, id: \.0) { g in
+                    Section(g.0) {
+                        ForEach(g.1) { item in
+                            if compact {
+                                Button { sheetItem = item } label: { row(item).contentShape(Rectangle()) }
+                                    .buttonStyle(.plain)
+                            } else {
+                                row(item).tag(item.id)
                             }
                         }
                     }
                 }
-                .gamePanelList()
-                Text("共 \(all.count) 项").font(.caption).foregroundStyle(.secondary)
             }
-            .frame(minWidth: 240, maxWidth: 320)
-            .padding(12)
+            .gamePanelList()
+            Text("共 \(all.count) 项").font(.caption).foregroundStyle(.secondary)
+        }
+    }
 
-            ScrollView {
-                if let id = sel, let g = (ContentLibrary.shared.grammar + ContentLibrary.shared.n3.grammar).first(where: { $0.id == id }) {
-                    VStack(alignment: .leading, spacing: 14) {
-                        StudyCardView(card: .grammar(g)) {
-                            router.start(.practice("grammar"), "语法练习：\(g.pattern)") {
-                                let qs = (0..<4).map { QuestionFactory.grammar(g, mastery: $0) }
-                                return qs.map { .question($0) }
-                            }
-                        }
-                        Text("点击「记住了」开始针对这个语法的 4 道练习").font(.caption).foregroundStyle(.secondary)
-                        if let m = g.mistake {
-                            CardBox {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text("⚠️ 常见错误").font(.headline)
-                                    Text("✗ " + m.wrong).strikethrough().foregroundStyle(.red)
-                                    Text("○ " + m.right).foregroundStyle(.green)
-                                    Text(m.note).font(.callout).foregroundStyle(.secondary)
-                                }
-                            }
-                        }
-                    }.padding(24)
-                } else {
-                    Text("← 选择一个语法").foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity).padding(60)
+    func detail(_ g: GrammarItem) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            StudyCardView(card: .grammar(g)) {
+                let go = {
+                    router.start(.practice("grammar"), "语法练习：\(g.pattern)") {
+                        let qs = (0..<4).map { QuestionFactory.grammar(g, mastery: $0) }
+                        return qs.map { .question($0) }
+                    }
+                }
+                // 手机上先关掉详情页再开练习，两个弹窗不能同时切换
+                if sheetItem != nil {
+                    sheetItem = nil
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { go() }
+                } else { go() }
+            }
+            Text("点击「记住了」开始针对这个语法的 4 道练习").font(.caption).foregroundStyle(.secondary)
+            if let m = g.mistake {
+                CardBox {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("⚠️ 常见错误").font(.headline)
+                        Text("✗ " + m.wrong).strikethrough().foregroundStyle(.red)
+                        Text("○ " + m.right).foregroundStyle(.green)
+                        Text(m.note).font(.callout).foregroundStyle(.secondary)
+                    }
                 }
             }
-        }
+        }.pagePadding()
     }
 }
 
@@ -199,7 +261,7 @@ struct ReadingLibraryView: View {
     ]
 
     var filtered: [ReadingPassage] {
-        [ReadingPassage].byLevel(lv, n2: ContentLibrary.shared.readings, n3: ContentLibrary.shared.n3.readings)
+        ContentLibrary.shared.readings.level(lv)
             .filter { kindFilter == "全部" || $0.kind == kindFilter }
             .filter { !unreadOnly || !store.state.readingDone.contains($0.id) }
             .sorted { ($0.week, $0.id.count, $0.id) < ($1.week, $1.id.count, $1.id) }
@@ -208,17 +270,17 @@ struct ReadingLibraryView: View {
     var body: some View {
         let lib = ContentLibrary.shared
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
+            AdaptiveRow {
                 Text("📖 阅读训练").font(.largeTitle.weight(.heavy))
                 Text("共 \(lib.readings.count) 篇 · \(lib.readings.reduce(0) { $0 + $1.questions.count }) 题 · 已读 \(store.state.readingDone.count)").foregroundStyle(.secondary)
                 Spacer()
                 if ai.available {
                     GameSegmented(selection: $genKind, options: ["短文", "中文", "長文"].map { ($0, $0) })
-                        .frame(width: 200)
+                        .adaptiveWidth(200)
                     Button(generating ? "AI 出题中…" : "AI 生成新文章") { generate() }.disabled(generating)
                 }
             }
-            HStack {
+            AdaptiveRow {
                 GameSegmented(selection: $kindFilter, options: Self.kinds.map { k in
                     (k == "全部" ? k : "\(k) \(lib.readings.filter { $0.kind == k }.count)", k)
                 })
@@ -249,14 +311,14 @@ struct ReadingLibraryView: View {
                         Text(p.title).font(.custom(Theme.jpFont, size: 16))
                         Text("\(JapaneseText.charCount(p.text)) 字").font(.caption).foregroundStyle(.secondary)
                         Spacer()
-                        Text("第 \(p.week) 周").font(.caption).foregroundStyle(.secondary)
+                        Text(ContentLibrary.shared.sceneLabel(p.week)).font(.caption).foregroundStyle(.secondary)
                         if store.state.readingDone.contains(p.id) { Image(systemName: "checkmark.seal.fill").foregroundStyle(.green) }
                     }
                 }.buttonStyle(.gamePlain)
             }
             .gamePanelList()
         }
-        .padding(24)
+        .pagePadding()
         .sheet(item: $open) { p in
             ScrollView {
                 ReadingStepView(passage: p, withSummary: true) { ok, total, cpm in
@@ -268,9 +330,9 @@ struct ReadingLibraryView: View {
                     store.gainXP(ok * 18 + 10); store.markStudied()
                     open = nil
                 }
-                .padding(24)
+                .pagePadding()
             }
-            .frame(width: 820, height: 680)
+            .sheetFrame(width: 820, height: 680)
             .overlay(alignment: .topTrailing) { Button("关闭") { open = nil }.padding(8).keyboardShortcut(.escape, modifiers: []) }
         }
     }
@@ -297,12 +359,12 @@ struct ListeningCenterView: View {
     @State private var err = ""
     @State private var lv = 0
 
-    var items: [ListeningItem] { .byLevel(lv, n2: ContentLibrary.shared.listening, n3: ContentLibrary.shared.n3.listening) }
+    var items: [ListeningItem] { ContentLibrary.shared.listening.level(lv) }
 
     var body: some View {
         let lib = ContentLibrary.shared
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
+            AdaptiveRow {
                 Text("🎧 聴解ラジオ").font(.largeTitle.weight(.heavy))
                 Spacer()
                 if ai.available && speech.naturalAvailable {
@@ -345,16 +407,16 @@ struct ListeningCenterView: View {
                     LevelPill(level: l.jlpt)
                     Text(l.title)
                     Spacer()
-                    Text("第 \(l.week) 周").font(.caption).foregroundStyle(.secondary)
+                    if !Device.isPhone { Text(ContentLibrary.shared.sceneLabel(l.week)).font(.caption).foregroundStyle(.secondary) }
                     if store.state.listeningDone.contains(l.id) { Image(systemName: "checkmark.seal.fill").foregroundStyle(.green) }
                     Button("练习") {
                         router.session = ActiveSession(mode: .practice("listen"), title: "听力", steps: [.question(QuestionFactory.listening(l))])
-                    }.disabled(!speech.naturalAvailable)
+                    }.disabled(!speech.naturalAvailable).fixedSize()
                 }
             }
             .gamePanelList()
         }
-        .padding(24)
+        .pagePadding()
     }
 }
 
@@ -366,20 +428,21 @@ struct TranslateWorkshopView: View {
     @EnvironmentObject var ai: ClaudeService
 
     var body: some View {
+        ScrollView {
         VStack(alignment: .leading, spacing: 16) {
             Text("✍️ 翻訳工房").font(.largeTitle.weight(.heavy))
             Text(ai.available ? "AI 老师逐句批改，给出分数、修改版本和点评。" : "当前为离线评估（与参考答案对比）。在设置中填写 Claude API Key 可获得 AI 批改。")
                 .foregroundStyle(.secondary)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 14)], spacing: 14) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: Device.gridMin(230)), spacing: 14)], spacing: 14) {
                 mode("🇨🇳→🇯🇵", "汉译日（指定语法）", "用学过的 N2 语法把中文译成日语") { learnedGrammar().compactMap { QuestionFactory.grammarZhJa($0) } }
                 mode("🇯🇵→🇨🇳", "日译汉", "体会 N2 语法的细微语感") { learnedGrammar().compactMap { QuestionFactory.grammarJaZh($0) } }
                 mode("🔧", "改错题", "找出并改正语法错误") { ContentLibrary.shared.grammar.filter { $0.mistake != nil }.shuffled().prefix(8).compactMap { QuestionFactory.grammarErrorFix($0) } }
                 mode("🙇", "敬语转换", "尊敬语・谦让语・丁宁语") { ContentLibrary.shared.keigo.shuffled().prefix(10).map { QuestionFactory.keigo($0) } }
                 mode("📝", "例句汉译日", "用新学的词汇翻译句子") { learnedVocab().compactMap { QuestionFactory.vocabZhJa($0) } }
             }
-            Spacer()
         }
-        .padding(24)
+        .pagePadding()
+        }
     }
 
     func learnedGrammar() -> [GrammarItem] {

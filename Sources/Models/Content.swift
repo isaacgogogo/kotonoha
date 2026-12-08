@@ -228,8 +228,11 @@ final class ContentLibrary {
     private(set) var areas: [TownArea] = []
     private(set) var jlpt = JLPTVocabSet()
     private(set) var mini = MiniGameSet()
-    /// N3 内容（单独一条学习线；N2 的 vocab/grammar 等数组不含 N3）
+    /// N3 内容（N3 模考与 N3 题型用：主内容中 level == 3 的子集）
     private(set) var n3 = LevelPack()
+    private var vocabByLevel: [Int: [VocabItem]] = [:]
+    private var grammarByLevel: [Int: [GrammarItem]] = [:]
+    private var kanjiByLevel: [Int: [KanjiItem]] = [:]
 
     /// 学习顺序（按周排列），加载时计算一次
     private(set) var orderedVocabKeys: [String] = []
@@ -253,25 +256,30 @@ final class ContentLibrary {
         areas = Self.loadJSON("areas", [TownArea].self).sorted { $0.week < $1.week }
         if let u = Self.url("jlpt_vocab", "json"), let d = try? Data(contentsOf: u),
            let j = try? JSONDecoder().decode(JLPTVocabSet.self, from: d) { jlpt = j }
-        if let u = Self.url("minigames", "json"), let d = try? Data(contentsOf: u),
-           let m = try? JSONDecoder().decode(MiniGameSet.self, from: d) { mini = m }
-        n3 = Self.loadN3(excludingKanji: Set(kanji.map(\.char)), excludingWords: Set(vocab.map(\.word)))
-        orderedVocabKeys = vocab.sorted { ($0.week, $0.id) < ($1.week, $1.id) }.map(\.key)
-        orderedKanjiKeys = kanji.sorted { $0.week < $1.week }.map(\.key)
-        orderedGrammarKeys = grammar.sorted { ($0.week, $0.id) < ($1.week, $1.id) }.map(\.key)
-        vocabMap = Dictionary((vocab + n3.vocab).map { ($0.key, $0) }, uniquingKeysWith: { a, _ in a })
-        kanjiMap = Dictionary((kanji + n3.kanji).map { ($0.key, $0) }, uniquingKeysWith: { a, _ in a })
-        grammarMap = Dictionary((grammar + n3.grammar).map { ($0.key, $0) }, uniquingKeysWith: { a, _ in a })
-        var lex: [(word: String, reading: String, key: String?)] = (vocab + n3.vocab).map { ($0.word, $0.reading, $0.key) }
-        for k in kanji + n3.kanji { for w in k.words { lex.append((w.word, w.reading, nil)) } }
+        n3 = Self.loadN3(from: self)
+        // 学习顺序：场景 → 级别由浅到深（N5→N1）→ id
+        orderedVocabKeys = vocab.sorted { ($0.week, -$0.jlpt, $0.id) < ($1.week, -$1.jlpt, $1.id) }.map(\.key)
+        orderedKanjiKeys = kanji.sorted { ($0.week, -$0.jlpt, $0.char) < ($1.week, -$1.jlpt, $1.char) }.map(\.key)
+        orderedGrammarKeys = grammar.sorted { ($0.week, -$0.jlpt, $0.id) < ($1.week, -$1.jlpt, $1.id) }.map(\.key)
+        vocabMap = Dictionary(vocab.map { ($0.key, $0) }, uniquingKeysWith: { a, _ in a })
+        kanjiMap = Dictionary(kanji.map { ($0.key, $0) }, uniquingKeysWith: { a, _ in a })
+        grammarMap = Dictionary(grammar.map { ($0.key, $0) }, uniquingKeysWith: { a, _ in a })
+        vocabByLevel = Dictionary(grouping: vocab, by: \.jlpt)
+        grammarByLevel = Dictionary(grouping: grammar, by: \.jlpt)
+        kanjiByLevel = Dictionary(grouping: kanji, by: \.jlpt)
+        var lex: [(word: String, reading: String, key: String?)] = vocab.map { ($0.word, $0.reading, $0.key) }
+        for k in kanji { for w in k.words { lex.append((w.word, w.reading, nil)) } }
         JapaneseText.configureLexicon(lex)
     }
+
+    /// 所有内容知识点的 key（用于清理旧版本留下的孤儿卡片）
+    var allContentKeys: Set<String> { Set(vocabMap.keys).union(kanjiMap.keys).union(grammarMap.keys) }
 
     func vocabItem(_ key: String) -> VocabItem? { vocabMap[key] }
     func kanjiItem(_ key: String) -> KanjiItem? { kanjiMap[key] }
     func grammarItem(_ key: String) -> GrammarItem? { grammarMap[key] }
 
-    /// 任意 key 对应的 JLPT 级别（2 或 3）；摘句等返回 nil
+    /// 任意 key 对应的 JLPT 级别（1〜5）；摘句等返回 nil
     func level(forKey key: String?) -> Int? {
         guard let key else { return nil }
         if let v = vocabMap[key] { return v.jlpt }
@@ -280,19 +288,26 @@ final class ContentLibrary {
         return nil
     }
 
-    /// 出干扰项用的同级别池
-    func vocabSet(_ v: VocabItem) -> [VocabItem] { v.jlpt == 3 && !n3.vocab.isEmpty ? n3.vocab : vocab }
-    func grammarSet(_ g: GrammarItem) -> [GrammarItem] { g.jlpt == 3 && !n3.grammar.isEmpty ? n3.grammar : grammar }
-    func kanjiSet(_ k: KanjiItem) -> [KanjiItem] { k.jlpt == 3 && n3.kanji.count >= 10 ? n3.kanji : kanji }
+    /// 出干扰项用的同级别池（数量太少时退回全部）
+    func vocabSet(_ v: VocabItem) -> [VocabItem] { let p = vocabByLevel[v.jlpt] ?? []; return p.count >= 20 ? p : vocab }
+    func grammarSet(_ g: GrammarItem) -> [GrammarItem] { let p = grammarByLevel[g.jlpt] ?? []; return p.count >= 12 ? p : grammar }
+    func kanjiSet(_ k: KanjiItem) -> [KanjiItem] { let p = kanjiByLevel[k.jlpt] ?? []; return p.count >= 10 ? p : kanji }
 
-    /// 读取 N3 内容：n3_vocab.tsv / n3_kanji.json / n3_grammar.json / n3_reading.json / n3_listening.json / n3_jlpt.json
-    static func loadN3(excludingKanji: Set<String>, excludingWords: Set<String>) -> LevelPack {
+    /// 某一级别的内容（模考用）
+    func vocab(level: Int) -> [VocabItem] { vocabByLevel[level] ?? [] }
+    func grammar(level: Int) -> [GrammarItem] { grammarByLevel[level] ?? [] }
+    func kanji(level: Int) -> [KanjiItem] { kanjiByLevel[level] ?? [] }
+    func readings(level: Int) -> [ReadingPassage] { readings.filter { $0.jlpt == level } }
+    func listening(level: Int) -> [ListeningItem] { listening.filter { $0.jlpt == level } }
+
+    /// N3 线：主内容中的 N3 部分 + N3 专用题型
+    static func loadN3(from lib: ContentLibrary) -> LevelPack {
         var p = LevelPack()
-        p.vocab = loadVocabTSV("n3_vocab").filter { !excludingWords.contains($0.word) }.map { var v = $0; v.level = 3; return v }
-        p.kanji = loadJSON("n3_kanji", [KanjiItem].self).filter { !excludingKanji.contains($0.char) }.map { var k = $0; k.level = 3; return k }
-        p.grammar = loadJSON("n3_grammar", [GrammarItem].self).map { var g = $0; g.level = 3; return g }
-        p.readings = loadJSON("n3_reading", [ReadingPassage].self).map { var r = $0; r.level = 3; return r }
-        p.listening = loadJSON("n3_listening", [ListeningItem].self).map { var l = $0; l.level = 3; return l }
+        p.vocab = lib.vocab.filter { $0.jlpt == 3 }
+        p.kanji = lib.kanji.filter { $0.jlpt == 3 }
+        p.grammar = lib.grammar.filter { $0.jlpt == 3 }
+        p.readings = lib.readings.filter { $0.jlpt == 3 }
+        p.listening = lib.listening.filter { $0.jlpt == 3 }
         if let u = url("n3_jlpt", "json"), let d = try? Data(contentsOf: u),
            let j = try? JSONDecoder().decode(N3JLPTSet.self, from: d) { p.jlpt = j }
         p.orderedVocabKeys = p.vocab.sorted { ($0.week, $0.id) < ($1.week, $1.id) }.map(\.key)
@@ -302,6 +317,8 @@ final class ContentLibrary {
     }
 
     func area(week: Int) -> TownArea? { areas.first { $0.week == week } ?? areas.last }
+    /// 场景短标签，如「🏫 学校」
+    func sceneLabel(_ week: Int) -> String { areas.first { $0.week == week }.map { "\($0.emoji) \($0.name)" } ?? "场景 \(week)" }
 
     /// 学习顺序：按周排列的新知识点
 
@@ -322,7 +339,7 @@ final class ContentLibrary {
 
     // MARK: 加载
 
-    private static func url(_ name: String, _ ext: String) -> URL? {
+    static func url(_ name: String, _ ext: String) -> URL? {
         Bundle.main.url(forResource: name, withExtension: ext)
     }
 
@@ -343,7 +360,7 @@ final class ContentLibrary {
         return (try? JSONDecoder().decode(T.self, from: data)) ?? T()
     }
 
-    /// vocab.tsv：id \t 単語 \t 読み \t 中文 \t 周 \t 词性 \t 例句 \t 例句中文
+    /// vocab.tsv：id \t 単語 \t 読み \t 中文 \t 场景 \t 词性 \t 例句 \t 例句中文 \t 级别
     static func loadVocabTSV(_ name: String) -> [VocabItem] {
         guard let u = url(name, "tsv"), let s = try? String(contentsOf: u, encoding: .utf8) else { return [] }
         var out: [VocabItem] = []
@@ -354,7 +371,8 @@ final class ContentLibrary {
             guard c.count >= 5 else { continue }
             out.append(VocabItem(id: c[0], word: c[1], reading: c[2], meaning: c[3],
                                  week: Int(c[4]) ?? 1, pos: c.count > 5 ? c[5] : "",
-                                 exJa: c.count > 6 ? c[6] : "", exZh: c.count > 7 ? c[7] : ""))
+                                 exJa: c.count > 6 ? c[6] : "", exZh: c.count > 7 ? c[7] : "",
+                                 level: c.count > 8 ? Int(c[8]) : nil))
         }
         return out
     }

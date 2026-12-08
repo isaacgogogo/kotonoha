@@ -1,6 +1,12 @@
 import Foundation
 import UserNotifications
+#if os(macOS)
 import AppKit
+typealias SFXPlayer = NSSound
+#else
+import AVFoundation
+typealias SFXPlayer = AVAudioPlayer
+#endif
 
 enum Reminders {
     static func schedule(hour: Int, minute: Int, on: Bool) {
@@ -11,7 +17,7 @@ enum Reminders {
             guard granted else { return }
             let content = UNMutableNotificationContent()
             content.title = "コトネ：今日の委託が届いたにゃ！"
-            content.body = ["今天的单词和妖怪在等你～ 30 分钟也好，一起学吧！",
+            content.body = ["今天的场景单词和错题在等你～ 30 分钟也好，一起学吧！",
                             "连续打卡不要断哦！今天的剧情更新了。",
                             "N2 又近了一步？打开言の葉町看看吧。"].randomElement()!
             content.sound = .default
@@ -28,22 +34,35 @@ enum SFX {
     enum Sound: String, CaseIterable {
         case correct, wrong, combo, flip, tap, match, coin, seal, bosshit, victory, levelup, start
     }
-    private static var cache: [Sound: NSSound] = [:]
+    private static var cache: [Sound: SFXPlayer] = [:]
 
     static func play(_ s: Sound) {
         guard UserStore.sharedSoundOn else { return }
-        let snd: NSSound
+        let snd: SFXPlayer
         if let c = cache[s] {
             snd = c
         } else {
             guard let url = Bundle.main.url(forResource: s.rawValue, withExtension: "wav", subdirectory: "Sounds")
                     ?? Bundle.main.url(forResource: s.rawValue, withExtension: "wav"),
-                  let n = NSSound(contentsOf: url, byReference: true) else { return }
+                  let n = makePlayer(url) else { return }
             cache[s] = n; snd = n
         }
         snd.stop()
+        #if os(iOS)
+        snd.currentTime = 0
+        #endif
         snd.volume = Float(UserStore.sharedSFXVolume)
         snd.play()
+    }
+
+    private static func makePlayer(_ url: URL) -> SFXPlayer? {
+        #if os(macOS)
+        return NSSound(contentsOf: url, byReference: true)
+        #else
+        let p = try? AVAudioPlayer(contentsOf: url)
+        p?.prepareToPlay()
+        return p
+        #endif
     }
     static func correct() { play(.correct) }
     static func wrong() { play(.wrong) }

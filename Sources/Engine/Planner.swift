@@ -70,22 +70,42 @@ enum Planner {
     static var newKanjiPerDay: Int { StudyLoad.quota().kanji }
     static var newGrammarPerDay: Int { StudyLoad.quota().grammar }
 
-    /// 新词顺序：仍按周推进，同一周里在阅读/听力素材中出现得多的词先学
-    private static var _vocabOrder: [String]?
+    static let sceneCount = 8
+
+    /// 场景距离：当前场景为 0，之后的场景依次 1、2…（学完当前场景再去下一个）
+    static func sceneRank(_ week: Int, from cur: Int) -> Int { ((week - cur) % sceneCount + sceneCount) % sceneCount }
+    static func sceneRank(_ week: Int) -> Int { sceneRank(week, from: currentWeek) }
+
+    /// 按“当前场景优先”轮转一组已排好序的 key（同场景内保持 N5→N1 的顺序）
+    static func sceneFirst(_ keys: [String], week: (String) -> Int?) -> [String] {
+        let cur = currentWeek
+        return keys.enumerated().sorted { a, b in
+            let ra = sceneRank(week(a.element) ?? 1, from: cur), rb = sceneRank(week(b.element) ?? 1, from: cur)
+            return ra != rb ? ra < rb : a.offset < b.offset
+        }.map(\.element)
+    }
+    static var kanjiOrder: [String] { sceneFirst(lib.orderedKanjiKeys) { lib.kanjiItem($0)?.week } }
+    static var grammarOrder: [String] { sceneFirst(lib.orderedGrammarKeys) { lib.grammarItem($0)?.week } }
+
+    /// 新词顺序：当前场景优先，同场景内由浅到深；同级别里在阅读/听力素材中出现得多的词先学
+    private static var _vocabOrder: (scene: Int, keys: [String])?
     static var vocabOrder: [String] {
-        if let o = _vocabOrder { return o }
+        let cur = currentWeek
+        if let o = _vocabOrder, o.scene == cur { return o.keys }
         let f = StudyLoad.vocabFrequency
         let base = lib.orderedVocabKeys
-        guard !f.isEmpty else { return base }
         let idx = Dictionary(uniqueKeysWithValues: base.enumerated().map { ($1, $0) })
         let o = base.sorted { a, b in
-            let wa = lib.vocabItem(a)?.week ?? 0, wb = lib.vocabItem(b)?.week ?? 0
-            if wa != wb { return wa < wb }
+            let va = lib.vocabItem(a), vb = lib.vocabItem(b)
+            let ra = sceneRank(va?.week ?? 1, from: cur), rb = sceneRank(vb?.week ?? 1, from: cur)
+            if ra != rb { return ra < rb }
+            let la = va?.jlpt ?? 3, lb = vb?.jlpt ?? 3
+            if la != lb { return la > lb }
             let fa = f[a] ?? 0, fb = f[b] ?? 0
             if fa != fb { return fa > fb }
             return idx[a]! < idx[b]!
         }
-        _vocabOrder = o
+        _vocabOrder = (cur, o)
         return o
     }
     static func resetVocabOrder() { _vocabOrder = nil }
@@ -124,11 +144,15 @@ enum Planner {
     static var kanjiLeftToday: Int { max(0, newKanjiPerDay - learnedToday("k:")) }
     static var grammarLeftToday: Int { max(0, newGrammarPerDay - learnedToday("g:")) }
 
-    /// 当前所处的“课程周”：最早一个尚未学完语法的周
+    /// 当前所在的场景（1 学校 … 8 商场）：用户选定的，或最早一个还没学完的场景
     static var currentWeek: Int {
-        let un = unlearned(lib.orderedGrammarKeys).compactMap { lib.grammarItem($0)?.week }
-        return un.min() ?? 12
+        let s = store.state.settings.scene
+        if (1...sceneCount).contains(s) { return s }
+        let un = unlearned(lib.orderedVocabKeys).compactMap { lib.vocabItem($0)?.week }
+        return un.min() ?? 1
     }
+    /// 当前场景的 NPC
+    static var sceneHost: Townie { Cast.host(scene: currentWeek) }
 
     /// 所有到期的（不含已毕业的）。今天实际要做的见 StudyLoad.reviewQueue()
     static func dueKeys(now: Date = Date()) -> [String] {
@@ -160,16 +184,16 @@ enum Planner {
         let review = interleave(StudyLoad.reviewQueue())
         if !review.isEmpty {
             let deferred = StudyLoad.deferredCount
-            steps.append(.section(title: "朝の復習", emoji: "🌅", detail: "今天复习 \(review.count) 项 · 其中妖怪 \(review.filter { yokaiKeys.contains($0) }.count) 只"
+            steps.append(.section(title: "朝の復習", emoji: "🌅", detail: "今天复习 \(review.count) 项 · 其中易错点 \(review.filter { yokaiKeys.contains($0) }.count) 个"
                                   + (deferred > 0 ? " · 另有 \(deferred) 项顺延到之后几天" : "")))
             steps += reviewSteps(review)
         }
 
         // ② 今日词汇 + 汉字
         let nv = Array(unlearned(vocabOrder).prefix(vocabLeftToday)).compactMap { lib.vocabItem($0) }
-        let nk = Array(unlearned(lib.orderedKanjiKeys).prefix(kanjiLeftToday)).compactMap { lib.kanjiItem($0) }
+        let nk = Array(unlearned(kanjiOrder).prefix(kanjiLeftToday)).compactMap { lib.kanjiItem($0) }
         if !nv.isEmpty || !nk.isEmpty {
-            steps.append(.section(title: "今日の言葉", emoji: "📚", detail: "新词 \(nv.count) 个 · 新汉字 \(nk.count) 个"))
+            steps.append(.section(title: "今日の言葉", emoji: area?.emoji ?? "📚", detail: "\(area?.name ?? "")场景 · 新词 \(nv.count) 个 · 新汉字 \(nk.count) 个"))
             for group in nv.chunked(5) {
                 steps += group.map { .card(.vocab($0)) }
                 steps += group.map { .question(QuestionFactory.vocab($0, mastery: 0, listeningOK: false)) }
@@ -197,7 +221,7 @@ enum Planner {
         }
 
         // ③ 语法道场
-        let ng = Array(unlearned(lib.orderedGrammarKeys).prefix(grammarLeftToday)).compactMap { lib.grammarItem($0) }
+        let ng = Array(unlearned(grammarOrder).prefix(grammarLeftToday)).compactMap { lib.grammarItem($0) }
         if !ng.isEmpty {
             steps.append(.section(title: "文法道場", emoji: "🥋", detail: ng.map(\.pattern).joined(separator: "、")))
             for g in ng {
@@ -347,9 +371,10 @@ enum Planner {
 
     /// 剧情按课程进度解锁：每天最多一话，最后两话需模考合格
     static var storyCap: Int {
-        let gk = lib.orderedGrammarKeys
+        let gk = lib.orderedVocabKeys
         let progress = gk.isEmpty ? 0 : Double(gk.filter { store.state.cards[$0] != nil }.count) / Double(gk.count)
-        var cap = min(34, Int(progress * 33) + 1)
+        let n = lib.stories.count
+        var cap = min(n - 2, Int(progress * Double(n - 3)) + 1)
         if store.state.mocks.contains(where: \.passed) && progress >= 0.95 { cap = lib.stories.count }
         return cap
     }
@@ -358,8 +383,7 @@ enum Planner {
         let done = Set(store.state.readingDone)
         let w = currentWeek
         let cand = lib.readings.filter { !done.contains($0.id) }
-        return cand.filter { $0.week <= w }.sorted { $0.week < $1.week }.first ?? cand.min { $0.week < $1.week }
-            ?? lib.readings.randomElement()
+        return cand.min { (sceneRank($0.week, from: w), -$0.jlpt) < (sceneRank($1.week, from: w), -$1.jlpt) } ?? lib.readings.randomElement()
     }
 
     static func nextReadings(_ k: Int) -> [ReadingPassage] {
@@ -367,7 +391,8 @@ enum Planner {
         let done = Set(store.state.readingDone)
         let w = currentWeek
         let cand = lib.readings.filter { !done.contains($0.id) }
-        let ordered = cand.filter { $0.week <= w }.sorted { $0.week < $1.week } + cand.filter { $0.week > w }.sorted { $0.week < $1.week }
+        // 当前场景优先，同场景里由浅到深
+        let ordered = cand.sorted { (sceneRank($0.week, from: w), -$0.jlpt, $0.id) < (sceneRank($1.week, from: w), -$1.jlpt, $1.id) }
         let r = Array(ordered.prefix(k))
         return r.isEmpty ? Array(lib.readings.shuffled().prefix(k)) : r
     }
@@ -376,7 +401,8 @@ enum Planner {
         guard k > 0 else { return [] }
         let done = Set(store.state.listeningDone)
         let cand = lib.listening.filter { !done.contains($0.id) }
-        let ordered = cand.filter { $0.week <= currentWeek } + cand.filter { $0.week > currentWeek }
+        let w = currentWeek
+        let ordered = cand.sorted { (sceneRank($0.week, from: w), -$0.jlpt, $0.id) < (sceneRank($1.week, from: w), -$1.jlpt, $1.id) }
         let r = Array(ordered.prefix(k))
         return r.isEmpty ? Array(lib.listening.shuffled().prefix(k)) : r
     }
@@ -384,38 +410,48 @@ enum Planner {
     static func nextListening() -> ListeningItem? {
         let done = Set(store.state.listeningDone)
         let cand = lib.listening.filter { !done.contains($0.id) }
-        return cand.filter { $0.week <= currentWeek }.first ?? cand.first ?? lib.listening.randomElement()
+        return cand.filter { $0.week == currentWeek }.first ?? cand.first ?? lib.listening.randomElement()
     }
 
-    // MARK: Boss 战（周测）
+    // MARK: 场景结业考（从该场景已学过的内容里出题）
 
     static func bossQuestions(week: Int) -> [SessionStep] {
-        let vk = lib.vocab.filter { $0.week == week }.shuffled().prefix(8)
-        let gk = lib.grammar.filter { $0.week == week }.shuffled().prefix(7)
-        let kk = lib.kanji.filter { $0.week == week }.shuffled().prefix(3)
+        let cards = store.state.cards
+        func learnedFirst<T>(_ xs: [T], _ key: (T) -> String) -> [T] {
+            xs.shuffled().sorted { (cards[key($0)] != nil ? 0 : 1) < (cards[key($1)] != nil ? 0 : 1) }
+        }
+        let vk = learnedFirst(lib.vocab.filter { $0.week == week }, \.key).prefix(8)
+        let gk = learnedFirst(lib.grammar.filter { $0.week == week }, \.key).prefix(7)
+        let kk = learnedFirst(lib.kanji.filter { $0.week == week }, \.key).prefix(3)
         var qs: [Question] = vk.map { QuestionFactory.vocab($0, mastery: 2, listeningOK: SpeechService.shared.naturalAvailable) }
         qs += gk.map { QuestionFactory.grammar($0, mastery: 2) }
         qs += kk.map { QuestionFactory.kanji($0, mastery: 2) }
         if let k = lib.keigo.randomElement() { qs.append(QuestionFactory.keigo(k)) }
-        // 前几周抽查
-        let old = store.state.cards.keys.filter { k in
-            (lib.grammarItem(k)?.week ?? lib.vocabItem(k)?.week ?? 99) < week
-        }.shuffled().prefix(4)
-        qs += old.compactMap { question(for: $0) }
+        if SpeechService.shared.naturalAvailable, let l = lib.listening.filter({ $0.week == week }).randomElement() {
+            qs.append(QuestionFactory.listening(l))
+        }
         return qs.shuffled().map { .question($0) }
     }
 
+    /// 场景学习进度（词汇 + 语法 + 汉字中已学的比例）
+    static func sceneProgress(_ week: Int) -> Double {
+        let keys = lib.vocab.filter { $0.week == week }.map(\.key) + lib.grammar.filter { $0.week == week }.map(\.key)
+            + lib.kanji.filter { $0.week == week }.map(\.key)
+        guard !keys.isEmpty else { return 0 }
+        return Double(keys.filter { store.state.cards[$0] != nil }.count) / Double(keys.count)
+    }
+
+    /// 该场景学过四成以上即可挑战结业考
     static func bossAvailable(week: Int) -> Bool {
         guard !store.state.bossCleared.contains(week) else { return false }
-        let wg = lib.grammar.filter { $0.week == week }.map(\.key)
-        return !wg.isEmpty && wg.allSatisfy { store.state.cards[$0] != nil }
+        return sceneProgress(week) >= 0.4
     }
 
     // MARK: 入学诊断
 
     static func placementSteps() -> [SessionStep] {
         var qs: [Question] = []
-        for w in 1...12 {
+        for w in 1...sceneCount {
             if let v = lib.vocab.filter({ $0.week == w }).randomElement() {
                 qs.append(QuestionFactory.vocab(v, mastery: 0, listeningOK: false))
             }
@@ -425,7 +461,7 @@ enum Planner {
                 qs.append(q)
             }
         }
-        return [.section(title: "入学诊断", emoji: "🧭", detail: "约 24 题，测出你已经会的 N2 内容，会的就不用再学")] + qs.map { .question($0) }
+        return [.section(title: "入学诊断", emoji: "🧭", detail: "约 16 题，测出你在各个场景已经会的内容，会的就不用再学")] + qs.map { .question($0) }
     }
 
     /// 诊断结果：对答对的知识点所在周的同周内容按比例标记为“已知”

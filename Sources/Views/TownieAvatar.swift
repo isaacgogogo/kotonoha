@@ -724,11 +724,10 @@ struct AvatarPainter {
 extension Color {
     /// 和另一种颜色按比例混合（用来做阴影/高光）
     func mix(_ o: Color, _ f: Double) -> Color {
-        let a = NSColor(self).usingColorSpace(.deviceRGB) ?? .gray
-        let b = NSColor(o).usingColorSpace(.deviceRGB) ?? .gray
-        return Color(red: a.redComponent * (1 - f) + b.redComponent * f,
-                     green: a.greenComponent * (1 - f) + b.greenComponent * f,
-                     blue: a.blueComponent * (1 - f) + b.blueComponent * f)
+        let a = rgbComponents, b = o.rgbComponents
+        return Color(red: a.r * (1 - f) + b.r * f,
+                     green: a.g * (1 - f) + b.g * f,
+                     blue: a.b * (1 - f) + b.b * f)
     }
 }
 
@@ -803,10 +802,14 @@ enum AvatarSheet {
         .padding(10).background(Color(white: 0.12))
         let r = ImageRenderer(content: sheet)
         r.scale = 1
+        #if os(macOS)
         if let img = r.nsImage, let tiff = img.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
            let png = rep.representation(using: .png, properties: [:]) {
             try? png.write(to: URL(fileURLWithPath: args[i + 1]))
         }
+        #else
+        try? r.uiImage?.pngData()?.write(to: URL(fileURLWithPath: args[i + 1]))
+        #endif
         exit(0)
     }
 }

@@ -194,13 +194,6 @@ struct ComboGlow: View {
 // MARK: - 游戏界面视觉系统（面板、按钮、背景、彩带标题）
 
 extension Color {
-    /// 随浅色/深色模式切换的颜色
-    static func dyn(_ light: NSColor, _ dark: NSColor) -> Color {
-        Color(nsColor: NSColor(name: nil) { $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light })
-    }
-    static func hex(_ v: UInt32) -> NSColor {
-        NSColor(srgbRed: CGFloat((v >> 16) & 0xFF) / 255, green: CGFloat((v >> 8) & 0xFF) / 255, blue: CGFloat(v & 0xFF) / 255, alpha: 1)
-    }
 }
 
 enum GameColors {
@@ -211,14 +204,14 @@ enum GameColors {
     /// 面板描边（深色模式用偏亮的蓝紫，让面板从夜空背景里浮出来）
     static let rim = Color.dyn(Color.hex(0xE4CFAE), Color.hex(0x4A5088))
     /// 进度条、圆环的底槽
-    static let track = Color.dyn(NSColor.black.withAlphaComponent(0.1), NSColor.white.withAlphaComponent(0.12))
+    static let track = Color.dyn(PlatformColor.black.withAlphaComponent(0.1), PlatformColor.white.withAlphaComponent(0.12))
     /// 面板里的选项块：比面板稍亮
     static let tile = Color.dyn(Color.hex(0xFFFFFF), Color.hex(0x363C64))
     static let ink = Color.dyn(Color.hex(0x4A3B33), Color.hex(0xF4EEE6))
     /// 游戏菜单（侧栏）的深蓝木板
-    static let menuTop = Color(nsColor: Color.hex(0x30346A))
-    static let menuBottom = Color(nsColor: Color.hex(0x1E2148))
-    static let cream = Color(nsColor: Color.hex(0xFFF6E3))
+    static let menuTop = Color(platform: Color.hex(0x30346A))
+    static let menuBottom = Color(platform: Color.hex(0x1E2148))
+    static let cream = Color(platform: Color.hex(0xFFF6E3))
 }
 
 /// 游戏面板背景：奶油色底、粗描边、底部一条立体厚边
@@ -418,7 +411,7 @@ struct GameBackdrop: View {
         .allowsHitTesting(false)
     }
 
-    static func c(_ v: UInt32) -> Color { Color(nsColor: Color.hex(v)) }
+    static func c(_ v: UInt32) -> Color { Color(platform: Color.hex(v)) }
 
     static func paint(ctx: inout GraphicsContext, size: CGSize, phase: DayPhase) {
         let w = size.width, h = size.height
@@ -551,7 +544,7 @@ struct RPGDialog: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 18).padding(.top, 18).padding(.bottom, 14)
                     .background {
-                        RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(nsColor: Color.hex(0x1F2246)).opacity(0.92))
+                        RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(platform: Color.hex(0x1F2246)).opacity(0.92))
                     }
                     .overlay {
                         RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.white.opacity(0.85), lineWidth: 2.5)
@@ -572,11 +565,13 @@ struct RPGDialog: View {
 struct HUDChip<Content: View>: View {
     var color: Color = GameColors.panel
     @ViewBuilder var content: Content
+    @Environment(\.isCompact) private var compact
     var body: some View {
-        HStack(spacing: 6) { content }
-            .font(.system(size: 14, weight: .heavy, design: .rounded).monospacedDigit())
+        HStack(spacing: compact ? 4 : 6) { content }
+            .font(.system(size: compact ? 13 : 14, weight: .heavy, design: .rounded).monospacedDigit())
             .foregroundStyle(GameColors.ink)
-            .padding(.horizontal, 12).padding(.vertical, 6)
+            .lineLimit(1)
+            .padding(.horizontal, compact ? 8 : 12).padding(.vertical, 6)
             .background(GamePanelBackground(radius: 20, fill: color, depth: 3))
             .padding(.bottom, 3)
     }
@@ -593,18 +588,64 @@ extension View {
     }
 }
 
-// MARK: - 游戏鼠标指针（朱色箭头 + 可点击时的猫爪）
+// MARK: - 游戏鼠标指针（朱色箭头 + 可点击时的猫爪，仅 macOS）
 
+#if os(macOS)
 @MainActor
 enum GameCursor {
     // 画布 32×32 点，矢量绘制，Retina 下自动用高分辨率
 
-    /// 普通指针：金边朱漆箭头（金属斜面描边 + 漆面渐变 + 玻璃高光 + 柔和投影）
-    static let arrow: NSCursor = make(hot: NSPoint(x: 3, y: 2.5)) { drawArrow() }
-    /// 可点击：毛茸茸的猫爪（毛边、体积阴影、带光泽的粉色肉垫）
-    static let paw: NSCursor = make(hot: NSPoint(x: 15.5, y: 5)) { drawPaw(pressed: false) }
-    /// 按下时：爪子压扁一点、肉垫颜色变深
-    static let pawDown: NSCursor = make(hot: NSPoint(x: 15.5, y: 5)) { drawPaw(pressed: true) }
+    /// 普通指针：白色手套样式的手（食指指向）
+    static let arrow: NSCursor = make(hot: NSPoint(x: 10.5, y: 1.5)) { drawHand(fill: [0xFFFFFF, 0xF1E8DA], pressed: false) }
+    /// 可点击：手变成暖金色，提示可以点
+    static let paw: NSCursor = make(hot: NSPoint(x: 10.5, y: 1.5)) { drawHand(fill: [0xFFF4D6, 0xF5C860], pressed: false) }
+    /// 按下时：手指往下压一点
+    static let pawDown: NSCursor = make(hot: NSPoint(x: 10.5, y: 1.5)) { drawHand(fill: [0xFFE7A8, 0xE0A93A], pressed: true) }
+
+    /// 指向的手：食指伸出，其余三指握起，拇指在左侧
+    static func drawHand(fill: [UInt32], pressed: Bool) {
+        if pressed {
+            let t = NSAffineTransform(); t.translateX(by: 0, yBy: 1.2); t.scaleX(by: 1, yBy: 0.96); t.concat()
+        }
+        func rr(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ r: CGFloat) -> NSBezierPath {
+            NSBezierPath(roundedRect: NSRect(x: x, y: y, width: w, height: h), xRadius: r, yRadius: r)
+        }
+        let index = rr(8, 1, 5.4, 17, 2.7)
+        let f2 = rr(13, 9.6, 4.6, 9, 2.3)
+        let f3 = rr(17.2, 10.8, 4.4, 8.6, 2.2)
+        let f4 = rr(21.2, 12.6, 4, 7.8, 2)
+        let palm = rr(7, 13.5, 18.2, 15, 5.5)
+        let thumb = NSBezierPath()
+        thumb.move(to: NSPoint(x: 8.6, y: 15.5))
+        thumb.curve(to: NSPoint(x: 3.2, y: 16.4), controlPoint1: NSPoint(x: 6.8, y: 13.8), controlPoint2: NSPoint(x: 3.8, y: 14.2))
+        thumb.curve(to: NSPoint(x: 8.2, y: 24.5), controlPoint1: NSPoint(x: 2.4, y: 18.8), controlPoint2: NSPoint(x: 5.2, y: 22.6))
+        thumb.close()
+        let parts = [palm, thumb, index, f2, f3, f4]
+        // 1. 投影
+        for (dx, dy, a) in [(1.0, 1.6, 0.22), (1.8, 2.8, 0.12)] as [(CGFloat, CGFloat, CGFloat)] {
+            NSGraphicsContext.current?.saveGraphicsState()
+            let m = NSAffineTransform(); m.translateX(by: dx, yBy: dy); m.concat()
+            NSColor.black.withAlphaComponent(a).setFill(); parts.forEach { $0.fill() }
+            NSGraphicsContext.current?.restoreGraphicsState()
+        }
+        // 2. 深色外轮廓：先描边再整体填色，重叠处的线被盖住
+        rgb(0x2E2420).setStroke()
+        parts.forEach { $0.lineWidth = 2.2; $0.lineJoinStyle = .round; $0.stroke() }
+        let grad = NSGradient(colors: [rgb(fill[0]), rgb(fill[1])])
+        parts.forEach { grad?.draw(in: $0, angle: 90) }
+        // 3. 指缝和指关节的细线
+        rgb(0x2E2420, 0.75).setStroke()
+        for (x, y0, y1) in [(13.2, 11.2, 17.2), (17.4, 12.4, 17.8), (21.3, 14.2, 18.6)] as [(CGFloat, CGFloat, CGFloat)] {
+            let l = NSBezierPath(); l.move(to: NSPoint(x: x, y: y0)); l.line(to: NSPoint(x: x, y: y1)); l.lineWidth = 1; l.lineCapStyle = .round; l.stroke()
+        }
+        // 4. 食指上的高光
+        let hi = rr(9.2, 2.6, 1.6, 9, 0.8)
+        rgb(0xFFFFFF, 0.8).setFill(); hi.fill()
+        // 5. 袖口
+        let cuff = rr(8.6, 26.4, 15, 4.2, 1.6)
+        rgb(0x2E2420).setStroke(); cuff.lineWidth = 1.6; cuff.stroke()
+        rgb(0xC8434B).setFill(); cuff.fill()
+    }
 
     static func rgb(_ v: UInt32, _ a: CGFloat = 1) -> NSColor { Color.hex(v).withAlphaComponent(a) }
 
@@ -798,15 +839,21 @@ enum GameCursor {
     }
 }
 
-/// 鼠标移到可点的东西上时显示猫爪
+#endif
+
+/// 鼠标移到可点的东西上时手变成金色（触屏设备上不做任何事）
 struct PawCursor: ViewModifier {
     var enabled = true
     @State private var id = UUID()
     func body(content: Content) -> some View {
+        #if os(macOS)
         content
             .onHover { GameCursor.hover(id, $0 && enabled) }
             .onDisappear { GameCursor.hover(id, false) }
             .onChange(of: enabled) { _, on in if !on { GameCursor.hover(id, false) } }
+        #else
+        content
+        #endif
     }
 }
 
@@ -861,7 +908,7 @@ struct CloudWipe: View {
     var body: some View {
         GeometryReader { geo in
             let w = geo.size.width, h = geo.size.height
-            let c = scheme == .dark ? Color(nsColor: Color.hex(0x3A3F6E)) : Color.white
+            let c = scheme == .dark ? Color(platform: Color.hex(0x3A3F6E)) : Color.white
             ZStack {
                 ForEach(0..<9, id: \.self) { i in
                     let r = h * (0.28 + 0.06 * Double((i * 7) % 5))
@@ -912,14 +959,14 @@ struct TreasureChest: View {
             }
             // 箱身
             ZStack {
-                RoundedRectangle(cornerRadius: size * 0.08).fill(Color(nsColor: Color.hex(0x5A3417))).offset(y: size * 0.05)
+                RoundedRectangle(cornerRadius: size * 0.08).fill(Color(platform: Color.hex(0x5A3417))).offset(y: size * 0.05)
                 RoundedRectangle(cornerRadius: size * 0.08)
-                    .fill(LinearGradient(colors: [Color(nsColor: Color.hex(0xB9733A)), Color(nsColor: Color.hex(0x8A4E22))], startPoint: .top, endPoint: .bottom))
+                    .fill(LinearGradient(colors: [Color(platform: Color.hex(0xB9733A)), Color(platform: Color.hex(0x8A4E22))], startPoint: .top, endPoint: .bottom))
                 Rectangle().fill(Theme.gold).frame(width: size * 0.12)
                 RoundedRectangle(cornerRadius: size * 0.08).strokeBorder(Theme.gold, lineWidth: size * 0.05)
-                RoundedRectangle(cornerRadius: 2).fill(Color(nsColor: Color.hex(0xFFE08A)))
+                RoundedRectangle(cornerRadius: 2).fill(Color(platform: Color.hex(0xFFE08A)))
                     .frame(width: size * 0.18, height: size * 0.2)
-                    .overlay(Circle().fill(Color(nsColor: Color.hex(0x5A3417))).frame(width: size * 0.06))
+                    .overlay(Circle().fill(Color(platform: Color.hex(0x5A3417))).frame(width: size * 0.06))
                     .offset(y: -size * 0.12)
             }
             .frame(width: size * 0.9, height: size * 0.5)
@@ -927,7 +974,7 @@ struct TreasureChest: View {
             // 箱盖：沿上沿翻开
             ZStack {
                 UnevenRoundedRectangle(topLeadingRadius: size * 0.2, bottomLeadingRadius: 2, bottomTrailingRadius: 2, topTrailingRadius: size * 0.2)
-                    .fill(LinearGradient(colors: [Color(nsColor: Color.hex(0xCB8546)), Color(nsColor: Color.hex(0x9C5A28))], startPoint: .top, endPoint: .bottom))
+                    .fill(LinearGradient(colors: [Color(platform: Color.hex(0xCB8546)), Color(platform: Color.hex(0x9C5A28))], startPoint: .top, endPoint: .bottom))
                 Rectangle().fill(Theme.gold).frame(width: size * 0.12)
                 UnevenRoundedRectangle(topLeadingRadius: size * 0.2, bottomLeadingRadius: 2, bottomTrailingRadius: 2, topTrailingRadius: size * 0.2)
                     .strokeBorder(Theme.gold, lineWidth: size * 0.05)
@@ -1058,7 +1105,7 @@ struct GameToggleStyle: ToggleStyle {
 }
 
 
-#if DEBUG
+#if DEBUG && os(macOS)
 /// 调试：-renderCursors <输出.png> 把三个指针在浅色、深色背景上各放大画一遍后退出
 enum CursorSheet {
     @MainActor static func renderIfRequested() {

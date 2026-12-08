@@ -1,0 +1,24 @@
+// 签名与 iCloud 同步
+//
+// 默认：Mac 版用临时签名（"-"）、不带 iCloud，开箱即可编译运行，但没有同步。
+//
+// 要开启 iCloud 同步（Mac 和 iPhone 之间同步进度）：
+//   1. 需要 Apple 开发者账号（付费账号才能使用 iCloud 容器）
+//   2. 把下面的 DEVELOPMENT_TEAM 填成你的团队 ID（Xcode → Settings → Accounts 里能看到）
+//   3. 把 KOTONOHA_ICLOUD 改成 YES
+//   4. 运行 xcodegen generate，用 Xcode 打开工程编译一次，Xcode 会自动创建 iCloud.app.kotonoha.n2 容器
+//
+// 也可以不改这个文件：新建 Config/Signing.local.xcconfig 写同样两行（已在 .gitignore 里）。
+
+DEVELOPMENT_TEAM =
+KOTONOHA_ICLOUD = NO
+
+#include? "Signing.local.xcconfig"
+
+// ---- 以下按 KOTONOHA_ICLOUD 自动切换，一般不用改 ----
+KOTONOHA_ENT_YES = Config/Kotonoha.entitlements
+KOTONOHA_ENT_NO =
+KOTONOHA_MAC_IDENTITY_YES = Apple Development
+KOTONOHA_MAC_IDENTITY_NO = -
+KOTONOHA_MAC_STYLE_YES = Automatic
+KOTONOHA_MAC_STYLE_NO = Manual

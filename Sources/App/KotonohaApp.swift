@@ -6,19 +6,29 @@ struct KotonohaApp: App {
     @StateObject private var speech = SpeechService.shared
     @StateObject private var ai = ClaudeService.shared
 
+    init() {
+        #if os(iOS)
+        AudioSessionSetup.configure()
+        #endif
+    }
 
     var body: some Scene {
         WindowGroup("言の葉町") {
             RootView()
+                .modifier(CompactDetector())
+                .nightAware()
                 .environmentObject(store)
                 .environmentObject(speech)
                 .environmentObject(ai)
+                #if os(macOS)
                 .frame(minWidth: 1000, minHeight: 700)
+                #endif
                 .onAppear {
                     let s = store.state.settings
                     Reminders.schedule(hour: s.reminderHour, minute: s.reminderMinute, on: s.remindersOn)
                 }
         }
+        #if os(macOS)
         .windowStyle(.hiddenTitleBar)
         .commands {
             CommandGroup(replacing: .newItem) {}
@@ -33,7 +43,9 @@ struct KotonohaApp: App {
                 }
             }
         }
+        #endif
 
+        #if os(macOS)
         MenuBarExtra {
             QuickReviewView()
                 .fontDesign(.rounded)
@@ -61,6 +73,7 @@ struct KotonohaApp: App {
                 .environmentObject(ai)
                 .frame(width: 560, height: 620)
         }
+        #endif
     }
 }
 
@@ -71,7 +84,7 @@ enum Theme {
     static let indigo = Color(red: 0.20, green: 0.27, blue: 0.52)      // 藍色
     static let matcha = Color(red: 0.45, green: 0.62, blue: 0.36)
     static let gold = Color(red: 0.90, green: 0.68, blue: 0.20)
-    static let paper = Color(nsColor: .textBackgroundColor)
+    static let paper = Color.textBackground
     static let jpFont = "Hiragino Maru Gothic ProN"   // 圆体：更有游戏感
 
     static func skillColor(_ s: Skill) -> Color {
@@ -122,14 +135,21 @@ struct LevelPill: View {
 struct LevelFilter: View {
     @Binding var level: Int
     var body: some View {
-        GameSegmented(selection: $level, options: [("全部", 0), ("N2", 2), ("N3", 3)])
-            .frame(width: 170).help("按 JLPT 级别筛选")
+        GameSegmented(selection: $level, options: [("全部", 0), ("N5", 5), ("N4", 4), ("N3", 3), ("N2", 2), ("N1", 1)])
+            .frame(width: 340).help("按 JLPT 级别筛选")
     }
 }
 
-extension Array {
-    /// 按级别筛选时合并 N2 与 N3 两个数组
-    static func byLevel(_ lv: Int, n2: [Element], n3: [Element]) -> [Element] { (lv == 3 ? [] : n2) + (lv == 2 ? [] : n3) }
+protocol Leveled { var jlpt: Int { get } }
+extension VocabItem: Leveled {}
+extension KanjiItem: Leveled {}
+extension GrammarItem: Leveled {}
+extension ReadingPassage: Leveled {}
+extension ListeningItem: Leveled {}
+
+extension Array where Element: Leveled {
+    /// 按 JLPT 级别筛选（0 = 全部）
+    func level(_ lv: Int) -> [Element] { lv == 0 ? self : filter { $0.jlpt == lv } }
 }
 
 struct RingView: View {

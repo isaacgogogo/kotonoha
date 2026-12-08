@@ -12,7 +12,7 @@ struct N3View: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack { Text("🌱 N3 補強").font(.largeTitle.weight(.heavy)); LevelPill(level: 3) }
+                    HStack { Text("🌱 N3 模考・補強").font(.largeTitle.weight(.heavy)); LevelPill(level: 3) }
                     Text("把 N3 的词汇、汉字、语法补扎实。这里学过的内容也会进入每日复习；每日课程的新内容仍按 N2 进度安排。")
                         .foregroundStyle(.secondary)
                 }
@@ -29,10 +29,10 @@ struct N3View: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
-            .padding(24)
+            .pagePadding()
             .frame(maxWidth: 980, alignment: .leading)
         }
-        .sheet(item: $running) { e in
+        .sessionCover(item: $running) { e in
             MockRunner(exam: e) { rec in
                 if let rec {
                     store.update {
@@ -41,7 +41,7 @@ struct N3View: View {
                     }
                 }
                 running = nil
-            }.frame(minWidth: 860, minHeight: 680)
+            }.sheetMinFrame(minWidth: 860, minHeight: 680)
         }
     }
 
@@ -59,10 +59,16 @@ struct N3View: View {
     func bar(_ t: String, _ v: (Int, Int), _ c: Color) -> some View {
         CardBox {
             VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Text(t).font(.headline)
-                    Spacer()
-                    Text("\(v.0)/\(v.1)").monospacedDigit().foregroundStyle(.secondary)
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        Text(t).font(.headline)
+                        Spacer()
+                        Text("\(v.0)/\(v.1)").monospacedDigit().foregroundStyle(.secondary).lineLimit(1)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(t).font(.headline)
+                        Text("\(v.0)/\(v.1)").font(.caption).monospacedDigit().foregroundStyle(.secondary).lineLimit(1)
+                    }
                 }
                 ProgressView(value: Double(v.0), total: Double(max(1, v.1))).tint(c)
             }
@@ -99,7 +105,7 @@ struct N3View: View {
             if sec == .choukai && !speech.naturalAvailable {
                 Text("听力需要自然人声，请先在设置 → 语音里配置。").font(.caption).foregroundStyle(.orange)
             }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 10)], spacing: 10) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: Device.gridMin(200)), spacing: 10)], spacing: 10) {
                 ForEach(types) { t in
                     let n = N3.available(t)
                     Button {

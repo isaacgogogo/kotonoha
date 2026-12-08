@@ -40,7 +40,7 @@ struct TadokuView: View {
                     if !shelf.stories.isEmpty { bookshelf }
                     minedCard
                 }
-                .padding(24)
+                .pagePadding()
                 .frame(maxWidth: 900, alignment: .leading)
             }
         }
@@ -52,7 +52,7 @@ struct TadokuView: View {
         let total = log.reduce(0) { $0 + $1.chars }
         let recent = firstPasses.suffix(5)
         let avg = recent.isEmpty ? 0 : recent.reduce(0) { $0 + $1.charsPerMinute } / Double(recent.count)
-        return HStack(spacing: 12) {
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: Device.isPhone ? 2 : 4), spacing: 12) {
             tile("累计已读", total >= 10000 ? String(format: "%.1f 万字", Double(total) / 10000) : "\(total) 字")
             tile("读完篇数", "\(firstPasses.count) 篇")
             tile("近期速度", avg > 0 ? "\(Int(avg)) 字/分" : "—")
@@ -64,8 +64,9 @@ struct TadokuView: View {
         CardBox {
             VStack(alignment: .leading, spacing: 4) {
                 Text(t).font(.caption).foregroundStyle(.secondary)
-                Text(v).font(.title3.bold()).monospacedDigit()
+                Text(v).font(.title3.bold()).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -102,9 +103,9 @@ struct TadokuView: View {
                         }
                     }
                     TextField("或者自己写题材，比如：猫咪侦探、便利店的夜班……", text: $custom).textFieldStyle(GameTextFieldStyle())
-                    HStack(spacing: 14) {
+                    AdaptiveRow(spacing: 14) {
                         GameSegmented(label: "长度", selection: $lengthIdx, options: Tadoku.lengths.indices.map { (Tadoku.lengths[$0].label, $0) })
-                            .frame(width: 330)
+                            .adaptiveWidth(330)
                         HStack(spacing: 4) {
                             Text("难度：\(Tadoku.levelName(store.state.tadokuLevel))").monospacedDigit()
                             Stepper("", value: Binding(get: { store.state.tadokuLevel.rounded() },
@@ -257,6 +258,7 @@ extension Tadoku {
     static func unmine(_ m: MinedSentence) {
         UserStore.shared.update { st in
             st.mined.removeAll { $0.id == m.id }
+            st.tombstones[m.key] = Date()
             st.cards[m.key] = nil
             st.yokai[m.key] = nil
         }

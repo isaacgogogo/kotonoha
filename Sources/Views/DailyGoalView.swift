@@ -9,11 +9,12 @@ struct MinutesPicker: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 6) {
+            WrapLayout(spacing: 6) {
                 ForEach(Self.presets, id: \.self) { m in
                     Button { minutes = m } label: {
                         Text(Planner.minutesText(m))
                             .font(.callout)
+                            .lineLimit(1).fixedSize()
                             .padding(.horizontal, 8).padding(.vertical, 4)
                             .frame(minWidth: 52)
                             .background(Capsule().fill(minutes == m ? Theme.accent : Color.secondary.opacity(0.12)))
@@ -25,7 +26,7 @@ struct MinutesPicker: View {
             HStack {
                 Slider(value: Binding(get: { Double(minutes) }, set: { minutes = Int(($0 / 5).rounded()) * 5 }),
                        in: Double(Planner.minMinutes)...Double(Planner.maxMinutes))
-                Text(Planner.minutesText(minutes)).monospacedDigit().bold().frame(width: 96, alignment: .trailing)
+                Text(Planner.minutesText(minutes)).monospacedDigit().bold().lineLimit(1).fixedSize().frame(minWidth: 70, alignment: .trailing)
             }
             Text(detail).font(.callout).foregroundStyle(.secondary)
         }
@@ -66,7 +67,7 @@ struct DailyGoalSheet: View {
             }
         }
         .padding(28)
-        .frame(width: 640)
+        .adaptiveWidth(640)
     }
 
     private func save(_ m: Int) {

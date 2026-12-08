@@ -28,9 +28,9 @@ struct WordDrillView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("📚 背新词").font(.headline)
                         Text("按学习顺序取出新词：先看词卡，再用 N2 真题题型（漢字読み・表記）检测，每 5 个一组做连连看。").font(.callout).foregroundStyle(.secondary)
-                        HStack {
+                        AdaptiveRow {
                             GameSegmented(label: "数量", selection: $newCount, options: [10, 20, 30, 50].map { ("\($0) 个", $0) })
-                                .frame(width: 300)
+                                .adaptiveWidth(300)
                             Spacer()
                             Button { startNew() } label: { Label("开始背新词", systemImage: "play.fill").frame(minWidth: 120) }
                                 .buttonStyle(.game).tint(Theme.accent)
@@ -39,8 +39,8 @@ struct WordDrillView: View {
                     }
                 }
 
-                // 复习
-                HStack(spacing: 14) {
+                // 复习（手机上两列）
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: Device.isPhone ? 2 : 4), spacing: 14) {
                     reviewCard("🌅", "到期复习", "\(due) 个词今天该复习了", disabled: due == 0) {
                         let keys = vocabKeys.filter { (store.state.cards[$0]?.due ?? .distantFuture) <= Date() }
                         return Array(keys.shuffled().prefix(40)).compactMap { Planner.question(for: $0) }
@@ -68,7 +68,7 @@ struct WordDrillView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("📝 N2 题型专练（文字・語彙）").font(.title3.bold())
                     Text("和正式考试完全相同的题型与指示语，每次 10 题。题目优先使用你已学过的词。").font(.callout).foregroundStyle(.secondary)
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 14)], spacing: 14) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: Device.gridMin(230)), spacing: 14)], spacing: 14) {
                         ForEach([JLPTType.kanjiYomi, .hyouki, .goukei, .bunmyaku, .iikae, .youhou]) { t in
                             typeCard(t)
                         }
@@ -78,7 +78,7 @@ struct WordDrillView: View {
                 ExtraTypeGrid(title: "🎲 更多题型（词汇）", types: [.sentenceMeaning, .jaSentenceChoice, .kanaSpell, .trueFalseWord, .okurigana, .exampleReorder, .wordFromDefinition, .listenWord, .listenSentence])
                 ExtraTypeGrid(title: "🀄 汉字小练习", types: [.partsToKanji, .onReading, .kanjiBlank])
             }
-            .padding(24)
+            .pagePadding()
         }
     }
 
@@ -153,15 +153,15 @@ struct SentenceDrillView: View {
                 Text("N2「文の組み立て」专项：用 \(ContentLibrary.shared.grammar.count) 个 N2 语法的例句出题。已学语法 \(learnedG) 个。").foregroundStyle(.secondary)
 
                 CardBox(padding: 18) {
-                    HStack(spacing: 20) {
+                    AdaptiveRow(spacing: 20) {
                         GameSegmented(label: "题数", selection: $count, options: [5, 10, 20].map { ("\($0) 题", $0) })
-                            .frame(width: 240)
+                            .adaptiveWidth(240)
                         Toggle("只用已学过的语法", isOn: $onlyLearned).disabled(learnedG < 5)
                         Spacer()
                     }
                 }
 
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: 14)], spacing: 14) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: Device.gridMin(260)), spacing: 14)], spacing: 14) {
                     modeCard(.star, note: "和正式考试一样：句中四个空，排好后只回答 ★ 处是哪一块。")
                     modeCard(.kumitate, note: "把所有词块按顺序点选，组成完整句子，最适合初学。")
                     modeCard(.bunpou, note: "問題7：选出填入空格的语法形式，排序前先练这个。")
@@ -171,7 +171,7 @@ struct SentenceDrillView: View {
 
                 ExtraTypeGrid(title: "🎲 更多语法题型", types: [.grammarSentenceMeaning, .trueFalseGrammar, .listenGrammar, .keigoChoice])
             }
-            .padding(24)
+            .pagePadding()
         }
     }
 
@@ -222,7 +222,7 @@ struct ExtraTypeGrid: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title).font(.title3.bold())
             Text("每次 10 题。听力类题型需要可用的自然语音（设置 → 语音）。").font(.callout).foregroundStyle(.secondary)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 12)], spacing: 12) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: Device.gridMin(200)), spacing: 12)], spacing: 12) {
                 ForEach(types) { t in
                     let off = t.needsAudio && !speech.naturalAvailable
                     Button {

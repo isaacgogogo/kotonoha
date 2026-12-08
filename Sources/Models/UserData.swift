@@ -182,7 +182,7 @@ struct EssayRecord: Codable, Identifiable {
     let feedback: String
 }
 
-struct AppSettings: Codable {
+struct AppSettings: Codable, Equatable {
     var dailyMinutes: Int = 60          // 5–240
     var furigana: Int = 1               // 0 全部 1 仅未掌握 2 不显示
     var reminderHour: Int = 20
@@ -200,6 +200,8 @@ struct AppSettings: Codable {
     var speechRate: Double = 0.5        // AVSpeechUtterance.rate，0.5 为正常语速
     var reviewBudgetMinutes: Int = 30   // 每天间隔重复（复习 + 新学）的时间预算；新学多少由它反推
     var targetRetention: Double = 0.85  // 目标记忆率 0.80–0.92
+    var scene: Int = 0                  // 当前所在场景 1–8；0 = 自动（最早没学完的场景）
+    var contentVersion: Int = 0         // 题库版本：换题库时据此清理旧进度
 }
 
 struct UserState: Codable {
@@ -242,6 +244,12 @@ struct UserState: Codable {
     var monthBadges: [String] = []           // 获得的月度挑战徽章（yyyy-MM）
     var affinity: [String: Int] = [:]        // 和各角色的羁绊值
     var errorLog: [ErrorEntry] = []          // 错因记录（新在后，最多 800 条）
+
+    // iCloud 同步用的元数据
+    var modified: Date? = nil                // 最近一次本机修改
+    var resetAt: Date? = nil                 // 最近一次“重置全部进度”
+    var stamps: [String: Date] = [:]         // 以“最后修改为准”的字段各自的修改时间（settings、placement…）
+    var tombstones: [String: Date] = [:]     // 删除记录：被删的条目 key → 删除时间，防止被其它设备的旧数据带回来
 }
 
 /// 一次答错的错因标签（助词、活用・接续、用词、汉字读写、语法辨析、听辨……）
@@ -275,6 +283,8 @@ extension AppSettings {
         speechRate = try c.decodeIfPresent(Double.self, forKey: .speechRate) ?? d.speechRate
         reviewBudgetMinutes = (try? c.decodeIfPresent(Int.self, forKey: .reviewBudgetMinutes)) ?? d.reviewBudgetMinutes
         targetRetention = (try? c.decodeIfPresent(Double.self, forKey: .targetRetention)) ?? d.targetRetention
+        scene = (try? c.decodeIfPresent(Int.self, forKey: .scene)) ?? d.scene
+        contentVersion = (try? c.decodeIfPresent(Int.self, forKey: .contentVersion)) ?? d.contentVersion
     }
 }
 
@@ -302,6 +312,10 @@ extension UserState {
         monthBadges = (try? c.decodeIfPresent([String].self, forKey: .monthBadges)) ?? d.monthBadges
         affinity = (try? c.decodeIfPresent([String: Int].self, forKey: .affinity)) ?? d.affinity
         errorLog = (try? c.decodeIfPresent([ErrorEntry].self, forKey: .errorLog)) ?? d.errorLog
+        modified = (try? c.decodeIfPresent(Date.self, forKey: .modified)) ?? d.modified
+        resetAt = (try? c.decodeIfPresent(Date.self, forKey: .resetAt)) ?? d.resetAt
+        stamps = (try? c.decodeIfPresent([String: Date].self, forKey: .stamps)) ?? d.stamps
+        tombstones = (try? c.decodeIfPresent([String: Date].self, forKey: .tombstones)) ?? d.tombstones
         days = try c.decodeIfPresent([String: DayLog].self, forKey: .days) ?? d.days
         skills = try c.decodeIfPresent([String: SkillStat].self, forKey: .skills) ?? d.skills
         readingRecords = try c.decodeIfPresent([ReadingRecord].self, forKey: .readingRecords) ?? d.readingRecords
@@ -331,7 +345,20 @@ extension UserState {
 @MainActor
 final class UserStore: ObservableObject {
     static let shared = UserStore()
-    @Published var state: UserState { didSet { revision &+= 1; FSRS.desiredRetention = state.settings.targetRetention } }
+    @Published var state: UserState {
+        didSet {
+            revision &+= 1; FSRS.desiredRetention = state.settings.targetRetention
+            // 记下“以最后修改为准”的字段何时改过（同步时按这个时间取舍）
+            if !applyingRemote {
+                let now = Date()
+                if oldValue.settings != state.settings { state.stamps["settings"] = now }
+                if oldValue.placementDone != state.placementDone || oldValue.placementScore != state.placementScore { state.stamps["placement"] = now }
+                if oldValue.tadokuLevel != state.tadokuLevel { state.stamps["tadoku"] = now }
+            }
+        }
+    }
+    /// 正在套用 iCloud 上合并来的数据（不打时间戳）
+    private var applyingRemote = false
     /// 每次学习数据变化时递增，用于缓存派生数据（如 N2 进度）
     private(set) var revision = 0
     private var saveTask: Task<Void, Never>?
@@ -353,16 +380,58 @@ final class UserStore: ObservableObject {
             var nd = d; nd.xp = d.correct * 10 + d.newItems * 2; state.days[k] = nd
         }
         FSRS.desiredRetention = state.settings.targetRetention
+        migrateContent()
         refreshStreak()
     }
 
-    func save() {
+    /// 题库换成场景版（v2）：删掉已不存在的知识点卡片和相关记录，保留仍然存在的语法、汉字进度
+    static let contentVersion = 2
+    private func migrateContent() {
+        guard state.settings.contentVersion < Self.contentVersion else { return }
+        let keys = ContentLibrary.shared.allContentKeys
+        func orphan(_ k: String) -> Bool { (k.hasPrefix("v:") || k.hasPrefix("k:") || k.hasPrefix("g:")) && !keys.contains(k) }
+        state.cards = state.cards.filter { !orphan($0.key) }
+        state.yokai = state.yokai.filter { !orphan($0.key) }
+        state.bossCleared = []
+        state.readingDone = []
+        state.listeningDone = []
+        state.storyUnlocked = 0
+        state.settings.contentVersion = Self.contentVersion
+        save()
+    }
+
+    func save() { save(stamp: true) }
+
+    /// stamp：记为本机修改（套用 iCloud 合并结果时不记）
+    private func save(stamp: Bool) {
+        if stamp { applyingRemote = true; state.modified = Date(); applyingRemote = false }
         saveTask?.cancel()
         saveTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 400_000_000)
             guard let self, !Task.isCancelled else { return }
             if let d = try? JSONEncoder.iso.encode(self.state) { try? d.write(to: self.file, options: .atomic) }
+            CloudSync.shared.schedulePush()
         }
+    }
+
+    /// 套用和其它设备合并后的数据
+    func applyMerged(_ s: UserState) {
+        applyingRemote = true
+        state = s
+        applyingRemote = false
+        refreshStreak()
+        save(stamp: false)
+    }
+
+    /// 重置全部进度（保留设置）；同步到其它设备时，早于此刻的数据都会被丢弃
+    func resetAll() {
+        let s = state.settings, stamps = state.stamps
+        var fresh = UserState()
+        fresh.settings = s
+        fresh.stamps = stamps
+        fresh.resetAt = Date()
+        state = fresh
+        save()
     }
 
     func update(_ f: (inout UserState) -> Void) { f(&state); save() }
@@ -518,12 +587,17 @@ final class UserStore: ObservableObject {
     /// 自评“其实答对了”：撤销刚记下的错题
     func forgiveMistake(_ q: Question) {
         guard let i = state.mistakes.firstIndex(where: { $0.prompt == q.prompt && $0.title == q.title }) else { return }
-        if state.mistakes[i].count > 1 { state.mistakes[i].count -= 1 } else { state.mistakes.remove(at: i) }
+        if state.mistakes[i].count > 1 { state.mistakes[i].count -= 1 } else {
+            let m = state.mistakes.remove(at: i)
+            state.tombstones["m:\(m.id.uuidString)"] = Date()
+        }
         save()
     }
 
     func deleteMistakes(_ ids: Set<UUID>) {
         state.mistakes.removeAll { ids.contains($0.id) }
+        let now = Date()
+        for id in ids { state.tombstones["m:\(id.uuidString)"] = now }
         save()
     }
 }
