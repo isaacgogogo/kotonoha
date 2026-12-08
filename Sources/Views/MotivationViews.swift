@@ -112,7 +112,7 @@ struct LeagueSettlementView: View {
         let nt = League.tier(r.newTier)
         VStack(spacing: 16) {
             Text(up ? "🎉" : down ? "😿" : "💪").font(.system(size: 60))
-            Text(up ? "升段成功！" : down ? "降段了…" : "成功保级！").font(.largeTitle.bold())
+            Text(up ? "升段成功！" : down ? "降段了…" : "成功保级！").font(.largeTitle.weight(.heavy))
             Text("上周在\(League.tier(r.tier).name)联赛获得第 \(r.rank) 名（\(r.xp) XP）")
                 .foregroundStyle(.secondary)
             HStack(spacing: 10) {
@@ -139,7 +139,7 @@ struct AchievementsView: View {
         let s = store.state
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text("🏅 成就").font(.largeTitle.bold())
+                Text("🏅 成就").font(.largeTitle.weight(.heavy))
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 14)], spacing: 14) {
                     ForEach(Achievements.defs) { d in
                         let lv = Achievements.level(d, s)
@@ -147,7 +147,8 @@ struct AchievementsView: View {
                         let nextT = d.thresholds.first { $0 > v }
                         CardBox {
                             HStack(spacing: 14) {
-                                BadgeIcon(emoji: d.emoji, level: lv, size: 64, locked: lv == 0)
+                                BadgeIcon(emoji: d.emoji, level: lv, size: 70, locked: lv == 0)
+                                    .shadow(color: nextT == nil ? Theme.gold.opacity(0.8) : .clear, radius: 10)
                                 VStack(alignment: .leading, spacing: 5) {
                                     Text(d.name).font(.headline)
                                     if let n = nextT {
@@ -162,7 +163,7 @@ struct AchievementsView: View {
                         }
                     }
                 }
-                Text("🗓 月度挑战徽章").font(.title2.bold()).padding(.top, 8)
+                RibbonTitle(text: "🗓 月度挑战徽章", color: Theme.gold).padding(.top, 8)
                 Text("每月完成 \(Quests.monthTarget) 个每日任务即可获得当月徽章。本月进度 \(Quests.monthCount)/\(Quests.monthTarget)。")
                     .foregroundStyle(.secondary)
                 HStack(spacing: 14) {
@@ -293,7 +294,7 @@ struct LeagueHomeCard: View {
                 }
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.gamePlain)
     }
 
     func neighbors(_ s: [LeagueEntry], _ r: Int) -> [(offset: Int, element: LeagueEntry)] {

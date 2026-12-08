@@ -4,9 +4,9 @@ import SwiftUI
 
 /// 立体“糖果”按钮：底部有一条深色厚边，按下时整体下沉
 struct TileButtonStyle: ButtonStyle {
-    var fill: Color = Color(nsColor: .controlBackgroundColor)
-    var edge: Color = Color.primary.opacity(0.18)
-    var stroke: Color = Color.primary.opacity(0.15)
+    var fill: Color = GameColors.tile
+    var edge: Color = GameColors.edge
+    var stroke: Color = GameColors.rim
     var radius: CGFloat = 14
     var depth: CGFloat = 4
 
@@ -15,10 +15,10 @@ struct TileButtonStyle: ButtonStyle {
         configuration.label
             .background(
                 ZStack {
-                    RoundedRectangle(cornerRadius: radius).fill(Color(nsColor: .windowBackgroundColor)).offset(y: pressed ? 0 : depth)
+                    RoundedRectangle(cornerRadius: radius).fill(GameColors.tile).offset(y: pressed ? 0 : depth)
                     RoundedRectangle(cornerRadius: radius).fill(edge).offset(y: pressed ? 0 : depth)
                     // 先铺不透明底色，半透明的着色才不会透出底下的厚边
-                    RoundedRectangle(cornerRadius: radius).fill(Color(nsColor: .windowBackgroundColor))
+                    RoundedRectangle(cornerRadius: radius).fill(GameColors.tile)
                     RoundedRectangle(cornerRadius: radius).fill(fill)
                     RoundedRectangle(cornerRadius: radius).strokeBorder(stroke, lineWidth: 2)
                 }
@@ -26,6 +26,7 @@ struct TileButtonStyle: ButtonStyle {
             .offset(y: pressed ? depth : 0)
             .padding(.bottom, depth)
             .animation(.easeOut(duration: 0.08), value: pressed)
+            .pawCursor()
     }
 }
 
@@ -47,6 +48,8 @@ struct ChunkyButtonStyle: ButtonStyle {
             .offset(y: pressed ? 4 : 0)
             .padding(.bottom, 4)
             .animation(.easeOut(duration: 0.08), value: pressed)
+            .pawCursor()
+            .onChange(of: pressed) { _, p in if p { SFX.play(.tap) } }
     }
 }
 
@@ -187,3 +190,905 @@ struct ComboGlow: View {
             }
     }
 }
+
+// MARK: - 游戏界面视觉系统（面板、按钮、背景、彩带标题）
+
+extension Color {
+    /// 随浅色/深色模式切换的颜色
+    static func dyn(_ light: NSColor, _ dark: NSColor) -> Color {
+        Color(nsColor: NSColor(name: nil) { $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light })
+    }
+    static func hex(_ v: UInt32) -> NSColor {
+        NSColor(srgbRed: CGFloat((v >> 16) & 0xFF) / 255, green: CGFloat((v >> 8) & 0xFF) / 255, blue: CGFloat(v & 0xFF) / 255, alpha: 1)
+    }
+}
+
+enum GameColors {
+    /// 面板底色：浅色是奶油纸，深色是夜空蓝
+    static let panel = Color.dyn(Color.hex(0xFFFBF2), Color.hex(0x2A2F4C))
+    /// 面板底部厚边（深色模式要比背景更深，才看得出立体感）
+    static let edge = Color.dyn(Color.hex(0xE4CFAE), Color.hex(0x0B0D1E))
+    /// 面板描边（深色模式用偏亮的蓝紫，让面板从夜空背景里浮出来）
+    static let rim = Color.dyn(Color.hex(0xE4CFAE), Color.hex(0x4A5088))
+    /// 进度条、圆环的底槽
+    static let track = Color.dyn(NSColor.black.withAlphaComponent(0.1), NSColor.white.withAlphaComponent(0.12))
+    /// 面板里的选项块：比面板稍亮
+    static let tile = Color.dyn(Color.hex(0xFFFFFF), Color.hex(0x363C64))
+    static let ink = Color.dyn(Color.hex(0x4A3B33), Color.hex(0xF4EEE6))
+    /// 游戏菜单（侧栏）的深蓝木板
+    static let menuTop = Color(nsColor: Color.hex(0x30346A))
+    static let menuBottom = Color(nsColor: Color.hex(0x1E2148))
+    static let cream = Color(nsColor: Color.hex(0xFFF6E3))
+}
+
+/// 游戏面板背景：奶油色底、粗描边、底部一条立体厚边
+struct GamePanelBackground: View {
+    var radius: CGFloat = 18
+    var fill: Color = GameColors.panel
+    var depth: CGFloat = 5
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        ZStack {
+            shape.fill(GameColors.edge).offset(y: depth)
+            shape.fill(fill)
+            shape.strokeBorder(GameColors.rim, lineWidth: 2.5)
+            // 顶部内侧一道高光，增加“实体感”
+            shape.inset(by: 4).stroke(Color.white.opacity(0.35), lineWidth: 1)
+                .mask(LinearGradient(colors: [.white, .clear], startPoint: .top, endPoint: .center))
+        }
+    }
+}
+
+/// 立体游戏按钮。主按钮用当前 tint 着色（兼容原来的 .tint(...) 写法），次按钮是奶油色小木牌
+struct GameButtonStyle: ButtonStyle {
+    var prominent = true
+    func makeBody(configuration: Configuration) -> some View {
+        GameButtonBody(configuration: configuration, prominent: prominent)
+    }
+}
+
+private struct GameButtonBody: View {
+    let configuration: ButtonStyleConfiguration
+    let prominent: Bool
+    @Environment(\.isEnabled) private var enabled
+    @Environment(\.controlSize) private var size
+    @State private var hover = false
+    @State private var cursorID = UUID()
+
+    var body: some View {
+        let pressed = configuration.isPressed && enabled
+        let large = size == .large || size == .extraLarge
+        let small = size == .small || size == .mini
+        let depth: CGFloat = large ? 5 : small ? 3 : 4
+        let radius: CGFloat = large ? 14 : small ? 8 : 11
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        let destructive = configuration.role == .destructive
+        configuration.label
+            .font(large ? .headline.weight(.heavy) : small ? .caption.weight(.bold) : .callout.weight(.bold))
+            .foregroundStyle(prominent ? AnyShapeStyle(Color.white) : destructive ? AnyShapeStyle(Color.red) : AnyShapeStyle(GameColors.ink))
+            .shadow(color: prominent ? .black.opacity(0.25) : .clear, radius: 0, y: 1)
+            .padding(.horizontal, large ? 22 : small ? 9 : 14)
+            .padding(.vertical, large ? 11 : small ? 4 : 7)
+            .background {
+                ZStack {
+                    if prominent {
+                        shape.fill(.tint).overlay(shape.fill(Color.black.opacity(0.3))).offset(y: pressed ? 0 : depth)
+                        shape.fill(.tint)
+                        shape.inset(by: 2.5).fill(LinearGradient(colors: [.white.opacity(0.28), .clear], startPoint: .top, endPoint: .center))
+                    } else {
+                        shape.fill(GameColors.edge).offset(y: pressed ? 0 : depth)
+                        shape.fill(GameColors.panel)
+                        shape.strokeBorder(GameColors.rim, lineWidth: 2)
+                    }
+                }
+            }
+            .brightness(hover && enabled && !pressed ? 0.05 : 0)
+            .saturation(enabled ? 1 : 0)
+            .opacity(enabled ? 1 : 0.5)
+            .offset(y: pressed ? depth : 0)
+            .padding(.bottom, depth)
+            .contentShape(Rectangle())
+            .onHover { hover = $0 }
+            .pawCursor(enabled)
+            .onChange(of: pressed) { _, p in if p { SFX.play(.tap) } }
+            .animation(.easeOut(duration: 0.08), value: pressed)
+    }
+}
+
+extension ButtonStyle where Self == GameButtonStyle {
+    static var game: GameButtonStyle { GameButtonStyle() }
+    static var gameSecondary: GameButtonStyle { GameButtonStyle(prominent: false) }
+}
+
+/// 全局进度条：粗胶囊 + 高光，颜色跟随 .tint；不确定进度时仍用系统转圈
+struct GameProgressStyle: ProgressViewStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        if let f = configuration.fractionCompleted {
+            VStack(alignment: .leading, spacing: 4) {
+                configuration.label
+                GameBar(value: f)
+                configuration.currentValueLabel
+            }
+        } else {
+            ProgressView(configuration).progressViewStyle(.circular)
+        }
+    }
+}
+
+struct GameBar: View {
+    let value: Double
+    var height: CGFloat = 12
+    var body: some View {
+        GeometryReader { geo in
+            let v = min(1, max(0, value))
+            ZStack(alignment: .leading) {
+                Capsule().fill(GameColors.track)
+                if v > 0 {
+                    Capsule().fill(.tint)
+                        .frame(width: max(height, geo.size.width * v))
+                        .overlay(alignment: .top) {
+                            Capsule().fill(.white.opacity(0.4)).frame(height: max(2, height * 0.25))
+                                .padding(.horizontal, height * 0.4).padding(.top, height * 0.18)
+                        }
+                        .animation(.spring(response: 0.5, dampingFraction: 0.75), value: v)
+                }
+            }
+        }
+        .frame(height: height)
+    }
+}
+
+/// 彩带标题（两端带燕尾的横幅）
+struct RibbonTitle: View {
+    let text: String
+    var color: Color = Theme.accent
+    var body: some View {
+        Text(text)
+            .font(.custom(Theme.jpFont, size: 17).weight(.heavy))
+            .foregroundStyle(.white)
+            .shadow(color: .black.opacity(0.3), radius: 0, y: 1)
+            .padding(.horizontal, 26).padding(.vertical, 6)
+            .background {
+                ZStack {
+                    RibbonShape().fill(color).overlay(RibbonShape().fill(.black.opacity(0.28))).offset(y: 3)
+                    RibbonShape().fill(color)
+                }
+            }
+            .padding(.bottom, 3)
+    }
+}
+
+struct RibbonShape: Shape {
+    func path(in r: CGRect) -> Path {
+        let n: CGFloat = 10
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX - n, y: r.midY))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.minX, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.minX + n, y: r.midY))
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// 一天中的时段：背景天色、太阳月亮和窗灯都跟着变
+enum DayPhase {
+    case dawn, day, dusk, night
+    static func now(dark: Bool, date: Date = Date()) -> DayPhase {
+        if dark { return .night }
+        switch Calendar.current.component(.hour, from: date) {
+        case 5..<8: return .dawn
+        case 8..<16: return .day
+        case 16..<19: return .dusk
+        default: return .night
+        }
+    }
+    var sky: (UInt32, UInt32) {
+        switch self {
+        case .dawn: return (0xF6B9A6, 0xFFE8C4)
+        case .day: return (0xBFE4F7, 0xFFF3DF)
+        case .dusk: return (0xE7836F, 0xFFD08F)
+        case .night: return (0x141833, 0x2A2250)
+        }
+    }
+    /// 三层山（远 → 近）
+    var hills: [UInt32] {
+        switch self {
+        case .dawn: return [0xD9B9B0, 0xB7C79A, 0x9DBB82]
+        case .day: return [0xBFDDB0, 0xA5CF95, 0x8DC17D]
+        case .dusk: return [0xC98A86, 0x9E8E6E, 0x7E8A5C]
+        case .night: return [0x2E3561, 0x262C55, 0x1F2448]
+        }
+    }
+}
+
+/// 游戏场景背景：天空渐变 + 太阳/月亮 + 云或星星 + 三层远山 + 山上的小房子（夜里亮灯）
+struct GameBackdrop: View {
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        TimelineView(.everyMinute) { tl in
+            let phase = DayPhase.now(dark: scheme == .dark, date: tl.date)
+            Canvas { ctx, size in
+                Self.paint(ctx: &ctx, size: size, phase: phase)
+            }
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+    }
+
+    static func c(_ v: UInt32) -> Color { Color(nsColor: Color.hex(v)) }
+
+    static func paint(ctx: inout GraphicsContext, size: CGSize, phase: DayPhase) {
+        let w = size.width, h = size.height
+        let night = phase == .night
+        ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(
+            Gradient(colors: [c(phase.sky.0), c(phase.sky.1)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: h)))
+        var rng = SplitMix(seed: 7)
+        // 太阳 / 月亮
+        switch phase {
+        case .day, .dawn:
+            let center = CGPoint(x: w * 0.86, y: phase == .dawn ? h * 0.42 : h * 0.13)
+            for (r, a) in [(120.0, 0.12), (80.0, 0.2), (46.0, 1.0)] {
+                ctx.fill(Path(ellipseIn: CGRect(x: center.x - r / 2, y: center.y - r / 2, width: r, height: r)),
+                         with: .color(c(phase == .dawn ? 0xFFB37A : 0xFFE28A).opacity(a)))
+            }
+        case .dusk:
+            let center = CGPoint(x: w * 0.78, y: h * 0.6)
+            for (r, a) in [(220.0, 0.12), (140.0, 0.22), (80.0, 1.0)] {
+                ctx.fill(Path(ellipseIn: CGRect(x: center.x - r / 2, y: center.y - r / 2, width: r, height: r)), with: .color(c(0xFF8A4C).opacity(a)))
+            }
+        case .night:
+            let center = CGPoint(x: w * 0.85, y: h * 0.14)
+            ctx.fill(Path(ellipseIn: CGRect(x: center.x - 60, y: center.y - 60, width: 120, height: 120)), with: .color(c(0xFFF4C8).opacity(0.08)))
+            var moon = Path(ellipseIn: CGRect(x: center.x - 24, y: center.y - 24, width: 48, height: 48))
+            moon = moon.subtracting(Path(ellipseIn: CGRect(x: center.x - 12, y: center.y - 32, width: 48, height: 48)))
+            ctx.fill(moon, with: .color(c(0xFFF1B8)))
+        }
+        // 云或星星：位置固定（伪随机），不随重绘跳动
+        if night {
+            for _ in 0..<90 {
+                let x = rng.next() * w, y = rng.next() * h * 0.7, s = 1 + rng.next() * 2
+                ctx.fill(Path(ellipseIn: CGRect(x: x, y: y, width: s, height: s)), with: .color(.white.opacity(0.25 + rng.next() * 0.5)))
+            }
+        } else {
+            let cloud = phase == .dusk ? c(0xFFE3C8) : phase == .dawn ? c(0xFFF0E6) : .white
+            for _ in 0..<7 {
+                let x = rng.next() * w, y = 30 + rng.next() * h * 0.35, s = 50 + rng.next() * 70
+                var g = ctx
+                g.opacity = 0.75
+                for (dx, dy, k) in [(0.0, 0.0, 1.0), (0.55, -0.25, 0.8), (1.05, 0.05, 0.75), (-0.5, 0.1, 0.7)] {
+                    let r = s * k
+                    g.fill(Path(ellipseIn: CGRect(x: x + dx * s, y: y + dy * s, width: r * 1.3, height: r * 0.8)), with: .color(cloud))
+                }
+            }
+        }
+        // 三层远山
+        let layers: [(Double, Double, Double)] = [(0.72, 38, 0.006), (0.80, 30, 0.009), (0.88, 22, 0.013)]
+        func ridge(_ i: Int, _ x: Double) -> Double {
+            let l = layers[i]
+            return h * l.0 - l.1 * sin(x * l.2 + Double(i) * 1.7) - l.1 * 0.5 * sin(x * l.2 * 2.3 + Double(i))
+        }
+        for i in 0..<3 {
+            var p = Path()
+            p.move(to: CGPoint(x: 0, y: h))
+            var x = 0.0
+            while x <= w + 10 { p.addLine(to: CGPoint(x: x, y: ridge(i, x))); x += 8 }
+            p.addLine(to: CGPoint(x: w, y: h))
+            p.closeSubpath()
+            ctx.fill(p, with: .color(c(phase.hills[i]).opacity(night ? 0.9 : 0.6)))
+            // 中间那层山上的小房子
+            if i == 1 {
+                var hr = SplitMix(seed: 42)
+                let n = max(4, Int(w / 150))
+                for k in 0..<n {
+                    let hx = (Double(k) + 0.3 + hr.next() * 0.4) * w / Double(n)
+                    let s = 16 + hr.next() * 10
+                    let base = ridge(1, hx) + 4
+                    let body = CGRect(x: hx - s / 2, y: base - s * 0.8, width: s, height: s * 0.8)
+                    let wall = night ? c(0x2B3160) : c(phase == .dusk ? 0xE9CDB0 : 0xFFF6E8)
+                    let roofC = night ? c(0x1A1E3C) : [c(0xC8434B), c(0x3E5C9A), c(0x5F8F55)][k % 3]
+                    ctx.fill(Path(body), with: .color(wall.opacity(night ? 1 : 0.85)))
+                    var roof = Path()
+                    roof.move(to: CGPoint(x: body.minX - 3, y: body.minY))
+                    roof.addLine(to: CGPoint(x: hx, y: body.minY - s * 0.55))
+                    roof.addLine(to: CGPoint(x: body.maxX + 3, y: body.minY))
+                    roof.closeSubpath()
+                    ctx.fill(roof, with: .color(roofC.opacity(night ? 1 : 0.85)))
+                    let win = CGRect(x: hx - s * 0.16, y: body.minY + s * 0.22, width: s * 0.32, height: s * 0.28)
+                    if night || phase == .dusk {
+                        // 窗灯：外面一圈光晕
+                        let glow = c(0xFFD36B)
+                        ctx.fill(Path(ellipseIn: win.insetBy(dx: -s * 0.4, dy: -s * 0.4)), with: .color(glow.opacity(night ? 0.18 : 0.1)))
+                        ctx.fill(Path(win), with: .color(glow))
+                    } else {
+                        ctx.fill(Path(win), with: .color(c(0x8FB8D8)))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// 固定种子的伪随机数（返回 0..<1）
+struct SplitMix {
+    var state: UInt64
+    init(seed: UInt64) { state = seed }
+    mutating func next() -> Double {
+        state &+= 0x9E3779B97F4A7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58476D1CE4E5B9
+        z = (z ^ (z >> 27)) &* 0x94D049BB133111EB
+        z ^= z >> 31
+        return Double(z >> 11) / Double(1 << 53)
+    }
+}
+
+/// RPG 式对话框：名牌 + 深色文字框 + 闪烁的 ▼
+struct RPGDialog: View {
+    let t: Townie
+    var expr: Expr = .happy
+    let text: String
+    @State private var blink = false
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 12) {
+            TownieAvatar(t: t, expr: expr, size: 78)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(t.name)
+                    .font(.custom(Theme.jpFont, size: 14).weight(.heavy))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 14).padding(.vertical, 4)
+                    .background(Capsule().fill(t.look.outfit))
+                    .overlay(Capsule().stroke(.white.opacity(0.8), lineWidth: 2))
+                    .offset(x: 14, y: 10)
+                    .zIndex(1)
+                Text(text)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .lineSpacing(3)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 18).padding(.top, 18).padding(.bottom, 14)
+                    .background {
+                        RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(nsColor: Color.hex(0x1F2246)).opacity(0.92))
+                    }
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.white.opacity(0.85), lineWidth: 2.5)
+                            .padding(3)
+                    }
+                    .overlay(alignment: .bottomTrailing) {
+                        Text("▼").font(.caption2).foregroundStyle(Theme.gold)
+                            .offset(y: blink ? 2 : -1).opacity(blink ? 1 : 0.4)
+                            .padding(10)
+                    }
+            }
+        }
+        .onAppear { withAnimation(.easeInOut(duration: 0.6).repeatForever()) { blink = true } }
+    }
+}
+
+/// 顶部资源栏的一个小块（像游戏里的金币/体力显示）
+struct HUDChip<Content: View>: View {
+    var color: Color = GameColors.panel
+    @ViewBuilder var content: Content
+    var body: some View {
+        HStack(spacing: 6) { content }
+            .font(.system(size: 14, weight: .heavy, design: .rounded).monospacedDigit())
+            .foregroundStyle(GameColors.ink)
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            .background(GamePanelBackground(radius: 20, fill: color, depth: 3))
+            .padding(.bottom, 3)
+    }
+}
+
+extension View {
+    /// 系统列表/表格去掉白底，装进游戏面板
+    func gamePanelList() -> some View {
+        self
+            .scrollContentBackground(.hidden)
+            .padding(6)
+            .background(GamePanelBackground(radius: 16))
+            .padding(.bottom, 5)
+    }
+}
+
+// MARK: - 游戏鼠标指针（朱色箭头 + 可点击时的猫爪）
+
+@MainActor
+enum GameCursor {
+    // 画布 32×32 点，矢量绘制，Retina 下自动用高分辨率
+
+    /// 普通指针：金边朱漆箭头（金属斜面描边 + 漆面渐变 + 玻璃高光 + 柔和投影）
+    static let arrow: NSCursor = make(hot: NSPoint(x: 3, y: 2.5)) { drawArrow() }
+    /// 可点击：毛茸茸的猫爪（毛边、体积阴影、带光泽的粉色肉垫）
+    static let paw: NSCursor = make(hot: NSPoint(x: 15.5, y: 5)) { drawPaw(pressed: false) }
+    /// 按下时：爪子压扁一点、肉垫颜色变深
+    static let pawDown: NSCursor = make(hot: NSPoint(x: 15.5, y: 5)) { drawPaw(pressed: true) }
+
+    static func rgb(_ v: UInt32, _ a: CGFloat = 1) -> NSColor { Color.hex(v).withAlphaComponent(a) }
+
+    static func poly(_ pts: [(CGFloat, CGFloat)]) -> NSBezierPath {
+        let p = NSBezierPath()
+        p.move(to: NSPoint(x: pts[0].0, y: pts[0].1))
+        for q in pts.dropFirst() { p.line(to: NSPoint(x: q.0, y: q.1)) }
+        p.close()
+        p.lineJoinStyle = .round
+        return p
+    }
+
+    static func drawArrow() {
+        let outer = poly([(3, 2.5), (3, 25), (8.8, 20), (13, 28.6), (17.6, 26.4), (13.4, 18), (20.8, 17.6)])
+        let inner = poly([(5.4, 8.2), (5.4, 20.4), (9.6, 16.8), (14, 25.6), (15.4, 24.9), (11, 15.9), (16, 15.7)])
+        // 1. 投影：两层偏移的半透明暗色，模拟柔和阴影
+        for (dx, dy, a) in [(1.2, 1.8, 0.22), (2.0, 3.0, 0.14)] as [(CGFloat, CGFloat, CGFloat)] {
+            NSGraphicsContext.current?.saveGraphicsState()
+            let m = NSAffineTransform(); m.translateX(by: dx, yBy: dy); m.concat()
+            NSColor.black.withAlphaComponent(a).setFill(); outer.fill()
+            NSGraphicsContext.current?.restoreGraphicsState()
+        }
+        rgb(0x2A1508).setFill(); outer.fill()
+        // 2. 金属外框：多段金色渐变做出斜面反光
+        NSGradient(colors: [rgb(0xFFF6C8), rgb(0xF2C14E), rgb(0xA8680E), rgb(0xFBE08A), rgb(0x8A5208)],
+                   atLocations: [0, 0.25, 0.5, 0.72, 1], colorSpace: .sRGB)?.draw(in: outer, angle: -55)
+        // 外框上沿的细高光
+        NSGraphicsContext.current?.saveGraphicsState()
+        outer.addClip()
+        let rimHi = poly([(3, 2.5), (3, 25), (4.4, 23.8), (4.4, 5)])
+        rgb(0xFFFFFF, 0.55).setFill(); rimHi.fill()
+        NSGraphicsContext.current?.restoreGraphicsState()
+        // 3. 朱漆内芯：竖向渐变 + 左上的径向亮斑
+        NSGradient(colors: [rgb(0xFF7A66), rgb(0xD12F35), rgb(0x7C0F1A)], atLocations: [0, 0.55, 1], colorSpace: .sRGB)?.draw(in: inner, angle: -75)
+        NSGraphicsContext.current?.saveGraphicsState()
+        inner.addClip()
+        NSGradient(colors: [rgb(0xFFD0C4, 0.85), rgb(0xFF8A78, 0)])?.draw(in: NSRect(x: 2, y: 5, width: 11, height: 11), relativeCenterPosition: NSPoint(x: -0.2, y: 0.2))
+        // 4. 玻璃高光：左上半边一片半透明白
+        let gloss = poly([(5.4, 8.2), (5.4, 15.5), (11.6, 13)])
+        NSGradient(colors: [rgb(0xFFFFFF, 0.75), rgb(0xFFFFFF, 0.05)])?.draw(in: gloss, angle: -40)
+        NSGraphicsContext.current?.restoreGraphicsState()
+        // 内芯与金框之间的暗线，让两层分开
+        inner.lineWidth = 0.7; rgb(0x5A0A10, 0.8).setStroke(); inner.stroke()
+        // 5. 外轮廓：深色细边，在任何背景上都清晰
+        outer.lineWidth = 1.1; rgb(0x2A1508).setStroke(); outer.stroke()
+        // 6. 箭头尖上的一点星光
+        sparkle(at: NSPoint(x: 6.6, y: 10.2), r: 2.2)
+    }
+
+    /// 四角星形的闪光
+    static func sparkle(at c: NSPoint, r: CGFloat) {
+        let p = NSBezierPath()
+        p.move(to: NSPoint(x: c.x, y: c.y - r))
+        p.curve(to: NSPoint(x: c.x + r, y: c.y), controlPoint1: NSPoint(x: c.x + r * 0.15, y: c.y - r * 0.15), controlPoint2: NSPoint(x: c.x + r * 0.15, y: c.y - r * 0.15))
+        p.curve(to: NSPoint(x: c.x, y: c.y + r), controlPoint1: NSPoint(x: c.x + r * 0.15, y: c.y + r * 0.15), controlPoint2: NSPoint(x: c.x + r * 0.15, y: c.y + r * 0.15))
+        p.curve(to: NSPoint(x: c.x - r, y: c.y), controlPoint1: NSPoint(x: c.x - r * 0.15, y: c.y + r * 0.15), controlPoint2: NSPoint(x: c.x - r * 0.15, y: c.y + r * 0.15))
+        p.curve(to: NSPoint(x: c.x, y: c.y - r), controlPoint1: NSPoint(x: c.x - r * 0.15, y: c.y - r * 0.15), controlPoint2: NSPoint(x: c.x - r * 0.15, y: c.y - r * 0.15))
+        p.close()
+        NSColor.white.setFill(); p.fill()
+    }
+
+    /// 毛茸茸的椭圆：边缘是一圈柔和的绒毛（尖细的毛尖 + 圆润的凹处），首尾无缝衔接
+    static func furry(_ r: NSRect, tufts: Int = 28, depth: CGFloat = 0.9, seed: Int = 0) -> NSBezierPath {
+        let p = NSBezierPath()
+        let cx = r.midX, cy = r.midY, rx = r.width / 2, ry = r.height / 2
+        let samples = tufts * 8
+        for i in 0..<samples {
+            let t = Double(i) / Double(samples) * 2 * .pi
+            let phase = Double(seed) * 0.7
+            let wave = pow(abs(cos(Double(tufts) * t / 2 + phase)), 6)          // 尖细的毛尖
+            let wobble = 0.15 * sin(Double(tufts / 3) * t + phase)              // 毛长短不一
+            let k = 1 + depth / max(rx, ry) * CGFloat(wave * (0.85 + wobble) - 0.25)
+            let pt = NSPoint(x: cx + rx * k * CGFloat(cos(t)), y: cy + ry * k * CGFloat(sin(t)))
+            if i == 0 { p.move(to: pt) } else { p.line(to: pt) }
+        }
+        p.close()
+        p.lineJoinStyle = .round
+        return p
+    }
+
+    static func drawPaw(pressed: Bool) {
+        let t = NSAffineTransform()
+        t.translateX(by: 16, yBy: 17)
+        t.rotate(byDegrees: -12)
+        if pressed { t.scaleX(by: 1.04, yBy: 0.92) }
+        t.translateX(by: -16, yBy: -17)
+        t.concat()
+
+        // 脚趾紧贴掌垫，像真的猫爪从下面看
+        let toeRects = [NSRect(x: 3.6, y: 10.4, width: 7.2, height: 8), NSRect(x: 9.2, y: 4.6, width: 7, height: 8.6),
+                        NSRect(x: 16, y: 4.6, width: 7, height: 8.6), NSRect(x: 21.4, y: 10.4, width: 7.2, height: 8)]
+        let padRect = NSRect(x: 6.6, y: 13.2, width: 19, height: 15.4)
+        let parts = [furry(padRect, tufts: 34, depth: 0.75, seed: 1)] + toeRects.enumerated().map { furry($1, tufts: 16, depth: 0.6, seed: $0 + 2) }
+        // 脚趾和掌垫之间的填充：只填色不描边，盖住两者之间的缝
+        let web = poly([(7.4, 14.6), (12.7, 9.2), (19.3, 9.2), (24.6, 14.6), (22, 20.5), (10, 20.5)])
+        let silhouette = NSBezierPath()
+        silhouette.windingRule = .nonZero
+        (parts + [web]).forEach { silhouette.append($0) }
+
+        // 1. 投影：两层偏移的半透明暗色，模拟柔和阴影
+        for (dx, dy, a) in [(1.0, pressed ? 1.0 : 2.0, 0.18), (1.6, pressed ? 1.6 : 3.0, 0.14)] as [(CGFloat, CGFloat, CGFloat)] {
+            NSGraphicsContext.current?.saveGraphicsState()
+            let m = NSAffineTransform(); m.translateX(by: dx, yBy: dy); m.concat()
+            NSColor.black.withAlphaComponent(a).setFill()
+            parts.forEach { $0.fill() }
+            NSGraphicsContext.current?.restoreGraphicsState()
+        }
+        // 2. 先描一圈深色边，再整体填毛色：重叠处的边被盖掉，只剩最外一圈轮廓
+        rgb(0x6B4A30).setStroke()
+        parts.forEach { $0.lineWidth = 1.8; $0.stroke() }
+        rgb(0xFFFFFF).setFill()
+        (parts + [web]).forEach { $0.fill() }
+        // 3. 毛皮体积：整只爪一个径向渐变（左上亮、右下暗）
+        NSGradient(colors: [rgb(0xFFFFFF), rgb(0xFBF2E4), rgb(0xE9D3B4), rgb(0xCFB08A)], atLocations: [0, 0.45, 0.8, 1], colorSpace: .sRGB)?
+            .draw(in: silhouette, relativeCenterPosition: NSPoint(x: -0.35, y: -0.4))
+        // 4. 趾缝：脚趾之间几道浅褐色的弧线
+        NSGraphicsContext.current?.saveGraphicsState()
+        silhouette.addClip()
+        // 边缘几缕细毛
+        rgb(0xFFFFFF, 0.9).setStroke()
+        for (x0, y0, x1, y1) in [(7.2, 22, 6.2, 24.4), (24.8, 22, 25.8, 24.4), (11, 27.2, 10.6, 28.8), (21, 27.2, 21.4, 28.8)] as [(CGFloat, CGFloat, CGFloat, CGFloat)] {
+            let l = NSBezierPath(); l.move(to: NSPoint(x: x0, y: y0)); l.line(to: NSPoint(x: x1, y: y1))
+            l.lineWidth = 0.6; l.lineCapStyle = .round; l.stroke()
+        }
+        NSGraphicsContext.current?.restoreGraphicsState()
+
+        // 5. 肉垫：粉色径向渐变 + 暗边 + 内侧阴影 + 白色光泽
+        let beanLight = pressed ? rgb(0xF49AAD) : rgb(0xFFCBD6)
+        let beanMid = pressed ? rgb(0xE07090) : rgb(0xF08FA6)
+        let beanDark = pressed ? rgb(0xB24462) : rgb(0xD0607E)
+        func bean(_ p: NSBezierPath, hi: NSRect) {
+            NSGradient(colors: [beanLight, beanMid, beanDark], atLocations: [0, 0.55, 1], colorSpace: .sRGB)?
+                .draw(in: p, relativeCenterPosition: NSPoint(x: -0.3, y: -0.4))
+            p.lineWidth = 0.6; rgb(0x8E2E48, 0.7).setStroke(); p.stroke()
+            NSGradient(colors: [rgb(0xFFFFFF, 0.95), rgb(0xFFFFFF, 0)])?.draw(in: NSBezierPath(ovalIn: hi), relativeCenterPosition: .zero)
+        }
+        // 主肉垫：上窄下宽、底部三瓣
+        let main = NSBezierPath()
+        main.move(to: NSPoint(x: 16, y: 17.4))
+        main.curve(to: NSPoint(x: 22.4, y: 22.8), controlPoint1: NSPoint(x: 19.4, y: 17.4), controlPoint2: NSPoint(x: 22.4, y: 19.8))
+        main.curve(to: NSPoint(x: 19.6, y: 26.8), controlPoint1: NSPoint(x: 22.4, y: 25.4), controlPoint2: NSPoint(x: 21.2, y: 26.9))
+        main.curve(to: NSPoint(x: 17.6, y: 26.1), controlPoint1: NSPoint(x: 18.8, y: 26.8), controlPoint2: NSPoint(x: 18.2, y: 26.1))
+        main.curve(to: NSPoint(x: 16, y: 27.2), controlPoint1: NSPoint(x: 17, y: 26.1), controlPoint2: NSPoint(x: 16.7, y: 27.2))
+        main.curve(to: NSPoint(x: 14.4, y: 26.1), controlPoint1: NSPoint(x: 15.3, y: 27.2), controlPoint2: NSPoint(x: 15, y: 26.1))
+        main.curve(to: NSPoint(x: 12.4, y: 26.8), controlPoint1: NSPoint(x: 13.8, y: 26.1), controlPoint2: NSPoint(x: 13.2, y: 26.8))
+        main.curve(to: NSPoint(x: 9.6, y: 22.8), controlPoint1: NSPoint(x: 10.8, y: 26.9), controlPoint2: NSPoint(x: 9.6, y: 25.4))
+        main.curve(to: NSPoint(x: 16, y: 17.4), controlPoint1: NSPoint(x: 9.6, y: 19.8), controlPoint2: NSPoint(x: 12.6, y: 17.4))
+        main.close()
+        bean(main, hi: NSRect(x: 11.8, y: 18.8, width: 5, height: 2.6))
+        for (i, r) in toeRects.enumerated() {
+            let b = r.insetBy(dx: 1.7, dy: 1.9).offsetBy(dx: i == 0 ? 0.3 : i == 3 ? -0.3 : 0, dy: 0.4)
+            bean(NSBezierPath(ovalIn: b), hi: NSRect(x: b.minX + b.width * 0.2, y: b.minY + b.height * 0.15, width: b.width * 0.42, height: b.height * 0.3))
+        }
+    }
+
+    private static func make(hot: NSPoint, draw: @escaping () -> Void) -> NSCursor {
+        let img = NSImage(size: NSSize(width: 32, height: 32), flipped: true) { _ in draw(); return true }
+        return NSCursor(image: img, hotSpot: hot)
+    }
+
+    private static var pressed = false
+    private static var hoverOwner: UUID?
+    private static var monitor: Any?
+
+    /// 安装：系统要显示普通箭头或手形时，换成我们的指针；输入框的 I 形、窗口缩放等系统指针保持不变
+    static func install() {
+        guard monitor == nil else { return }
+        monitor = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved, .leftMouseDown, .leftMouseUp, .leftMouseDragged, .scrollWheel, .cursorUpdate, .mouseEntered, .mouseExited]) { e in
+            if e.type == .leftMouseDown { pressed = true } else if e.type == .leftMouseUp { pressed = false }
+            DispatchQueue.main.async { refresh() }
+            return e
+        }
+        NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { n in
+            (n.object as? NSWindow)?.acceptsMouseMovedEvents = true
+            MainActor.assumeIsolated { refresh() }
+        }
+        NSApp.windows.forEach { $0.acceptsMouseMovedEvents = true }
+        refresh()
+    }
+
+    static func refresh() {
+        let cur = NSCursor.current
+        guard cur == NSCursor.arrow || cur == NSCursor.pointingHand || cur === arrow || cur === paw || cur === pawDown else { return }
+        let want = hoverOwner != nil ? (pressed ? pawDown : paw) : arrow
+        if cur !== want { want.set() }
+    }
+
+    static func hover(_ id: UUID, _ inside: Bool) {
+        if inside { hoverOwner = id } else if hoverOwner == id { hoverOwner = nil }
+        refresh()
+    }
+}
+
+/// 鼠标移到可点的东西上时显示猫爪
+struct PawCursor: ViewModifier {
+    var enabled = true
+    @State private var id = UUID()
+    func body(content: Content) -> some View {
+        content
+            .onHover { GameCursor.hover(id, $0 && enabled) }
+            .onDisappear { GameCursor.hover(id, false) }
+            .onChange(of: enabled) { _, on in if !on { GameCursor.hover(id, false) } }
+    }
+}
+
+extension View {
+    func pawCursor(_ enabled: Bool = true) -> some View { modifier(PawCursor(enabled: enabled)) }
+}
+
+/// 替代 .plain：外观不变，加猫爪指针和轻微按压缩放
+struct GamePlainButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { GamePlainBody(configuration: configuration) }
+}
+private struct GamePlainBody: View {
+    let configuration: ButtonStyleConfiguration
+    @Environment(\.isEnabled) private var enabled
+    var body: some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && enabled ? 0.97 : 1)
+            .animation(.easeOut(duration: 0.08), value: configuration.isPressed)
+            .pawCursor(enabled)
+    }
+}
+
+/// 替代 .borderless：文字用 tint 着色（删除类为红色）
+struct GameLinkButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { GameLinkBody(configuration: configuration) }
+}
+private struct GameLinkBody: View {
+    let configuration: ButtonStyleConfiguration
+    @Environment(\.isEnabled) private var enabled
+    var body: some View {
+        configuration.label
+            .foregroundStyle(configuration.role == .destructive ? AnyShapeStyle(Color.red) : AnyShapeStyle(.tint))
+            .fontWeight(.semibold)
+            .opacity(enabled ? (configuration.isPressed ? 0.55 : 1) : 0.4)
+            .contentShape(Rectangle())
+            .pawCursor(enabled)
+    }
+}
+
+extension ButtonStyle where Self == GamePlainButtonStyle {
+    static var gamePlain: GamePlainButtonStyle { GamePlainButtonStyle() }
+}
+extension ButtonStyle where Self == GameLinkButtonStyle {
+    static var gameLink: GameLinkButtonStyle { GameLinkButtonStyle() }
+}
+
+/// 页面切换转场：一排云从右向左飘过
+struct CloudWipe: View {
+    @State private var go = false
+    @State private var done = false
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width, h = geo.size.height
+            let c = scheme == .dark ? Color(nsColor: Color.hex(0x3A3F6E)) : Color.white
+            ZStack {
+                ForEach(0..<9, id: \.self) { i in
+                    let r = h * (0.28 + 0.06 * Double((i * 7) % 5))
+                    Circle().fill(c)
+                        .frame(width: r, height: r)
+                        .position(x: w * 0.5 + CGFloat((i * 37) % 60) - 30 + CGFloat(i % 2) * r * 0.3,
+                                  y: h * (Double(i) / 8.0))
+                }
+                Rectangle().fill(c).frame(width: w * 0.35, height: h).position(x: w * 0.5, y: h / 2)
+            }
+            .shadow(color: .black.opacity(0.08), radius: 10)
+            .offset(x: go ? -w * 1.3 : w * 1.3)
+        }
+        .opacity(done ? 0 : 1)
+        .allowsHitTesting(false)
+        .onAppear {
+            withAnimation(.easeInOut(duration: 0.55)) { go = true }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { done = true }
+        }
+    }
+}
+
+
+/// 宝箱：未通关时偶尔晃一下；全部通关后打开，金光旋转、奖杯升起
+struct TreasureChest: View {
+    let open: Bool
+    var size: CGFloat = 60
+    @State private var wobble = false
+    @State private var lid = false
+    @State private var spin = false
+
+    var body: some View {
+        ZStack {
+            if lid {
+                // 旋转的光芒
+                ForEach(0..<10, id: \.self) { i in
+                    Capsule().fill(LinearGradient(colors: [Theme.gold.opacity(0.75), Theme.gold.opacity(0)], startPoint: .bottom, endPoint: .top))
+                        .frame(width: size * 0.13, height: size * 0.9)
+                        .offset(y: -size * 0.45)
+                        .rotationEffect(.degrees(Double(i) * 36))
+                }
+                .rotationEffect(.degrees(spin ? 360 : 0))
+                .animation(.linear(duration: 9).repeatForever(autoreverses: false), value: spin)
+                .offset(y: -size * 0.05)
+                Text("🏆").font(.system(size: size * 0.5))
+                    .offset(y: -size * 0.42)
+                    .transition(.offset(y: size * 0.4).combined(with: .opacity))
+            }
+            // 箱身
+            ZStack {
+                RoundedRectangle(cornerRadius: size * 0.08).fill(Color(nsColor: Color.hex(0x5A3417))).offset(y: size * 0.05)
+                RoundedRectangle(cornerRadius: size * 0.08)
+                    .fill(LinearGradient(colors: [Color(nsColor: Color.hex(0xB9733A)), Color(nsColor: Color.hex(0x8A4E22))], startPoint: .top, endPoint: .bottom))
+                Rectangle().fill(Theme.gold).frame(width: size * 0.12)
+                RoundedRectangle(cornerRadius: size * 0.08).strokeBorder(Theme.gold, lineWidth: size * 0.05)
+                RoundedRectangle(cornerRadius: 2).fill(Color(nsColor: Color.hex(0xFFE08A)))
+                    .frame(width: size * 0.18, height: size * 0.2)
+                    .overlay(Circle().fill(Color(nsColor: Color.hex(0x5A3417))).frame(width: size * 0.06))
+                    .offset(y: -size * 0.12)
+            }
+            .frame(width: size * 0.9, height: size * 0.5)
+            .offset(y: size * 0.2)
+            // 箱盖：沿上沿翻开
+            ZStack {
+                UnevenRoundedRectangle(topLeadingRadius: size * 0.2, bottomLeadingRadius: 2, bottomTrailingRadius: 2, topTrailingRadius: size * 0.2)
+                    .fill(LinearGradient(colors: [Color(nsColor: Color.hex(0xCB8546)), Color(nsColor: Color.hex(0x9C5A28))], startPoint: .top, endPoint: .bottom))
+                Rectangle().fill(Theme.gold).frame(width: size * 0.12)
+                UnevenRoundedRectangle(topLeadingRadius: size * 0.2, bottomLeadingRadius: 2, bottomTrailingRadius: 2, topTrailingRadius: size * 0.2)
+                    .strokeBorder(Theme.gold, lineWidth: size * 0.05)
+            }
+            .frame(width: size * 0.94, height: size * 0.3)
+            .offset(y: -size * 0.15)
+            .rotation3DEffect(.degrees(lid ? 70 : 0), axis: (x: 1, y: 0, z: 0), anchor: .top, perspective: 0.6)
+            .offset(y: lid ? -size * 0.12 : 0)
+        }
+        .frame(width: size, height: size)
+        .rotationEffect(.degrees(wobble ? 7 : 0), anchor: .bottom)
+        .onAppear {
+            if open {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                    withAnimation(.spring(response: 0.5, dampingFraction: 0.55)) { lid = true }
+                    spin = true
+                }
+            }
+        }
+        .onReceive(Timer.publish(every: 3.2, on: .main, in: .common).autoconnect()) { _ in
+            guard !open else { return }
+            withAnimation(.easeInOut(duration: 0.09).repeatCount(5, autoreverses: true)) { wobble.toggle() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { withAnimation(.easeOut(duration: 0.1)) { wobble = false } }
+        }
+    }
+}
+
+// MARK: - 游戏风格的系统控件
+
+/// 页签式选择器（替代分段选择器）：选中的一格是立体的彩色块，切换时滑过去
+struct GameSegmented<T: Hashable>: View {
+    var label: String? = nil
+    @Binding var selection: T
+    let options: [(String, T)]
+    @Namespace private var ns
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if let label { Text(label).font(.callout.weight(.bold)).foregroundStyle(.secondary).fixedSize() }
+            HStack(spacing: 3) {
+                ForEach(options.indices, id: \.self) { i in
+                    let on = options[i].1 == selection
+                    Button {
+                        guard !on else { return }
+                        SFX.play(.tap)
+                        withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) { selection = options[i].1 }
+                    } label: {
+                        Text(options[i].0)
+                            .font(.system(size: 13, weight: .heavy, design: .rounded))
+                            .lineLimit(1).minimumScaleFactor(0.8)
+                            .foregroundStyle(on ? AnyShapeStyle(Color.white) : AnyShapeStyle(GameColors.ink.opacity(0.75)))
+                            .padding(.horizontal, 10).padding(.vertical, 5)
+                            .frame(maxWidth: .infinity)
+                            .background {
+                                if on {
+                                    ZStack {
+                                        RoundedRectangle(cornerRadius: 9, style: .continuous).fill(.tint).overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(.black.opacity(0.3))).offset(y: 2.5)
+                                        RoundedRectangle(cornerRadius: 9, style: .continuous).fill(.tint)
+                                    }
+                                    .matchedGeometryEffect(id: "sel", in: ns)
+                                }
+                            }
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.gamePlain)
+                }
+            }
+            .padding(4).padding(.bottom, 2)
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(GameColors.track))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(GameColors.rim, lineWidth: 1.5))
+        }
+    }
+}
+
+/// 输入框：奶油色底、粗描边，获得焦点时描边变成朱色并发光
+struct GameTextFieldStyle: TextFieldStyle {
+    func _body(configuration: TextField<Self._Label>) -> some View {
+        GameFieldBody(field: configuration)
+    }
+}
+
+private struct GameFieldBody<F: View>: View {
+    let field: F
+    @FocusState private var focused: Bool
+    var body: some View {
+        field
+            .textFieldStyle(.plain)
+            .focused($focused)
+            .padding(.horizontal, 12).padding(.vertical, 8)
+            .background {
+                ZStack(alignment: .top) {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous).fill(GameColors.tile)
+                    // 内侧顶部阴影，做出“凹槽”感
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(LinearGradient(colors: [.black.opacity(0.08), .clear], startPoint: .top, endPoint: .init(x: 0.5, y: 0.35)))
+                }
+            }
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(focused ? Theme.accent : GameColors.rim, lineWidth: focused ? 2.5 : 2))
+            .shadow(color: focused ? Theme.accent.opacity(0.35) : .clear, radius: 6)
+            .animation(.easeOut(duration: 0.15), value: focused)
+    }
+}
+
+/// 开关：抹茶绿胶囊 + 会滑动的白色圆钮
+struct GameToggleStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack {
+            configuration.label
+            Spacer(minLength: 8)
+            Button {
+                SFX.play(.tap)
+                withAnimation(.spring(response: 0.28, dampingFraction: 0.7)) { configuration.isOn.toggle() }
+            } label: {
+                ZStack(alignment: configuration.isOn ? .trailing : .leading) {
+                    Capsule().fill(configuration.isOn ? AnyShapeStyle(Theme.matcha) : AnyShapeStyle(GameColors.track))
+                        .overlay(Capsule().strokeBorder(configuration.isOn ? Theme.matcha.opacity(0.6) : GameColors.rim, lineWidth: 1.5))
+                    Circle().fill(.white)
+                        .overlay(Circle().strokeBorder(.black.opacity(0.08), lineWidth: 1))
+                        .shadow(color: .black.opacity(0.25), radius: 1, y: 1.5)
+                        .padding(3)
+                        .overlay(Text(configuration.isOn ? "✓" : "").font(.system(size: 9, weight: .black)).foregroundStyle(Theme.matcha))
+                }
+                .frame(width: 44, height: 24)
+            }
+            .buttonStyle(.gamePlain)
+        }
+    }
+}
+
+
+#if DEBUG
+/// 调试：-renderCursors <输出.png> 把三个指针在浅色、深色背景上各放大画一遍后退出
+enum CursorSheet {
+    @MainActor static func renderIfRequested() {
+        let args = CommandLine.arguments
+        guard let i = args.firstIndex(of: "-renderCursors"), i + 1 < args.count else { return }
+        let scale: CGFloat = 6
+        let cell: CGFloat = 32 * scale + 40
+        let img = NSImage(size: NSSize(width: cell * 3, height: cell * 2 + cell * 0.5), flipped: true) { _ in
+            for (row, bg) in [NSColor(srgbRed: 0.75, green: 0.89, blue: 0.97, alpha: 1), NSColor(srgbRed: 0.12, green: 0.13, blue: 0.25, alpha: 1)].enumerated() {
+                bg.setFill(); NSRect(x: 0, y: CGFloat(row) * cell, width: cell * 3, height: cell).fill()
+                for (col, c) in [GameCursor.arrow, GameCursor.paw, GameCursor.pawDown].enumerated() {
+                    c.image.draw(in: NSRect(x: CGFloat(col) * cell + 20, y: CGFloat(row) * cell + 20, width: 32 * scale, height: 32 * scale))
+                }
+            }
+            // 实际大小（1x）
+            NSColor(srgbRed: 1, green: 0.95, blue: 0.87, alpha: 1).setFill()
+            NSRect(x: 0, y: cell * 2, width: cell * 3, height: cell * 0.5).fill()
+            for (col, c) in [GameCursor.arrow, GameCursor.paw, GameCursor.pawDown].enumerated() {
+                c.image.draw(in: NSRect(x: CGFloat(col) * cell + cell / 2 - 16, y: cell * 2 + 30, width: 32, height: 32))
+            }
+            return true
+        }
+        let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(cell * 3 * 2), pixelsHigh: Int(cell * 2.5 * 2), bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+        rep.size = img.size
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        img.draw(in: NSRect(origin: .zero, size: img.size))
+        NSGraphicsContext.restoreGraphicsState()
+        try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: args[i + 1]))
+        exit(0)
+    }
+}
+#endif

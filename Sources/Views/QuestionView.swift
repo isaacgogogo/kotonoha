@@ -64,12 +64,12 @@ struct QuestionView: View {
                 Spacer()
                 if !examMode && verdict == nil && !grading {
                     Button { reveal() } label: { Label("显示答案", systemImage: "eye") }
-                        .buttonStyle(.borderless).foregroundStyle(.secondary)
+                        .buttonStyle(.gameLink).foregroundStyle(.secondary)
                         .help("直接看答案，本题记为答错")
                         .keyboardShortcut("e", modifiers: .command)
                 }
                 if !q.hint.isEmpty && verdict == nil {
-                    Button(showHint ? q.hint : "💡 提示") { showHint = true }.buttonStyle(.borderless)
+                    Button(showHint ? q.hint : "💡 提示") { showHint = true }.buttonStyle(.gameLink)
                         .keyboardShortcut("/", modifiers: .command)
                 }
             }
@@ -123,7 +123,7 @@ struct QuestionView: View {
                     Button { playAudio() } label: {
                         Label(speech.isPlaying ? "播放中…" : (played == 0 ? "播放" : "再听一遍"), systemImage: "play.circle.fill")
                             .font(.title3)
-                    }.buttonStyle(.borderedProminent).tint(.purple).keyboardShortcut("p", modifiers: .command)
+                    }.buttonStyle(.game).tint(.purple).keyboardShortcut("p", modifiers: .command)
                     Button { playAudio(slow: true) } label: { Label("慢速", systemImage: "tortoise.fill") }
                     if speech.isPlaying { Button("停止") { speech.stop() } }
                     Text("已播放 \(played) 次").font(.caption).foregroundStyle(.secondary)
@@ -198,13 +198,13 @@ struct QuestionView: View {
                     useWordBank.toggle(); picked = []; input = ""
                     if !useWordBank { focusInput() }
                 }
-                .buttonStyle(.borderless).font(.callout).foregroundStyle(.secondary)
+                .buttonStyle(.gameLink).font(.callout).foregroundStyle(.secondary)
             }
         case .translateZhJa, .translateJaZh, .errorFix:
             VStack(alignment: .leading, spacing: 8) {
                 TextField(q.placeholder, text: $input, axis: .vertical)
                     .lineLimit(2...5)
-                    .textFieldStyle(.roundedBorder).font(.custom(Theme.jpFont, size: 18))
+                    .textFieldStyle(GameTextFieldStyle()).font(.custom(Theme.jpFont, size: 18))
                     .focused($focused)
                     .onSubmit { if verdict == nil && !grading { submit(input) } }
                     .disabled(verdict != nil || grading)
@@ -214,7 +214,7 @@ struct QuestionView: View {
                     Spacer()
                     if grading { ProgressView().controlSize(.small); Text("批改中…").font(.caption) }
                     if verdict == nil && !grading {
-                        Button("提交") { submit(input) }.buttonStyle(.borderedProminent).tint(Theme.accent)
+                        Button("提交") { submit(input) }.buttonStyle(.game).tint(Theme.accent)
                             .disabled(input.trimmingCharacters(in: .whitespaces).isEmpty)
                     }
                 }
@@ -229,12 +229,12 @@ struct QuestionView: View {
     var keyboardArea: some View {
             HStack {
                 TextField(q.placeholder, text: $input)
-                    .textFieldStyle(.roundedBorder).font(.custom(Theme.jpFont, size: 20))
+                    .textFieldStyle(GameTextFieldStyle()).font(.custom(Theme.jpFont, size: 20))
                     .focused($focused)
                     .onSubmit { if verdict == nil { submit(input) } }
                     .disabled(verdict != nil)
                 if verdict == nil {
-                    Button("提交") { submit(input) }.buttonStyle(.borderedProminent).tint(Theme.accent)
+                    Button("提交") { submit(input) }.buttonStyle(.game).tint(Theme.accent)
                         .disabled(input.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
@@ -270,9 +270,9 @@ struct QuestionView: View {
                             .opacity(used ? 0 : 1)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(TileButtonStyle(fill: used ? Color.secondary.opacity(0.15) : Color(nsColor: .controlBackgroundColor),
-                                                 edge: used ? .clear : Color.primary.opacity(0.2),
-                                                 stroke: used ? .clear : Color.primary.opacity(0.15), radius: 10, depth: used ? 0 : 3))
+                    .buttonStyle(TileButtonStyle(fill: used ? Color.secondary.opacity(0.15) : GameColors.tile,
+                                                 edge: used ? .clear : GameColors.edge,
+                                                 stroke: used ? .clear : GameColors.rim, radius: 10, depth: used ? 0 : 3))
                     .disabled(used || verdict != nil)
                 }
             }
@@ -293,13 +293,13 @@ struct QuestionView: View {
     }
 
     func choiceBG(_ c: String) -> Color {
-        guard let v = verdict else { return Color(nsColor: .controlBackgroundColor) }
+        guard let v = verdict else { return GameColors.tile }
         if q.answers.contains(c) { return .green.opacity(0.22) }
         if input == c && !v.ok { return .red.opacity(0.2) }
-        return Color(nsColor: .controlBackgroundColor).opacity(0.5)
+        return GameColors.tile.opacity(0.5)
     }
     func choiceEdge(_ c: String) -> Color {
-        guard let v = verdict else { return Color.primary.opacity(0.18) }
+        guard let v = verdict else { return GameColors.edge }
         if q.answers.contains(c) { return .green.opacity(0.7) }
         if input == c && !v.ok { return .red.opacity(0.7) }
         return Color.primary.opacity(0.08)
@@ -328,7 +328,7 @@ struct QuestionView: View {
                 Spacer()
                 if verdict == nil {
                     Button("提交") { submit(picked.map { q.chunks[$0] }.joined()) }
-                        .buttonStyle(.borderedProminent).tint(Theme.accent)
+                        .buttonStyle(.game).tint(Theme.accent)
                         .disabled(picked.count != q.chunks.count)
                         .keyboardShortcut(.defaultAction)
                 }
@@ -354,9 +354,9 @@ struct QuestionView: View {
                         Text(p.left).font(.custom(Theme.jpFont, size: 18)).frame(maxWidth: .infinity).padding(12)
                             .contentShape(Rectangle())
                     }.buttonStyle(TileButtonStyle(
-                        fill: matched.contains(p.left) ? Color.green.opacity(0.2) : selLeft == p.left ? Color.blue.opacity(0.2) : Color(nsColor: .controlBackgroundColor),
-                        edge: matched.contains(p.left) ? .green.opacity(0.6) : selLeft == p.left ? .blue.opacity(0.7) : Color.primary.opacity(0.18),
-                        stroke: matched.contains(p.left) ? .green.opacity(0.6) : selLeft == p.left ? .blue.opacity(0.7) : Color.primary.opacity(0.15)))
+                        fill: matched.contains(p.left) ? Color.green.opacity(0.2) : selLeft == p.left ? Color.blue.opacity(0.2) : GameColors.tile,
+                        edge: matched.contains(p.left) ? .green.opacity(0.6) : selLeft == p.left ? .blue.opacity(0.7) : GameColors.edge,
+                        stroke: matched.contains(p.left) ? .green.opacity(0.6) : selLeft == p.left ? .blue.opacity(0.7) : GameColors.rim))
                     .opacity(matched.contains(p.left) ? 0.6 : 1).disabled(matched.contains(p.left) || verdict != nil)
                 }
             }
@@ -367,9 +367,9 @@ struct QuestionView: View {
                         Text(r).frame(maxWidth: .infinity).padding(12)
                             .contentShape(Rectangle())
                     }.buttonStyle(TileButtonStyle(
-                        fill: done ? Color.green.opacity(0.2) : wrongFlash == r ? Color.red.opacity(0.25) : Color(nsColor: .controlBackgroundColor),
-                        edge: done ? .green.opacity(0.6) : wrongFlash == r ? .red.opacity(0.7) : Color.primary.opacity(0.18),
-                        stroke: done ? .green.opacity(0.6) : wrongFlash == r ? .red.opacity(0.7) : Color.primary.opacity(0.15)))
+                        fill: done ? Color.green.opacity(0.2) : wrongFlash == r ? Color.red.opacity(0.25) : GameColors.tile,
+                        edge: done ? .green.opacity(0.6) : wrongFlash == r ? .red.opacity(0.7) : GameColors.edge,
+                        stroke: done ? .green.opacity(0.6) : wrongFlash == r ? .red.opacity(0.7) : GameColors.rim))
                     .opacity(done ? 0.6 : 1)
                     .modifier(Shake(travel: 6, animatableData: wrongFlash == r ? 1 : 0))
                     .animation(.linear(duration: 0.3), value: wrongFlash).disabled(done || verdict != nil)
@@ -468,7 +468,7 @@ struct QuestionView: View {
                             Image(systemName: v.ok ? "checkmark" : revealed ? "eye.fill" : "xmark")
                                 .font(.caption.weight(.heavy)).foregroundStyle(.white)
                         }
-                        .overlay(Circle().stroke(Color(nsColor: .windowBackgroundColor), lineWidth: 2))
+                        .overlay(Circle().stroke(GameColors.panel, lineWidth: 2))
                     }
                     VStack(alignment: .leading, spacing: 3) {
                         let line = revealed ? Line("答えはこちら", "答案在这里，记住它") : (hostLine ?? Line(praise, ""))
@@ -634,7 +634,7 @@ struct SpeakAnswerView: View {
                     Button("现在不方便说话") { coach.cancel(); skip() }
                         .foregroundStyle(.secondary)
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(.gameLink)
             }
         }
         .onDisappear { coach.cancel() }
@@ -652,7 +652,7 @@ struct SpeakAnswerView: View {
             }
             .animation(.easeOut(duration: 0.08), value: coach.level)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.gamePlain)
         .disabled(coach.phase == .scoring)
         .keyboardShortcut(.space, modifiers: [])
         .help(rec ? "结束录音" : "开始说")

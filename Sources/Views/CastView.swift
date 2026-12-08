@@ -9,7 +9,7 @@ struct CastView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("🏮 小镇伙伴").font(.largeTitle.bold())
+                Text("🏮 小镇伙伴").font(.largeTitle.weight(.heavy))
                 Text("每类关卡都有一位伙伴陪你学。和谁一起学得越多（获得的 XP 越多），羁绊就越深，能解锁他们的身世故事。点头像可以和他们打招呼。")
                     .foregroundStyle(.secondary)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 420), spacing: 16, alignment: .top)], alignment: .leading, spacing: 16) {
@@ -31,7 +31,7 @@ struct CastView: View {
                         TownieAvatar(t: t, expr: p?.0 ?? .neutral, size: 96)
                             .background(Circle().fill(t.look.outfit.opacity(0.12)))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.gamePlain)
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(alignment: .firstTextBaseline) {
                             Text(t.name).font(.custom(Theme.jpFont, size: 24).bold())
@@ -64,7 +64,7 @@ struct CastView: View {
                                 HStack(alignment: .firstTextBaseline) {
                                     Text("「\(s.ja)」").font(.custom(Theme.jpFont, size: 15))
                                     Button { TownieVoice.shared.say(t, s) } label: { Image(systemName: "speaker.wave.2.fill") }
-                                        .buttonStyle(.borderless).help("听\(t.name)讲")
+                                        .buttonStyle(.gameLink).help("听\(t.name)讲")
                                 }
                                 Text(s.zh).font(.caption).foregroundStyle(.secondary)
                             }

@@ -89,7 +89,7 @@ struct ReadingStepView: View {
                                 .background(RoundedRectangle(cornerRadius: 4).fill(bg(i)))
                                 .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.gamePlain)
                     }
                 }
                 if let l = lookup, phase == 0 || awaitingEvidence == false {
@@ -152,7 +152,7 @@ struct ReadingStepView: View {
                 HStack {
                     Spacer()
                     Button { reveal() } label: { Label("显示答案", systemImage: "eye") }
-                        .buttonStyle(.borderless).foregroundStyle(.secondary).help("直接看答案，本题记为答错")
+                        .buttonStyle(.gameLink).foregroundStyle(.secondary).help("直接看答案，本题记为答错")
                 }
             }
             if !examMode, awaitingEvidence {
@@ -195,10 +195,10 @@ struct ReadingStepView: View {
         let selected = examMode ? examPick == i : picked == i
         let show = !examMode && picked != nil          // 练习模式答完才显示对错
         let isAns = i == q.answer
-        let fill: Color = show ? (isAns ? .green.opacity(0.22) : selected ? .red.opacity(0.2) : Color(nsColor: .controlBackgroundColor).opacity(0.5))
-            : selected ? Color.blue.opacity(0.18) : Color(nsColor: .controlBackgroundColor)
+        let fill: Color = show ? (isAns ? .green.opacity(0.22) : selected ? .red.opacity(0.2) : GameColors.tile.opacity(0.5))
+            : selected ? Color.blue.opacity(0.18) : GameColors.tile
         let edge: Color = show ? (isAns ? .green.opacity(0.7) : selected ? .red.opacity(0.7) : Color.primary.opacity(0.08))
-            : selected ? .blue.opacity(0.7) : Color.primary.opacity(0.18)
+            : selected ? .blue.opacity(0.7) : GameColors.edge
         return Button { pick(i) } label: {
             HStack {
                 Text("\(pos + 1)").font(.caption.bold())
@@ -259,15 +259,15 @@ struct ReadingStepView: View {
     var summaryView: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("✏️ 用一句话（30 字以内）概括文章主旨（中文或日语）").font(.headline)
-            TextField("这篇文章主要说……", text: $summary, axis: .vertical).lineLimit(2...3).textFieldStyle(.roundedBorder)
+            TextField("这篇文章主要说……", text: $summary, axis: .vertical).lineLimit(2...3).textFieldStyle(GameTextFieldStyle())
             if !summaryFeedback.isEmpty { Text(summaryFeedback).font(.callout) }
             HStack {
                 if grading { ProgressView().controlSize(.small) }
                 Spacer()
                 if summaryFeedback.isEmpty {
-                    Button("提交") { gradeSummary() }.buttonStyle(.borderedProminent).disabled(summary.isEmpty || grading)
+                    Button("提交") { gradeSummary() }.buttonStyle(.game).disabled(summary.isEmpty || grading)
                 } else {
-                    Button("完成 ⏎") { finish() }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
+                    Button("完成 ⏎") { finish() }.buttonStyle(.game).keyboardShortcut(.defaultAction)
                 }
             }
         }

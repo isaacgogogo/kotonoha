@@ -12,7 +12,7 @@ struct N3View: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack { Text("🌱 N3 補強").font(.largeTitle.bold()); LevelPill(level: 3) }
+                    HStack { Text("🌱 N3 補強").font(.largeTitle.weight(.heavy)); LevelPill(level: 3) }
                     Text("把 N3 的词汇、汉字、语法补扎实。这里学过的内容也会进入每日复习；每日课程的新内容仍按 N2 进度安排。")
                         .foregroundStyle(.secondary)
                 }
@@ -85,7 +85,7 @@ struct N3View: View {
                 Spacer()
                 Button("开始") {
                     router.start(.practice("n3"), "N3 新内容") { N3.lesson() }
-                }.buttonStyle(.borderedProminent).tint(.teal).controlSize(.large).disabled(left == 0)
+                }.buttonStyle(.game).tint(.teal).controlSize(.large).disabled(left == 0)
             }
         }
     }
@@ -113,7 +113,7 @@ struct N3View: View {
                             }
                         }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.gamePlain)
                     .disabled(n == 0 || (t.needsVoice && !speech.naturalAvailable))
                 }
             }
@@ -140,7 +140,7 @@ struct N3View: View {
                                 Text("未作答").font(.caption).foregroundStyle(.secondary)
                             }
                         }.frame(maxWidth: .infinity).padding(.vertical, 8)
-                    }.buttonStyle(.bordered)
+                    }.buttonStyle(.gameSecondary)
                 }
             }
             Text("※ 均为原创题：文字・語彙（漢字読み・表記・文脈規定・言い換え類義・用法）/ 文法（文法形式・文の組み立て・文章の文法）/ 読解（短文・中文・長文・情報検索）/ 聴解（課題理解・ポイント理解・概要理解・発話表現・即時応答）。未配置自然语音时跳过聴解，总分按另两科折算。")

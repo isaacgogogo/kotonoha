@@ -9,15 +9,14 @@ struct ParticleDrillView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text("🔣 格助词").font(.largeTitle.bold())
+                Text("🔣 格助词").font(.largeTitle.weight(.heavy))
                 Text("从词汇和语法的例句里挖掉一个格助词，练习「が・を・に・で・へ・と・から・まで・より」的区分。容易两者皆可的组合（に/へ、から/より 等）不会同时出现在选项里。")
                     .foregroundStyle(.secondary)
 
                 CardBox(padding: 18) {
                     HStack {
-                        Picker("题数", selection: $count) {
-                            ForEach([10, 20, 30], id: \.self) { Text("\($0) 题").tag($0) }
-                        }.pickerStyle(.segmented).frame(width: 240)
+                        GameSegmented(label: "题数", selection: $count, options: [10, 20, 30].map { ("\($0) 题", $0) })
+                            .frame(width: 260)
                         Spacer()
                     }
                 }
@@ -59,7 +58,7 @@ struct ParticleDrillView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.gamePlain)
     }
 }
 
@@ -86,7 +85,7 @@ struct GamesView: View {
     var menu: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text("🎮 小游戏").font(.largeTitle.bold())
+                Text("🎮 小游戏").font(.largeTitle.weight(.heavy))
                 Text("累了就玩一局。用的都是 N2 词汇，优先出你已经学过的词。").foregroundStyle(.secondary)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: 14)], spacing: 14) {
                     card("time", "⏱️", "60 秒词义快答", "看日语选中文意思，答错扣 3 秒。连对有加成。", best: "最高 \(store.state.gameBest["time"] ?? 0) 题")
@@ -111,7 +110,7 @@ struct GamesView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.gamePlain)
     }
 
     /// 游戏用词：优先已学，不足时补上按学习顺序的前几百个
@@ -160,7 +159,7 @@ struct TimeAttackGame: View {
             if over { result }
             else if !running {
                 Text("看到日语单词，尽快选出中文意思（也可以按数字键 1–4）。答错扣 3 秒，连对 5 题以上每题 +1 秒。").foregroundStyle(.secondary)
-                Button("开始") { start() }.buttonStyle(.borderedProminent).tint(Theme.accent).controlSize(.large).keyboardShortcut(.defaultAction)
+                Button("开始") { start() }.buttonStyle(.game).tint(Theme.accent).controlSize(.large).keyboardShortcut(.defaultAction)
             } else if let v = cur {
                 HStack {
                     ProgressView(value: max(0, timeLeft), total: 60).tint(timeLeft < 10 ? .red : Theme.matcha)
@@ -177,7 +176,7 @@ struct TimeAttackGame: View {
                         HStack { Text("\(i + 1)").font(.caption.bold()); Text(c); Spacer() }
                             .padding(12).background(RoundedRectangle(cornerRadius: 10).fill(Color.secondary.opacity(0.08)))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.gamePlain)
                     .keyboardShortcut(KeyEquivalent(Character("\(i + 1)")), modifiers: [])
                 }
             }
@@ -201,7 +200,7 @@ struct TimeAttackGame: View {
                 }
             }
             HStack {
-                Button("再来一局") { start() }.buttonStyle(.borderedProminent).tint(Theme.accent).keyboardShortcut(.defaultAction)
+                Button("再来一局") { start() }.buttonStyle(.game).tint(Theme.accent).keyboardShortcut(.defaultAction)
                 Button("返回") { back() }
             }
         }
@@ -271,7 +270,7 @@ struct ShiritoriGame: View {
             GameHeader(title: "🔗 单词接龙", back: back)
             if !started {
                 Text("规则：上一个词的读音最后一个假名，就是下一个词读音的第一个假名（长音「ー」看前一个假名，小写「ゃ」按「や」算）。选项只显示汉字，要靠你认出读音。答错或超时游戏结束。").foregroundStyle(.secondary)
-                Button("开始") { start() }.buttonStyle(.borderedProminent).tint(Theme.accent).controlSize(.large).keyboardShortcut(.defaultAction)
+                Button("开始") { start() }.buttonStyle(.game).tint(Theme.accent).controlSize(.large).keyboardShortcut(.defaultAction)
             } else {
                 // 链条
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -305,7 +304,7 @@ struct ShiritoriGame: View {
                                 .frame(maxWidth: .infinity).padding(14)
                                 .background(RoundedRectangle(cornerRadius: 10).fill(Color.secondary.opacity(0.08)))
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.gamePlain)
                             .keyboardShortcut(KeyEquivalent(Character("\(i + 1)")), modifiers: [])
                         }
                     }
@@ -315,7 +314,7 @@ struct ShiritoriGame: View {
                     Text("本局接了 \(chain.count - 1) 个").font(.title2.bold())
                     if newBest { Text("🎉 新纪录！").foregroundStyle(Theme.gold).font(.headline) }
                     HStack {
-                        Button("再来一局") { start() }.buttonStyle(.borderedProminent).tint(Theme.accent).keyboardShortcut(.defaultAction)
+                        Button("再来一局") { start() }.buttonStyle(.game).tint(Theme.accent).keyboardShortcut(.defaultAction)
                         Button("返回") { back() }
                     }
                 }
@@ -416,7 +415,7 @@ struct MemoryGame: View {
                             .background(RoundedRectangle(cornerRadius: 10).fill(
                                 done.contains(t.pair) ? Color.green.opacity(0.18) : shown ? Theme.accent.opacity(0.18) : Theme.indigo.opacity(0.25)))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.gamePlain)
                     .disabled(shown)
                 }
             }
@@ -425,7 +424,7 @@ struct MemoryGame: View {
                 if newBest { Text("🎉 新纪录！").foregroundStyle(Theme.gold).font(.headline) }
                 ForEach(words, id: \.id) { v in Text("\(v.word)［\(v.reading)］\(v.meaning)").font(.custom(Theme.jpFont, size: 15)) }
                 HStack {
-                    Button("再来一局") { start() }.buttonStyle(.borderedProminent).tint(Theme.accent).keyboardShortcut(.defaultAction)
+                    Button("再来一局") { start() }.buttonStyle(.game).tint(Theme.accent).keyboardShortcut(.defaultAction)
                     Button("返回") { back() }
                 }
             }
@@ -501,7 +500,7 @@ struct RoundGame: View {
             GameHeader(title: title, back: back)
             if !started {
                 Text(rules).foregroundStyle(.secondary)
-                Button("开始") { start() }.buttonStyle(.borderedProminent).tint(Theme.accent).controlSize(.large).keyboardShortcut(.defaultAction)
+                Button("开始") { start() }.buttonStyle(.game).tint(Theme.accent).controlSize(.large).keyboardShortcut(.defaultAction)
             } else if over {
                 resultView
             } else if let r = round {
@@ -527,7 +526,7 @@ struct RoundGame: View {
                             .padding(12)
                             .background(RoundedRectangle(cornerRadius: 10).fill(bg(c, r)))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.gamePlain)
                         .disabled(picked != nil)
                         .keyboardShortcut(KeyEquivalent(Character("\(i + 1)")), modifiers: [])
                     }
@@ -539,7 +538,7 @@ struct RoundGame: View {
                             HStack {
                                 Spacer()
                                 Button(lives <= 0 ? "查看结果 ⏎" : "下一题 ⏎") { advance() }
-                                    .buttonStyle(.borderedProminent).tint(Theme.matcha).keyboardShortcut(.defaultAction)
+                                    .buttonStyle(.game).tint(Theme.matcha).keyboardShortcut(.defaultAction)
                             }
                         }
                     }
@@ -572,7 +571,7 @@ struct RoundGame: View {
                 }
             }
             HStack {
-                Button("再来一局") { start() }.buttonStyle(.borderedProminent).tint(Theme.accent).keyboardShortcut(.defaultAction)
+                Button("再来一局") { start() }.buttonStyle(.game).tint(Theme.accent).keyboardShortcut(.defaultAction)
                 Button("返回") { back() }
             }
         }

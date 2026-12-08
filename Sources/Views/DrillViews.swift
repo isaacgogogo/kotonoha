@@ -20,7 +20,7 @@ struct WordDrillView: View {
 
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text("🃏 记单词").font(.largeTitle.bold())
+                Text("🃏 记单词").font(.largeTitle.weight(.heavy))
                 Text("N2 词汇共 \(vocabKeys.count) 个：已学 \(learned) · 未学 \(unlearned) · 今天到期 \(due)").foregroundStyle(.secondary)
 
                 // 背新词
@@ -29,12 +29,11 @@ struct WordDrillView: View {
                         Text("📚 背新词").font(.headline)
                         Text("按学习顺序取出新词：先看词卡，再用 N2 真题题型（漢字読み・表記）检测，每 5 个一组做连连看。").font(.callout).foregroundStyle(.secondary)
                         HStack {
-                            Picker("数量", selection: $newCount) {
-                                ForEach([10, 20, 30, 50], id: \.self) { Text("\($0) 个").tag($0) }
-                            }.pickerStyle(.segmented).frame(width: 280)
+                            GameSegmented(label: "数量", selection: $newCount, options: [10, 20, 30, 50].map { ("\($0) 个", $0) })
+                                .frame(width: 300)
                             Spacer()
                             Button { startNew() } label: { Label("开始背新词", systemImage: "play.fill").frame(minWidth: 120) }
-                                .buttonStyle(.borderedProminent).tint(Theme.accent)
+                                .buttonStyle(.game).tint(Theme.accent)
                                 .disabled(unlearned == 0)
                         }
                     }
@@ -117,7 +116,7 @@ struct WordDrillView: View {
             }
             .opacity(disabled ? 0.5 : 1)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.gamePlain)
         .disabled(disabled)
     }
 
@@ -134,7 +133,7 @@ struct WordDrillView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.gamePlain)
     }
 }
 
@@ -150,14 +149,13 @@ struct SentenceDrillView: View {
         let learnedG = ContentLibrary.shared.grammar.filter { store.state.cards[$0.key] != nil }.count
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text("🔀 排列句子").font(.largeTitle.bold())
+                Text("🔀 排列句子").font(.largeTitle.weight(.heavy))
                 Text("N2「文の組み立て」专项：用 \(ContentLibrary.shared.grammar.count) 个 N2 语法的例句出题。已学语法 \(learnedG) 个。").foregroundStyle(.secondary)
 
                 CardBox(padding: 18) {
                     HStack(spacing: 20) {
-                        Picker("题数", selection: $count) {
-                            ForEach([5, 10, 20], id: \.self) { Text("\($0) 题").tag($0) }
-                        }.pickerStyle(.segmented).frame(width: 220)
+                        GameSegmented(label: "题数", selection: $count, options: [5, 10, 20].map { ("\($0) 题", $0) })
+                            .frame(width: 240)
                         Toggle("只用已学过的语法", isOn: $onlyLearned).disabled(learnedG < 5)
                         Spacer()
                     }
@@ -208,7 +206,7 @@ struct SentenceDrillView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.gamePlain)
     }
 }
 
@@ -240,7 +238,7 @@ struct ExtraTypeGrid: View {
                         }
                         .opacity(off ? 0.5 : 1)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.gamePlain)
                     .disabled(off)
                 }
             }

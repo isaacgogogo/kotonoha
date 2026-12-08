@@ -30,7 +30,7 @@ struct TadokuView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("📚 多読").font(.largeTitle.bold())
+                        Text("📚 多読").font(.largeTitle.weight(.heavy))
                         Text("读轻松有趣的故事，不查词典、不回读、看不懂就跳过。读得多，速度和语感自然会上来。")
                             .foregroundStyle(.secondary)
                     }
@@ -98,14 +98,13 @@ struct TadokuView: View {
                             Button { theme = t; custom = "" } label: {
                                 Text(t).padding(.horizontal, 10).padding(.vertical, 5)
                                     .background(Capsule().fill(theme == t && custom.isEmpty ? Theme.matcha.opacity(0.25) : Color.secondary.opacity(0.1)))
-                            }.buttonStyle(.plain)
+                            }.buttonStyle(.gamePlain)
                         }
                     }
-                    TextField("或者自己写题材，比如：猫咪侦探、便利店的夜班……", text: $custom).textFieldStyle(.roundedBorder)
+                    TextField("或者自己写题材，比如：猫咪侦探、便利店的夜班……", text: $custom).textFieldStyle(GameTextFieldStyle())
                     HStack(spacing: 14) {
-                        Picker("长度", selection: $lengthIdx) {
-                            ForEach(Tadoku.lengths.indices, id: \.self) { Text(Tadoku.lengths[$0].label).tag($0) }
-                        }.pickerStyle(.segmented).frame(width: 300)
+                        GameSegmented(label: "长度", selection: $lengthIdx, options: Tadoku.lengths.indices.map { (Tadoku.lengths[$0].label, $0) })
+                            .frame(width: 330)
                         HStack(spacing: 4) {
                             Text("难度：\(Tadoku.levelName(store.state.tadokuLevel))").monospacedDigit()
                             Stepper("", value: Binding(get: { store.state.tadokuLevel.rounded() },
@@ -115,7 +114,7 @@ struct TadokuView: View {
                         Spacer()
                         if generating { ProgressView().controlSize(.small) }
                         Button(generating ? "正在写故事…" : "生成并开始读") { generate() }
-                            .buttonStyle(.borderedProminent).tint(Theme.matcha).disabled(generating)
+                            .buttonStyle(.game).tint(Theme.matcha).disabled(generating)
                     }
                     if generating { Text("AI 正在按你的水平写故事，大约需要半分钟到一分钟。").font(.caption).foregroundStyle(.secondary) }
                 } else {
@@ -125,7 +124,7 @@ struct TadokuView: View {
                         let pool = ContentLibrary.shared.readings
                         let unread = pool.filter { p in !log.contains { $0.storyID == "rd-\(p.id)" } }
                         if let p = (unread.isEmpty ? pool : unread).randomElement() { open = (Tadoku.fromReading(p), 1) }
-                    }.buttonStyle(.borderedProminent).tint(Theme.matcha)
+                    }.buttonStyle(.game).tint(Theme.matcha)
                 }
                 if !err.isEmpty { Text(err).font(.callout).foregroundStyle(.red) }
             }
@@ -171,9 +170,9 @@ struct TadokuView: View {
                         }
                         Spacer()
                         Button(rs.isEmpty ? "阅读" : "再读一遍") { open = (s, (rs.map(\.pass).max() ?? 0) + 1) }
-                            .buttonStyle(.bordered)
+                            .buttonStyle(.gameSecondary)
                         Button(role: .destructive) { shelf.remove(s.id) } label: { Image(systemName: "trash") }
-                            .buttonStyle(.borderless).help("从书架移除（阅读记录保留）")
+                            .buttonStyle(.gameLink).help("从书架移除（阅读记录保留）")
                     }
                 }
             }
@@ -192,8 +191,8 @@ struct TadokuView: View {
                     Text("\(mined.count) 句 · 今天到期 \(due) 句").foregroundStyle(.secondary)
                     Spacer()
                     if !mined.isEmpty {
-                        Button(showMined ? "收起" : "查看全部") { showMined.toggle() }.buttonStyle(.borderless)
-                        Button("复习摘句") { reviewMined() }.buttonStyle(.borderedProminent).tint(Theme.gold)
+                        Button(showMined ? "收起" : "查看全部") { showMined.toggle() }.buttonStyle(.gameLink)
+                        Button("复习摘句") { reviewMined() }.buttonStyle(.game).tint(Theme.gold)
                     }
                 }
                 Text(mined.isEmpty ? "阅读时点一下句子，再点「摘句」，就能收藏下来。摘下的句子会加入每日复习。"
@@ -209,7 +208,7 @@ struct TadokuView: View {
                             }
                             Spacer()
                             SpeakButton(text: m.ja)
-                            Button(role: .destructive) { Tadoku.unmine(m) } label: { Image(systemName: "trash") }.buttonStyle(.borderless)
+                            Button(role: .destructive) { Tadoku.unmine(m) } label: { Image(systemName: "trash") }.buttonStyle(.gameLink)
                         }
                         Divider()
                     }
@@ -304,7 +303,7 @@ struct TadokuReaderView: View {
     var topBar: some View {
         HStack(spacing: 10) {
             Button { speech.stop(); close(nil) } label: { Label("书架", systemImage: "chevron.left") }
-                .buttonStyle(.borderless)
+                .buttonStyle(.gameLink)
             Text(story.title).font(.custom(Theme.jpFont, size: 18).bold()).lineLimit(1)
             Pill(text: Tadoku.levelName(story.level), color: Theme.matcha)
             if pass > 1 { Pill(text: "第 \(pass) 遍", color: Theme.gold) }
@@ -316,9 +315,9 @@ struct TadokuReaderView: View {
                     }
                 }
                 Button { showTimer.toggle() } label: { Image(systemName: showTimer ? "timer" : "timer.circle") }
-                    .buttonStyle(.borderless).help(showTimer ? "隐藏计时（仍会记录用时）" : "显示计时")
-                Button { fontSize = max(15, fontSize - 2) } label: { Image(systemName: "textformat.size.smaller") }.buttonStyle(.borderless)
-                Button { fontSize = min(34, fontSize + 2) } label: { Image(systemName: "textformat.size.larger") }.buttonStyle(.borderless)
+                    .buttonStyle(.gameLink).help(showTimer ? "隐藏计时（仍会记录用时）" : "显示计时")
+                Button { fontSize = max(15, fontSize - 2) } label: { Image(systemName: "textformat.size.smaller") }.buttonStyle(.gameLink)
+                Button { fontSize = min(34, fontSize + 2) } label: { Image(systemName: "textformat.size.larger") }.buttonStyle(.gameLink)
             }
         }
         .padding(.horizontal, 20).padding(.vertical, 10)
@@ -397,7 +396,7 @@ struct TadokuReaderView: View {
                 Spacer()
             }
             Button("读完了") { finish() }
-                .buttonStyle(.borderedProminent).tint(Theme.matcha)
+                .buttonStyle(.game).tint(Theme.matcha)
         }
         .padding(.horizontal, 20).padding(.vertical, 12)
     }
@@ -435,7 +434,7 @@ struct TadokuReaderView: View {
     var finishView: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text(pass == 1 ? "🎉 读完了！" : "🎉 第 \(pass) 遍读完了！").font(.largeTitle.bold())
+                Text(pass == 1 ? "🎉 读完了！" : "🎉 第 \(pass) 遍读完了！").font(.largeTitle.weight(.heavy))
                 HStack(spacing: 12) {
                     stat("字数", "\(story.chars) 字")
                     stat("用时", timeText(seconds))
@@ -477,8 +476,8 @@ struct TadokuReaderView: View {
                     }
                 }
                 HStack {
-                    Button("再读一遍") { close(pass + 1) }.buttonStyle(.bordered)
-                    Button("回到书架") { close(nil) }.buttonStyle(.borderedProminent).tint(Theme.matcha)
+                    Button("再读一遍") { close(pass + 1) }.buttonStyle(.gameSecondary)
+                    Button("回到书架") { close(nil) }.buttonStyle(.game).tint(Theme.matcha)
                         .disabled(pass == 1 && rated == nil)
                     if pass == 1 && rated == nil { Text("先选一下感受").font(.caption).foregroundStyle(.secondary) }
                 }
@@ -491,7 +490,7 @@ struct TadokuReaderView: View {
 
     func rateButton(_ v: Int, _ t: String) -> some View {
         Button { rate(v) } label: { Text(t).frame(minWidth: 90) }
-            .buttonStyle(.bordered)
+            .buttonStyle(.gameSecondary)
             .tint(rated == v ? Theme.matcha : nil)
             .disabled(rated != nil)
     }

@@ -35,7 +35,7 @@ struct VocabLibraryView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("📘 词汇本").font(.largeTitle.bold())
+                Text("📘 词汇本").font(.largeTitle.weight(.heavy))
                 Text("\(all.count) 词").foregroundStyle(.secondary)
                 Spacer()
                 Button("练习当前列表") {
@@ -48,19 +48,18 @@ struct VocabLibraryView: View {
                 }.disabled(items.isEmpty)
             }
             HStack {
-                TextField("搜索 単語 / よみ / 中文", text: $search).textFieldStyle(.roundedBorder).frame(width: 240)
+                TextField("搜索 単語 / よみ / 中文", text: $search).textFieldStyle(GameTextFieldStyle()).frame(width: 240)
                 LevelFilter(level: $lv)
                 Picker("周", selection: $week) {
                     Text("全部周").tag(0)
                     ForEach(1...12, id: \.self) { Text("第 \($0) 周").tag($0) }
                 }.frame(width: 130)
-                Picker("", selection: $filter) {
-                    Text("全部").tag(0); Text("未学").tag(1); Text("学习中").tag(2); Text("已掌握").tag(3)
-                }.pickerStyle(.segmented).frame(width: 260)
+                GameSegmented(selection: $filter, options: [("全部", 0), ("未学", 1), ("学习中", 2), ("已掌握", 3)])
+                    .frame(width: 290)
             }
             if ai.available {
                 HStack {
-                    TextField("AI 扩充词库：输入主题（如「金融」「環境問題」）", text: $genTheme).textFieldStyle(.roundedBorder)
+                    TextField("AI 扩充词库：输入主题（如「金融」「環境問題」）", text: $genTheme).textFieldStyle(GameTextFieldStyle())
                     Button(generating ? "生成中…" : "生成 20 个 N2 词") {
                         generating = true; msg = ""
                         Task {
@@ -82,6 +81,8 @@ struct VocabLibraryView: View {
                 TableColumn("熟练度") { v in masteryView(store.state.cards[v.key]) }.width(90)
                 TableColumn("") { v in SpeakButton(text: v.word) }.width(30)
             }
+            .alternatingRowBackgrounds(.disabled)
+            .gamePanelList()
         }
         .padding(24)
     }
@@ -123,7 +124,7 @@ struct GrammarDictView: View {
     var body: some View {
         HSplitView {
             VStack(alignment: .leading) {
-                TextField("搜索语法", text: $search).textFieldStyle(.roundedBorder)
+                TextField("搜索语法", text: $search).textFieldStyle(GameTextFieldStyle())
                 LevelFilter(level: $lv)
                 List(selection: $sel) {
                     ForEach(groups, id: \.0) { g in
@@ -140,6 +141,7 @@ struct GrammarDictView: View {
                         }
                     }
                 }
+                .gamePanelList()
                 Text("共 \(all.count) 项").font(.caption).foregroundStyle(.secondary)
             }
             .frame(minWidth: 240, maxWidth: 320)
@@ -207,22 +209,20 @@ struct ReadingLibraryView: View {
         let lib = ContentLibrary.shared
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("📖 阅读训练").font(.largeTitle.bold())
+                Text("📖 阅读训练").font(.largeTitle.weight(.heavy))
                 Text("共 \(lib.readings.count) 篇 · \(lib.readings.reduce(0) { $0 + $1.questions.count }) 题 · 已读 \(store.state.readingDone.count)").foregroundStyle(.secondary)
                 Spacer()
                 if ai.available {
-                    Picker("", selection: $genKind) {
-                        ForEach(["短文", "中文", "長文"], id: \.self) { Text($0) }
-                    }.pickerStyle(.segmented).frame(width: 180)
+                    GameSegmented(selection: $genKind, options: ["短文", "中文", "長文"].map { ($0, $0) })
+                        .frame(width: 200)
                     Button(generating ? "AI 出题中…" : "AI 生成新文章") { generate() }.disabled(generating)
                 }
             }
             HStack {
-                Picker("", selection: $kindFilter) {
-                    ForEach(Self.kinds, id: \.self) { k in
-                        Text(k == "全部" ? k : "\(k) \(lib.readings.filter { $0.kind == k }.count)").tag(k)
-                    }
-                }.pickerStyle(.segmented).frame(maxWidth: 560)
+                GameSegmented(selection: $kindFilter, options: Self.kinds.map { k in
+                    (k == "全部" ? k : "\(k) \(lib.readings.filter { $0.kind == k }.count)", k)
+                })
+                .frame(maxWidth: 600)
                 LevelFilter(level: $lv)
                 Toggle("只看未读", isOn: $unreadOnly)
                 Spacer()
@@ -230,7 +230,7 @@ struct ReadingLibraryView: View {
                     let pool = filtered.filter { !store.state.readingDone.contains($0.id) }
                     open = (pool.isEmpty ? filtered : pool).randomElement()
                 } label: { Label("随机一篇", systemImage: "shuffle") }
-                    .buttonStyle(.borderedProminent).tint(Theme.matcha).disabled(filtered.isEmpty)
+                    .buttonStyle(.game).tint(Theme.matcha).disabled(filtered.isEmpty)
             }
             if let note = Self.kindNote[kindFilter] { Text(note).font(.callout).foregroundStyle(.secondary) }
             if !err.isEmpty { Text(err).foregroundStyle(.red).font(.caption) }
@@ -252,8 +252,9 @@ struct ReadingLibraryView: View {
                         Text("第 \(p.week) 周").font(.caption).foregroundStyle(.secondary)
                         if store.state.readingDone.contains(p.id) { Image(systemName: "checkmark.seal.fill").foregroundStyle(.green) }
                     }
-                }.buttonStyle(.plain)
+                }.buttonStyle(.gamePlain)
             }
+            .gamePanelList()
         }
         .padding(24)
         .sheet(item: $open) { p in
@@ -302,7 +303,7 @@ struct ListeningCenterView: View {
         let lib = ContentLibrary.shared
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("🎧 聴解ラジオ").font(.largeTitle.bold())
+                Text("🎧 聴解ラジオ").font(.largeTitle.weight(.heavy))
                 Spacer()
                 if ai.available && speech.naturalAvailable {
                     Button(generating ? "AI 出题中…" : "AI 生成新对话") {
@@ -322,7 +323,7 @@ struct ListeningCenterView: View {
                         let qs = items.shuffled().prefix(5).map { QuestionFactory.listening($0) }
                         return qs.map { .question($0) }
                     }
-                }.buttonStyle(.borderedProminent).tint(.purple).disabled(!speech.naturalAvailable)
+                }.buttonStyle(.game).tint(.purple).disabled(!speech.naturalAvailable)
             }
             if !err.isEmpty { Text(err).foregroundStyle(.red).font(.caption) }
             CardBox {
@@ -351,6 +352,7 @@ struct ListeningCenterView: View {
                     }.disabled(!speech.naturalAvailable)
                 }
             }
+            .gamePanelList()
         }
         .padding(24)
     }
@@ -365,7 +367,7 @@ struct TranslateWorkshopView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("✍️ 翻訳工房").font(.largeTitle.bold())
+            Text("✍️ 翻訳工房").font(.largeTitle.weight(.heavy))
             Text(ai.available ? "AI 老师逐句批改，给出分数、修改版本和点评。" : "当前为离线评估（与参考答案对比）。在设置中填写 Claude API Key 可获得 AI 批改。")
                 .foregroundStyle(.secondary)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 14)], spacing: 14) {
@@ -400,6 +402,6 @@ struct TranslateWorkshopView: View {
                     Text(d).font(.callout).foregroundStyle(.secondary)
                 }
             }
-        }.buttonStyle(.plain)
+        }.buttonStyle(.gamePlain)
     }
 }

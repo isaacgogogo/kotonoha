@@ -19,7 +19,7 @@ struct KotonohaApp: App {
                     Reminders.schedule(hour: s.reminderHour, minute: s.reminderMinute, on: s.remindersOn)
                 }
         }
-        .windowStyle(.titleBar)
+        .windowStyle(.hiddenTitleBar)
         .commands {
             CommandGroup(replacing: .newItem) {}
             CommandMenu("前往") {
@@ -36,6 +36,11 @@ struct KotonohaApp: App {
 
         MenuBarExtra {
             QuickReviewView()
+                .fontDesign(.rounded)
+                .tint(Theme.accent)
+                .buttonStyle(.gameSecondary)
+                .toggleStyle(GameToggleStyle())
+                .progressViewStyle(GameProgressStyle())
                 .environmentObject(store)
                 .environmentObject(speech)
                 .environmentObject(ai)
@@ -46,6 +51,11 @@ struct KotonohaApp: App {
 
         Settings {
             SettingsView()
+                .fontDesign(.rounded)
+                .tint(Theme.accent)
+                .buttonStyle(.gameSecondary)
+                .toggleStyle(GameToggleStyle())
+                .progressViewStyle(GameProgressStyle())
                 .environmentObject(store)
                 .environmentObject(speech)
                 .environmentObject(ai)
@@ -62,7 +72,7 @@ enum Theme {
     static let matcha = Color(red: 0.45, green: 0.62, blue: 0.36)
     static let gold = Color(red: 0.90, green: 0.68, blue: 0.20)
     static let paper = Color(nsColor: .textBackgroundColor)
-    static let jpFont = "Hiragino Mincho ProN"
+    static let jpFont = "Hiragino Maru Gothic ProN"   // 圆体：更有游戏感
 
     static func skillColor(_ s: Skill) -> Color {
         switch s {
@@ -83,8 +93,8 @@ struct CardBox<Content: View>: View {
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 14).fill(Color(nsColor: .controlBackgroundColor)))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.primary.opacity(0.06)))
+            .background(GamePanelBackground())
+            .padding(.bottom, 5)
     }
 }
 
@@ -92,9 +102,10 @@ struct Pill: View {
     let text: String
     var color: Color = Theme.accent
     var body: some View {
-        Text(text).font(.caption.bold())
-            .padding(.horizontal, 8).padding(.vertical, 3)
-            .background(Capsule().fill(color.opacity(0.15)))
+        Text(text).font(.caption.weight(.heavy))
+            .padding(.horizontal, 9).padding(.vertical, 3)
+            .background(Capsule().fill(color.opacity(0.16)))
+            .overlay(Capsule().strokeBorder(color.opacity(0.45), lineWidth: 1.5))
             .foregroundStyle(color)
     }
 }
@@ -111,9 +122,8 @@ struct LevelPill: View {
 struct LevelFilter: View {
     @Binding var level: Int
     var body: some View {
-        Picker("", selection: $level) {
-            Text("全部").tag(0); Text("N2").tag(2); Text("N3").tag(3)
-        }.pickerStyle(.segmented).frame(width: 150).help("按 JLPT 级别筛选")
+        GameSegmented(selection: $level, options: [("全部", 0), ("N2", 2), ("N3", 3)])
+            .frame(width: 170).help("按 JLPT 级别筛选")
     }
 }
 
@@ -128,9 +138,10 @@ struct RingView: View {
     var color: Color = Theme.accent
     var body: some View {
         ZStack {
-            Circle().stroke(color.opacity(0.15), lineWidth: lineWidth)
+            Circle().stroke(GameColors.track, lineWidth: lineWidth)
             Circle().trim(from: 0, to: max(0.001, min(1, value)))
-                .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .stroke(AngularGradient(colors: [color.opacity(0.75), color, Theme.gold], center: .center, startAngle: .degrees(0), endAngle: .degrees(360 * max(0.001, min(1, value)))),
+                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .animation(.easeOut(duration: 0.8), value: value)
         }
@@ -151,13 +162,7 @@ struct Kotone: View {
         }
     }
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            TownieAvatar(t: Cast.kotone, expr: Self.expr(mood), size: 46)
-            Text(line)
-                .font(.callout)
-                .padding(10)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Theme.gold.opacity(0.15)))
-        }
+        RPGDialog(t: Cast.kotone, expr: Self.expr(mood), text: line)
     }
 }
 
@@ -211,7 +216,7 @@ struct SpeakButton: View {
             Button { speech.speak(text, speaker: speaker, seed: text) } label: {
                 Image(systemName: "speaker.wave.2.fill")
             }
-            .buttonStyle(.borderless)
+            .buttonStyle(.gameLink)
             .help(speech.naturalAvailable ? "朗读" : "朗读（系统语音，建议在设置中配置自然语音）")
         }
     }

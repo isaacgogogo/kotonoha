@@ -466,7 +466,7 @@
 		CAA54BBED5EC02430647A0B7 /* v_haru_ceb14461c43cb541.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = v_haru_ceb14461c43cb541.mp3; sourceTree = "<group>"; };
 		CAA945BFB3F7D3615EF9ED48 /* v_shizuku_42d6cb4c7cf1dc86.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = v_shizuku_42d6cb4c7cf1dc86.mp3; sourceTree = "<group>"; };
 		CD05D0EDF0C8E37511E22777 /* v_gonda_176f5b911326e3f8.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = v_gonda_176f5b911326e3f8.mp3; sourceTree = "<group>"; };
-		CDA0CC500003B66874499EB9 /* n3_vocab.tsv */ = {isa = PBXFileReference; path = n3_vocab.tsv; sourceTree = "<group>"; };
+		CDA0CC500003B66874499EB9 /* n3_vocab.tsv */ = {isa = PBXFileReference; lastKnownFileType = text; path = n3_vocab.tsv; sourceTree = "<group>"; };
 		CF1C1C4EEE3E637025D248AD /* v_gonda_1343e0430cdb4b3d.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = v_gonda_1343e0430cdb4b3d.mp3; sourceTree = "<group>"; };
 		CF4096576559C9CE9E8AD6F1 /* Motivation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Motivation.swift; sourceTree = "<group>"; };
 		D13D8B4CD3E1611FBE11AFB1 /* v_kotone_c34b5e5df50bc893.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = v_kotone_c34b5e5df50bc893.mp3; sourceTree = "<group>"; };
@@ -501,7 +501,7 @@
 		F0A0B41F23ED414E12816E68 /* v_kotone_a9233a4f23970285.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = v_kotone_a9233a4f23970285.mp3; sourceTree = "<group>"; };
 		F0A3C2A7D9A393CB34289A9C /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		F0B121EC1C055191245792E5 /* v_chiyo_33b055523758eec1.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = v_chiyo_33b055523758eec1.mp3; sourceTree = "<group>"; };
-		F11D79A6035B8BDCB6D8FCA6 /* vocab.tsv */ = {isa = PBXFileReference; path = vocab.tsv; sourceTree = "<group>"; };
+		F11D79A6035B8BDCB6D8FCA6 /* vocab.tsv */ = {isa = PBXFileReference; lastKnownFileType = text; path = vocab.tsv; sourceTree = "<group>"; };
 		F1469CBC6C8BCF2D060F27AA /* DailyGoalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyGoalView.swift; sourceTree = "<group>"; };
 		F3C13A17C15BDABFE7887D16 /* v_kotone_c10fed305efbeb0a.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = v_kotone_c10fed305efbeb0a.mp3; sourceTree = "<group>"; };
 		F4FCA58564AFD4B175C66A2F /* v_shizuku_6e33f778a00f5b0b.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = v_shizuku_6e33f778a00f5b0b.mp3; sourceTree = "<group>"; };
@@ -891,11 +891,6 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1600;
-				TargetAttributes = {
-					271C1C84CDDC61F093B3EDDD = {
-						ProvisioningStyle = Manual;
-					};
-				};
 			};
 			buildConfigurationList = 4E464822EC891E7EE861B189 /* Build configuration list for PBXProject "Kotonoha" */;
 			developmentRegion = en;
@@ -1315,9 +1310,10 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_IDENTITY = "-";
-				CODE_SIGN_STYLE = Manual;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
+				DEVELOPMENT_TEAM = 2B34ABV9RT;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -1329,8 +1325,9 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = app.kotonoha.n2;
+				PRODUCT_BUNDLE_IDENTIFIER = app.isaac.kotonoha;
 				PRODUCT_NAME = Kotonoha;
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				SDKROOT = macosx;
 			};
 			name = Debug;
@@ -1339,9 +1336,10 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_IDENTITY = "-";
-				CODE_SIGN_STYLE = Manual;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
+				DEVELOPMENT_TEAM = 2B34ABV9RT;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -1353,8 +1351,9 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = app.kotonoha.n2;
+				PRODUCT_BUNDLE_IDENTIFIER = app.isaac.kotonoha;
 				PRODUCT_NAME = Kotonoha;
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				SDKROOT = macosx;
 			};
 			name = Release;

@@ -68,7 +68,7 @@ struct LessonPathView: View {
                         .shadow(color: l.kind.color.opacity(0.5), radius: 6, y: 3)
                     Text(l.kind.emoji).font(.system(size: 32))
                     TownieAvatar(t: Cast.host(for: l.kind), expr: .happy, size: 38)
-                        .background(Circle().fill(Color(nsColor: .windowBackgroundColor)).padding(2))
+                        .background(Circle().fill(GameColors.panel).padding(2))
                         .offset(x: 34, y: 30)
                 }
                 VStack(alignment: .leading, spacing: 3) {
@@ -80,7 +80,7 @@ struct LessonPathView: View {
                 .frame(width: 150, alignment: .leading)
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.gamePlain)
         .offset(x: 81)
         .help("开始这一关")
     }
@@ -103,10 +103,7 @@ struct LessonPathView: View {
     var trophy: some View {
         let allDone = upcoming.isEmpty && ready
         return HStack(spacing: 12) {
-            ZStack {
-                Circle().fill(allDone ? Theme.gold : Color.secondary.opacity(0.12)).frame(width: 60, height: 60)
-                Text(allDone ? "🏆" : "🎁").font(.system(size: 28)).grayscale(allDone ? 0 : 0.6)
-            }
+            TreasureChest(open: allDone, size: 64).id(allDone)
             Text(allDone ? "今日全部通关！" : "全部通关：+50 XP")
                 .font(.callout).foregroundStyle(allDone ? .primary : .secondary)
                 .frame(width: 150, alignment: .leading)

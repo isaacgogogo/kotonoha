@@ -109,63 +109,66 @@ struct RootView: View {
     @EnvironmentObject var store: UserStore
     @ObservedObject private var router = Router.shared
     @State private var askGoal = false
+    /// 调试：-resultDemo 用假数据预览结算页（不写入学习记录）
+    @State private var resultDemo = false
 
     var body: some View {
-        NavigationSplitView {
-            // 不依赖 List(selection:)：在本布局下系统选中机制不触发，改为每行一个按钮直接切换页面
-            List {
-                ForEach(NavItem.sections, id: \.0) { sec in
-                    Section(sec.0) {
-                        ForEach(sec.1) { item in
-                            SidebarRow(item: item, badge: badge(item), selected: router.nav == item) {
-                                router.nav = item
-                            }
-                        }
+        HStack(spacing: 0) {
+            GameSidebar(badge: badge)
+                .frame(width: 232)
+            VStack(spacing: 0) {
+                GameHUD()
+                Group {
+                    switch router.nav {
+                    case .home:
+                        if store.state.placementDone { HomeView() } else { WelcomeView().frame(maxWidth: 680) }
+                    case .league: LeagueView()
+                    case .achievements: AchievementsView()
+                    case .cast: CastView()
+                    case .map: TownMapView()
+                    case .n3: N3View()
+                    case .yokai: YokaiView()
+                    case .cards: KanjiCardsView()
+                    case .vocab: VocabLibraryView()
+                    case .grammar: GrammarDictView()
+                    case .readingLib: ReadingLibraryView()
+                    case .tadoku: TadokuView()
+                    case .wordDrill: WordDrillView()
+                    case .sentenceDrill: SentenceDrillView()
+                    case .particles: ParticleDrillView()
+                    case .games: GamesView()
+                    case .listening: ListeningCenterView()
+                    case .translate: TranslateWorkshopView()
+                    case .chat: ChatView()
+                    case .essay: EssayView()
+                    case .mock: MockExamView()
+                    case .stats: StatsView()
+                    case .settings: SettingsView().gamePanelList().padding(20)
                     }
                 }
+                .id(router.nav)
+                .transition(.asymmetric(insertion: .opacity.combined(with: .offset(y: 24)).animation(.easeOut(duration: 0.3).delay(0.16)),
+                                        removal: .opacity.animation(.easeIn(duration: 0.12))))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                // 切换页面时一团云飘过，盖住页面替换的瞬间
+                .overlay { CloudWipe().id(router.nav) }
+                .clipped()
             }
-            .listStyle(.sidebar)
-            .navigationSplitViewColumnWidth(min: 190, ideal: 210)
-            .safeAreaInset(edge: .bottom) { SidebarFooter() }
-        } detail: {
-            Group {
-                switch router.nav {
-                case .home:
-                    if store.state.placementDone { HomeView() } else { WelcomeView().frame(maxWidth: 640) }
-                case .league: LeagueView()
-                case .achievements: AchievementsView()
-                case .cast: CastView()
-                case .map: TownMapView()
-                case .n3: N3View()
-                case .yokai: YokaiView()
-                case .cards: KanjiCardsView()
-                case .vocab: VocabLibraryView()
-                case .grammar: GrammarDictView()
-                case .readingLib: ReadingLibraryView()
-                case .tadoku: TadokuView()
-                case .wordDrill: WordDrillView()
-                case .sentenceDrill: SentenceDrillView()
-                case .particles: ParticleDrillView()
-                case .games: GamesView()
-                case .listening: ListeningCenterView()
-                case .translate: TranslateWorkshopView()
-                case .chat: ChatView()
-                case .essay: EssayView()
-                case .mock: MockExamView()
-                case .stats: StatsView()
-                case .settings: SettingsView().padding()
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .background(GameBackdrop())
+        .fontDesign(.rounded)
+        .tint(Theme.accent)
+        .buttonStyle(.gameSecondary)
+        .progressViewStyle(GameProgressStyle())
+        .toggleStyle(GameToggleStyle())
         .environmentObject(router)
         .overlay {
             if askGoal && router.session == nil {
                 ZStack {
                     Color.black.opacity(0.35).ignoresSafeArea()
                     DailyGoalSheet { askGoal = false }
-                        .background(RoundedRectangle(cornerRadius: 14).fill(Color(nsColor: .windowBackgroundColor)))
-                        .shadow(radius: 20)
+                        .background(GamePanelBackground(radius: 22))
+                        .shadow(color: .black.opacity(0.3), radius: 20)
                 }
                 .transition(.opacity)
             }
@@ -179,8 +182,8 @@ struct RootView: View {
                         Text(msg).font(.callout).foregroundStyle(.secondary)
                     }
                     .padding(.horizontal, 28).padding(.vertical, 22)
-                    .background(RoundedRectangle(cornerRadius: 14).fill(.regularMaterial))
-                    .shadow(radius: 12)
+                    .background(GamePanelBackground(radius: 18))
+                    .shadow(color: .black.opacity(0.25), radius: 12)
                 }
                 .transition(.opacity)
             }
@@ -190,16 +193,21 @@ struct RootView: View {
                 ZStack {
                     Color.black.opacity(0.35).ignoresSafeArea()
                     LeagueSettlementView(r: r) { store.update { $0.league.pending = nil } }
-                        .background(RoundedRectangle(cornerRadius: 16).fill(Color(nsColor: .windowBackgroundColor)))
-                        .shadow(radius: 20)
+                        .background(GamePanelBackground(radius: 22))
+                        .shadow(color: .black.opacity(0.3), radius: 20)
                 }
                 .transition(.opacity)
             }
         }
-        .onAppear { DispatchQueue.main.async { League.settleIfNeeded(); Quests.ensureToday(); var ev = MotivationEvents(); Quests.claim(into: &ev); Achievements.check(into: &ev); checkDailyGoal(); TownieVoice.shared.prefetchAll()
+        .onAppear { GameCursor.install(); DispatchQueue.main.async { League.settleIfNeeded(); Quests.ensureToday(); var ev = MotivationEvents(); Quests.claim(into: &ev); Achievements.check(into: &ev); checkDailyGoal(); TownieVoice.shared.prefetchAll()
             #if DEBUG
+            // 调试：-forceDark / -forceLight 强制外观，方便检查两种配色
+            if CommandLine.arguments.contains("-forceDark") { NSApp.appearance = NSAppearance(named: .darkAqua) }
+            if CommandLine.arguments.contains("-forceLight") { NSApp.appearance = NSAppearance(named: .aqua) }
+            if CommandLine.arguments.contains("-resultDemo") { resultDemo = true }
             SpeakingCoach.selfTestIfRequested()
             AvatarSheet.renderIfRequested()
+            CursorSheet.renderIfRequested()
             if CommandLine.arguments.contains("-speakDemo") {
                 let vs = ContentLibrary.shared.vocab.filter { !$0.exJa.isEmpty && $0.exJa.count <= 30 }.shuffled().prefix(2)
                 let qs = vs.map { QuestionFactory.speak($0.exJa, zh: $0.exZh, skill: .vocab, key: nil, title: "口语 · 读句子", explanation: $0.word) }
@@ -210,10 +218,31 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             League.settleIfNeeded(); Quests.ensureToday(); var ev = MotivationEvents(); Quests.claim(into: &ev); Achievements.check(into: &ev); checkDailyGoal()
         }
+        .sheet(isPresented: $resultDemo) {
+            ScrollView {
+                LessonResultView(kind: .words, title: "結算デモ", stars: 3, correct: 12, answered: 12, xp: 180, bestCombo: 12,
+                                 sealed: [], seconds: 245, next: nil, dayDone: false, streakExtended: false, milestone: false,
+                                 rankBefore: 3, rankAfter: 1, events: MotivationEvents(), host: Cast.kotone, affinityUp: nil,
+                                 close: { resultDemo = false }, startNext: { _ in })
+                .padding(28)
+                .frame(maxWidth: 820)
+                .frame(maxWidth: .infinity)
+            }
+            .background(GameBackdrop())
+            .fontDesign(.rounded)
+            .tint(Theme.accent)
+            .buttonStyle(.gameSecondary)
+            .frame(width: 900, height: 720)
+        }
         .sheet(item: $router.session) { s in
             SessionView(session: s)
                 .id(s.id)   // 换下一关时重置整个会话状态
                 .environmentObject(router)
+                .fontDesign(.rounded)
+                .tint(Theme.accent)
+                .buttonStyle(.gameSecondary)
+                .progressViewStyle(GameProgressStyle())
+                .toggleStyle(GameToggleStyle())
                 .frame(minWidth: 900, minHeight: 680)
         }
     }
@@ -249,62 +278,231 @@ struct Spinner: NSViewRepresentable {
     func updateNSView(_ p: NSProgressIndicator, context: Context) { p.startAnimation(nil) }
 }
 
-struct SidebarRow: View {
+// MARK: - 游戏菜单（左侧）
+
+extension NavItem {
+    /// 每个分组一种颜色，图标放在彩色小方块里
+    var color: Color {
+        switch self {
+        case .home, .league, .map, .n3: return Theme.accent
+        case .cast, .achievements, .yokai, .cards: return Color(nsColor: Color.hex(0xE89B2C))
+        case .vocab, .grammar: return Color(nsColor: Color.hex(0x3E8ED0))
+        case .stats, .settings: return Color(nsColor: Color.hex(0x8A8FA8))
+        default: return Theme.matcha
+        }
+    }
+}
+
+struct GameSidebar: View {
+    let badge: (NavItem) -> Int
+    @EnvironmentObject var store: UserStore
+    @ObservedObject private var router = Router.shared
+
+    var body: some View {
+        VStack(spacing: 0) {
+            // 标志
+            VStack(spacing: 2) {
+                Text("言の葉町")
+                    .font(.custom(Theme.jpFont, size: 28).weight(.heavy))
+                    .foregroundStyle(LinearGradient(colors: [.white, GameColors.cream], startPoint: .top, endPoint: .bottom))
+                    .shadow(color: Theme.accent.opacity(0.9), radius: 0, x: 0, y: 3)
+                    .shadow(color: .black.opacity(0.35), radius: 4, y: 3)
+                Text("KOTONOHA TOWN · 第 \(Planner.currentWeek) 周")
+                    .font(.system(size: 10, weight: .heavy, design: .rounded)).tracking(1.5)
+                    .foregroundStyle(Theme.gold)
+            }
+            .padding(.top, 34).padding(.bottom, 12)
+
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(NavItem.sections, id: \.0) { sec in
+                        HStack(spacing: 6) {
+                            Text("✦").foregroundStyle(Theme.gold)
+                            Text(sec.0).foregroundStyle(.white.opacity(0.55))
+                            Rectangle().fill(.white.opacity(0.12)).frame(height: 1)
+                        }
+                        .font(.system(size: 11, weight: .heavy, design: .rounded))
+                        .padding(.top, 12).padding(.bottom, 2).padding(.horizontal, 6)
+                        ForEach(sec.1) { item in
+                            GameMenuRow(item: item, badge: badge(item), selected: router.nav == item) {
+                                guard router.nav != item else { return }
+                                SFX.play(.flip)
+                                withAnimation(.easeOut(duration: 0.15)) { router.nav = item }
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, 12).padding(.bottom, 16)
+            }
+        }
+        .background {
+            ZStack(alignment: .trailing) {
+                LinearGradient(colors: [GameColors.menuTop, GameColors.menuBottom], startPoint: .top, endPoint: .bottom)
+                // 右侧金色镶边
+                HStack(spacing: 2) {
+                    Rectangle().fill(Theme.gold.opacity(0.75)).frame(width: 2)
+                    Rectangle().fill(Color.black.opacity(0.35)).frame(width: 3)
+                }
+            }
+            .ignoresSafeArea()
+        }
+    }
+}
+
+struct GameMenuRow: View {
     let item: NavItem
     let badge: Int
     let selected: Bool
     let action: () -> Void
+    @State private var hover = false
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 8) {
+            HStack(spacing: 10) {
                 Image(systemName: item.icon)
-                    .frame(width: 18)
-                    .foregroundStyle(selected ? Color.white : Theme.accent)
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 28, height: 28)
+                    .background {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous).fill(item.color)
+                            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(.white.opacity(0.3), lineWidth: 1.5))
+                            .shadow(color: .black.opacity(0.3), radius: 0, y: 2)
+                    }
                 Text(item.label)
-                    .foregroundStyle(selected ? Color.white : Color.primary)
+                    .font(.system(size: 14, weight: selected ? .heavy : .bold, design: .rounded))
+                    .foregroundStyle(selected ? Color(nsColor: Color.hex(0x3A2E2A)) : .white.opacity(0.92))
                 Spacer(minLength: 4)
                 if badge > 0 {
                     Text("\(badge)")
-                        .font(.caption2.bold()).monospacedDigit()
-                        .padding(.horizontal, 6).padding(.vertical, 1)
-                        .background(Capsule().fill(selected ? Color.white.opacity(0.3) : Color.secondary.opacity(0.18)))
-                        .foregroundStyle(selected ? Color.white : Color.secondary)
+                        .font(.system(size: 11, weight: .heavy, design: .rounded)).monospacedDigit()
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 7).padding(.vertical, 2)
+                        .background(Capsule().fill(Color.red))
+                        .overlay(Capsule().strokeBorder(.white, lineWidth: 1.5))
                 }
             }
-            .padding(.horizontal, 8).padding(.vertical, 5)
+            .padding(.horizontal, 8).padding(.vertical, 6)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 6).fill(selected ? Theme.accent : Color.clear))
+            .background {
+                if selected {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(nsColor: Color.hex(0xC9A86A))).offset(y: 3)
+                        RoundedRectangle(cornerRadius: 12, style: .continuous).fill(GameColors.cream)
+                    }
+                } else if hover {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.white.opacity(0.08))
+                }
+            }
+            .scaleEffect(hover && !selected ? 1.02 : 1)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .listRowInsets(EdgeInsets(top: 1, leading: 6, bottom: 1, trailing: 6))
+        .buttonStyle(.gamePlain)
+        .onHover { h in withAnimation(.easeOut(duration: 0.12)) { hover = h } }
         .accessibilityLabel(item.label)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
-struct SidebarFooter: View {
+// MARK: - 顶部资源栏（等级、连胜、御守、联赛）
+
+struct GameHUD: View {
     @EnvironmentObject var store: UserStore
+    @ObservedObject private var router = Router.shared
+    @State private var xpPop: (n: Int, id: UUID)?
+    @State private var barGlow = false
+    @State private var lastXP: Int?
+
     var body: some View {
         let xp = store.xpForNext
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text("Lv.\(store.level)").font(.headline)
-                Text(store.levelTitle).font(.caption).foregroundStyle(.secondary)
-                Spacer()
-                Text("🔥\(store.state.streak)").font(.caption.bold())
+        let t = League.tier(store.state.league.tier)
+        let studied = store.state.lastStudyDay == UserStore.todayKey
+        HStack(spacing: 10) {
+            // 等级徽章 + 经验条
+            HStack(spacing: 10) {
+                ZStack {
+                    Circle().fill(Color(nsColor: Color.hex(0xB07A12))).offset(y: 2)
+                    Circle().fill(LinearGradient(colors: [Color(nsColor: Color.hex(0xFFD86B)), Theme.gold], startPoint: .top, endPoint: .bottom))
+                    Circle().strokeBorder(.white.opacity(0.8), lineWidth: 2)
+                    VStack(spacing: -3) {
+                        Text("Lv").font(.system(size: 9, weight: .heavy, design: .rounded))
+                        Text("\(store.level)").font(.system(size: 17, weight: .black, design: .rounded))
+                            .contentTransition(.numericText(value: Double(store.level)))
+                    }
+                    .foregroundStyle(.white).shadow(color: .black.opacity(0.3), radius: 0, y: 1)
+                }
+                .frame(width: 40, height: 40)
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack {
+                        Text(store.levelTitle).font(.system(size: 12, weight: .heavy, design: .rounded)).foregroundStyle(GameColors.ink)
+                        Spacer()
+                        Text("\(xp.cur)/\(xp.need) XP").font(.system(size: 10, weight: .bold, design: .rounded).monospacedDigit()).foregroundStyle(.secondary)
+                            .contentTransition(.numericText(value: Double(xp.cur)))
+                    }
+                    GameBar(value: Double(xp.cur) / Double(max(1, xp.need)), height: 10).tint(Theme.gold)
+                        .shadow(color: Theme.gold.opacity(barGlow ? 0.9 : 0), radius: barGlow ? 8 : 0)
+                }
+                .frame(width: 170)
+                .overlay(alignment: .bottomTrailing) {
+                    // 拿到经验：「+N XP」从下方飞进经验条
+                    if let p = xpPop {
+                        Text("+\(p.n) XP")
+                            .font(.system(size: 15, weight: .black, design: .rounded))
+                            .foregroundStyle(Theme.gold)
+                            .shadow(color: .black.opacity(0.35), radius: 0, y: 1.5)
+                            .id(p.id)
+                            .transition(.asymmetric(insertion: .offset(y: 60).combined(with: .scale(scale: 1.8)).combined(with: .opacity),
+                                                    removal: .offset(y: -6).combined(with: .scale(scale: 0.4)).combined(with: .opacity)))
+                            .offset(y: 22)
+                    }
+                }
             }
-            ProgressView(value: Double(xp.cur), total: Double(max(1, xp.need))).tint(Theme.gold)
-            HStack {
-                let t = League.tier(store.state.league.tier)
-                Text("\(t.emoji) \(t.name)联赛")
-                Spacer()
-                if store.boostActive { Text("⚡️2倍").foregroundStyle(.purple) }
-                Text("🧿 \(store.state.omamori)").help("断签保护")
-            }.font(.caption).foregroundStyle(.secondary)
+            .padding(.leading, 6).padding(.trailing, 14).padding(.vertical, 5)
+            .background(GamePanelBackground(radius: 26, depth: 3))
+            .padding(.bottom, 3)
+
+            Spacer()
+
+            if store.boostActive {
+                HUDChip(color: Color.purple.opacity(0.25)) { Text("⚡️"); Text("双倍 XP") }
+            }
+            HUDChip { Text("🔥").grayscale(studied ? 0 : 0.9); Text("\(store.state.streak)").foregroundStyle(studied ? .orange : .secondary).contentTransition(.numericText(value: Double(store.state.streak))) }
+                .help(studied ? "连胜天数（今天已保住）" : "连胜天数：今天还没学！")
+            HUDChip { Text("🧿"); Text("\(store.state.omamori)").contentTransition(.numericText(value: Double(store.state.omamori))) }
+                .help("御守り：断签保护")
+            Button { router.nav = .league } label: {
+                HUDChip { Text(t.emoji); Text("\(t.name) 第\(League.myRank())名") }
+            }
+            .buttonStyle(.gamePlain)
+            .help("周联赛")
+            Button { router.nav = .settings } label: {
+                HUDChip { Image(systemName: "gearshape.fill") }
+            }
+            .buttonStyle(.gamePlain)
+            .help("设置")
         }
-        .padding(12)
+        .padding(.horizontal, 22).padding(.top, 10).padding(.bottom, 4)
+        .animation(.spring(response: 0.5, dampingFraction: 0.8), value: store.state.xp)
+        .animation(.spring(response: 0.5, dampingFraction: 0.8), value: store.state.streak)
+        .zIndex(2)
+        .onAppear { lastXP = store.state.xp }
+        .onChange(of: store.state.xp) { old, new in
+            // 学习会话进行中时不弹，回到主界面那一刻统一弹出本次获得的总经验
+            guard router.session == nil else { return }
+            popXP(new - (lastXP ?? old))
+        }
+        .onChange(of: router.session == nil) { _, idle in if idle { popXP(store.state.xp - (lastXP ?? store.state.xp)) } }
+    }
+
+    func popXP(_ gained: Int) {
+        lastXP = store.state.xp
+        guard gained > 0 else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+            SFX.play(.coin)
+            withAnimation(.spring(response: 0.45, dampingFraction: 0.65)) { xpPop = (gained, UUID()); barGlow = true }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
+                withAnimation(.easeIn(duration: 0.35)) { xpPop = nil; barGlow = false }
+            }
+        }
     }
 }
 
@@ -341,7 +539,7 @@ struct WelcomeView: View {
                     store.update { $0.settings.dailyMinutes = minutes; $0.minutesAskedDay = UserStore.todayKey }
                     router.start(.placement, "入学诊断") { Planner.placementSteps() }
                 } label: { Text("开始诊断").frame(width: 120) }
-                .buttonStyle(.borderedProminent).tint(Theme.accent)
+                .buttonStyle(.game).tint(Theme.accent).controlSize(.large)
                 .keyboardShortcut(.defaultAction)
             }
         }

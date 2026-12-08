@@ -26,6 +26,18 @@ struct LessonResultView: View {
     @State private var bounce = false
     @State private var stage = 0          // 依次显示各块
     @State private var hostLine: Line?
+    @State private var shownAcc = 0
+    @State private var stamp = false
+
+    /// 评级：全对 S，三星 A，两星 B，其余 C
+    var rank: (String, Color) {
+        if answered > 0 && correct == answered && stars == 3 { return ("S", Color(red: 0.85, green: 0.2, blue: 0.25)) }
+        switch stars {
+        case 3: return ("A", Color(red: 0.9, green: 0.45, blue: 0.1))
+        case 2: return ("B", Color(red: 0.2, green: 0.5, blue: 0.8))
+        default: return ("C", .gray)
+        }
+    }
 
     var headline: String {
         if dayDone { return "今日の委託、全部クリア！" }
@@ -49,19 +61,42 @@ struct LessonResultView: View {
                 }
             }
             Text(kind.emoji + " " + title).font(.headline).foregroundStyle(.secondary)
-            HStack(spacing: 14) {
-                ForEach(0..<3, id: \.self) { i in
-                    Image(systemName: i < shownStars ? "star.fill" : "star")
-                        .font(.system(size: i == 1 ? 60 : 46))
-                        .foregroundStyle(i < shownStars ? Theme.gold : Color.secondary.opacity(0.3))
-                        .scaleEffect(i < shownStars ? 1 : 0.8)
-                        .offset(y: i == 1 ? -10 : 0)
+            ZStack {
+                HStack(spacing: 14) {
+                    ForEach(0..<3, id: \.self) { i in
+                        let got = i < shownStars
+                        ZStack {
+                            // 空槽
+                            Image(systemName: "star.fill")
+                                .font(.system(size: i == 1 ? 64 : 50))
+                                .foregroundStyle(GameColors.track)
+                            // 落下的金星：从上方旋转砸下，落地时弹一下
+                            Image(systemName: "star.fill")
+                                .font(.system(size: i == 1 ? 64 : 50))
+                                .foregroundStyle(LinearGradient(colors: [Color(red: 1, green: 0.88, blue: 0.45), Theme.gold, Color(red: 0.85, green: 0.5, blue: 0.1)], startPoint: .top, endPoint: .bottom))
+                                .overlay(Image(systemName: "star").font(.system(size: i == 1 ? 64 : 50, weight: .bold)).foregroundStyle(Color(red: 0.6, green: 0.35, blue: 0.05)))
+                                .shadow(color: Theme.gold.opacity(0.8), radius: got ? 10 : 0)
+                                .scaleEffect(got ? 1 : 2.4)
+                                .rotationEffect(.degrees(got ? 0 : -160))
+                                .offset(y: got ? 0 : -140)
+                                .opacity(got ? 1 : 0)
+                        }
+                        .offset(y: i == 1 ? -12 : 0)
+                    }
                 }
+                // 评级印章：星星落完后砸下来
+                SealStamp(text: rank.0, color: rank.1, size: 40)
+                    .background(Circle().fill(GameColors.panel.opacity(0.85)).padding(-6))
+                    .rotationEffect(.degrees(stamp ? -12 : -40))
+                    .scaleEffect(stamp ? 1 : 3)
+                    .opacity(stamp ? 1 : 0)
+                    .offset(x: 190, y: -6)
             }
-            Text(headline).font(.custom(Theme.jpFont, size: 30).bold())
+            Text(headline).font(.custom(Theme.jpFont, size: 30).weight(.heavy))
+                .shadow(color: Theme.gold.opacity(0.5), radius: 0, y: 2)
 
             HStack(spacing: 12) {
-                stat("正确率", answered == 0 ? "—" : "\(correct * 100 / max(1, answered))%", .green)
+                stat("正确率", answered == 0 ? "—" : "\(shownAcc)%", .green)
                 stat("用时", seconds < 60 ? "\(seconds) 秒" : "\(seconds / 60) 分 \(seconds % 60) 秒", .blue)
                 stat("最大连击", "\(bestCombo)", .orange)
                 stat(store.boostActive ? "经验 ⚡️2倍" : "经验", "+\(shownXP)", Theme.gold)
@@ -116,14 +151,21 @@ struct LessonResultView: View {
             hostLine = (stars == 3 || dayDone ? host.perfect : host.okay).randomElement()
             if let l = hostLine { let h = host; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { TownieVoice.shared.say(h, l) } }
         }
+        let acc = correct * 100 / max(1, answered)
         for i in 1...20 {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2 + Double(i) * 0.04) { shownXP = xp * i / 20 }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2 + Double(i) * 0.04) {
+                withAnimation(.easeOut(duration: 0.04)) { shownXP = xp * i / 20; shownAcc = acc * i / 20 }
+            }
         }
         for i in 0..<stars {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25 + Double(i) * 0.3) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3 + Double(i) * 0.35) {
                 SFX.play(.coin)
-                withAnimation(.spring(response: 0.35, dampingFraction: 0.5)) { shownStars = i + 1 }
+                withAnimation(.spring(response: 0.42, dampingFraction: 0.52)) { shownStars = i + 1 }
             }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45 + Double(stars) * 0.35) {
+            SFX.play(.seal)
+            withAnimation(.spring(response: 0.28, dampingFraction: 0.5)) { stamp = true }
         }
         for st in 1...4 {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.9 + Double(st) * 0.45) {
@@ -212,7 +254,7 @@ struct LessonResultView: View {
         }
         .padding(16)
         .frame(maxWidth: 560)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Color(nsColor: .controlBackgroundColor)))
+        .background(RoundedRectangle(cornerRadius: 16).fill(GameColors.tile))
     }
 
     // MARK: 联赛
@@ -262,12 +304,20 @@ struct LessonResultView: View {
     }
 
     func stat(_ t: String, _ v: String, _ c: Color) -> some View {
-        VStack(spacing: 4) {
-            Text(v).font(.title2.bold().monospacedDigit()).foregroundStyle(c)
-            Text(t).font(.caption).foregroundStyle(.secondary)
+        VStack(spacing: 0) {
+            Text(t).font(.caption.weight(.heavy)).foregroundStyle(.white)
+                .frame(maxWidth: .infinity).padding(.vertical, 4)
+                .background(c)
+            Text(v).font(.system(size: 22, weight: .black, design: .rounded).monospacedDigit()).foregroundStyle(c)
+                .contentTransition(.numericText())
+                .padding(.vertical, 10)
         }
-        .frame(maxWidth: .infinity).padding(12)
-        .background(RoundedRectangle(cornerRadius: 12).stroke(c.opacity(0.35), lineWidth: 2))
+        .frame(maxWidth: .infinity)
+        .background(GameColors.tile)
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(c, lineWidth: 2.5))
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(c.opacity(0.5)).offset(y: 4))
+        .padding(.bottom, 4)
     }
 }
 
@@ -342,13 +392,30 @@ struct BadgeIcon: View {
     var locked = false
     var body: some View {
         ZStack(alignment: .bottom) {
-            Hexagon()
-                .fill(locked ? AnyShapeStyle(Color.secondary.opacity(0.15))
-                             : AnyShapeStyle(LinearGradient(colors: [color.opacity(0.9), color.opacity(0.55)], startPoint: .top, endPoint: .bottom)))
-                .frame(width: size, height: size)
-                .overlay(Hexagon().stroke(locked ? Color.secondary.opacity(0.3) : color, lineWidth: 3))
-            Text(emoji).font(.system(size: size * 0.42)).grayscale(locked ? 1 : 0).opacity(locked ? 0.4 : 1)
-                .frame(width: size, height: size)
+            if locked {
+                // 未获得：深色剪影
+                Hexagon().fill(GameColors.track).frame(width: size, height: size)
+                    .overlay(Hexagon().stroke(GameColors.rim, style: StrokeStyle(lineWidth: 2.5, dash: [5, 4])))
+                Text(emoji).font(.system(size: size * 0.42))
+                    .colorMultiply(.black).opacity(0.28)
+                    .frame(width: size, height: size)
+            } else {
+                // 金属徽章：厚边 + 斜向渐变 + 内圈高光 + 定时扫过的反光
+                Hexagon().fill(color.opacity(0.6)).overlay(Hexagon().fill(.black.opacity(0.35)))
+                    .frame(width: size, height: size).offset(y: 3)
+                Hexagon()
+                    .fill(LinearGradient(colors: [.white.opacity(0.9), color, color.opacity(0.75), .white.opacity(0.5), color],
+                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .frame(width: size, height: size)
+                Hexagon().inset(by: size * 0.1)
+                    .fill(LinearGradient(colors: [color.opacity(0.95), color.opacity(0.7)], startPoint: .top, endPoint: .bottom))
+                    .overlay(Hexagon().inset(by: size * 0.1).stroke(.white.opacity(0.55), lineWidth: 1.5))
+                    .frame(width: size, height: size)
+                Shine().mask(Hexagon()).frame(width: size, height: size)
+                Text(emoji).font(.system(size: size * 0.4))
+                    .shadow(color: .black.opacity(0.3), radius: 0, y: 1.5)
+                    .frame(width: size, height: size)
+            }
             if level > 0 {
                 Text(Achievements.roman(level)).font(.system(size: size * 0.2, weight: .heavy)).foregroundStyle(.white)
                     .padding(.horizontal, 6).padding(.vertical, 1)
@@ -369,10 +436,29 @@ struct BadgeIcon: View {
     }
 }
 
-struct Hexagon: Shape {
+/// 定时从左上扫到右下的一道反光
+struct Shine: View {
+    var period: Double = 3.5
+    @State private var go = false
+    var body: some View {
+        GeometryReader { g in
+            LinearGradient(colors: [.clear, .white.opacity(0.65), .clear], startPoint: .leading, endPoint: .trailing)
+                .frame(width: g.size.width * 0.35)
+                .rotationEffect(.degrees(25))
+                .offset(x: go ? g.size.width * 1.2 : -g.size.width * 0.6)
+                .animation(.easeInOut(duration: 0.9).delay(period).repeatForever(autoreverses: false), value: go)
+        }
+        .allowsHitTesting(false)
+        .onAppear { go = true }
+    }
+}
+
+struct Hexagon: InsettableShape {
+    var insetAmount: CGFloat = 0
+    func inset(by amount: CGFloat) -> Hexagon { var h = self; h.insetAmount += amount; return h }
     func path(in r: CGRect) -> Path {
         var p = Path()
-        let c = CGPoint(x: r.midX, y: r.midY), rad = min(r.width, r.height) / 2
+        let c = CGPoint(x: r.midX, y: r.midY), rad = max(0, min(r.width, r.height) / 2 - insetAmount)
         for i in 0..<6 {
             let a = Double(i) * .pi / 3 - .pi / 2
             let pt = CGPoint(x: c.x + rad * cos(a), y: c.y + rad * sin(a))

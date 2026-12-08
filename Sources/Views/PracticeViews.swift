@@ -19,7 +19,7 @@ struct ChatView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("💬 NPC 对话").font(.largeTitle.bold())
+                Text("💬 NPC 对话").font(.largeTitle.weight(.heavy))
                 Spacer()
                 Picker("场景", selection: $areaWeek) {
                     ForEach(ContentLibrary.shared.areas) { a in Text("\(a.emoji) \(a.nameJa)").tag(a.week) }
@@ -64,9 +64,9 @@ struct ChatView: View {
             }
             if !err.isEmpty { Text(err).foregroundStyle(.red).font(.caption) }
             HStack {
-                TextField("用日语回复…（⏎ 发送）", text: $input).textFieldStyle(.roundedBorder).font(.custom(Theme.jpFont, size: 17))
+                TextField("用日语回复…（⏎ 发送）", text: $input).textFieldStyle(GameTextFieldStyle()).font(.custom(Theme.jpFont, size: 17))
                     .onSubmit { send() }.disabled(!ai.available || busy)
-                Button("发送") { send() }.buttonStyle(.borderedProminent).disabled(input.isEmpty || busy)
+                Button("发送") { send() }.buttonStyle(.game).disabled(input.isEmpty || busy)
             }
         }
         .padding(24)
@@ -125,7 +125,7 @@ struct EssayView: View {
     var body: some View {
         HStack(alignment: .top, spacing: 20) {
             VStack(alignment: .leading, spacing: 12) {
-                Text("📝 周作文").font(.largeTitle.bold())
+                Text("📝 周作文").font(.largeTitle.weight(.heavy))
                 Picker("题目", selection: $topic) {
                     ForEach(ContentLibrary.shared.areas) { a in Text(a.essayTopic).tag(a.essayTopic) }
                 }
@@ -138,7 +138,7 @@ struct EssayView: View {
                     Text("\(JapaneseText.charCount(text)) 字").monospacedDigit().foregroundStyle(JapaneseText.charCount(text) >= 300 ? .green : .secondary)
                     Spacer()
                     if busy { ProgressView().controlSize(.small); Text("AI 批改中…") }
-                    Button("提交批改") { grade() }.buttonStyle(.borderedProminent).tint(Theme.accent)
+                    Button("提交批改") { grade() }.buttonStyle(.game).tint(Theme.accent)
                         .disabled(!ai.available || busy || JapaneseText.charCount(text) < 50)
                 }
                 if !ai.available { Text("作文批改需要 Claude API Key（设置 → AI）").foregroundStyle(.orange).font(.caption) }
@@ -148,7 +148,7 @@ struct EssayView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     if let r = result {
-                        HStack { Text("得分").font(.headline); Text("\(r.score)").font(.largeTitle.bold()).foregroundStyle(r.score >= 75 ? .green : .orange) }
+                        HStack { Text("得分").font(.headline); Text("\(r.score)").font(.largeTitle.weight(.heavy)).foregroundStyle(r.score >= 75 ? .green : .orange) }
                         Text(r.feedback)
                         if !r.goodPoints.isEmpty {
                             Text("👍 亮点").font(.headline)
@@ -206,14 +206,14 @@ struct MockExamView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("🎓 模考中心").font(.largeTitle.bold())
+            Text("🎓 模考中心").font(.largeTitle.weight(.heavy))
             Text("仿 JLPT N2 结构：言語知識（文字・語彙・文法）+ 読解 + 聴解，各 60 分，总分 180。合格线：总分 ≥ 90 且每科 ≥ 19。")
                 .foregroundStyle(.secondary)
             HStack {
                 Button { router.load("正在组卷…", build: { MockRunner.build(full: false) }) { running = $0 } } label: { Label("迷你模考（约 25 分钟）", systemImage: "timer") }
-                    .buttonStyle(.bordered).controlSize(.large)
+                    .buttonStyle(.gameSecondary).controlSize(.large)
                 Button { router.load("正在组卷…", build: { MockRunner.build(full: true) }) { running = $0 } } label: { Label("完整模考（约 70 分钟）", systemImage: "graduationcap.fill") }
-                    .buttonStyle(.borderedProminent).tint(Theme.indigo).controlSize(.large)
+                    .buttonStyle(.game).tint(Theme.indigo).controlSize(.large)
             }
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
@@ -233,7 +233,7 @@ struct MockExamView: View {
                                     Text("未作答").font(.caption).foregroundStyle(.secondary)
                                 }
                             }.frame(maxWidth: .infinity).padding(.vertical, 8)
-                        }.buttonStyle(.bordered)
+                        }.buttonStyle(.gameSecondary)
                     }
                 }
                 Text("※ JLPT 历年真题由日本国际交流基金会等持有版权，不能收录；这里的整卷均为原创题，题型与题量比例参照真题：漢字読み・表記・文脈規定・語彙・文法形式・文の組み立て / 読解（短文・中文・統合理解・長文・情報検索）/ 聴解（課題理解・ポイント理解・概要理解・即時応答）。")
@@ -260,6 +260,7 @@ struct MockExamView: View {
                         Pill(text: m.passed ? "合格" : "不合格", color: m.passed ? .green : .red)
                     }
                 }
+                .gamePanelList()
             } else { Spacer() }
         }
         .padding(24)
@@ -362,7 +363,7 @@ struct MockRunner: View {
     var result: some View {
         let r = record
         return VStack(spacing: 18) {
-            Text(r.passed ? "🎊 合格ライン到達！" : "もう少し！").font(.largeTitle.bold())
+            Text(r.passed ? "🎊 合格ライン到達！" : "もう少し！").font(.largeTitle.weight(.heavy))
             HStack(spacing: 30) {
                 ForEach(0..<3, id: \.self) { s in
                     VStack {
@@ -381,7 +382,7 @@ struct MockRunner: View {
                 Button { reviewIndex = log.firstIndex { !$0.ok } ?? 0; reviewing = true } label: {
                     Label("逐题看对错和解析", systemImage: "list.bullet.clipboard")
                 }.disabled(log.isEmpty)
-                Button("保存成绩") { done(r) }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
+                Button("保存成绩") { done(r) }.buttonStyle(.game).keyboardShortcut(.defaultAction)
             }
         }
     }
@@ -396,7 +397,7 @@ struct MockRunner: View {
                 Text("答对 \(log.filter(\.ok).count) / \(log.count)").foregroundStyle(.secondary)
                 Spacer()
                 Button("返回成绩") { reviewing = false }
-                Button("保存成绩") { done(record) }.buttonStyle(.borderedProminent)
+                Button("保存成绩") { done(record) }.buttonStyle(.game)
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 30, maximum: 30), spacing: 6)], alignment: .leading, spacing: 6) {
                 ForEach(log.indices, id: \.self) { n in
@@ -407,7 +408,7 @@ struct MockRunner: View {
                             .background(Circle().fill((e.ok ? Color.green : Color.red).opacity(n == reviewIndex ? 0.85 : 0.2)))
                             .foregroundStyle(n == reviewIndex ? .white : (e.ok ? .green : .red))
                             .contentShape(Circle())
-                    }.buttonStyle(.plain).help(["言語知識", "読解", "聴解"][e.section])
+                    }.buttonStyle(.gamePlain).help(["言語知識", "読解", "聴解"][e.section])
                 }
             }
             if let a {
@@ -527,7 +528,7 @@ struct StatsView: View {
         let rep = Readiness.report()
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text("📊 学习统计").font(.largeTitle.bold())
+                Text("📊 学习统计").font(.largeTitle.weight(.heavy))
                 HStack(spacing: 12) {
                     tile("累计学习", "\(store.state.days.values.map(\.seconds).reduce(0, +) / 60) 分")
                     tile("学习天数", "\(store.state.days.values.filter { $0.seconds > 0 }.count) 天")
@@ -625,7 +626,7 @@ struct StatsView: View {
             Text(t).font(.caption).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity).padding(12)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Color(nsColor: .controlBackgroundColor)))
+        .background(RoundedRectangle(cornerRadius: 12).fill(GameColors.tile))
     }
 }
 
@@ -718,6 +719,7 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
         .confirmationDialog("将清空所有学习记录，无法恢复。确定吗？", isPresented: $confirmReset) {
             Button("全部重置", role: .destructive) {
                 let s = store.state.settings
@@ -740,7 +742,7 @@ struct SettingsView: View {
                 }
             }
             Button { speech.preview(store.state.settings[keyPath: key], speaker: speaker) } label: { Image(systemName: "play.circle") }
-                .buttonStyle(.borderless).help("试听")
+                .buttonStyle(.gameLink).help("试听")
         }
     }
 }

@@ -67,7 +67,14 @@ struct SessionView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            Divider()
+                .background {
+                    ZStack(alignment: .bottom) {
+                        GameColors.panel
+                        Rectangle().fill(GameColors.rim).frame(height: 2.5)
+                    }
+                    .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
+                }
+                .zIndex(1)
             ScrollView {
                 Group {
                     if (finished || steps.isEmpty), case .lesson(let k) = session.mode {
@@ -99,6 +106,10 @@ struct SessionView: View {
                             stepView(steps[index]).id(steps[index].id)
                                 .environment(\.host, host)
                         }
+                        .padding(26)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(GamePanelBackground(radius: 24))
+                        .padding(.bottom, 5)
                     }
                 }
                 .padding(28)
@@ -107,6 +118,7 @@ struct SessionView: View {
             }
             .scrollIndicators(.never)
         }
+        .background(GameBackdrop())
         .onAppear {
             readinessBefore = Readiness.report().overall
             streakBefore = store.state.lastStudyDay == UserStore.todayKey ? store.state.streak : -1
@@ -120,7 +132,7 @@ struct SessionView: View {
                 TownieSays(t: host, expr: c.0, line: c.1, size: 72)
                     .frame(maxWidth: 380, alignment: .trailing)
                     .padding(16)
-                    .background(RoundedRectangle(cornerRadius: 18).fill(.regularMaterial).shadow(radius: 8, y: 3))
+                    .background(GamePanelBackground(radius: 20).shadow(color: .black.opacity(0.2), radius: 8, y: 3))
                     .padding(24)
                 .transition(.move(edge: .trailing).combined(with: .opacity))
                 .id(cheerID)
@@ -151,9 +163,9 @@ struct SessionView: View {
 
     var header: some View {
         HStack(spacing: 14) {
-            Button { if finished { router.session = nil } else { confirmQuit = true } } label: { Image(systemName: "xmark") }
-                .buttonStyle(.borderless).keyboardShortcut(.escape, modifiers: [])
-            Text(session.title).font(.headline)
+            Button { if finished { router.session = nil } else { confirmQuit = true } } label: { Image(systemName: "xmark").font(.system(size: 12, weight: .black)) }
+                .buttonStyle(.gameSecondary).controlSize(.small).keyboardShortcut(.escape, modifiers: [])
+            Text(session.title).font(.custom(Theme.jpFont, size: 16).weight(.heavy))
             if isBoss && !finished {
                 HStack(spacing: 4) {
                     Text(store.state.settings.focusMode ? "" : "👹")
@@ -444,7 +456,7 @@ struct SectionIntro: View {
             Text(title).font(.custom(Theme.jpFont, size: 36).bold())
             Text(detail).font(.title3).foregroundStyle(.secondary).multilineTextAlignment(.center)
             Button { go() } label: { Text("开始 ⏎").frame(width: 140) }
-                .buttonStyle(.borderedProminent).tint(Theme.accent).controlSize(.large)
+                .buttonStyle(.game).tint(Theme.accent).controlSize(.large)
                 .keyboardShortcut(.defaultAction)
         }
         .frame(maxWidth: .infinity)
@@ -468,7 +480,7 @@ struct StudyCardView: View {
             HStack {
                 Spacer()
                 Button { done() } label: { Text("记住了 ⏎").frame(width: 120) }
-                    .buttonStyle(.borderedProminent).tint(Theme.matcha).controlSize(.large)
+                    .buttonStyle(.game).tint(Theme.matcha).controlSize(.large)
                     .keyboardShortcut(.defaultAction)
             }
         }
@@ -605,7 +617,7 @@ struct StoryView: View {
                             JPText(text: s.text, size: 19)
                             if let t = Cast.byName(s.speaker) {
                                 Button { TownieVoice.shared.say(t, Line(s.text, s.zh)) } label: { Image(systemName: "speaker.wave.2.fill") }
-                                    .buttonStyle(.borderless).help("\(t.name)的语音")
+                                    .buttonStyle(.gameLink).help("\(t.name)的语音")
                             } else {
                                 SpeakButton(text: s.text, speaker: gender(s.speaker))
                             }
@@ -621,10 +633,10 @@ struct StoryView: View {
                 Spacer()
                 if shown < episode.scenes.count {
                     Button("下一句 ⏎") { withAnimation { shown += 1 } }
-                        .buttonStyle(.borderedProminent).tint(Theme.indigo).keyboardShortcut(.defaultAction)
+                        .buttonStyle(.game).tint(Theme.indigo).keyboardShortcut(.defaultAction)
                 } else {
                     Button("（明日へ続く）完成今日学习 ⏎") { done() }
-                        .buttonStyle(.borderedProminent).tint(Theme.accent).keyboardShortcut(.defaultAction)
+                        .buttonStyle(.game).tint(Theme.accent).keyboardShortcut(.defaultAction)
                 }
             }
         }
@@ -660,13 +672,13 @@ struct SessionResultView: View {
         let rep = Readiness.report()
         VStack(spacing: 22) {
             if let won = bossWon {
-                Text(won ? "🏆 Boss 討伐成功！" : "💀 Boss に敗北…").font(.largeTitle.bold())
+                Text(won ? "🏆 Boss 討伐成功！" : "💀 Boss に敗北…").font(.largeTitle.weight(.heavy))
                 Text(won ? "下一区域已解锁，额外获得 200 XP" : "正确率需要 ≥ 70%，复习一下再来挑战吧").foregroundStyle(.secondary)
             } else if session.mode == .placement {
-                Text("🧭 诊断完成").font(.largeTitle.bold())
+                Text("🧭 诊断完成").font(.largeTitle.weight(.heavy))
                 Text(String(format: "答对 %d/%d。已掌握的内容已直接加入复习队列。", correct, answered)).foregroundStyle(.secondary)
             } else {
-                Text("🎉 お疲れさま！").font(.largeTitle.bold())
+                Text("🎉 お疲れさま！").font(.largeTitle.weight(.heavy))
             }
             HStack(spacing: 16) {
                 stat("正确率", answered == 0 ? "—" : "\(correct * 100 / max(1, answered))%")
@@ -702,7 +714,7 @@ struct SessionResultView: View {
                 }
             }
             Button { close() } label: { Text("回到小镇 ⏎").frame(width: 160) }
-                .buttonStyle(.borderedProminent).tint(Theme.accent).controlSize(.large)
+                .buttonStyle(.game).tint(Theme.accent).controlSize(.large)
                 .keyboardShortcut(.defaultAction)
         }
     }

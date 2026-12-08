@@ -19,7 +19,7 @@ struct MinutesPicker: View {
                             .background(Capsule().fill(minutes == m ? Theme.accent : Color.secondary.opacity(0.12)))
                             .foregroundStyle(minutes == m ? Color.white : Color.primary)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.gamePlain)
                 }
             }
             HStack {
@@ -60,7 +60,7 @@ struct DailyGoalSheet: View {
                 Button("和上次一样（\(Planner.minutesText(store.state.settings.dailyMinutes))）") { save(store.state.settings.dailyMinutes) }
                 Spacer()
                 Button { save(minutes) } label: { Text("就学 \(Planner.minutesText(minutes))").frame(minWidth: 140) }
-                    .buttonStyle(.borderedProminent).tint(Theme.accent)
+                    .buttonStyle(.game).tint(Theme.accent)
                     .keyboardShortcut(.defaultAction)
             }
         }
