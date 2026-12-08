@@ -468,6 +468,7 @@ enum Checker {
     /// 无 AI 时的离线评估
     static func offlineTranslation(_ q: Question, input: String) -> Verdict {
         if q.kind == .errorFix { return offlineErrorFix(q, input: input) }
+        if q.kind == .translateZhJa { return offlineZhJa(q, input: input) }
         // 三种相似度取最大：表层字符、假名读音、词语覆盖率（容许语序/敬语变化等不同说法）
         let surface = JapaneseText.similarity(input, q.reference)
         let readSim = JapaneseText.similarity(JapaneseText.reading(of: input), JapaneseText.reading(of: q.reference))
@@ -495,6 +496,37 @@ enum Checker {
         fb += "\n参考答案：\(q.reference)"
         // 离线只能比相似度：没有和参考答案一字不差的“对”，按困难记
         let exact = JapaneseText.normalize(input) == JapaneseText.normalize(q.reference)
+        return Verdict(ok: ok, score: score, feedback: fb, corrected: q.reference, assisted: ok && !exact)
+    }
+
+    /// 汉译日离线评估：按文节比较（语序可以不同，但助词、活用、漏词都会扣分）。
+    /// 以前用“实词覆盖率”，过滤掉了单字词和助词，「晴れで布団を干す」也能拿 100%。
+    static func offlineZhJa(_ q: Question, input: String) -> Verdict {
+        let norm = JapaneseText.normalize(input), ref = JapaneseText.normalize(q.reference)
+        let exact = !norm.isEmpty && (norm == ref
+            || JapaneseText.normalize(JapaneseText.reading(of: input)) == JapaneseText.normalize(JapaneseText.reading(of: q.reference)))
+        let surface = JapaneseText.similarity(input, q.reference)
+        let readSim = JapaneseText.similarity(JapaneseText.reading(of: input), JapaneseText.reading(of: q.reference))
+        let (chunk, missing) = JapaneseText.chunkF1(input, q.reference)
+        var usesPattern = true
+        if !q.requiredPattern.isEmpty {
+            let core = q.requiredPattern.replacingOccurrences(of: "～", with: "").replacingOccurrences(of: "〜", with: "")
+                .components(separatedBy: CharacterSet(charactersIn: "/／・（）()"))
+                .first ?? ""
+            let key = String(core.prefix(3))
+            usesPattern = key.isEmpty || norm.contains(JapaneseText.normalize(key))
+        }
+        let sim = max(surface, readSim, chunk)
+        // 只有一字不差才显示 100%
+        let score = exact ? 100 : min(99, Int(sim * 100))
+        let ok = usesPattern && (exact || chunk >= 0.8 || max(surface, readSim) >= 0.9)
+        var fb = exact ? "与参考答案一致。" : "与参考答案相似度 \(score)%。"
+        if !exact && !missing.isEmpty && missing.count <= 4 {
+            fb += "参考答案里的「\(missing.joined(separator: "」「"))」在你的句子里没有对上。"
+        }
+        if !ok && usesPattern && sim >= 0.45 { fb += "\n可能只是说法不同——如果你确信没问题，点「我的答案其实也对」。" }
+        if !usesPattern { fb += "没有使用指定语法「\(q.requiredPattern)」。" }
+        fb += "\n参考答案：\(q.reference)"
         return Verdict(ok: ok, score: score, feedback: fb, corrected: q.reference, assisted: ok && !exact)
     }
 

@@ -77,6 +77,40 @@ enum JapaneseText {
         return out
     }
 
+    /// 粘在前一个词后面的助词、助动词、活用词尾
+    private static let attachable: Set<String> = ["は", "が", "を", "に", "で", "と", "へ", "の", "も", "や", "か", "から", "まで", "より",
+        "た", "だ", "て", "です", "ます", "ました", "ない", "ば", "ね", "よ", "な", "し", "けど", "のに", "ので", "った", "んだ",
+        "ている", "てい", "る", "れ", "られ", "せ", "させ", "う", "よう", "たい", "そう", "ように", "には", "では", "とは", "にも", "でも", "へは"]
+
+    /// 粗略的文节切分：实词 + 后面的助词/词尾（「晴れた」「日に」「布団を」「干す」）。
+    /// 用来比较译文：语序可以不同，但助词、活用错了就对不上
+    static func phraseChunks(_ s: String) -> [String] {
+        let punct = CharacterSet(charactersIn: " 　、。，,.!！?？「」『』（）()・…")
+        var out: [String] = []
+        for t in tokenize(s) {
+            let w = t.trimmingCharacters(in: punct)
+            if w.isEmpty { continue }
+            if !out.isEmpty && isKana(w) && (w.count == 1 || attachable.contains(w)) { out[out.count - 1] += w }
+            else { out.append(w) }
+        }
+        return out
+    }
+
+    /// 文节匹配的 F1（0–1）：按读音比较，与顺序无关
+    static func chunkF1(_ a: String, _ b: String) -> (score: Double, missing: [String]) {
+        let ca = phraseChunks(a), cb = phraseChunks(b)
+        guard !ca.isEmpty, !cb.isEmpty else { return (0, cb) }
+        let key: (String) -> String = { normalize(reading(of: $0)) }
+        var pool = ca.map(key)
+        var hit = 0
+        var missing: [String] = []
+        for c in cb {
+            if let i = pool.firstIndex(of: key(c)) { hit += 1; pool.remove(at: i) } else { missing.append(c) }
+        }
+        let p = Double(hit) / Double(ca.count), r = Double(hit) / Double(cb.count)
+        return (p + r == 0 ? 0 : 2 * p * r / (p + r), missing)
+    }
+
     // MARK: 读音 / 振假名
 
     /// 振假名片段：text 为原文，ruby 为其上方读音（仅汉字部分），key 为对应词汇卡（若是 N2 词汇）
