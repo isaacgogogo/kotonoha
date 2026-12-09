@@ -197,6 +197,9 @@ struct AppSettings: Codable, Equatable {
     var allowSystemVoice: Bool = true   // 未配置神经语音时使用系统高品质语音（Premium/Enhanced）
     var azureRegion: String = "japaneast"
     var claudeModel: String = "claude-opus-5-5"
+    var aiProvider: String = AIProvider.claude.rawValue
+    var aiModel: String = ""
+    var aiBaseURL: String = ""
     var focusMode: Bool = false
     var soundOn: Bool = true
     var sfxVolume: Double = 0.8
@@ -283,6 +286,9 @@ extension AppSettings {
         allowSystemVoice = try c.decodeIfPresent(Bool.self, forKey: .allowSystemVoice) ?? d.allowSystemVoice
         azureRegion = try c.decodeIfPresent(String.self, forKey: .azureRegion) ?? d.azureRegion
         claudeModel = try c.decodeIfPresent(String.self, forKey: .claudeModel) ?? d.claudeModel
+        aiProvider = (try? c.decodeIfPresent(String.self, forKey: .aiProvider)) ?? d.aiProvider
+        aiModel = (try? c.decodeIfPresent(String.self, forKey: .aiModel)) ?? d.aiModel
+        aiBaseURL = (try? c.decodeIfPresent(String.self, forKey: .aiBaseURL)) ?? d.aiBaseURL
         focusMode = try c.decodeIfPresent(Bool.self, forKey: .focusMode) ?? d.focusMode
         soundOn = try c.decodeIfPresent(Bool.self, forKey: .soundOn) ?? d.soundOn
         sfxVolume = try c.decodeIfPresent(Double.self, forKey: .sfxVolume) ?? d.sfxVolume
@@ -379,7 +385,28 @@ final class UserStore: ObservableObject {
     private let file = Persistence.dir.appendingPathComponent("state.json")
 
     @Published var claudeKey: String { didSet { Keychain.set(claudeKey, for: "claude") } }
+    @Published var aiKeys: [String: String] = [:]
     @Published var azureKey: String { didSet { Keychain.set(azureKey, for: "azure") } }
+
+    var currentAIProvider: AIProvider { AIProvider(rawValue: state.settings.aiProvider) ?? .claude }
+
+    func apiKey(for provider: AIProvider) -> String {
+        provider == .claude ? claudeKey : (aiKeys[provider.rawValue] ?? "")
+    }
+
+    func setAPIKey(_ value: String, for provider: AIProvider) {
+        if provider == .claude {
+            claudeKey = value
+        } else {
+            aiKeys[provider.rawValue] = value
+            Keychain.set(value, for: provider.keychainAccount)
+        }
+    }
+
+    var activeAIKey: String {
+        get { apiKey(for: currentAIProvider) }
+        set { setAPIKey(newValue, for: currentAIProvider) }
+    }
 
     private init() {
         if let d = try? Data(contentsOf: file), let s = try? JSONDecoder.iso.decode(UserState.self, from: d) {
@@ -388,6 +415,11 @@ final class UserStore: ObservableObject {
             state = UserState()
         }
         claudeKey = Keychain.get("claude")
+        var loadedKeys: [String: String] = [:]
+        for p in AIProvider.allCases where p != .claude {
+            loadedKeys[p.rawValue] = Keychain.get(p.keychainAccount)
+        }
+        aiKeys = loadedKeys
         azureKey = Keychain.get("azure")
         // 旧存档没有每日 XP：按当天答对题数和新学数量估算补上（联赛、成就要用）
         for (k, d) in state.days where d.xp == nil && (d.correct > 0 || d.newItems > 0) {

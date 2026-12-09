@@ -30,18 +30,12 @@ struct HomeView: View {
 
                 // 记忆负荷：今天复习多少、能学几个新的、未来一周的负担
                 if store.state.placementDone && !store.state.cards.isEmpty { MemoryLoadCard() }
-
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: 14)], spacing: 14) {
-                    bossCard(week: week, area: area)
-                    mistakeCard
-                    storyCard
-                }
                 if !speech.hasVoiceSource || !ai.available {
                     CardBox {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("⚙️ 解锁完整功能").font(.headline)
                             if !speech.hasVoiceSource { Text("· 听力训练需要自然人声：在设置中填写 Azure 语音 Key（免费额度足够日常使用），或允许使用系统 Premium 日语语音。").font(.callout) }
-                            if !ai.available { Text("· 汉译日批改和场景对话需要 Claude API Key。没有 Key 时使用离线对比评分。").font(.callout) }
+                            if !ai.available { Text("· 汉译日批改和场景对话需要 API Key。没有 Key 时使用离线对比评分。").font(.callout) }
                             Button("打开设置") { router.nav = .settings }
                         }
                     }
@@ -828,8 +822,9 @@ struct ScenePicker: View {
             .overlay(alignment: .topTrailing) {
                 if current {
                     Text("当前").font(.system(size: 10, weight: .heavy)).foregroundStyle(.white)
-                        .padding(.horizontal, 5).padding(.vertical, 2)
-                        .background(Capsule().fill(GameColors.ink))
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(Capsule().fill(Color(platform: Color.hex(0x1D2033)).opacity(0.88)))
+                        .overlay(Capsule().strokeBorder(.white.opacity(0.45), lineWidth: 1))
                         .offset(x: 6, y: -4)
                 }
             }

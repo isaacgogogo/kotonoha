@@ -109,7 +109,6 @@
 		AB6E51082038B79D93382296 /* combo.wav in Resources */ = {isa = PBXBuildFile; fileRef = 05876B077E699B9F32016BC2 /* combo.wav */; };
 		AC15346A81AFC0420ED9E839 /* Lessons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6262A83A1927214207E7082A /* Lessons.swift */; };
 		AF9B7C4F19A605C2C5B9FCC6 /* SpeakingCoach.swift in Sources */ = {isa = PBXBuildFile; fileRef = 625E6D6CCA1F70715CC692D6 /* SpeakingCoach.swift */; };
-		B03193B94EDF3740AB67ABC4 /* N3View.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DDA8B06C4A7787963DAF3DA /* N3View.swift */; };
 		B1B117A4B95AC5E8F65E02B8 /* flip.wav in Resources */ = {isa = PBXBuildFile; fileRef = 34DE62528F986568370DD387 /* flip.wav */; };
 		B2EB5DB01A0DCEE8076513FD /* jlpt_vocab.json in Resources */ = {isa = PBXBuildFile; fileRef = E56533CE4A719AE6C5D5CC7C /* jlpt_vocab.json */; };
 		B3F8EC640F2A9F512431F6DD /* kanji.json in Resources */ = {isa = PBXBuildFile; fileRef = 1EDBBAE7DE6204774FFF2D53 /* kanji.json */; };
@@ -140,7 +139,6 @@
 		E5B69576E9E95CB76CC588F3 /* tap.wav in Resources */ = {isa = PBXBuildFile; fileRef = B2DFD2C3890519AA70E17672 /* tap.wav */; };
 		E84261A952D2B20272B26E6B /* Questions.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCA3AD77B2EBCDF828E2C7ED /* Questions.swift */; };
 		E9842BD257B01B95CA9B0013 /* JLPTQuestions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77B7A701F68C2080D18C7A78 /* JLPTQuestions.swift */; };
-		EB7D7047B86652655636D7FE /* N3View.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DDA8B06C4A7787963DAF3DA /* N3View.swift */; };
 		EC400651661FD01AF8F0F53B /* Speech in Resources */ = {isa = PBXBuildFile; fileRef = BD3492F9015E745874A76970 /* Speech */; };
 		EE6B4F4B1AADBE2C961C7B2F /* League.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1ABD4E2835489B294B3811AF /* League.swift */; };
 		EE70BF6E91FFDF3CF47813BA /* CloudSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BD9FEA3304BADB6B69EE4DE /* CloudSync.swift */; };
@@ -196,7 +194,6 @@
 		7A1E4E1CF9E39683BD64A39B /* areas.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = areas.json; sourceTree = "<group>"; };
 		7A533A4369FC5F773D8D60CD /* n3_jlpt.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = n3_jlpt.json; sourceTree = "<group>"; };
 		7C4FCBBB78F7B30ADC2741D3 /* MoreQuestions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoreQuestions.swift; sourceTree = "<group>"; };
-		8DDA8B06C4A7787963DAF3DA /* N3View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = N3View.swift; sourceTree = "<group>"; };
 		91E918D4ADA891EC006BC493 /* keigo.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = keigo.json; sourceTree = "<group>"; };
 		95A3C387DC4EC40B214ABFE5 /* QuestionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuestionView.swift; sourceTree = "<group>"; };
 		977EF51B5C714D92A791E138 /* KotonohaApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KotonohaApp.swift; sourceTree = "<group>"; };
@@ -316,7 +313,6 @@
 				DCD0358D05C19DF82F3F7D52 /* LibraryViews.swift */,
 				10192CDC5F7F39AE1B4CC377 /* LoadViews.swift */,
 				DF4B4542394D94E6B0E8D0A4 /* MobileNav.swift */,
-				8DDA8B06C4A7787963DAF3DA /* N3View.swift */,
 				082860650F501B7A75F9BE02 /* PracticeViews.swift */,
 				95A3C387DC4EC40B214ABFE5 /* QuestionView.swift */,
 				144DC4492EBEC5C9F7ABCE84 /* ReadingStepView.swift */,
@@ -578,7 +574,6 @@
 				A6ECFD0D554D965E9AFB2B19 /* MoreQuestions.swift in Sources */,
 				55D8D2D69057D4BA8A3A656B /* Motivation.swift in Sources */,
 				FCE77F325B0628BD915FA9C5 /* N3.swift in Sources */,
-				EB7D7047B86652655636D7FE /* N3View.swift in Sources */,
 				E44F509AEC47263DE99C4D7B /* NumberReading.swift in Sources */,
 				F96DE992BD00A8893CD4850F /* Particles.swift in Sources */,
 				8A7FFB264B1C329986FFE4A2 /* Planner.swift in Sources */,
@@ -634,7 +629,6 @@
 				9292333E0EC752003F0011FF /* MoreQuestions.swift in Sources */,
 				4BC97D6CD1168A8B09B2375C /* Motivation.swift in Sources */,
 				13249496BA5D215803ADBF53 /* N3.swift in Sources */,
-				B03193B94EDF3740AB67ABC4 /* N3View.swift in Sources */,
 				A0196994BDEB7B30452B6BCB /* NumberReading.swift in Sources */,
 				03FF7DCB1EADD58816776B1B /* Particles.swift in Sources */,
 				DFA95EEE32C9CD375012AFF7 /* Planner.swift in Sources */,

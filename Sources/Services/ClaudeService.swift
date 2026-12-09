@@ -1,19 +1,155 @@
 import Foundation
 
-/// Claude API（原始 HTTP 调用，Swift 无官方 SDK）
+/// 支持的主流 AI 服务商
+enum AIProvider: String, Codable, CaseIterable, Identifiable {
+    case claude
+    case openai
+    case gemini
+    case zhipu
+    case deepseek
+    case qwen
+    case moonshot
+    case doubao
+    case xai
+    case custom
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .claude: return "Claude（Anthropic）"
+        case .openai: return "OpenAI（ChatGPT）"
+        case .gemini: return "Gemini（Google）"
+        case .zhipu: return "智谱 GLM（BigModel）"
+        case .deepseek: return "DeepSeek"
+        case .qwen: return "通义千问（阿里云百炼）"
+        case .moonshot: return "Kimi（Moonshot）"
+        case .doubao: return "豆包（火山方舟）"
+        case .xai: return "Grok（xAI）"
+        case .custom: return "自定义（OpenAI 兼容）"
+        }
+    }
+
+    var keychainAccount: String {
+        self == .claude ? "claude" : "ai_\(rawValue)"
+    }
+
+    var defaultBaseURL: String {
+        switch self {
+        case .claude: return "https://api.anthropic.com/v1/messages"
+        case .openai: return "https://api.openai.com/v1"
+        case .gemini: return "https://generativelanguage.googleapis.com/v1beta/openai"
+        case .zhipu: return "https://open.bigmodel.cn/api/paas/v4"
+        case .deepseek: return "https://api.deepseek.com/v1"
+        case .qwen: return "https://dashscope.aliyuncs.com/compatible-mode/v1"
+        case .moonshot: return "https://api.moonshot.cn/v1"
+        case .doubao: return "https://ark.cn-beijing.volces.com/api/v3"
+        case .xai: return "https://api.x.ai/v1"
+        case .custom: return ""
+        }
+    }
+
+    var models: [(id: String, name: String)] {
+        switch self {
+        case .claude:
+            return [
+                ("claude-opus-5-5", "Claude Opus 5.5（最准确）"),
+                ("claude-sonnet-5-5", "Claude Sonnet 5.5（更快更省）"),
+                ("claude-haiku-5-5", "Claude Haiku 5.5（最便宜）"),
+                ("claude-sonnet-4-5", "Claude Sonnet 4.5"),
+            ]
+        case .openai:
+            return [
+                ("gpt-4.1", "GPT-4.1（推荐）"),
+                ("gpt-4.1-mini", "GPT-4.1 mini（更快更省）"),
+                ("gpt-4o", "GPT-4o"),
+                ("gpt-4o-mini", "GPT-4o mini"),
+            ]
+        case .gemini:
+            return [
+                ("gemini-2.5-pro", "Gemini 2.5 Pro（最准确）"),
+                ("gemini-2.5-flash", "Gemini 2.5 Flash（推荐）"),
+                ("gemini-2.5-flash-lite", "Gemini 2.5 Flash-Lite（最省）"),
+            ]
+        case .zhipu:
+            return [
+                ("glm-4.5", "GLM-4.5（推荐）"),
+                ("glm-4.5-air", "GLM-4.5-Air（更快更省）"),
+                ("glm-4-plus", "GLM-4-Plus"),
+                ("glm-4-flash", "GLM-4-Flash（免费/超快）"),
+            ]
+        case .deepseek:
+            return [
+                ("deepseek-chat", "DeepSeek-V3（推荐）"),
+                ("deepseek-reasoner", "DeepSeek-R1（推理）"),
+            ]
+        case .qwen:
+            return [
+                ("qwen-max", "Qwen-Max（最准确）"),
+                ("qwen-plus", "Qwen-Plus（推荐）"),
+                ("qwen-turbo", "Qwen-Turbo（更快更省）"),
+            ]
+        case .moonshot:
+            return [
+                ("kimi-k2-0711-preview", "Kimi K2（推荐）"),
+                ("moonshot-v1-8k", "Moonshot v1 8K"),
+                ("moonshot-v1-32k", "Moonshot v1 32K"),
+            ]
+        case .doubao:
+            return [
+                ("doubao-1-5-pro-32k-250115", "豆包 1.5 Pro（推荐）"),
+                ("doubao-1-5-lite-32k-250115", "豆包 1.5 Lite"),
+            ]
+        case .xai:
+            return [
+                ("grok-3", "Grok 3（推荐）"),
+                ("grok-3-mini", "Grok 3 mini"),
+            ]
+        case .custom:
+            return []
+        }
+    }
+
+    var defaultModel: String { models.first?.id ?? "" }
+
+    var portalHint: String {
+        switch self {
+        case .claude: return "console.anthropic.com"
+        case .openai: return "platform.openai.com"
+        case .gemini: return "aistudio.google.com"
+        case .zhipu: return "open.bigmodel.cn"
+        case .deepseek: return "platform.deepseek.com"
+        case .qwen: return "bailian.console.aliyun.com"
+        case .moonshot: return "platform.moonshot.cn"
+        case .doubao: return "console.volcengine.com/ark"
+        case .xai: return "console.x.ai"
+        case .custom: return "兼容 OpenAI /v1/chat/completions 的任意接口"
+        }
+    }
+}
+
+/// AI 服务（支持 Claude、OpenAI、Gemini、智谱 GLM、DeepSeek、通义千问、Kimi、豆包、Grok 及自定义 OpenAI 兼容接口）
 @MainActor
 final class ClaudeService: ObservableObject {
     static let shared = ClaudeService()
     @Published var lastError: String = ""
 
-    var available: Bool { !UserStore.shared.claudeKey.isEmpty }
-    var model: String { UserStore.shared.state.settings.claudeModel }
+    var provider: AIProvider { UserStore.shared.currentAIProvider }
+    var available: Bool { !UserStore.shared.activeAIKey.isEmpty }
+    var model: String {
+        let s = UserStore.shared.state.settings
+        if !s.aiModel.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return s.aiModel.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        return provider == .claude ? s.claudeModel : provider.defaultModel
+    }
 
     enum AIError: LocalizedError {
-        case noKey, http(Int, String), refusal, badJSON(String)
+        case noKey, badURL, http(Int, String), refusal, badJSON(String)
         var errorDescription: String? {
             switch self {
-            case .noKey: return "未设置 Claude API Key（设置 → AI）"
+            case .noKey: return "未设置 API Key（设置 → AI 老师）"
+            case .badURL: return "API 地址格式无效，请检查设置中的 Base URL"
             case .http(let c, let m): return "API 错误 \(c)：\(m)"
             case .refusal: return "AI 拒绝了该请求"
             case .badJSON(let s): return "AI 返回格式异常：\(s.prefix(120))"
@@ -26,24 +162,35 @@ final class ClaudeService: ObservableObject {
     /// 发送请求，返回最终文本。schema 不为空时使用结构化输出。
     func send(system: String, messages: [[String: Any]], schema: [String: Any]? = nil,
               effort: String = "low", maxTokens: Int = 8000) async throws -> String {
-        let key = UserStore.shared.claudeKey
+        let key = UserStore.shared.activeAIKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !key.isEmpty else { throw AIError.noKey }
+
+        if provider == .claude {
+            return try await sendAnthropic(key: key, system: system, messages: messages, schema: schema, effort: effort, maxTokens: maxTokens)
+        } else {
+            return try await sendOpenAICompatible(key: key, system: system, messages: messages, schema: schema, maxTokens: maxTokens)
+        }
+    }
+
+    private func sendAnthropic(key: String, system: String, messages: [[String: Any]], schema: [String: Any]?,
+                               effort: String, maxTokens: Int) async throws -> String {
+        let m = model
         var body: [String: Any] = [
-            "model": model,
+            "model": m,
             "max_tokens": maxTokens,
             "system": [["type": "text", "text": system, "cache_control": ["type": "ephemeral"]]],
             "messages": messages,
         ]
         var output: [String: Any] = [:]
-        if model.hasPrefix("claude-opus") || model.hasPrefix("claude-sonnet") || model.hasPrefix("claude-fable") {
+        if m.hasPrefix("claude-opus") || m.hasPrefix("claude-sonnet") || m.hasPrefix("claude-fable") {
             output["effort"] = effort
         }
         if let schema { output["format"] = ["type": "json_schema", "schema": schema] }
         if !output.isEmpty { body["output_config"] = output }
-        let useFallback = model.hasPrefix("claude-opus-5") || model.hasPrefix("claude-sonnet-5-5") || model.hasPrefix("claude-fable")
+        let useFallback = m.hasPrefix("claude-opus-5") || m.hasPrefix("claude-sonnet-5-5") || m.hasPrefix("claude-fable")
         if useFallback { body["fallbacks"] = "default" }
 
-        var req = URLRequest(url: URL(string: "https://api.anthropic.com/v1/messages")!)
+        var req = URLRequest(url: URL(string: provider.defaultBaseURL)!)
         req.httpMethod = "POST"
         req.timeoutInterval = 180
         req.setValue("application/json", forHTTPHeaderField: "content-type")
@@ -66,11 +213,76 @@ final class ClaudeService: ObservableObject {
         return text
     }
 
+    private func sendOpenAICompatible(key: String, system: String, messages: [[String: Any]], schema: [String: Any]?,
+                                      maxTokens: Int) async throws -> String {
+        let rawBase = (provider == .custom ? UserStore.shared.state.settings.aiBaseURL : provider.defaultBaseURL)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        let endpoint = rawBase.hasSuffix("/chat/completions") ? rawBase : "\(rawBase)/chat/completions"
+        guard !rawBase.isEmpty, let url = URL(string: endpoint) else { throw AIError.badURL }
+
+        var systemPrompt = system
+        if let schema,
+           let sd = try? JSONSerialization.data(withJSONObject: schema, options: [.sortedKeys]),
+           let sStr = String(data: sd, encoding: .utf8) {
+            systemPrompt += "\n\n请严格只输出合法的 JSON 对象，不要包含任何 Markdown 代码块标记或额外说明，字段需完全符合以下 JSON Schema：\n\(sStr)"
+        }
+
+        var allMessages: [[String: Any]] = [["role": "system", "content": systemPrompt]]
+        allMessages.append(contentsOf: messages)
+
+        var body: [String: Any] = [
+            "model": model,
+            "messages": allMessages,
+            "max_tokens": min(maxTokens, 8192),
+        ]
+        if schema != nil {
+            body["response_format"] = ["type": "json_object"]
+        }
+
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.timeoutInterval = 180
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+        req.httpBody = try JSONSerialization.data(withJSONObject: body)
+
+        let (data, resp) = try await URLSession.shared.data(for: req)
+        let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+        let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
+        guard code == 200 else {
+            let msg = ((json["error"] as? [String: Any])?["message"] as? String)
+                ?? (json["message"] as? String)
+                ?? String(decoding: data.prefix(300), as: UTF8.self)
+            lastError = msg
+            throw AIError.http(code, msg)
+        }
+        guard let choices = json["choices"] as? [[String: Any]],
+              let first = choices.first,
+              let message = first["message"] as? [String: Any],
+              let content = message["content"] as? String else {
+            throw AIError.badJSON(String(decoding: data.prefix(200), as: UTF8.self))
+        }
+        return content
+    }
+
+    /// 去掉部分模型在 JSON 外层包裹的 ```json ... ``` 围栏
+    private static func extractJSON(_ raw: String) -> String {
+        var s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if s.hasPrefix("```") {
+            if let nl = s.firstIndex(of: "\n") { s = String(s[s.index(after: nl)...]) }
+            if s.hasSuffix("```") { s = String(s.dropLast(3)) }
+            s = s.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        return s
+    }
+
     func sendJSON<T: Decodable>(_ type: T.Type, system: String, user: String, schema: [String: Any],
                                 effort: String = "low", maxTokens: Int = 8000) async throws -> T {
         let text = try await send(system: system, messages: [["role": "user", "content": user]],
                                   schema: schema, effort: effort, maxTokens: maxTokens)
-        guard let d = text.data(using: .utf8), let v = try? JSONDecoder().decode(T.self, from: d) else {
+        let cleaned = Self.extractJSON(text)
+        guard let d = cleaned.data(using: .utf8), let v = try? JSONDecoder().decode(T.self, from: d) else {
             throw AIError.badJSON(text)
         }
         return v
@@ -165,7 +377,8 @@ final class ClaudeService: ObservableObject {
         }
         let schema = Self.obj(["reply": Self.str, "replyZh": Self.str, "correction": Self.str, "goalAchieved": Self.bool])
         let text = try await send(system: system, messages: msgs, schema: schema)
-        guard let d = text.data(using: .utf8), let t = try? JSONDecoder().decode(ChatTurn.self, from: d) else {
+        let cleaned = Self.extractJSON(text)
+        guard let d = cleaned.data(using: .utf8), let t = try? JSONDecoder().decode(ChatTurn.self, from: d) else {
             throw AIError.badJSON(text)
         }
         return t

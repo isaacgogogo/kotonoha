@@ -16,7 +16,6 @@ struct KotonohaApp: App {
         WindowGroup("言の場") {
             RootView()
                 .modifier(CompactDetector())
-                .nightAware()
                 .environmentObject(store)
                 .environmentObject(speech)
                 .environmentObject(ai)

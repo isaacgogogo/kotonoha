@@ -963,7 +963,7 @@ struct SessionResultView: View {
             } else {
                 Text("🎉 お疲れさま！").font(.largeTitle.weight(.heavy))
             }
-            HStack(spacing: 16) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 112), spacing: 12)], spacing: 12) {
                 stat("正确率", answered == 0 ? "—" : "\(correct * 100 / max(1, answered))%")
                 stat("用时", "\(seconds / 60) 分")
                 stat("新学", "\(newItems)")
@@ -1003,10 +1003,10 @@ struct SessionResultView: View {
     }
 
     func stat(_ t: String, _ v: String) -> some View {
-        VStack {
-            Text(v).font(.title2.bold().monospacedDigit())
-            Text(t).font(.caption).foregroundStyle(.secondary)
-        }.frame(maxWidth: .infinity).padding(12)
+        VStack(spacing: 4) {
+            Text(v).font(.title2.bold().monospacedDigit()).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+            Text(t).font(.caption).foregroundStyle(.secondary).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+        }.frame(maxWidth: .infinity).padding(.horizontal, 12).padding(.vertical, 12)
             .background(RoundedRectangle(cornerRadius: 12).fill(Color.secondary.opacity(0.08)))
     }
 }

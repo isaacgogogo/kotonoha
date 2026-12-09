@@ -473,7 +473,7 @@ struct TranslateWorkshopView: View {
         ScrollView {
         VStack(alignment: .leading, spacing: 16) {
             PageTitle(.translate, "翻訳工房")
-            Text(ai.available ? "AI 老师逐句批改，给出分数、修改版本和点评。" : "当前为离线评估（与参考答案对比）。在设置中填写 Claude API Key 可获得 AI 批改。")
+            Text(ai.available ? "AI 老师逐句批改，给出分数、修改版本和点评。" : "当前为离线评估（与参考答案对比）。在设置中填写 API Key 可获得 AI 批改。")
                 .foregroundStyle(.secondary)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: Device.gridMin(230)), spacing: 14)], spacing: 14) {
                 mode("🇨🇳→🇯🇵", "汉译日（指定语法）", "用学过的 N2 语法把中文译成日语") { learnedGrammar().compactMap { QuestionFactory.grammarZhJa($0) } }

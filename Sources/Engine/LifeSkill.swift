@@ -102,11 +102,12 @@ struct LifeSkillCard: View {
                 Text("日本語で暮らす力").font(.custom(Theme.jpFont, size: 11).weight(.bold)).foregroundStyle(.secondary)
             }
             HStack(alignment: .center, spacing: 14) {
-                VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .firstTextBaseline, spacing: 2) {
                     Text("\(s)").font(.system(size: 52, weight: .black, design: .rounded).monospacedDigit())
                         .foregroundStyle(GameColors.ink)
                         .contentTransition(.numericText(value: Double(s)))
-                    Text("/ 100").font(.caption.weight(.heavy)).foregroundStyle(.secondary)
+                    Text("%").font(.system(size: 22, weight: .heavy, design: .rounded))
+                        .foregroundStyle(.secondary)
                 }
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 6) {

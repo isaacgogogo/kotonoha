@@ -96,13 +96,9 @@ struct LessonResultView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .shadow(color: Theme.gold.opacity(0.5), radius: 0, y: 2)
 
-            // 宽屏一排四格，窄屏（iPhone）两排两格
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) { statCells }.frame(minWidth: 480)
-                Grid(horizontalSpacing: 12, verticalSpacing: 12) {
-                    GridRow { stat("正确率", accText, .green); stat("用时", timeText, .blue) }
-                    GridRow { stat("最大连击", "\(bestCombo)", .orange); stat("经验", "+\(shownXP)", Theme.gold) }
-                }
+            // 自适应网格：每张卡片保留充足宽度不折行，空间不足时自然换行
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 136), spacing: 12)], spacing: 12) {
+                statCells
             }
             if !sealed.isEmpty {
                 Text("✅ 掌握了错题：" + sealed.joined(separator: "、")).font(.headline)
@@ -240,12 +236,14 @@ struct LessonResultView: View {
     func stat(_ t: String, _ v: String, _ c: Color) -> some View {
         VStack(spacing: 0) {
             Text(t).font(.caption.weight(.heavy)).foregroundStyle(.white)
+                .lineLimit(1).fixedSize(horizontal: true, vertical: false)
+                .padding(.horizontal, 10)
                 .frame(maxWidth: .infinity).padding(.vertical, 4)
                 .background(c)
             Text(v).font(.system(size: 22, weight: .black, design: .rounded).monospacedDigit()).foregroundStyle(c)
-                .lineLimit(1).minimumScaleFactor(0.6)
+                .lineLimit(1).fixedSize(horizontal: true, vertical: false)
                 .contentTransition(.numericText())
-                .padding(.vertical, 10)
+                .padding(.horizontal, 10).padding(.vertical, 10)
         }
         .frame(maxWidth: .infinity)
         .background(GameColors.tile)

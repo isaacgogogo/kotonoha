@@ -109,13 +109,15 @@ struct QuestionView: View {
         VStack(alignment: .leading, spacing: 8) {
             switch q.kind {
             case .listen, .dictation:
-                HStack(spacing: 12) {
-                    Button { playAudio() } label: {
-                        Label(speech.isPlaying ? "播放中…" : (played == 0 ? "播放" : "再听一遍"), systemImage: "play.circle.fill")
-                            .font(.title3)
-                    }.buttonStyle(.game).tint(.purple).keyboardShortcut("p", modifiers: .command)
-                    Button { playAudio(slow: true) } label: { Label("慢速", systemImage: "tortoise.fill") }
-                    if speech.isPlaying { Button("停止") { speech.stop() } }
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 12) {
+                        Button { playAudio() } label: {
+                            Label(speech.isPlaying ? "播放中…" : (played == 0 ? "播放" : "再听一遍"), systemImage: "play.circle.fill")
+                                .font(.title3)
+                        }.buttonStyle(.game).tint(.purple).keyboardShortcut("p", modifiers: .command)
+                        Button { playAudio(slow: true) } label: { Label("慢速", systemImage: "tortoise.fill") }
+                        if speech.isPlaying { Button("停止") { speech.stop() } }
+                    }
                     Text("已播放 \(played) 次").font(.caption).foregroundStyle(.secondary)
                 }
                 if q.kind == .listen { JPText(text: q.prompt, size: 20, furigana: !promptIsChinese).padding(.top, 6) }
@@ -199,7 +201,7 @@ struct QuestionView: View {
                     .onSubmit { if verdict == nil && !grading { submit(input) } }
                     .disabled(verdict != nil || grading)
                 HStack {
-                    Text(ai.available ? "AI 老师会批改并给出修改建议" : "离线评估（与参考答案对比）· 设置 Claude Key 可获得 AI 批改")
+                    Text(ai.available ? "AI 老师会批改并给出修改建议" : "离线评估（与参考答案对比）· 设置 API Key 可获得 AI 批改")
                         .font(.caption).foregroundStyle(.secondary)
                     Spacer()
                     if grading { ProgressView().controlSize(.small); Text("批改中…").font(.caption) }

@@ -237,7 +237,6 @@ enum NavGlyph: Equatable {
             case .cast: v = 0xEE7BA6
             case .yokai: v = 0x8E6FD8
             case .mock: v = 0xF2B634
-            case .n3: v = 0x5DBB63
             case .vocab: v = 0x4A8FE0
             case .grammar: v = 0xDE6E4B
             case .readingLib: v = 0x3AA5C9
@@ -425,7 +424,6 @@ private struct NavIconPainter {
             case .cast: people()
             case .yokai: ghost()
             case .mock: trophy()
-            case .n3: sprout()
             case .vocab: book()
             case .grammar: scroll()
             case .readingLib: openBook()

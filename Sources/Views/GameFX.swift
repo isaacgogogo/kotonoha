@@ -236,8 +236,8 @@ struct GamePanelBackground: View {
     }
 }
 
-/// 玻璃质感：iOS 26 / macOS 26 起用系统的 Liquid Glass（和控制中心、系统标签栏同一种玻璃），
-/// 更早的系统退回到系统毛玻璃 + 一圈细亮边
+/// 玻璃质感：iOS 26 / macOS 26 起用系统原生 Liquid Glass，
+/// 更早的系统退回到超薄毛玻璃 + 高光描边 + 柔和投影
 struct GlassShape<S: InsettableShape>: View {
     let shape: S
     var tint: Double = 0.42
@@ -245,15 +245,21 @@ struct GlassShape<S: InsettableShape>: View {
     var color: Color? = nil
     var body: some View {
         if #available(iOS 26, macOS 26, *) {
-            shape.fill(.clear)
-                .glassEffect(color.map { Glass.regular.tint($0) } ?? .regular, in: shape)
+            Color.clear
+                .glassEffect(color.map { Glass.regular.tint($0.opacity(0.28)) } ?? .regular, in: shape)
         } else {
             ZStack {
-                shape.fill(.regularMaterial)
-                if let color { shape.fill(color.opacity(0.35)) }
-                shape.strokeBorder(.white.opacity(0.35), lineWidth: 0.8)
+                shape.fill(.ultraThinMaterial)
+                if let color { shape.fill(color.opacity(0.24)) }
+                shape.fill(LinearGradient(colors: [.white.opacity(0.22), .clear, .white.opacity(0.06)],
+                                          startPoint: .topLeading, endPoint: .bottomTrailing))
+                shape.strokeBorder(
+                    LinearGradient(colors: [.white.opacity(0.65), .white.opacity(0.14), .white.opacity(0.32)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing),
+                    lineWidth: 0.9
+                )
             }
-            .shadow(color: .black.opacity(0.08), radius: 10, y: 4)
+            .shadow(color: .black.opacity(0.10), radius: 12, y: 5)
         }
     }
 }
@@ -370,12 +376,18 @@ struct GameBar: View {
 struct RibbonTitle: View {
     let text: String
     var color: Color = Theme.accent
+    @Environment(\.colorScheme) private var scheme
     var body: some View {
         Text(text)
             .font(.custom(Theme.jpFont, size: 16).weight(.heavy))
-            .foregroundStyle(color)
+            .foregroundStyle(scheme == .dark ? Color.white : color)
             .padding(.horizontal, 12).padding(.vertical, 5)
-            .background(Capsule().fill(color.opacity(0.13)))
+            .background(Capsule().fill(color.opacity(scheme == .dark ? 0.85 : 0.14)))
+            .overlay {
+                if scheme == .dark {
+                    Capsule().strokeBorder(.white.opacity(0.22), lineWidth: 1)
+                }
+            }
     }
 }
 
@@ -627,58 +639,127 @@ extension View {
 #if os(macOS)
 @MainActor
 enum GameCursor {
-    // 画布 32×32 点，矢量绘制，Retina 下自动用高分辨率
+    // 画布 36×36 点，矢量绘制，Retina 下自动用高分辨率
+    static let canvasSize = NSSize(width: 36, height: 36)
+    static let hotSpot = NSPoint(x: 6.5, y: 3.0)
 
-    /// 普通指针：白色手套样式的手（食指指向）
-    static let arrow: NSCursor = make(hot: NSPoint(x: 10.5, y: 1.5)) { drawHand(fill: [0xFFFFFF, 0xF1E8DA], pressed: false) }
-    /// 可点击：手变成暖金色，提示可以点
-    static let paw: NSCursor = make(hot: NSPoint(x: 10.5, y: 1.5)) { drawHand(fill: [0xFFF4D6, 0xF5C860], pressed: false) }
-    /// 按下时：手指往下压一点
-    static let pawDown: NSCursor = make(hot: NSPoint(x: 10.5, y: 1.5)) { drawHand(fill: [0xFFE7A8, 0xE0A93A], pressed: true) }
+    /// 普通指针：左斜 30° 戴白手套的右手（食指指向）
+    static let arrow: NSCursor = make(hot: hotSpot) {
+        drawHand(fill: [0xFFFFFF, 0xF7F8FB, 0xDCE1EC], cuffFill: [0xFFFFFF, 0xDFE4EE], hover: false, pressed: false)
+    }
+    /// 可点击：白手套泛出暖金光泽，提示可以点击
+    static let paw: NSCursor = make(hot: hotSpot) {
+        drawHand(fill: [0xFFFFFF, 0xFFF7E0, 0xF5D47A], cuffFill: [0xFFF8E6, 0xE8BE5A], hover: true, pressed: false)
+    }
+    /// 按下时：微微下压反馈
+    static let pawDown: NSCursor = make(hot: hotSpot) {
+        drawHand(fill: [0xFFF8E6, 0xF5D98B, 0xDFB14B], cuffFill: [0xF5D98B, 0xD3A03A], hover: true, pressed: true)
+    }
 
-    /// 指向的手：食指伸出，其余三指握起，拇指在左侧
-    static func drawHand(fill: [UInt32], pressed: Bool) {
-        if pressed {
-            let t = NSAffineTransform(); t.translateX(by: 0, yBy: 1.2); t.scaleX(by: 1, yBy: 0.96); t.concat()
-        }
+    /// 左斜 30° 戴白手套的右手指针：手背朝外，食指伸直指向左上 30°，拇指在左、其余三指在右自然收拢
+    static func drawHand(fill: [UInt32], cuffFill: [UInt32], hover: Bool, pressed: Bool) {
         func rr(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ r: CGFloat) -> NSBezierPath {
             NSBezierPath(roundedRect: NSRect(x: x, y: y, width: w, height: h), xRadius: r, yRadius: r)
         }
-        let index = rr(8, 1, 5.4, 17, 2.7)
-        let f2 = rr(13, 9.6, 4.6, 9, 2.3)
-        let f3 = rr(17.2, 10.8, 4.4, 8.6, 2.2)
-        let f4 = rr(21.2, 12.6, 4, 7.8, 2)
-        let palm = rr(7, 13.5, 18.2, 15, 5.5)
+        // 局部坐标系：(0, 0) 为食指指尖，食指向上（手腕向 +y 延伸）
+        let index = NSBezierPath()
+        index.move(to: NSPoint(x: 0.0, y: 0.0))
+        index.curve(to: NSPoint(x: 2.55, y: 3.2), controlPoint1: NSPoint(x: 1.65, y: 0.0), controlPoint2: NSPoint(x: 2.55, y: 1.2))
+        index.line(to: NSPoint(x: 2.85, y: 13.5))
+        index.line(to: NSPoint(x: -2.65, y: 13.5))
+        index.line(to: NSPoint(x: -2.55, y: 3.2))
+        index.curve(to: NSPoint(x: 0.0, y: 0.0), controlPoint1: NSPoint(x: -2.55, y: 1.2), controlPoint2: NSPoint(x: -1.65, y: 0.0))
+        index.close()
+
+        // 弯曲的中指、无名指、小指（位于食指右侧，阶梯式收拢）
+        let f2 = rr(2.1, 8.2, 4.3, 7.6, 2.15)
+        let f3 = rr(5.9, 9.3, 4.1, 7.2, 2.05)
+        let f4 = rr(9.4, 11.1, 3.7, 6.6, 1.85)
+
+        // 手掌
+        let palm = NSBezierPath()
+        palm.move(to: NSPoint(x: -3.2, y: 12.2))
+        palm.line(to: NSPoint(x: 12.9, y: 13.2))
+        palm.curve(to: NSPoint(x: 11.8, y: 22.8), controlPoint1: NSPoint(x: 13.5, y: 17.5), controlPoint2: NSPoint(x: 13.0, y: 21.0))
+        palm.curve(to: NSPoint(x: 9.2, y: 24.6), controlPoint1: NSPoint(x: 11.2, y: 23.8), controlPoint2: NSPoint(x: 10.2, y: 24.5))
+        palm.line(to: NSPoint(x: -0.6, y: 24.6))
+        palm.curve(to: NSPoint(x: -3.8, y: 20.8), controlPoint1: NSPoint(x: -2.4, y: 24.2), controlPoint2: NSPoint(x: -3.5, y: 22.8))
+        palm.close()
+
+        // 拇指（在手掌左侧，自然收拢）
         let thumb = NSBezierPath()
-        thumb.move(to: NSPoint(x: 8.6, y: 15.5))
-        thumb.curve(to: NSPoint(x: 3.2, y: 16.4), controlPoint1: NSPoint(x: 6.8, y: 13.8), controlPoint2: NSPoint(x: 3.8, y: 14.2))
-        thumb.curve(to: NSPoint(x: 8.2, y: 24.5), controlPoint1: NSPoint(x: 2.4, y: 18.8), controlPoint2: NSPoint(x: 5.2, y: 22.6))
+        thumb.move(to: NSPoint(x: -2.2, y: 12.6))
+        thumb.curve(to: NSPoint(x: -7.0, y: 12.6), controlPoint1: NSPoint(x: -4.2, y: 10.6), controlPoint2: NSPoint(x: -6.4, y: 10.8))
+        thumb.curve(to: NSPoint(x: -5.8, y: 18.6), controlPoint1: NSPoint(x: -7.8, y: 14.8), controlPoint2: NSPoint(x: -7.2, y: 17.2))
+        thumb.curve(to: NSPoint(x: -1.4, y: 23.2), controlPoint1: NSPoint(x: -4.6, y: 20.0), controlPoint2: NSPoint(x: -3.2, y: 22.2))
+        thumb.line(to: NSPoint(x: 0.4, y: 21.0))
         thumb.close()
-        let parts = [palm, thumb, index, f2, f3, f4]
-        // 1. 投影
-        for (dx, dy, a) in [(1.0, 1.6, 0.22), (1.8, 2.8, 0.12)] as [(CGFloat, CGFloat, CGFloat)] {
+
+        // 白手套微喇叭形袖口
+        let cuff = NSBezierPath()
+        cuff.move(to: NSPoint(x: -1.3, y: 23.6))
+        cuff.line(to: NSPoint(x: 9.9, y: 23.6))
+        cuff.curve(to: NSPoint(x: 10.9, y: 26.8), controlPoint1: NSPoint(x: 10.5, y: 24.4), controlPoint2: NSPoint(x: 11.1, y: 25.8))
+        cuff.curve(to: NSPoint(x: 9.3, y: 28.0), controlPoint1: NSPoint(x: 10.8, y: 27.6), controlPoint2: NSPoint(x: 10.1, y: 28.0))
+        cuff.line(to: NSPoint(x: -0.7, y: 28.0))
+        cuff.curve(to: NSPoint(x: -2.3, y: 26.8), controlPoint1: NSPoint(x: -1.5, y: 28.0), controlPoint2: NSPoint(x: -2.2, y: 27.6))
+        cuff.curve(to: NSPoint(x: -1.3, y: 23.6), controlPoint1: NSPoint(x: -2.5, y: 25.8), controlPoint2: NSPoint(x: -1.9, y: 24.4))
+        cuff.close()
+
+        let bodyParts = [palm, thumb, index, f2, f3, f4]
+        let silhouette = NSBezierPath()
+        silhouette.windingRule = .nonZero
+        bodyParts.forEach { silhouette.append($0) }
+        let allParts = bodyParts + [cuff]
+
+        func applyTransform() {
+            let t = NSAffineTransform()
+            t.translateX(by: hotSpot.x, yBy: hotSpot.y)
+            if pressed {
+                t.translateX(by: 0.4, yBy: 0.7)
+                t.scaleX(by: 0.94, yBy: 0.94)
+            } else if hover {
+                t.scaleX(by: 1.03, yBy: 1.03)
+            }
+            t.rotate(byDegrees: -30)
+            t.concat()
+        }
+
+        // 1. 柔和投影
+        for (dx, dy, a) in [(0.8, pressed ? 0.6 : 1.3, 0.20), (1.4, pressed ? 1.1 : 2.2, 0.09)] as [(CGFloat, CGFloat, CGFloat)] {
             NSGraphicsContext.current?.saveGraphicsState()
             let m = NSAffineTransform(); m.translateX(by: dx, yBy: dy); m.concat()
-            NSColor.black.withAlphaComponent(a).setFill(); parts.forEach { $0.fill() }
+            applyTransform()
+            NSColor.black.withAlphaComponent(a).setFill()
+            allParts.forEach { $0.fill() }
             NSGraphicsContext.current?.restoreGraphicsState()
         }
-        // 2. 深色外轮廓：先描边再整体填色，重叠处的线被盖住
-        rgb(0x2E2420).setStroke()
-        parts.forEach { $0.lineWidth = 2.2; $0.lineJoinStyle = .round; $0.stroke() }
-        let grad = NSGradient(colors: [rgb(fill[0]), rgb(fill[1])])
-        parts.forEach { grad?.draw(in: $0, angle: 90) }
-        // 3. 指缝和指关节的细线
-        rgb(0x2E2420, 0.75).setStroke()
-        for (x, y0, y1) in [(13.2, 11.2, 17.2), (17.4, 12.4, 17.8), (21.3, 14.2, 18.6)] as [(CGFloat, CGFloat, CGFloat)] {
-            let l = NSBezierPath(); l.move(to: NSPoint(x: x, y: y0)); l.line(to: NSPoint(x: x, y: y1)); l.lineWidth = 1; l.lineCapStyle = .round; l.stroke()
+
+        NSGraphicsContext.current?.saveGraphicsState()
+        applyTransform()
+
+        // 2. 简洁外轮廓与整体填充
+        let ink = rgb(0x231F20)
+        ink.setStroke()
+        bodyParts.forEach { $0.lineWidth = 1.9; $0.lineJoinStyle = .round; $0.lineCapStyle = .round; $0.stroke() }
+        NSGradient(colors: [rgb(fill[0]), rgb(fill[1]), rgb(fill[2])], atLocations: [0, 0.65, 1], colorSpace: .sRGB)?
+            .draw(in: silhouette, angle: -25)
+
+        // 3. 仅保留三条简洁指缝
+        rgb(0x231F20, 0.72).setStroke()
+        for (x, y0, y1) in [(2.4, 9.8, 14.0), (6.1, 10.6, 14.5), (9.6, 12.1, 15.2)] as [(CGFloat, CGFloat, CGFloat)] {
+            let l = NSBezierPath()
+            l.move(to: NSPoint(x: x, y: y0)); l.line(to: NSPoint(x: x, y: y1))
+            l.lineWidth = 0.95; l.lineCapStyle = .round; l.stroke()
         }
-        // 4. 食指上的高光
-        let hi = rr(9.2, 2.6, 1.6, 9, 0.8)
-        rgb(0xFFFFFF, 0.8).setFill(); hi.fill()
-        // 5. 袖口
-        let cuff = rr(8.6, 26.4, 15, 4.2, 1.6)
-        rgb(0x2E2420).setStroke(); cuff.lineWidth = 1.6; cuff.stroke()
-        rgb(0xC8434B).setFill(); cuff.fill()
+
+        // 4. 简洁白手套袖口
+        ink.setStroke()
+        cuff.lineWidth = 1.75; cuff.lineJoinStyle = .round; cuff.stroke()
+        NSGradient(colors: [rgb(cuffFill[0]), rgb(cuffFill[1])], atLocations: [0, 1], colorSpace: .sRGB)?
+            .draw(in: cuff, angle: -25)
+
+        NSGraphicsContext.current?.restoreGraphicsState()
     }
 
     static func rgb(_ v: UInt32, _ a: CGFloat = 1) -> NSColor { Color.hex(v).withAlphaComponent(a) }
@@ -836,7 +917,7 @@ enum GameCursor {
     }
 
     private static func make(hot: NSPoint, draw: @escaping () -> Void) -> NSCursor {
-        let img = NSImage(size: NSSize(width: 32, height: 32), flipped: true) { _ in draw(); return true }
+        let img = NSImage(size: canvasSize, flipped: true) { _ in draw(); return true }
         return NSCursor(image: img, hotSpot: hot)
     }
 
@@ -1139,20 +1220,21 @@ enum CursorSheet {
     @MainActor static func renderIfRequested() {
         let args = CommandLine.arguments
         guard let i = args.firstIndex(of: "-renderCursors"), i + 1 < args.count else { return }
+        let base = GameCursor.canvasSize.width
         let scale: CGFloat = 6
-        let cell: CGFloat = 32 * scale + 40
+        let cell: CGFloat = base * scale + 40
         let img = NSImage(size: NSSize(width: cell * 3, height: cell * 2 + cell * 0.5), flipped: true) { _ in
             for (row, bg) in [NSColor(srgbRed: 0.75, green: 0.89, blue: 0.97, alpha: 1), NSColor(srgbRed: 0.12, green: 0.13, blue: 0.25, alpha: 1)].enumerated() {
                 bg.setFill(); NSRect(x: 0, y: CGFloat(row) * cell, width: cell * 3, height: cell).fill()
                 for (col, c) in [GameCursor.arrow, GameCursor.paw, GameCursor.pawDown].enumerated() {
-                    c.image.draw(in: NSRect(x: CGFloat(col) * cell + 20, y: CGFloat(row) * cell + 20, width: 32 * scale, height: 32 * scale))
+                    c.image.draw(in: NSRect(x: CGFloat(col) * cell + 20, y: CGFloat(row) * cell + 20, width: base * scale, height: base * scale))
                 }
             }
             // 实际大小（1x）
             NSColor(srgbRed: 1, green: 0.95, blue: 0.87, alpha: 1).setFill()
             NSRect(x: 0, y: cell * 2, width: cell * 3, height: cell * 0.5).fill()
             for (col, c) in [GameCursor.arrow, GameCursor.paw, GameCursor.pawDown].enumerated() {
-                c.image.draw(in: NSRect(x: CGFloat(col) * cell + cell / 2 - 16, y: cell * 2 + 30, width: 32, height: 32))
+                c.image.draw(in: NSRect(x: CGFloat(col) * cell + cell / 2 - base / 2, y: cell * 2 + 30, width: base, height: base))
             }
             return true
         }

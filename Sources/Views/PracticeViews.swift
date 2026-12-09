@@ -36,7 +36,7 @@ struct ChatView: View {
                 }
             }
             if !ai.available {
-                Text("场景对话需要 AI。请在设置中填写 Claude API Key。").foregroundStyle(.orange)
+                Text("场景对话需要 AI。请在设置中填写 API Key。").foregroundStyle(.orange)
             }
             ScrollViewReader { proxy in
                 ScrollView {
@@ -247,6 +247,7 @@ struct MockRunner: View {
     @State private var i = 0
     @State private var right = [0, 0, 0]
     @State private var start = Date()
+    @State private var elapsedSeconds: Int? = nil
     @State private var finished = false
     /// 每道题的作答记录，交卷后逐题看对错和解析
     @State private var log: [MockAnswer] = []
@@ -298,13 +299,24 @@ struct MockRunner: View {
         VStack(spacing: 0) {
             HStack {
                 Text("🎓 \(exam.title)").font(.headline)
-                Text(["言語知識", "読解", "聴解"][exam.items[safe: i]?.section ?? 2]).foregroundStyle(.secondary)
-                ProgressView(value: Double(i), total: Double(exam.items.count))
-                TimelineView(.periodic(from: .now, by: 1)) { _ in
-                    let s = Int(Date().timeIntervalSince(start))
-                    Text(String(format: "%02d:%02d", s / 60, s % 60)).monospacedDigit()
+                Text(finished ? (reviewing ? "答题复盘" : "考试结束") : ["言語知識", "読解", "聴解"][exam.items[safe: i]?.section ?? 2]).foregroundStyle(.secondary)
+                ProgressView(value: Double(finished ? exam.items.count : i), total: Double(max(1, exam.items.count)))
+                if let frozen = elapsedSeconds {
+                    Text(String(format: "%02d:%02d", frozen / 60, frozen % 60)).monospacedDigit().foregroundStyle(.secondary)
+                } else {
+                    TimelineView(.periodic(from: .now, by: 1)) { _ in
+                        let s = Int(Date().timeIntervalSince(start))
+                        Text(String(format: "%02d:%02d", s / 60, s % 60)).monospacedDigit()
+                    }
                 }
-                Button("放弃") { done(nil) }
+                if finished {
+                    if reviewing {
+                        Button("返回成绩") { reviewing = false }
+                    }
+                    Button("关闭") { done(nil) }
+                } else {
+                    Button("放弃") { done(nil) }
+                }
             }.padding(14)
             Divider()
             ScrollView {
@@ -330,7 +342,14 @@ struct MockRunner: View {
         }
     }
 
-    func advance() { if i + 1 >= exam.items.count { finished = true } else { i += 1 } }
+    func advance() {
+        if i + 1 >= exam.items.count {
+            elapsedSeconds = Int(Date().timeIntervalSince(start))
+            finished = true
+        } else {
+            i += 1
+        }
+    }
 
     func score(_ s: Int) -> Int { exam.counts[s] == 0 ? 0 : Int((Double(right[s]) / Double(exam.counts[s]) * 60).rounded()) }
 
@@ -674,14 +693,47 @@ struct SettingsView: View {
                 }
                 if !speech.lastError.isEmpty { Text(speech.lastError).font(.caption).foregroundStyle(.red) }
             }
-            Section("AI 老师（Claude）") {
-                SecureField("Claude API Key", text: $store.claudeKey)
-                Picker("模型", selection: Binding(get: { store.state.settings.claudeModel }, set: { v in store.update { $0.settings.claudeModel = v } })) {
-                    Text("Claude Opus 5.5（最准确）").tag("claude-opus-5-5")
-                    Text("Claude Sonnet 5.5（更快更省）").tag("claude-sonnet-5-5")
-                    Text("Claude Haiku 5.5（最便宜）").tag("claude-haiku-5-5")
+            Section("AI 老师") {
+                let provider = store.currentAIProvider
+                Picker("服务商", selection: Binding(get: { store.currentAIProvider }, set: { p in
+                    testMsg = ""
+                    store.update {
+                        $0.settings.aiProvider = p.rawValue
+                        $0.settings.aiModel = p == .claude ? $0.settings.claudeModel : p.defaultModel
+                    }
+                })) {
+                    ForEach(AIProvider.allCases) { p in
+                        Text(p.label).tag(p)
+                    }
                 }
-                Text("用于翻译批改、场景对话、错题追问、AI 生成文章和听力。Key 保存在钥匙串中。可在 console.anthropic.com 获取。").font(.caption).foregroundStyle(.secondary)
+                SecureField("API Key", text: Binding(
+                    get: { store.apiKey(for: provider) },
+                    set: { store.setAPIKey($0, for: provider) }
+                ))
+                if !provider.models.isEmpty {
+                    let curModel = store.state.settings.aiModel.isEmpty ? (provider == .claude ? store.state.settings.claudeModel : provider.defaultModel) : store.state.settings.aiModel
+                    let activeTag = provider.models.contains(where: { $0.id == curModel }) ? curModel : provider.defaultModel
+                    Picker("模型", selection: Binding(get: { activeTag }, set: { v in
+                        store.update {
+                            $0.settings.aiModel = v
+                            if provider == .claude { $0.settings.claudeModel = v }
+                        }
+                    })) {
+                        ForEach(provider.models, id: \.id) { m in
+                            Text(m.name).tag(m.id)
+                        }
+                    }
+                } else {
+                    TextField("Base URL（如 https://api.example.com/v1）", text: Binding(
+                        get: { store.state.settings.aiBaseURL },
+                        set: { v in store.update { $0.settings.aiBaseURL = v } }
+                    ))
+                    TextField("模型名称", text: Binding(
+                        get: { store.state.settings.aiModel },
+                        set: { v in store.update { $0.settings.aiModel = v } }
+                    ))
+                }
+                Text("用于翻译批改、场景对话、错题追问、AI 生成文章和听力。Key 保存在钥匙串中，可在 \(provider.portalHint) 获取。").font(.caption).foregroundStyle(.secondary)
                 HStack {
                     Button("测试连接") {
                         testMsg = "测试中…"
@@ -689,14 +741,14 @@ struct SettingsView: View {
                             do { let r = try await ai.send(system: "简短回答。", messages: [["role": "user", "content": "用日语说一句“你好”。"]]); testMsg = "✅ " + r }
                             catch { testMsg = "❌ " + error.localizedDescription }
                         }
-                    }.disabled(store.claudeKey.isEmpty)
+                    }.disabled(store.activeAIKey.isEmpty)
                     Text(testMsg).font(.caption).lineLimit(2)
                 }
             }
             Section("iCloud 同步") {
                 Toggle("在我的所有设备间同步学习进度", isOn: $sync.enabled)
                 Text(sync.statusText).font(.caption).foregroundStyle(.secondary)
-                Text("同步复习进度、学习记录和设置。Claude / Azure 的 API Key 不会同步，需要在每台设备上分别填写。")
+                Text("同步复习进度、学习记录和设置。AI / Azure 的 API Key 不会同步，需要在每台设备上分别填写。")
                     .font(.caption).foregroundStyle(.secondary)
                 if sync.status == .ready {
                     Button("立即同步") { sync.pushNow(); sync.pull() }

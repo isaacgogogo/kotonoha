@@ -1,14 +1,13 @@
 import SwiftUI
 
 enum NavItem: String, CaseIterable, Identifiable, Hashable {
-    case home, map, cast, mock, n3, yokai, vocab, grammar, readingLib, tadoku, wordDrill, sentenceDrill, particles, listening, translate, chat, stats, settings
+    case home, map, cast, mock, yokai, vocab, grammar, readingLib, tadoku, wordDrill, sentenceDrill, particles, listening, translate, chat, stats, settings
     var id: String { rawValue }
     var label: String {
         switch self {
         case .home: return "今日"
         case .cast: return "町の人々"
         case .map: return "场景地图"
-        case .n3: return "N3 补强"
         case .yokai: return "错题本"
         case .vocab: return "词汇本"
         case .grammar: return "语法辞典"
@@ -30,7 +29,6 @@ enum NavItem: String, CaseIterable, Identifiable, Hashable {
         case .home: return "sun.max.fill"
         case .cast: return "person.3.fill"
         case .map: return "map.fill"
-        case .n3: return "leaf.fill"
         case .yokai: return "exclamationmark.bubble.fill"
         case .vocab: return "book.closed.fill"
         case .grammar: return "text.book.closed.fill"
@@ -49,7 +47,7 @@ enum NavItem: String, CaseIterable, Identifiable, Hashable {
     }
     static let sections: [(String, [NavItem])] = [
         ("每日闯关", [.home, .map, .cast, .yokai]),
-        ("模拟考试", [.mock, .n3]),
+        ("模拟考试", [.mock]),
         ("资料库", [.vocab, .grammar]),
         ("专项训练", [.wordDrill, .sentenceDrill, .particles, .readingLib, .tadoku, .listening, .translate, .chat]),
         ("我的", [.stats, .settings]),
@@ -264,7 +262,6 @@ struct RootView: View {
                     else { WelcomeView().frame(maxWidth: 680) }
                 case .cast: CastView()
                 case .map: TownMapView()
-                case .n3: N3View()
                 case .yokai: YokaiView()
                 case .vocab: VocabLibraryView()
                 case .grammar: GrammarDictView()
@@ -306,7 +303,7 @@ extension NavItem {
     var color: Color {
         switch self {
         case .home, .map, .cast, .yokai: return Theme.accent
-        case .mock, .n3: return Color(platform: Color.hex(0xE89B2C))
+        case .mock: return Color(platform: Color.hex(0xE89B2C))
         case .vocab, .grammar: return Color(platform: Color.hex(0x3E8ED0))
         case .stats, .settings: return Color(platform: Color.hex(0x8A8FA8))
         default: return Theme.matcha

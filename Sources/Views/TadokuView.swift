@@ -119,7 +119,7 @@ struct TadokuView: View {
                     }
                     if generating { Text("AI 正在按你的水平写故事，大约需要半分钟到一分钟。").font(.caption).foregroundStyle(.secondary) }
                 } else {
-                    Text("在设置里填写 Claude API Key 后，AI 会按你的水平写故事。现在可以先读内置文章（没有中文翻译）。")
+                    Text("在设置里填写 API Key 后，AI 会按你的水平写故事。现在可以先读内置文章（没有中文翻译）。")
                         .font(.callout).foregroundStyle(.secondary)
                     Button("随机读一篇内置文章") {
                         let pool = ContentLibrary.shared.readings
