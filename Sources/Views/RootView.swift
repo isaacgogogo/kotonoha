@@ -530,7 +530,7 @@ struct WelcomeView: View {
             CardBox {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("先做一个约 5 分钟的入学诊断").font(.headline)
-                    Text("诊断会测出你已经会的词汇和语法，会的内容直接进入复习，不必从头学。").font(.callout).foregroundStyle(.secondary)
+                    Text("从 N5 到 N1 由浅到深约 20 题，测出你的大致水平，从合适的级别开始学；会的内容直接进入复习。做完也可以自己改起点。").font(.callout).foregroundStyle(.secondary)
                 }
             }
             HStack {

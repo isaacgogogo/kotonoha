@@ -193,8 +193,8 @@ enum StudyLoad {
             let steadyCap = Dictionary(uniqueKeysWithValues: mix.map { ($0.prefix, Int((steady * 1.3 * $0.weight / wsum).rounded(.up))) })
             let avail: [String: Int] = [
                 "v:": Planner.unlearned(Planner.vocabOrder).count,
-                "k:": Planner.unlearned(ContentLibrary.shared.orderedKanjiKeys).count,
-                "g:": Planner.unlearned(ContentLibrary.shared.orderedGrammarKeys).count,
+                "k:": Planner.unlearned(Planner.kanjiOrder).count,
+                "g:": Planner.unlearned(Planner.grammarOrder).count,
             ]
             var load = base
             var n: [String: Int] = ["v:": 0, "k:": 0, "g:": 0]

@@ -698,6 +698,9 @@ struct SettingsView: View {
                     Button("立即同步") { sync.pushNow(); sync.pull() }
                 }
             }
+            Section("学习起点") {
+                StartLevelPicker()
+            }
             Section("数据") {
                 Text("数据保存在：\(Persistence.dir.path)").font(.caption).textSelection(.enabled)
                 HStack {

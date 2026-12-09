@@ -84,3 +84,33 @@ struct DailyGoalSheet: View {
         onDone()
     }
 }
+
+/// 学习起点级别：N5…N1。比它简单的级别不再安排新学（已会的词照常复习）
+struct StartLevelPicker: View {
+    @EnvironmentObject var store: UserStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                ForEach([5, 4, 3, 2, 1], id: \.self) { l in
+                    let on = Planner.startLevel == l
+                    Button { set(l) } label: {
+                        Text("N\(l)").font(.callout.weight(.heavy))
+                            .padding(.horizontal, 12).padding(.vertical, 5)
+                            .background(Capsule().fill(on ? Theme.accent : Color.secondary.opacity(0.12)))
+                            .foregroundStyle(on ? Color.white : Color.primary)
+                    }
+                    .buttonStyle(.gamePlain)
+                }
+            }
+            Text(Planner.startLevel == 5 ? "从 N5 开始，由浅到深学。" : "从 N\(Planner.startLevel) 开始：更简单的级别不再安排新学，已经会的照常复习。")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private func set(_ l: Int) {
+        store.update { $0.settings.startLevel = l == 5 ? 0 : l }
+        Planner.resetVocabOrder()
+        LessonPlan.shared.invalidate()
+    }
+}

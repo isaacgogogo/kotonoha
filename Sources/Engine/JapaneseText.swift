@@ -128,7 +128,7 @@ enum JapaneseText {
         ("何時", "なんじ", nil), ("何人", "なんにん", nil), ("何日", "なんにち", nil), ("何回", "なんかい", nil), ("何曜日", "なんようび", nil),
         ("化", "か", nil), ("未", "み", nil), ("証", "しょう", nil), ("源", "げん", nil), ("今日", "きょう", nil), ("明日", "あした", nil),
         ("昨日", "きのう", nil), ("一人", "ひとり", nil), ("二人", "ふたり", nil), ("大人", "おとな", nil), ("上手", "じょうず", nil),
-        ("下手", "へた", nil), ("今年", "ことし", nil), ("今朝", "けさ", nil), ("千代", "ちよ", nil), ("八百屋", "やおや", nil), ("一日中", "いちにちじゅう", nil),
+        ("下手", "へた", nil), ("好き", "すき", nil), ("好きな", "すきな", nil), ("今年", "ことし", nil), ("今朝", "けさ", nil), ("千代", "ちよ", nil), ("八百屋", "やおや", nil), ("一日中", "いちにちじゅう", nil),
     ]
 
     static func configureLexicon(_ entries: [(word: String, reading: String, key: String?)]) {
@@ -183,7 +183,11 @@ enum JapaneseText {
         let chars = Array(token)
         for n in stride(from: min(maxStem, chars.count), through: 1, by: -1) {
             let stem = String(chars[0..<n]), rest = String(chars[n...])
-            if let e = stems[stem], rest.isEmpty || isKana(rest) { return (e.reading + toHiragana(rest), e.key) }
+            if let e = stems[stem], rest.isEmpty || isKana(rest) {
+                // 同一个汉字词干可能有不同读法（好み=この-み / 好き=す-き）：分词器给出的读音对不上这个词干时，信分词器
+                if let f = fallback, isHiraganaReading(f), !f.hasPrefix(e.reading) { continue }
+                return (e.reading + toHiragana(rest), e.key)
+            }
         }
         return (fallback, nil)
     }

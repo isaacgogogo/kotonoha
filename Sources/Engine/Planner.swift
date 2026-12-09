@@ -76,36 +76,72 @@ enum Planner {
     static func sceneRank(_ week: Int, from cur: Int) -> Int { ((week - cur) % sceneCount + sceneCount) % sceneCount }
     static func sceneRank(_ week: Int) -> Int { sceneRank(week, from: currentWeek) }
 
-    /// 按“当前场景优先”轮转一组已排好序的 key（同场景内保持 N5→N1 的顺序）
-    static func sceneFirst(_ keys: [String], week: (String) -> Int?) -> [String] {
-        let cur = currentWeek
-        return keys.enumerated().sorted { a, b in
-            let ra = sceneRank(week(a.element) ?? 1, from: cur), rb = sceneRank(week(b.element) ?? 1, from: cur)
-            return ra != rb ? ra < rb : a.offset < b.offset
-        }.map(\.element)
-    }
-    static var kanjiOrder: [String] { sceneFirst(lib.orderedKanjiKeys) { lib.kanjiItem($0)?.week } }
-    static var grammarOrder: [String] { sceneFirst(lib.orderedGrammarKeys) { lib.grammarItem($0)?.week } }
+    // MARK: 按水平出题
 
-    /// 新词顺序：当前场景优先，同场景内由浅到深；同级别里在阅读/听力素材中出现得多的词先学
-    private static var _vocabOrder: (scene: Int, keys: [String])?
+    /// 学习者当前所在级别（5 = N5 … 1 = N1）：由浅到深第一个词汇掌握不到 80% 的级别
+    private static var _level: (rev: Int, level: Int)?
+    static var learnerLevel: Int {
+        if let l = _level, l.rev == store.revision { return l.level }
+        var total: [Int: Int] = [:], known: [Int: Int] = [:]
+        let cards = store.state.cards
+        for v in lib.vocab {
+            total[v.jlpt, default: 0] += 1
+            if cards[v.key] != nil { known[v.jlpt, default: 0] += 1 }
+        }
+        // 设了起点级别：比它简单的级别当作已过
+        var lv = 1
+        for l in stride(from: startLevel, through: 1, by: -1) {
+            let t = total[l] ?? 0
+            if t > 0 && Double(known[l] ?? 0) / Double(t) < 0.8 { lv = l; break }
+        }
+        _level = (store.revision, lv)
+        return lv
+    }
+    /// 新学内容最多比当前级别难一级（N5 阶段最多学到 N4），免得一上来就是 N2 的东西
+    static var hardestAllowed: Int { max(1, learnerLevel - 1) }
+    /// 学习起点（5 = 从 N5 开始）
+    static var startLevel: Int { (1...5).contains(store.state.settings.startLevel) ? store.state.settings.startLevel : 5 }
+    static func levelOK(_ jlpt: Int) -> Bool { jlpt >= hardestAllowed && jlpt <= startLevel }
+    static var autoScene: Bool { !(1...sceneCount).contains(store.state.settings.scene) }
+
+    /// 新学排序（都会去掉超出当前水平的内容）：
+    /// · 自动轮换：按级别由浅到深；同级别里各场景轮流出（今天的场景排第一），背景和 NPC 跟着每道题的场景换
+    /// · 指定场景：只出这个场景的内容
+    static func levelFirst(_ keys: [String], week: (String) -> Int?, jlpt: (String) -> Int?) -> [String] {
+        let cur = currentWeek, auto = autoScene
+        var pos: [String: Int] = [:]   // 在（场景, 级别）组里的第几个，用来轮流
+        var items: [(key: String, w: Int, l: Int, p: Int)] = []
+        for k in keys {
+            let w = week(k) ?? 1, l = jlpt(k) ?? 2
+            guard levelOK(l), auto || w == cur else { continue }
+            let g = "\(w)|\(l)"
+            let p = pos[g, default: 0]; pos[g] = p + 1
+            items.append((k, w, l, p))
+        }
+        return items.sorted { a, b in
+            if a.l != b.l { return a.l > b.l }
+            if a.p != b.p { return a.p < b.p }
+            return sceneRank(a.w, from: cur) < sceneRank(b.w, from: cur)
+        }.map(\.key)
+    }
+    static var kanjiOrder: [String] { levelFirst(lib.orderedKanjiKeys, week: { lib.kanjiItem($0)?.week }, jlpt: { lib.kanjiItem($0)?.jlpt }) }
+    static var grammarOrder: [String] { levelFirst(lib.orderedGrammarKeys, week: { lib.grammarItem($0)?.week }, jlpt: { lib.grammarItem($0)?.jlpt }) }
+
+    /// 新词顺序：按水平（见 levelFirst），同级别同场景里在阅读/听力素材中出现得多的词先学
+    private static var _vocabOrder: (tag: String, keys: [String])?
     static var vocabOrder: [String] {
-        let cur = currentWeek
-        if let o = _vocabOrder, o.scene == cur { return o.keys }
+        let tag = "\(currentWeek)|\(autoScene)|\(hardestAllowed)"
+        if let o = _vocabOrder, o.tag == tag { return o.keys }
         let f = StudyLoad.vocabFrequency
         let base = lib.orderedVocabKeys
         let idx = Dictionary(uniqueKeysWithValues: base.enumerated().map { ($1, $0) })
-        let o = base.sorted { a, b in
-            let va = lib.vocabItem(a), vb = lib.vocabItem(b)
-            let ra = sceneRank(va?.week ?? 1, from: cur), rb = sceneRank(vb?.week ?? 1, from: cur)
-            if ra != rb { return ra < rb }
-            let la = va?.jlpt ?? 3, lb = vb?.jlpt ?? 3
-            if la != lb { return la > lb }
+        // 同场景同级别里：素材中出现得多的词先学，然后交给 levelFirst 做场景轮流
+        let pre = base.sorted { a, b in
             let fa = f[a] ?? 0, fb = f[b] ?? 0
-            if fa != fb { return fa > fb }
-            return idx[a]! < idx[b]!
+            return fa != fb ? fa > fb : idx[a]! < idx[b]!
         }
-        _vocabOrder = (cur, o)
+        let o = levelFirst(pre, week: { lib.vocabItem($0)?.week }, jlpt: { lib.vocabItem($0)?.jlpt })
+        _vocabOrder = (tag, o)
         return o
     }
     static func resetVocabOrder() { _vocabOrder = nil }
@@ -148,8 +184,15 @@ enum Planner {
     static var currentWeek: Int {
         let s = store.state.settings.scene
         if (1...sceneCount).contains(s) { return s }
-        let un = unlearned(lib.orderedVocabKeys).compactMap { lib.vocabItem($0)?.week }
-        return un.min() ?? 1
+        // 自动轮换：每天换一个还没学完的场景（NPC 也跟着换）
+        let un = Set(unlearned(lib.orderedVocabKeys).compactMap { lib.vocabItem($0)?.week })
+        let day = Int(Calendar.current.startOfDay(for: Date()).timeIntervalSinceReferenceDate / 86400)
+        let start = ((day % sceneCount) + sceneCount) % sceneCount
+        for i in 0..<sceneCount {
+            let w = (start + i) % sceneCount + 1
+            if un.isEmpty || un.contains(w) { return w }
+        }
+        return 1
     }
     /// 当前场景的 NPC
     static var sceneHost: Townie { Cast.host(scene: currentWeek) }
@@ -206,8 +249,8 @@ enum Planner {
         }
 
         // ②′ N2 题型小练：語形成・言い換え類義・用法（真题形式）
-        // 题量按用时凑满一关（约 4 分钟），做过的题往后放
-        if minutes >= 15 {
+        // 题量按用时凑满一关（约 4 分钟），做过的题往后放；N4 词汇基本掌握（进入 N3 阶段）之前不出
+        if minutes >= 15 && learnerLevel <= 3 {
             var rng = SystemRandomNumberGenerator()
             let j = lib.jlpt
             var pool: [Question] = j.goukei.shuffled().prefix(30).map { QuestionFactory.goukei($0, &rng) }
@@ -255,6 +298,7 @@ enum Planner {
 
         // ⑥ 翻译工坊：用已学语法
         let learnedG = store.state.cards.keys.filter { $0.hasPrefix("g:") }.compactMap { lib.grammarItem($0) }
+            .filter { autoScene || $0.week == currentWeek }
         let pool = (learnedG + ng).shuffled()
         // 直接用固定题型出题（以前随机出题后再过滤，常常只剩一两题），题量按用时：至少一关，时间多的人多几关
         var trans: [Question] = []
@@ -386,25 +430,44 @@ enum Planner {
         return cand.min { (sceneRank($0.week, from: w), -$0.jlpt) < (sceneRank($1.week, from: w), -$1.jlpt) } ?? lib.readings.randomElement()
     }
 
+    /// 阅读/听力素材排序：规则同 levelFirst（不超出水平；自动轮换时各场景轮流，指定场景只取该场景）。
+    /// 当前水平里没有可用素材时放宽水平限制
+    static func sceneMixed<T>(_ xs: [T], week: (T) -> Int, jlpt: (T) -> Int, id: (T) -> String, from cur: Int) -> [T] {
+        let auto = autoScene
+        let inScene = xs.filter { auto || week($0) == cur }
+        let fit = inScene.filter { levelOK(jlpt($0)) }
+        let base = fit.isEmpty ? inScene : fit
+        var pos: [String: Int] = [:]
+        let tagged = base.map { x -> (T, Int) in
+            let g = "\(week(x))|\(jlpt(x))"; let p = pos[g, default: 0]; pos[g] = p + 1; return (x, p)
+        }
+        return tagged.sorted { a, b in
+            let la = jlpt(a.0), lb = jlpt(b.0)
+            if la != lb { return la > lb }
+            if a.1 != b.1 { return a.1 < b.1 }
+            let ra = sceneRank(week(a.0), from: cur), rb = sceneRank(week(b.0), from: cur)
+            return ra != rb ? ra < rb : id(a.0) < id(b.0)
+        }.map(\.0)
+    }
+
     static func nextReadings(_ k: Int) -> [ReadingPassage] {
         guard k > 0 else { return [] }
         let done = Set(store.state.readingDone)
         let w = currentWeek
-        let cand = lib.readings.filter { !done.contains($0.id) }
-        // 当前场景优先，同场景里由浅到深
-        let ordered = cand.sorted { (sceneRank($0.week, from: w), -$0.jlpt, $0.id) < (sceneRank($1.week, from: w), -$1.jlpt, $1.id) }
+        let all = lib.readings.filter { !done.contains($0.id) }
+        let ordered = sceneMixed(all, week: \.week, jlpt: \.jlpt, id: \.id, from: w)
         let r = Array(ordered.prefix(k))
-        return r.isEmpty ? Array(lib.readings.shuffled().prefix(k)) : r
+        return r.isEmpty ? Array(sceneMixed(lib.readings.shuffled(), week: \.week, jlpt: \.jlpt, id: \.id, from: w).prefix(k)) : r
     }
 
     static func nextListenings(_ k: Int) -> [ListeningItem] {
         guard k > 0 else { return [] }
         let done = Set(store.state.listeningDone)
-        let cand = lib.listening.filter { !done.contains($0.id) }
+        let all = lib.listening.filter { !done.contains($0.id) }
         let w = currentWeek
-        let ordered = cand.sorted { (sceneRank($0.week, from: w), -$0.jlpt, $0.id) < (sceneRank($1.week, from: w), -$1.jlpt, $1.id) }
+        let ordered = sceneMixed(all, week: \.week, jlpt: \.jlpt, id: \.id, from: w)
         let r = Array(ordered.prefix(k))
-        return r.isEmpty ? Array(lib.listening.shuffled().prefix(k)) : r
+        return r.isEmpty ? Array(sceneMixed(lib.listening.shuffled(), week: \.week, jlpt: \.jlpt, id: \.id, from: w).prefix(k)) : r
     }
 
     static func nextListening() -> ListeningItem? {
@@ -449,46 +512,65 @@ enum Planner {
 
     // MARK: 入学诊断
 
+    static let placementPerLevel = 4
+
+    /// 按级别测水平：N5→N1 每级 3 道词汇 + 1 道语法，共约 20 题
     static func placementSteps() -> [SessionStep] {
         var qs: [Question] = []
-        for w in 1...sceneCount {
-            if let v = lib.vocab.filter({ $0.week == w }).randomElement() {
-                qs.append(QuestionFactory.vocab(v, mastery: 0, listeningOK: false))
-            }
-            if let g = lib.grammar.filter({ $0.week == w }).randomElement() {
+        for l in stride(from: 5, through: 1, by: -1) {
+            let vs = lib.vocab.filter { $0.jlpt == l }.shuffled()
+            let gs = lib.grammar.filter { $0.jlpt == l && !$0.examples.isEmpty }.shuffled()
+            var picked: [Question] = vs.prefix(gs.isEmpty ? placementPerLevel : placementPerLevel - 1)
+                .map { QuestionFactory.vocab($0, mastery: 0, listeningOK: false) }
+            if let g = gs.first {
                 var q = QuestionFactory.grammar(g, mastery: 0)
-                if q.kind != .choice { q = QuestionFactory.grammar(g, mastery: 0) }
-                qs.append(q)
+                for _ in 0..<4 where q.kind != .choice { q = QuestionFactory.grammar(g, mastery: 0) }
+                picked.append(q)
             }
+            qs += picked.shuffled()
         }
-        return [.section(title: "入学诊断", emoji: "🧭", detail: "约 16 题，测出你在各个场景已经会的内容，会的就不用再学")] + qs.map { .question($0) }
+        return [.section(title: "入学诊断", emoji: "🧭", detail: "约 20 题，从 N5 到 N1 由浅到深。不会的题直接点「答案」跳过就好，测出你的大致水平后从合适的级别开始学")] + qs.map { .question($0) }
     }
 
-    /// 诊断结果：对答对的知识点所在周的同周内容按比例标记为“已知”
-    static func applyPlacement(results: [(key: String, ok: Bool)]) {
-        var weekScore: [Int: (Int, Int)] = [:]
-        for r in results {
-            let w = lib.grammarItem(r.key)?.week ?? lib.vocabItem(r.key)?.week ?? 0
-            var s = weekScore[w] ?? (0, 0); s.1 += 1; if r.ok { s.0 += 1 }; weekScore[w] = s
+    static func itemLevel(_ key: String) -> Int? {
+        lib.vocabItem(key)?.jlpt ?? lib.grammarItem(key)?.jlpt ?? lib.kanjiItem(key)?.jlpt
+    }
+
+    /// 诊断结果 → 估计级别：由浅到深，第一个答对不到 3/4 的级别就是起点
+    static func placementLevel(results: [(key: String, ok: Bool)]) -> Int {
+        var score: [Int: (ok: Int, n: Int)] = [:]
+        for r in results { guard let l = itemLevel(r.key) else { continue }
+            var s = score[l] ?? (0, 0); s.n += 1; if r.ok { s.ok += 1 }; score[l] = s }
+        for l in stride(from: 5, through: 1, by: -1) {
+            guard let s = score[l], s.n > 0 else { continue }
+            if Double(s.ok) / Double(s.n) < 0.75 { return l }
         }
+        return 1
+    }
+
+    /// 诊断结果：定下起点级别；答对的题直接进复习；起点以下各级抽 25% 的词进复习，用来确认真的会
+    static func applyPlacement(results: [(key: String, ok: Bool)]) {
+        let level = placementLevel(results: results)
         let total = results.count, right = results.filter(\.ok).count
         store.update { st in
             st.placementDone = true
             st.placementScore = total == 0 ? 0 : Double(right) / Double(total)
+            st.settings.startLevel = level
             for (k, ok) in results where ok {
                 var c = SRSCard(); c.stability = 8; c.difficulty = 4; c.reps = 1
                 c.lastReview = Date(); c.due = Date().addingTimeInterval(5 * 86400)
                 st.cards[k] = c
             }
-            // 某周两题全对：该周 30% 词汇视为已知，进入复习而非新学
-            for (w, s) in weekScore where s.1 > 0 && s.0 == s.1 {
-                for v in lib.vocab.filter({ $0.week == w }).shuffled().prefix(lib.vocab.filter { $0.week == w }.count * 3 / 10) where st.cards[v.key] == nil {
-                    var c = SRSCard(); c.stability = 3; c.reps = 1; c.lastReview = Date()
-                    c.due = Date().addingTimeInterval(Double.random(in: 1...6) * 86400)
+            if level < 5 {
+                let easier = lib.vocab.filter { $0.jlpt > level && st.cards[$0.key] == nil }
+                for v in easier.shuffled().prefix(easier.count / 4) {
+                    var c = SRSCard(); c.stability = 10; c.difficulty = 4; c.reps = 1; c.lastReview = Date()
+                    c.due = Date().addingTimeInterval(Double.random(in: 2...30) * 86400)
                     st.cards[v.key] = c
                 }
             }
         }
+        resetVocabOrder()
     }
 }
 

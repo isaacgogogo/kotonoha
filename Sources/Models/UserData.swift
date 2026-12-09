@@ -209,6 +209,7 @@ struct AppSettings: Codable, Equatable {
     var scene: Int = 0                  // 当前所在场景 1–8；0 = 自动（最早没学完的场景）
     var contentVersion: Int = 0         // 题库版本：换题库时据此清理旧进度
     var sceneAutoDefault: Bool = true   // 已应用“默认自动轮换”（旧存档读取时会把场景重置为自动一次）
+    var startLevel: Int = 0             // 学习起点级别 5–1（N5…N1）；比它简单的级别不再安排新学。0 = 从 N5 开始
 }
 
 struct UserState: Codable {
@@ -291,6 +292,7 @@ extension AppSettings {
         reviewBudgetMinutes = (try? c.decodeIfPresent(Int.self, forKey: .reviewBudgetMinutes)) ?? d.reviewBudgetMinutes
         targetRetention = (try? c.decodeIfPresent(Double.self, forKey: .targetRetention)) ?? d.targetRetention
         scene = (try? c.decodeIfPresent(Int.self, forKey: .scene)) ?? d.scene
+        startLevel = (try? c.decodeIfPresent(Int.self, forKey: .startLevel)) ?? d.startLevel
         contentVersion = (try? c.decodeIfPresent(Int.self, forKey: .contentVersion)) ?? d.contentVersion
         // 默认自动轮换：老存档第一次读到时重置为自动
         if (try? c.decodeIfPresent(Bool.self, forKey: .sceneAutoDefault)) == nil { scene = 0 }

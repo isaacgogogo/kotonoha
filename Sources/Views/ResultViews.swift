@@ -123,8 +123,8 @@ struct LessonResultView: View {
             if streakExtended { streakCard.reveal(stage >= 1, pop: true) }
 
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) { actionButtons }
-                VStack(spacing: 10) { actionButtons }
+                HStack(spacing: 12) { actionButtons(stacked: false) }
+                VStack(spacing: 10) { actionButtons(stacked: true) }
             }
             .padding(.top, 4)
             if next != nil {
@@ -201,10 +201,13 @@ struct LessonResultView: View {
         if let l = hostLine { TownieSays(t: host, line: l, size: 64, showAvatar: false, tail: tail) }
     }
 
-    @ViewBuilder var actionButtons: some View {
+    /// stacked（竖排，手机）时下一关在上、休息一下在下
+    @ViewBuilder func actionButtons(stacked: Bool) -> some View {
                 if let n = next {
-                    Button { close() } label: { Text("休息一下").frame(width: 110) }
-                        .controlSize(.large)
+                    if !stacked {
+                        Button { close() } label: { Text("休息一下").frame(width: 110) }
+                            .controlSize(.large)
+                    }
                     Button { startNext(n) } label: {
                         HStack(spacing: 6) {
                             TownieAvatar(t: Cast.host(for: n.kind), expr: .happy, size: 26)
@@ -213,6 +216,10 @@ struct LessonResultView: View {
                     }
                     .buttonStyle(ChunkyButtonStyle(color: n.kind.color))
                     .keyboardShortcut(.defaultAction)
+                    if stacked {
+                        Button { close() } label: { Text("休息一下").frame(width: 110) }
+                            .controlSize(.large)
+                    }
                 } else {
                     Button { close() } label: { Text("回到首页 ⏎").frame(width: 160) }
                         .buttonStyle(ChunkyButtonStyle(color: Theme.accent))

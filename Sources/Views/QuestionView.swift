@@ -486,6 +486,10 @@ struct QuestionView: View {
     }
 
     @ViewBuilder var headerButtons: some View {
+        if compact, let v = verdict {
+            Button { onFinish(v, input) } label: { Label("继续", systemImage: "arrow.right") }
+                .buttonStyle(.gameLink)
+        }
         if !examMode && verdict == nil && !grading {
             Button { reveal() } label: { Label(compact ? "答案" : "显示答案", systemImage: "eye") }
                 .buttonStyle(.gameLink).foregroundStyle(.secondary)
@@ -529,6 +533,13 @@ struct QuestionView: View {
                     if let s = v.score { Pill(text: "\(s) 分", color: s >= 75 ? .green : .orange) }
                     Spacer()
                 }
+                // 手机：继续按钮紧跟在结果下面，不用滚到底部
+                if compact {
+                    Button { onFinish(v, input) } label: { Text(v.ok ? "继续" : "知道了").frame(maxWidth: .infinity) }
+                        .buttonStyle(ChunkyButtonStyle(color: tint))
+                        .keyboardShortcut(.defaultAction)
+                        .controlSize(.large)
+                }
                 if !v.feedback.isEmpty { Text(v.feedback).textSelection(.enabled) }
                 if !v.corrected.isEmpty && v.corrected != input {
                     HStack(alignment: .top) {
@@ -557,9 +568,11 @@ struct QuestionView: View {
                         }.help("自评为正确（用于离线评估或输入法差异）")
                     }
                     Spacer()
-                    Button { onFinish(v, input) } label: { Text(v.ok ? "继续 ⏎" : "知道了 ⏎").frame(minWidth: 110) }
-                        .buttonStyle(ChunkyButtonStyle(color: tint))
-                        .keyboardShortcut(.defaultAction)
+                    if !compact {
+                        Button { onFinish(v, input) } label: { Text(v.ok ? "继续 ⏎" : "知道了 ⏎").frame(minWidth: 110) }
+                            .buttonStyle(ChunkyButtonStyle(color: tint))
+                            .keyboardShortcut(.defaultAction)
+                    }
                 }
                 .controlSize(.large)
         }

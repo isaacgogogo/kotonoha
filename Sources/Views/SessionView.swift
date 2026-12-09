@@ -914,7 +914,13 @@ struct SessionResultView: View {
                 Text(won ? "这个场景结业了，额外获得 200 XP" : "正确率需要 ≥ 70%，复习一下再来挑战吧").foregroundStyle(.secondary)
             } else if session.mode == .placement {
                 Text("🧭 诊断完成").font(.largeTitle.weight(.heavy))
-                Text(String(format: "答对 %d/%d。已掌握的内容已直接加入复习队列。", correct, answered)).foregroundStyle(.secondary)
+                Text(String(format: "答对 %d/%d。估计你的水平在 N%d 左右，会从这一级开始学；答对的内容已直接加入复习。", correct, answered, Planner.startLevel)).foregroundStyle(.secondary)
+                CardBox {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("觉得不准？可以自己改起点（以后在设置里也能改）").font(.headline)
+                        StartLevelPicker()
+                    }
+                }
             } else {
                 Text("🎉 お疲れさま！").font(.largeTitle.weight(.heavy))
             }
