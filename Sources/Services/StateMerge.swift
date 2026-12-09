@@ -76,6 +76,13 @@ enum StateMerge {
         m.readingDone = orderedUnion(local.readingDone, remote.readingDone)
         m.listeningDone = orderedUnion(local.listeningDone, remote.listeningDone)
         m.chatsDone = orderedUnion(local.chatsDone, remote.chatsDone)
+        for (k, rc) in remote.chatLogs {
+            if let lc = local.chatLogs[k] {
+                m.chatLogs[k] = rc.updatedAt > lc.updatedAt ? rc : lc
+            } else {
+                m.chatLogs[k] = rc
+            }
+        }
         m.monthBadges = Array(Set(local.monthBadges).union(remote.monthBadges)).sorted()
 
         // 只增不减的计数：取较大值

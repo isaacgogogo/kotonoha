@@ -188,6 +188,20 @@ struct EssayRecord: Codable, Identifiable {
     let feedback: String
 }
 
+struct ChatMessage: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var role: String
+    var text: String
+    var zh: String = ""
+    var fix: String = ""
+}
+
+struct ChatSession: Codable, Equatable {
+    var messages: [ChatMessage] = []
+    var achieved: Bool = false
+    var updatedAt: Date = Date()
+}
+
 struct AppSettings: Codable, Equatable {
     var dailyMinutes: Int = 60          // 5–240
     var furigana: Int = 1               // 0 全部 1 仅未掌握 2 不显示
@@ -241,6 +255,7 @@ struct UserState: Codable {
     var readingDone: [String] = []
     var listeningDone: [String] = []
     var chatsDone: [Int] = []
+    var chatLogs: [String: ChatSession] = [:]   // 场景对话记录（场景 week 字符串 → 对话会话）
     var paperResults: [String: Int] = [:]   // 整套模考：试卷 id → 最高总分
     var minutesAskedDay: String = ""         // 最近一次询问“今天学多久”的日期
     var mistakes: [MistakeRecord] = []       // 错题记录（新在前）
@@ -355,6 +370,7 @@ extension UserState {
         readingDone = try c.decodeIfPresent([String].self, forKey: .readingDone) ?? d.readingDone
         listeningDone = try c.decodeIfPresent([String].self, forKey: .listeningDone) ?? d.listeningDone
         chatsDone = try c.decodeIfPresent([Int].self, forKey: .chatsDone) ?? d.chatsDone
+        chatLogs = (try? c.decodeIfPresent([String: ChatSession].self, forKey: .chatLogs)) ?? d.chatLogs
         paperResults = try c.decodeIfPresent([String: Int].self, forKey: .paperResults) ?? d.paperResults
         minutesAskedDay = try c.decodeIfPresent(String.self, forKey: .minutesAskedDay) ?? d.minutesAskedDay
     }

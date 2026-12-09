@@ -8,11 +8,13 @@ struct ChatView: View {
     @EnvironmentObject var ai: ClaudeService
     @EnvironmentObject var speech: SpeechService
     @State private var areaWeek = 1
-    @State private var history: [(role: String, text: String, zh: String, fix: String)] = []
+    @State private var history: [ChatMessage] = []
     @State private var input = ""
     @State private var busy = false
     @State private var achieved = false
     @State private var err = ""
+    @State private var confirmRestart = false
+    @State private var loaded = false
 
     var area: TownArea? { ContentLibrary.shared.area(week: areaWeek) }
 
@@ -24,7 +26,10 @@ struct ChatView: View {
                 Picker("场景", selection: $areaWeek) {
                     ForEach(ContentLibrary.shared.areas) { a in Text("\(a.emoji) \(a.nameJa)").tag(a.week) }
                 }.adaptiveWidth(220)
-                Button("重新开始") { restart() }
+                Button("重新开始") {
+                    if history.isEmpty { restart() } else { confirmRestart = true }
+                }
+                .disabled(busy)
             }
             if let a = area {
                 CardBox {
@@ -41,11 +46,11 @@ struct ChatView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 10) {
-                        ForEach(Array(history.enumerated()), id: \.offset) { i, m in
+                        ForEach(Array(history.enumerated()), id: \.element.id) { i, m in
                             HStack(alignment: .top) {
                                 if m.role == "user" { Spacer(minLength: 80) }
                                 VStack(alignment: m.role == "user" ? .trailing : .leading, spacing: 4) {
-                                    HStack(alignment: .top) {
+                                    HStack(alignment: .center, spacing: 8) {
                                         Text(m.text).font(.custom(Theme.jpFont, size: 17)).textSelection(.enabled)
                                         if m.role == "assistant" { SpeakButton(text: m.text, speaker: "F") }
                                     }
@@ -60,7 +65,10 @@ struct ChatView: View {
                         if busy { ProgressView().controlSize(.small) }
                     }.padding(4)
                 }
-                .onChange(of: history.count) { _, n in withAnimation { proxy.scrollTo(n - 1, anchor: .bottom) } }
+                .onChange(of: history.count) { _, n in
+                    guard n > 0 else { return }
+                    withAnimation { proxy.scrollTo(n - 1, anchor: .bottom) }
+                }
             }
             if !err.isEmpty { Text(err).foregroundStyle(.red).font(.caption) }
             HStack {
@@ -70,42 +78,98 @@ struct ChatView: View {
             }
         }
         .pagePadding()
-        .onAppear { areaWeek = min(Planner.currentWeek, ContentLibrary.shared.areas.count); if history.isEmpty { restart() } }
-        .onChange(of: areaWeek) { _, _ in restart() }
+        .onAppear {
+            if !loaded {
+                loaded = true
+                areaWeek = min(Planner.currentWeek, ContentLibrary.shared.areas.count)
+            }
+            loadScene(areaWeek)
+        }
+        .onChange(of: areaWeek) { _, w in loadScene(w) }
+        .confirmationDialog("确定要清空当前场景的对话记录并重新开始吗？", isPresented: $confirmRestart) {
+            Button("清空并重新开始", role: .destructive) { restart() }
+        }
+    }
+
+    func loadScene(_ week: Int) {
+        err = ""
+        if let saved = store.state.chatLogs[String(week)], !saved.messages.isEmpty {
+            history = saved.messages
+            achieved = saved.achieved
+            return
+        }
+        history = []
+        achieved = false
+        startOpening(for: week)
+    }
+
+    func persist(week: Int, messages: [ChatMessage], achieved: Bool) {
+        store.update {
+            $0.chatLogs[String(week)] = ChatSession(messages: messages, achieved: achieved, updatedAt: Date())
+        }
     }
 
     func restart() {
-        history = []; achieved = false; err = ""
-        guard ai.available, let a = area else { return }
+        let week = areaWeek
+        history = []
+        achieved = false
+        err = ""
+        persist(week: week, messages: [], achieved: false)
+        startOpening(for: week)
+    }
+
+    func startOpening(for week: Int) {
+        guard ai.available, let a = ContentLibrary.shared.area(week: week) else { return }
         busy = true
         Task {
             do {
                 let t = try await ai.chat(area: a, history: [])
-                history.append(("assistant", t.reply, t.replyZh, ""))
-            } catch { err = error.localizedDescription }
+                let msgs = [ChatMessage(role: "assistant", text: t.reply, zh: t.replyZh)]
+                persist(week: week, messages: msgs, achieved: false)
+                if areaWeek == week { history = msgs }
+            } catch {
+                if areaWeek == week { err = error.localizedDescription }
+            }
             busy = false
         }
     }
 
     func send() {
         let text = input.trimmingCharacters(in: .whitespaces)
-        guard !text.isEmpty, let a = area else { return }
+        let week = areaWeek
+        guard !text.isEmpty, let a = ContentLibrary.shared.area(week: week) else { return }
         input = ""
-        history.append(("user", text, "", ""))
+        err = ""
+        var current = history
+        current.append(ChatMessage(role: "user", text: text))
+        history = current
+        persist(week: week, messages: current, achieved: achieved)
         busy = true
         Task {
             do {
-                let t = try await ai.chat(area: a, history: history.map { ($0.role, $0.text) })
-                if !t.correction.isEmpty, let i = history.lastIndex(where: { $0.role == "user" }) { history[i].fix = t.correction }
-                history.append(("assistant", t.reply, t.replyZh, ""))
+                let t = try await ai.chat(area: a, history: current.map { ($0.role, $0.text) })
+                if !t.correction.isEmpty, let i = current.lastIndex(where: { $0.role == "user" }) {
+                    current[i].fix = t.correction
+                }
+                current.append(ChatMessage(role: "assistant", text: t.reply, zh: t.replyZh))
+                var nowAchieved = achieved
                 store.record(skill: .translation, ok: t.correction.isEmpty)
                 store.gainXP(6)
                 store.markStudied()
-                if t.goalAchieved && !achieved {
-                    achieved = true; store.gainXP(50); SFX.fanfare()
+                if t.goalAchieved && !nowAchieved {
+                    nowAchieved = true
+                    store.gainXP(50)
+                    SFX.fanfare()
                     store.update { if !$0.chatsDone.contains(a.week) { $0.chatsDone.append(a.week) } }
                 }
-            } catch { err = error.localizedDescription }
+                persist(week: week, messages: current, achieved: nowAchieved)
+                if areaWeek == week {
+                    history = current
+                    achieved = nowAchieved
+                }
+            } catch {
+                if areaWeek == week { err = error.localizedDescription }
+            }
             busy = false
         }
     }
