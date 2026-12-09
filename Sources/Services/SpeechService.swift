@@ -201,8 +201,8 @@ final class SpeechService: NSObject, ObservableObject, AVAudioPlayerDelegate, AV
     }()
 
     private func playLine(_ l: ListeningLine, seed: String, slow: Bool) async {
-        // 优先用 App 内置的录音（离线、无需任何 Key）；设置了 Azure 时仍优先用 Azure 的自然人声
-        if !azureConfigured, let u = Self.bundledURL(l) {
+        // 优先用 App 内置的录音（已用 Azure 神经语音录好，离线可用）；没有内置的才现场合成
+        if let u = Self.bundledURL(l) {
             await playFile(u, rate: slow ? 0.78 : 1)
             return
         }

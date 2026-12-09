@@ -1,26 +1,37 @@
 #!/usr/bin/env python3
-"""离线生成 App 内置语音（macOS `say` + afconvert → AAC .m4a），输出到 Speech/。
+"""离线生成 App 内置语音（Azure 神经语音 → AAC .m4a），输出到 Speech/。
 
 - 题目语音：s_<sha256("F|M|N" + "|" + cleanForSpeech(text)) 前 16 位>.m4a
   （和 SpeechService.bundledKey 一致）：词汇、例句、语法例句、听力原文
-- NPC 台词：v_<id>_<sha256(id|clean(text)) 前 16 位>.m4a（和 TownieVoice.key 一致）
+  F → Nanami，M → Keita，N（旁白）→ Aoi
+- NPC 台词：v_<id>_<sha256(id|clean(text)) 前 16 位>.m4a（和 TownieVoice.key 一致），
+  声音、音高、语速、风格和 TownieVoice.specs 一致
 
-已存在的文件会跳过，可以反复运行。用法：python3 Tools/voices/build_voices.py [--limit N]
+Azure Key 从钥匙串读取（service app.kotonoha.n2 / account azure，App 设置里填的那个），区域默认 japaneast。
+已是 Azure 录音的文件（Speech/.azure 清单里记着）会跳过，可以反复运行。
+用法：python3 Tools/voices/build_voices.py [--limit N] [--workers N]
 """
-import csv, hashlib, json, os, re, subprocess, sys, tempfile
+import csv, hashlib, json, os, re, subprocess, sys, tempfile, threading, time, urllib.request, urllib.error
 from concurrent.futures import ThreadPoolExecutor
+from xml.sax.saxutils import escape
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CONTENT = os.path.join(ROOT, "Resources", "Content")
 OUT = os.path.join(ROOT, "Speech")
-OLD_VOICES = os.path.join(ROOT, "Resources", "Voices")
+MANIFEST = os.path.join(OUT, ".azure")
+REGION = os.environ.get("AZURE_REGION", "japaneast")
 
-FEMALE, MALE = "Kyoko (Enhanced)", "Otoya (Enhanced)"
-CLASS_VOICE = {"F": (FEMALE, 180), "M": (MALE, 180), "N": (FEMALE, 165)}
-NPC_VOICE = {
-    "shiraishi": (MALE, 165), "shizuku": (FEMALE, 172), "gonda": (MALE, 170), "haru": (MALE, 200),
-    "gen": (MALE, 175), "chiyo": (FEMALE, 150), "kotone": (FEMALE, 195), "minami": (FEMALE, 205),
-}
+CLASS_SPEC = {"F": ("ja-JP-NanamiNeural", None, "0%", "0%"), "M": ("ja-JP-KeitaNeural", None, "0%", "0%"),
+              "N": ("ja-JP-AoiNeural", None, "0%", "-4%")}
+
+
+def npc_specs():
+    """直接从 TownieVoice.swift 读，保证和 App 里现场合成的一样"""
+    src = open(os.path.join(ROOT, "Sources", "Services", "TownieVoice.swift"), encoding="utf-8").read()
+    out = {}
+    for m in re.finditer(r'"(\w+)":\s*Spec\(voice: "([^"]+)"(?:, style: "([^"]+)")?, pitch: "([^"]+)", rate: "([^"]+)"\)', src):
+        out[m.group(1)] = (m.group(2), m.group(3), m.group(4), m.group(5))
+    return out
 
 
 def sha16(s):
@@ -67,6 +78,24 @@ def speech_jobs():
         for ln in l["lines"]:
             sp = ln["speaker"]
             add(sp if sp in ("M", "N") else "F", ln["text"])
+    # 阅读文章逐句朗读（和 JapaneseText.splitSentences 一致）
+    for p in json.load(open(os.path.join(CONTENT, "reading.json"), encoding="utf-8")):
+        cur = ""
+        for ch in p["text"]:
+            cur += ch
+            if ch in "。！？!?\n":
+                add("F", cur.strip()); cur = ""
+        add("F", cur.strip())
+    for k in json.load(open(os.path.join(CONTENT, "kanji.json"), encoding="utf-8")):
+        for w in k.get("words", []):
+            add("F", w["word"])
+    # 故事里不是 NPC 的配角（和 SessionView.gender 一致）
+    cast = set(re.findall(r'name: "([^"]+)"', open(os.path.join(ROOT, "Sources", "Engine", "Cast.swift"), encoding="utf-8").read()))
+    for ep in json.load(open(os.path.join(CONTENT, "story.json"), encoding="utf-8")):
+        for sc in ep["scenes"]:
+            if sc["speaker"] not in cast:
+                m = any(x in sc["speaker"] for x in ["部長", "課長", "店長", "先輩", "大家さん", "医者", "記者", "教授", "館長", "主人"])
+                add("M" if m else "F", sc["text"])
     return jobs
 
 
@@ -90,50 +119,120 @@ def npc_jobs():
     return jobs
 
 
-def render(key, voice, rate, text):
+def azure_key():
+    k = os.environ.get("AZURE_SPEECH_KEY")
+    if k:
+        return k
+    return subprocess.run(["security", "find-generic-password", "-s", "app.kotonoha.n2", "-a", "azure", "-w"],
+                          check=True, capture_output=True, text=True).stdout.strip()
+
+
+KEY = None
+lock = threading.Lock()
+
+
+def synth(spec, text):
+    voice, style, pitch, rate = spec
+    inner = f"<prosody pitch='{pitch}' rate='{rate}'>{escape(text)}</prosody>"
+    if style:
+        inner = f"<mstts:express-as style='{style}'>{inner}</mstts:express-as>"
+    ssml = ("<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xmlns:mstts='https://www.w3.org/2001/mstts' "
+            f"xml:lang='ja-JP'><voice name='{voice}'>{inner}</voice></speak>")
+    req = urllib.request.Request(f"https://{REGION}.tts.speech.microsoft.com/cognitiveservices/v1", data=ssml.encode("utf-8"),
+                                 method="POST", headers={"Ocp-Apim-Subscription-Key": KEY, "Content-Type": "application/ssml+xml",
+                                                         "X-Microsoft-OutputFormat": "riff-24khz-16bit-mono-pcm",
+                                                         "User-Agent": "kotonoha-voices"})
+    delay = 2
+    for attempt in range(8):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                data = r.read()
+            if len(data) < 2000:
+                raise RuntimeError("empty audio")
+            return data
+        except urllib.error.HTTPError as e:
+            if e.code in (429, 500, 502, 503, 504):
+                time.sleep(int(e.headers.get("Retry-After") or delay)); delay = min(delay * 2, 60); continue
+            raise RuntimeError(f"HTTP {e.code}")
+        except (urllib.error.URLError, TimeoutError, RuntimeError):
+            time.sleep(delay); delay = min(delay * 2, 60)
+    raise RuntimeError("giving up")
+
+
+def render(key, spec, text, sig, manifest):
     out = os.path.join(OUT, key + ".m4a")
-    if os.path.exists(out):
-        return False
+    wav = synth(spec, text)
     with tempfile.TemporaryDirectory() as td:
-        aiff = os.path.join(td, "a.aiff")
-        subprocess.run(["say", "-v", voice, "-r", str(rate), "-o", aiff, "--", text], check=True,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        w = os.path.join(td, "a.wav")
+        open(w, "wb").write(wav)
         tmp = out + ".part"
-        subprocess.run(["afconvert", "-f", "m4af", "-d", "aac@22050", "-b", "24000", "-c", "1", aiff, tmp], check=True,
+        subprocess.run(["afconvert", "-f", "m4af", "-d", "aac", "-b", "40000", "-c", "1", w, tmp], check=True,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         os.replace(tmp, out)
-    return True
+    with lock:
+        manifest[key] = sig
+
+
+def load_manifest():
+    try:
+        return json.load(open(MANIFEST, encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def save_manifest(m):
+    tmp = MANIFEST + ".tmp"
+    json.dump(m, open(tmp, "w", encoding="utf-8"), ensure_ascii=False, sort_keys=True, indent=0)
+    os.replace(tmp, MANIFEST)
 
 
 def main():
+    global KEY
     limit = int(sys.argv[sys.argv.index("--limit") + 1]) if "--limit" in sys.argv else None
+    workers = int(sys.argv[sys.argv.index("--workers") + 1]) if "--workers" in sys.argv else 6
     os.makedirs(OUT, exist_ok=True)
+    specs = npc_specs()
+    assert len(specs) >= 8, specs
     work = []
-    old = set(os.path.splitext(f)[0] for f in os.listdir(OLD_VOICES)) if os.path.isdir(OLD_VOICES) else set()
     for k, (nid, text) in npc_jobs().items():
-        if k in old:      # 已有 Azure 录音，直接用
-            continue
-        v, r = NPC_VOICE.get(nid, (FEMALE, 180))
-        work.append((k, v, r, text))
+        work.append((k, specs[nid], text))
     for k, (cls, text) in speech_jobs().items():
-        v, r = CLASS_VOICE[cls]
-        work.append((k, v, r, text))
+        work.append((k, CLASS_SPEC[cls], text))
     wanted = {w[0] + ".m4a" for w in work}
-    # 删掉内容改动后不再需要的旧文件
     for f in os.listdir(OUT):
         if (f.endswith(".m4a") and f not in wanted) or f.endswith(".part"):
             os.remove(os.path.join(OUT, f))
-    todo = [w for w in work if not os.path.exists(os.path.join(OUT, w[0] + ".m4a"))]
+    manifest = {k: v for k, v in load_manifest().items() if k + ".m4a" in wanted}
+    sig = lambda spec: "|".join(x or "" for x in spec)
+    todo = [w for w in work if manifest.get(w[0]) != sig(w[1]) or not os.path.exists(os.path.join(OUT, w[0] + ".m4a"))]
     if limit:
         todo = todo[:limit]
-    print(f"total {len(work)} clips, {len(todo)} to render", flush=True)
-    done = 0
-    with ThreadPoolExecutor(max_workers=8) as ex:
-        for _ in ex.map(lambda w: render(*w), todo):
+    print(f"total {len(work)} clips, {len(todo)} to render, {sum(len(w[2]) for w in todo)} chars", flush=True)
+    if not todo:
+        return
+    KEY = azure_key()
+    done, failed = 0, []
+
+    def job(w):
+        try:
+            render(w[0], w[1], w[2], sig(w[1]), manifest)
+            return None
+        except Exception as e:
+            return (w[0], str(e))
+
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        for r in ex.map(job, todo):
             done += 1
-            if done % 250 == 0:
-                print(f"{done}/{len(todo)}", flush=True)
-    print("done", flush=True)
+            if r:
+                failed.append(r)
+            if done % 200 == 0:
+                with lock:
+                    save_manifest(manifest)
+                print(f"{done}/{len(todo)} failed {len(failed)}", flush=True)
+    save_manifest(manifest)
+    print(f"done, failed {len(failed)}", flush=True)
+    for f in failed[:20]:
+        print("FAILED", *f)
 
 
 if __name__ == "__main__":

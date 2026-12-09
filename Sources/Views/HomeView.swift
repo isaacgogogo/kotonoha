@@ -781,23 +781,57 @@ struct ScenePicker: View {
                 HStack {
                     RibbonTitle(text: "🗺 今日の場面", color: Theme.indigo)
                     Spacer()
-                    Button(auto ? "自动轮换 ✓" : "自动轮换") { choose(0) }
-                        .buttonStyle(.gameLink)
-                        .help("按学习进度自动选择还没学完的场景")
+                    Text(auto ? "自动轮换中：按进度自动换场景" : "已固定场景，点「自动轮换」恢复")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 10) {
+                        autoTile(on: auto)
                         ForEach(1...Planner.sceneCount, id: \.self) { w in
-                            tile(w, selected: w == cur)
+                            tile(w, selected: !auto && w == cur, current: auto && w == cur)
                         }
                     }
-                    .padding(.vertical, 4).padding(.horizontal, 2)
+                    .padding(.vertical, 6).padding(.horizontal, 4)
                 }
             }
         }
     }
 
-    func tile(_ w: Int, selected: Bool) -> some View {
+    /// 自动轮换：放在最前面的大按钮，选中时金色描边 + 勾
+    func autoTile(on: Bool) -> some View {
+        Button { choose(0) } label: {
+            VStack(spacing: 5) {
+                ZStack(alignment: .topTrailing) {
+                    Image(systemName: "arrow.triangle.2.circlepath")
+                        .font(.system(size: 30, weight: .heavy))
+                        .foregroundStyle(.white)
+                        .frame(width: 46, height: 46)
+                    if on {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 18, weight: .bold))
+                            .foregroundStyle(Theme.gold, .white)
+                            .offset(x: 10, y: -6)
+                    }
+                }
+                Text("自动轮换").font(.system(size: 14, weight: .heavy, design: .rounded)).foregroundStyle(.white)
+                Text(on ? "已开启" : "点此开启").font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.9))
+            }
+            .padding(.horizontal, 10).padding(.vertical, 8)
+            .frame(width: 112, height: 112)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(LinearGradient(colors: on ? [Color(platform: Color.hex(0xF5A623)), Color(platform: Color.hex(0xE0533C))]
+                                                : [Color.gray.opacity(0.55), Color.gray.opacity(0.4)],
+                                     startPoint: .topLeading, endPoint: .bottomTrailing)))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(on ? Theme.gold : .white.opacity(0.3), lineWidth: on ? 3.5 : 1.5))
+            .shadow(color: on ? Theme.gold.opacity(0.6) : .clear, radius: 8)
+            .scaleEffect(on ? 1.05 : 1)
+        }
+        .buttonStyle(.gamePlain)
+        .help("按学习进度自动选择还没学完的场景")
+    }
+
+    func tile(_ w: Int, selected: Bool, current: Bool = false) -> some View {
         let a = ContentLibrary.shared.area(week: w)
         let h = Cast.host(scene: w)
         let pal = HomeView.areaPalette(w).map { Color(platform: Color.hex($0)) }
@@ -808,6 +842,14 @@ struct ScenePicker: View {
                 Text("\(a?.emoji ?? "") \(a?.name ?? "")").font(.system(size: 13, weight: .heavy, design: .rounded)).foregroundStyle(.white)
                 Text(h.name).font(.custom(Theme.jpFont, size: 11)).foregroundStyle(.white.opacity(0.85))
                 GameBar(value: pct, height: 5).tint(.white).frame(width: 70)
+            }
+            .overlay(alignment: .topTrailing) {
+                if current {
+                    Text("当前").font(.system(size: 10, weight: .heavy)).foregroundStyle(.white)
+                        .padding(.horizontal, 5).padding(.vertical, 2)
+                        .background(Capsule().fill(Theme.gold))
+                        .offset(x: 6, y: -4)
+                }
             }
             .padding(.horizontal, 10).padding(.vertical, 8)
             .frame(width: 104)

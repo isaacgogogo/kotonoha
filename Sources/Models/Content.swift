@@ -269,6 +269,8 @@ final class ContentLibrary {
         kanjiByLevel = Dictionary(grouping: kanji, by: \.jlpt)
         var lex: [(word: String, reading: String, key: String?)] = vocab.map { ($0.word, $0.reading, $0.key) }
         for k in kanji { for w in k.words { lex.append((w.word, w.reading, nil)) } }
+        // JLPT 用法题的词（不在词汇表里的，如「食い違う」）也给出准确读音，避免分词器猜错
+        for it in jlpt.youhou + n3.jlpt.youhou { lex.append((it.w, it.r, nil)) }
         JapaneseText.configureLexicon(lex)
     }
 

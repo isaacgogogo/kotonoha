@@ -72,10 +72,40 @@ struct SessionView: View {
     var questionCount: Int { session.steps.filter(\.isQuestion).count }
 
     /// 这一关的主持角色：闯关按关卡类型，其他练习按第一道题的技能
-    var host: Townie {
-        if case .lesson(let k) = session.mode { return Cast.host(for: k) }
-        for s in steps { if case .question(let q) = s { return Cast.host(for: q.skill) } }
-        return Cast.kotone
+    /// 主持角色跟着当前题目所在的场景走：学校的题由白石老师出，便利店的题由ハル出……
+    var host: Townie { Cast.host(scene: currentScene) }
+
+    /// 当前这一步属于哪个场景；本步看不出来（如摘句、故事）就沿用前面最近一题的场景，再不行用当前学习场景
+    var currentScene: Int {
+        guard !steps.isEmpty else { return Planner.currentWeek }
+        let i = min(max(index, 0), steps.count - 1)
+        for j in stride(from: i, through: 0, by: -1) { if let w = Self.scene(of: steps[j]) { return w } }
+        for j in i..<steps.count { if let w = Self.scene(of: steps[j]) { return w } }
+        return Planner.currentWeek
+    }
+
+    static func scene(of step: SessionStep) -> Int? {
+        let lib = ContentLibrary.shared
+        let w: Int?
+        switch step {
+        case .question(let q):
+            if let k = q.itemKey {
+                w = lib.vocabItem(k)?.week ?? lib.grammarItem(k)?.week ?? lib.kanjiItem(k)?.week
+            } else if q.audioSeed.hasPrefix("l"), let d = q.audioSeed.dropFirst().first, let n = Int(String(d)) {
+                w = n
+            } else { w = nil }
+        case .card(let c):
+            switch c {
+            case .vocab(let v): w = v.week
+            case .kanji(let k): w = k.week
+            case .grammar(let g): w = g.week
+            case .contrast(let g, _): w = g.week
+            }
+        case .reading(let p): w = p.week
+        default: w = nil
+        }
+        guard let w, (1...Planner.sceneCount).contains(w) else { return nil }
+        return w
     }
 
     /// 波次 / 守关妖怪 / 闪电挑战已移除：每关就是一组场景题
@@ -162,7 +192,22 @@ struct SessionView: View {
             }
             .scrollIndicators(.never)
         }
-        .background(GameBackdrop())
+        .background {
+            ZStack(alignment: .bottomLeading) {
+                SceneBackdrop(scene: currentScene)
+                // 宽窗口时，场景 NPC 站在画面左下角，像真的在店里/教室里对话
+                GeometryReader { g in
+                    if g.size.width > 1180, !finished {
+                        TownieAvatar(t: host, expr: .neutral, size: 170)
+                            .shadow(color: .black.opacity(0.25), radius: 10, y: 6)
+                            .position(x: 120, y: g.size.height - 130)
+                            .transition(.opacity)
+                            .id(host.id)
+                    }
+                }
+            }
+            .animation(.easeInOut(duration: 0.35), value: currentScene)
+        }
         .onAppear {
             readinessBefore = Readiness.report().overall
             streakBefore = store.state.lastStudyDay == UserStore.todayKey ? store.state.streak : -1

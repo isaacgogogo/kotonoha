@@ -122,8 +122,18 @@ enum JapaneseText {
     nonisolated(unsafe) static var stems: [String: (reading: String, key: String?)] = [:]
     nonisolated(unsafe) private static var maxStem = 1
 
+    /// 分词器常读错、但在本题库里读法固定的词
+    static let readingFixes: [(word: String, reading: String, key: String?)] = [
+        ("私", "わたし", nil), ("日本", "にほん", nil), ("日本人", "にほんじん", nil), ("日本語", "にほんご", nil), ("出生", "しゅっせい", nil),
+        ("何時", "なんじ", nil), ("何人", "なんにん", nil), ("何日", "なんにち", nil), ("何回", "なんかい", nil), ("何曜日", "なんようび", nil),
+        ("化", "か", nil), ("未", "み", nil), ("証", "しょう", nil), ("源", "げん", nil), ("今日", "きょう", nil), ("明日", "あした", nil),
+        ("昨日", "きのう", nil), ("一人", "ひとり", nil), ("二人", "ふたり", nil), ("大人", "おとな", nil), ("上手", "じょうず", nil),
+        ("下手", "へた", nil), ("今年", "ことし", nil), ("今朝", "けさ", nil), ("千代", "ちよ", nil), ("八百屋", "やおや", nil), ("一日中", "いちにちじゅう", nil),
+    ]
+
     static func configureLexicon(_ entries: [(word: String, reading: String, key: String?)]) {
         var lx: [String: (String, String?)] = [:], st: [String: (String, String?)] = [:]
+        for f in readingFixes { lx[f.word] = (f.reading, nil) }
         for e in entries where containsKanji(e.word) && !e.reading.isEmpty {
             let r = toHiragana(e.reading)
             if lx[e.word] == nil || e.key != nil { lx[e.word] = (r, e.key) }
@@ -204,6 +214,16 @@ enum JapaneseText {
         var buffer = ""
         var i = 0
         while i < chars.count {
+            if NumberReading.isNumeral(chars[i]), i == 0 || (!NumberReading.isNumeral(chars[i - 1]) && !NumberReading.blocksBefore(chars[i - 1])) {
+                let sub = Substring(String(chars[i...]))
+                if let m = NumberReading.match(sub, prev: i > 0 ? chars[i - 1] : nil), m.range.lowerBound == sub.startIndex {
+                    if !buffer.isEmpty { out += tokenSegments(buffer); buffer = "" }
+                    let text = String(sub[m.range])
+                    out += split(text, reading: m.reading, key: nil)
+                    i += text.count
+                    continue
+                }
+            }
             var hit: (len: Int, reading: String, key: String?)? = nil
             if containsKanji(String(chars[i])) || (i + 1 < chars.count && containsKanji(String(chars[i + 1]))) {
                 for n in stride(from: min(maxLex, chars.count - i), through: 2, by: -1) {
@@ -220,12 +240,90 @@ enum JapaneseText {
             }
         }
         if !buffer.isEmpty { out += tokenSegments(buffer) }
+        return fixSuffixes(fixNani(out))
+    }
+
+    /// 接在汉字名词后的单字后缀读音读：参加者→しゃ、午前中→ちゅう、時間外→がい、土曜日→び、災害時→じ
+    static let suffixOn: [String: String] = ["者": "しゃ", "中": "ちゅう", "外": "がい", "内": "ない", "力": "りょく", "間": "かん",
+                                             "所": "しょ", "日": "び", "時": "じ", "物": "ぶつ", "国": "こく"]
+    private static func fixSuffixes(_ segs: [RubySeg]) -> [RubySeg] {
+        var out = segs
+        for i in out.indices.dropFirst() where out[i].key == nil {
+            // 动词/形容词后的「時」是“…的时候”
+            if out[i].text == "時", let l = out[i - 1].text.last, ("ぁ"..."ん").contains(String(l)) {
+                out[i] = RubySeg(text: "時", ruby: "とき", key: nil); continue
+            }
+            guard let on = suffixOn[out[i].text] else { continue }
+            let prev = out[i - 1].text
+            guard !prev.isEmpty, prev.allSatisfy({ containsKanji(String($0)) }), out[i - 1].ruby != nil else { continue }
+            var r = on
+            if out[i].text == "中", let l = prev.last, "年日".contains(l) { r = "じゅう" }
+            if out[i].text == "日", !(prev.hasSuffix("曜") || prev.count >= 2) { continue }
+            out[i] = RubySeg(text: out[i].text, ruby: r, key: nil)
+        }
         return out
     }
 
+    /// 「何」：后接を・が・も・か・に・より・気… 读なに，其余（何度・何の・何と・何です）读なん
+    private static func fixNani(_ segs: [RubySeg]) -> [RubySeg] {
+        var out = segs
+        for i in out.indices where out[i].text == "何" {
+            var next = ""
+            for j in (i + 1)..<out.count { next += out[j].text; if next.count >= 2 { break } }
+            let nani = ["を", "が", "も", "か", "に", "より", "気", "あ", "や", "し", "げ", "一", "ひと", "ら"].contains { next.hasPrefix($0) }
+            out[i] = RubySeg(text: "何", ruby: nani ? "なに" : "なん", key: out[i].key)
+        }
+        return out
+    }
+
+    /// 分词器对“日時：十月十五日（土）”这类告示体会误判成中文、给出拼音。
+    /// 所以先按标点切成短片，数字＋量词交给 NumberReading，剩下的再分词；读音不是纯假名的丢弃
+    private static let breakers: Set<Character> = Set("：:（）()～〜　 ・/／【】「」『』、。，,！？!?\n→")
     private static func tokenSegments(_ s: String) -> [RubySeg] {
         var out: [RubySeg] = []
-        for (text, tr) in wordTokens(s) {
+        var piece = ""
+        func flush() {
+            guard !piece.isEmpty else { return }
+            // 告示里单独的「（土）」「月～金」是星期几
+            if piece.count == 1, let r = weekdays[piece] { out.append(RubySeg(text: piece, ruby: r, key: nil)) } else { out += numberAware(piece) }
+            piece = ""
+        }
+        for ch in s {
+            if breakers.contains(ch) { flush(); out.append(RubySeg(text: String(ch), ruby: nil, key: nil)) } else { piece.append(ch) }
+        }
+        flush()
+        return out
+    }
+
+    static let weekdays = ["月": "げつ", "火": "か", "水": "すい", "木": "もく", "金": "きん", "土": "ど", "日": "にち", "祝": "しゅく"]
+
+    private static func numberAware(_ s: String) -> [RubySeg] {
+        var out: [RubySeg] = []
+        var rest = Substring(s)
+        while !rest.isEmpty {
+            if let m = NumberReading.match(rest) {
+                let before = rest[rest.startIndex..<m.range.lowerBound]
+                if !before.isEmpty { out += plainTokens(String(before)) }
+                out += split(String(rest[m.range]), reading: m.reading, key: nil)
+                rest = rest[m.range.upperBound...]
+            } else { out += plainTokens(String(rest)); break }
+        }
+        return out
+    }
+
+    private static func isHiraganaReading(_ r: String) -> Bool {
+        !r.isEmpty && r.unicodeScalars.allSatisfy { (0x3041...0x309F).contains($0.value) || $0 == "ー" }
+    }
+
+    private static func plainTokens(_ s: String) -> [RubySeg] {
+        var out: [RubySeg] = []
+        for (text, tr0) in wordTokens(s) {
+            var tr = tr0
+            if let r = tr, !isHiraganaReading(r) {
+                // 被当成中文：单独再分一次（前面垫个假名让它按日语处理），还不行就不标
+                let again = wordTokens("の" + text).dropFirst().compactMap(\.reading).joined()
+                tr = isHiraganaReading(again) ? again : nil
+            }
             guard containsKanji(text) else { out.append(RubySeg(text: text, ruby: nil, key: nil)); continue }
             let (r0, key) = lookup(text, fallback: tr)
             guard let r = r0, !r.isEmpty else { out.append(RubySeg(text: text, ruby: nil, key: key)); continue }
@@ -234,8 +332,39 @@ enum JapaneseText {
         return out
     }
 
-    /// 剥离首尾与读音相同的假名，只在汉字部分标注
+    /// 剥离首尾与读音相同的假名，只在汉字部分标注；词中间夹着假名时（食い違う）逐段对齐：食[く]い違[ちが]う
     private static func split(_ text: String, reading r: String, key: String?) -> [RubySeg] {
+        if let aligned = align(text, reading: r, key: key) { return aligned }
+        return splitEnds(text, reading: r, key: key)
+    }
+
+    /// 把词切成“汉字段 / 假名段”，假名段必须在读音里原样出现，汉字段各自分到读音
+    static func align(_ text: String, reading r: String, key: String?) -> [RubySeg]? {
+        var runs: [(String, Bool)] = []   // (文字, 是否假名)
+        for ch in text {
+            let k = isKana(String(ch))
+            if let last = runs.last, last.1 == k { runs[runs.count - 1].0.append(ch) } else { runs.append((String(ch), k)) }
+        }
+        // 至少有一段汉字被假名隔开才需要对齐
+        guard runs.filter({ !$0.1 }).count >= 2 else { return nil }
+        var pattern = "^"
+        for (t, kana) in runs {
+            pattern += kana ? NSRegularExpression.escapedPattern(for: toHiragana(t)) : "(.+?)"
+        }
+        pattern += "$"
+        guard let re = try? NSRegularExpression(pattern: pattern),
+              let m = re.firstMatch(in: r, range: NSRange(r.startIndex..., in: r)) else { return nil }
+        var out: [RubySeg] = []
+        var g = 1
+        for (t, kana) in runs {
+            if kana { out.append(RubySeg(text: t, ruby: nil, key: nil)); continue }
+            guard let range = Range(m.range(at: g), in: r) else { return nil }
+            out.append(RubySeg(text: t, ruby: String(r[range]), key: key)); g += 1
+        }
+        return out
+    }
+
+    private static func splitEnds(_ text: String, reading r: String, key: String?) -> [RubySeg] {
         var w = Array(text), rr = Array(r)
         var head = "", tail = ""
         while let a = w.first, let b = rr.first, isKana(String(a)), toHiragana(String(a)) == String(b), w.count > 1 { head.append(a); w.removeFirst(); rr.removeFirst() }

@@ -343,6 +343,9 @@ struct QuestionView: View {
 
     // MARK: 连连看
 
+    /// 配对题两边的格子统一高度（长释义自动缩小 / 换两行），左右一一对齐
+    static let matchTileHeight: CGFloat = 58
+
     var matchArea: some View {
         HStack(alignment: .top, spacing: 30) {
             VStack(spacing: 8) {
@@ -351,7 +354,10 @@ struct QuestionView: View {
                         selLeft = p.left
                         speech.speak(p.left, seed: p.left)   // 点日语就读出来
                     } label: {
-                        Text(p.left).font(.custom(Theme.jpFont, size: 18)).frame(maxWidth: .infinity).padding(12)
+                        Text(p.left).font(.custom(Theme.jpFont, size: 18))
+                            .lineLimit(2).minimumScaleFactor(0.6).multilineTextAlignment(.center)
+                            .padding(.horizontal, 10)
+                            .frame(maxWidth: .infinity, minHeight: Self.matchTileHeight, maxHeight: Self.matchTileHeight)
                             .contentShape(Rectangle())
                     }.buttonStyle(TileButtonStyle(
                         fill: matched.contains(p.left) ? Color.green.opacity(0.2) : selLeft == p.left ? Color.blue.opacity(0.2) : GameColors.tile,
@@ -364,7 +370,10 @@ struct QuestionView: View {
                 ForEach(shuffledRight, id: \.self) { r in
                     let done = q.pairs.contains { $0.right == r && matched.contains($0.left) }
                     Button { tapRight(r) } label: {
-                        Text(r).frame(maxWidth: .infinity).padding(12)
+                        Text(r).font(.system(size: 16, weight: .medium))
+                            .lineLimit(2).minimumScaleFactor(0.6).multilineTextAlignment(.center)
+                            .padding(.horizontal, 10)
+                            .frame(maxWidth: .infinity, minHeight: Self.matchTileHeight, maxHeight: Self.matchTileHeight)
                             .contentShape(Rectangle())
                     }.buttonStyle(TileButtonStyle(
                         fill: done ? Color.green.opacity(0.2) : wrongFlash == r ? Color.red.opacity(0.25) : GameColors.tile,
