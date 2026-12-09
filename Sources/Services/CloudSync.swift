@@ -10,7 +10,7 @@ import SwiftUI
 @MainActor
 final class CloudSync: ObservableObject {
     static let shared = CloudSync()
-    nonisolated static let containerID = "iCloud.app.kotonoha.n2"
+    nonisolated static let containerID = "iCloud.com.isaac.kotonoha"
 
     enum Status: Equatable {
         case off            // 用户关掉了

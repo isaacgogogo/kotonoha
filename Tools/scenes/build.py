@@ -341,7 +341,7 @@ areas = [
  dict(week=2, name='医院', nameJa='ひだまり病院', emoji='🏥', theme='挂号、问诊、服药、住院与健康管理', npc='雫（护士）', boss='健康診断', chatScenario='你从昨天开始发烧咳嗽，在医院挂号处向护士雫说明症状，并询问药的吃法和能不能去上班。', essayTopic='健康のために心がけていること'),
  dict(week=3, name='公司', nameJa='さくら商事', emoji='🏢', theme='会议、邮件、报联商、商务敬语与客户', npc='権田部長（部长）', boss='取引先との商談', chatScenario='你是新员工，向权田部长报告和客户的会谈结果，并请示下周去大阪出差的安排。', essayTopic='理想の職場とはどんなところか'),
  dict(week=4, name='便利店', nameJa='コトノハマート', emoji='🏪', theme='买东西、快递、缴费、打工与夜班', npc='ハル（便利店店员）', boss='深夜のレジ', chatScenario='你在便利店想寄快递到大阪并缴电费，向店员阿晴询问手续、费用和到达时间。', essayTopic='コンビニは私たちの生活をどう変えたか'),
- dict(week=5, name='饭店', nameJa='定食屋 源', emoji='🍱', theme='订位、点餐、过敏、结账与日本饮食文化', npc='源さん（定食屋大将）', boss='満席のランチタイム', chatScenario='你在定食屋点餐，告诉源老板你对虾过敏，请他推荐不含虾的菜，并询问能否用卡结账。', essayTopic='忘れられない食事の思い出'),
+ dict(week=5, name='餐厅', nameJa='定食屋 源', emoji='🍱', theme='订位、点餐、过敏、结账与日本饮食文化', npc='源さん（定食屋大将）', boss='満席のランチタイム', chatScenario='你在定食屋点餐，告诉源老板你对虾过敏，请他推荐不含虾的菜，并询问能否用卡结账。', essayTopic='忘れられない食事の思い出'),
  dict(week=6, name='邻居', nameJa='ひだまり町内', emoji='🏘️', theme='搬家问候、垃圾分类、噪音、社区与防灾', npc='千代さん（隔壁奶奶）', boss='町内会の集まり', chatScenario='你刚搬进公寓，向隔壁的千代奶奶打招呼，询问垃圾分类规则和社区防灾演练的时间。', essayTopic='近所付き合いは必要か'),
  dict(week=7, name='家庭', nameJa='コトネの家', emoji='🏠', theme='家务、家人、育儿、护理与家庭活动', npc='コトネ（寄宿家庭的姐姐）', boss='家族会議', chatScenario='你住在寄宿家庭，向琴音商量周末想请朋友来家里吃饭，并询问需要帮忙准备什么。', essayTopic='家族と過ごす時間の大切さ'),
  dict(week=8, name='商场', nameJa='コトノハモール', emoji='🛍️', theme='试穿、退换、打折、礼品与消费生活', npc='ミナミ（服装店店员）', boss='年末大セール', chatScenario='你在商场的服装店想给母亲买生日礼物，请店员美波推荐并帮忙包装，还想确认能不能退换。', essayTopic='ネットショッピングと店での買い物、どちらがいいか'),

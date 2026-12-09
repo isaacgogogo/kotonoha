@@ -6,7 +6,7 @@
 //   1. 需要 Apple 开发者账号（付费账号才能使用 iCloud 容器）
 //   2. 把下面的 DEVELOPMENT_TEAM 填成你的团队 ID（Xcode → Settings → Accounts 里能看到）
 //   3. 把 KOTONOHA_ICLOUD 改成 YES
-//   4. 运行 xcodegen generate，用 Xcode 打开工程编译一次，Xcode 会自动创建 iCloud.app.kotonoha.n2 容器
+//   4. 运行 xcodegen generate，用 Xcode 打开工程编译一次，Xcode 会自动创建 iCloud.com.isaac.kotonoha 容器
 //
 // 也可以不改这个文件：新建 Config/Signing.local.xcconfig 写同样两行（已在 .gitignore 里）。
 

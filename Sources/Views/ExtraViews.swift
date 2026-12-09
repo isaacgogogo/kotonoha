@@ -9,7 +9,7 @@ struct ParticleDrillView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text("🔣 格助词").font(.largeTitle.weight(.heavy))
+                PageTitle(.particles, "格助词")
                 Text("从词汇和语法的例句里挖掉一个格助词，练习「が・を・に・で・へ・と・から・まで・より」的区分。容易两者皆可的组合（に/へ、から/より 等）不会同时出现在选项里。")
                     .foregroundStyle(.secondary)
 

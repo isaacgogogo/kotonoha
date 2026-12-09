@@ -750,20 +750,26 @@ struct TownieSays: View {
     var size: CGFloat = 56
     var showName = true
     var showAvatar = true
+    /// 说话的人在气泡的哪一边（尖角朝那边指）
+    var tail: Edge = .leading
+    /// 尖角位置：0〜1 是沿边的比例，大于 1 是离起点的点数
+    var tailAt: CGFloat = 0.5
 
     var body: some View {
-        HStack(alignment: .center, spacing: 10) {
+        HStack(alignment: .center, spacing: 4) {
             if showAvatar { TownieAvatar(t: t, expr: expr, size: size) }
             VStack(alignment: .leading, spacing: 3) {
-                if showName { Text(t.name).font(.caption2.bold()).foregroundStyle(t.look.outfit) }
-                Text(line.ja).font(.custom(Theme.jpFont, size: size >= 60 ? 18 : 15).bold()).fixedSize(horizontal: false, vertical: true)
+                if showName { Text(t.name).font(.caption.weight(.heavy)).foregroundStyle(t.look.outfit) }
+                Text(line.ja).font(.custom(Theme.jpFont, size: size >= 60 ? 18 : 16).bold())
+                    .foregroundStyle(GameColors.ink)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(line.zh).font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.horizontal, 12).padding(.vertical, 8)
-            .background(BubbleShape().fill(t.look.outfit.opacity(0.13)))
-            .overlay(BubbleShape().stroke(t.look.outfit.opacity(0.35), lineWidth: 1.5))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .comicBubble(tail: tail, at: tailAt)
             .id(line)
-            .transition(.scale(scale: 0.85, anchor: .leading).combined(with: .opacity))
+            .transition(.scale(scale: 0.85, anchor: tail == .leading ? .leading : tail == .top ? .top : .bottom).combined(with: .opacity))
             .contentShape(Rectangle())
             .onTapGesture { TownieVoice.shared.say(t, line) }
             .help("点一下听\(t.name)说")
@@ -772,19 +778,110 @@ struct TownieSays: View {
     }
 }
 
-/// 左侧带小尖角的对话气泡
+/// 漫画式对话气泡：圆角框 + 弯弯的尖角，尖角指向说话的人
 struct BubbleShape: Shape {
+    var tail: Edge = .leading
+    var at: CGFloat = 0.5
+    var size: CGFloat = 14
+
     func path(in r: CGRect) -> Path {
-        var p = Path(roundedRect: CGRect(x: r.minX + 7, y: r.minY, width: r.width - 7, height: r.height), cornerRadius: 12)
-        p.move(to: CGPoint(x: r.minX + 8, y: r.midY - 6))
-        p.addLine(to: CGPoint(x: r.minX, y: r.midY))
-        p.addLine(to: CGPoint(x: r.minX + 8, y: r.midY + 6))
-        p.closeSubpath()
-        return p
+        var box = r
+        switch tail {
+        case .leading: box.origin.x += size; box.size.width -= size
+        case .trailing: box.size.width -= size
+        case .top: box.origin.y += size; box.size.height -= size
+        case .bottom: box.size.height -= size
+        }
+        let body = Path(roundedRect: box, cornerRadius: min(18, box.height / 2.2), style: .continuous)
+        let horizontal = tail == .leading || tail == .trailing
+        let len = horizontal ? box.height : box.width
+        var pos = at > 1 ? at : len * at
+        pos = min(max(pos, 20), len - 20)
+        let half = min(9, len / 4)
+        var t = Path()
+        // 尖角：底边埋进框里，两条略弯的边收成一个尖，尖端稍微往下偏，像漫画里那样
+        switch tail {
+        case .leading:
+            let y = box.minY + pos
+            t.move(to: CGPoint(x: box.minX + 10, y: y - half))
+            t.addQuadCurve(to: CGPoint(x: r.minX, y: y + half * 0.9), control: CGPoint(x: box.minX - size * 0.3, y: y - half * 0.2))
+            t.addQuadCurve(to: CGPoint(x: box.minX + 10, y: y + half), control: CGPoint(x: box.minX - size * 0.1, y: y + half * 0.9))
+        case .trailing:
+            let y = box.minY + pos
+            t.move(to: CGPoint(x: box.maxX - 10, y: y - half))
+            t.addQuadCurve(to: CGPoint(x: r.maxX, y: y + half * 0.9), control: CGPoint(x: box.maxX + size * 0.3, y: y - half * 0.2))
+            t.addQuadCurve(to: CGPoint(x: box.maxX - 10, y: y + half), control: CGPoint(x: box.maxX + size * 0.1, y: y + half * 0.9))
+        case .top:
+            let x = box.minX + pos
+            t.move(to: CGPoint(x: x - half, y: box.minY + 10))
+            t.addQuadCurve(to: CGPoint(x: x - half * 0.9, y: r.minY), control: CGPoint(x: x - half * 0.2, y: box.minY - size * 0.3))
+            t.addQuadCurve(to: CGPoint(x: x + half, y: box.minY + 10), control: CGPoint(x: x - half * 0.2, y: box.minY - size * 0.1))
+        case .bottom:
+            let x = box.minX + pos
+            t.move(to: CGPoint(x: x - half, y: box.maxY - 10))
+            t.addQuadCurve(to: CGPoint(x: x - half * 0.9, y: r.maxY), control: CGPoint(x: x - half * 0.2, y: box.maxY + size * 0.3))
+            t.addQuadCurve(to: CGPoint(x: x + half, y: box.maxY - 10), control: CGPoint(x: x - half * 0.2, y: box.maxY + size * 0.1))
+        }
+        t.closeSubpath()
+        return body.union(t)
+    }
+}
+
+extension View {
+    /// 套上漫画气泡：白底、粗黑描边、错位的硬阴影
+    func comicBubble(tail: Edge = .leading, at: CGFloat = 0.5, fill: Color = GameColors.panel) -> some View {
+        let shape = BubbleShape(tail: tail, at: at)
+        return self
+            .padding(.horizontal, 14).padding(.vertical, 10)
+            .padding(tail == .leading ? .leading : tail == .trailing ? .trailing : tail == .top ? .top : .bottom, shape.size)
+            .background {
+                ZStack {
+                    shape.fill(GameColors.ink.opacity(0.9)).offset(x: 3, y: 3)
+                    shape.fill(fill)
+                    shape.stroke(GameColors.ink, style: StrokeStyle(lineWidth: 2.5, lineJoin: .round))
+                }
+            }
+            .padding(.trailing, 3).padding(.bottom, 3)
     }
 }
 
 #if DEBUG
+/// 调试：-auditSpeech 把题库里会朗读的日语逐条找内置录音，打印缺的句子后退出
+enum SpeechAudit {
+    @MainActor static func runIfRequested() {
+        guard CommandLine.arguments.contains("-auditSpeech") else { return }
+        let lib = ContentLibrary.shared
+        var texts = Set<String>()
+        func add(_ t: String) { if QuestionView.speakable(t) { texts.insert(t) } }
+        let keys = lib.vocab.map(\.key) + lib.grammar.map(\.key) + lib.kanji.map(\.key)
+        for k in keys {
+            for _ in 0..<8 {
+                guard let q = Planner.question(for: k) else { continue }
+                // 和 QuestionView 一致：只有会显示朗读按钮的题干才算
+                let zh = [.match, .translateZhJa].contains(q.kind) || (q.kind == .reorder && q.title != "假名拼词")
+                    || ["说日语", "选出对应的日语", "选出日语句子", "例句重组", "部件拼字"].contains(q.title) || JapaneseText.looksChinese(q.prompt)
+                let reveals = q.title.hasPrefix("問題1") || ["假名拼词","读音输入", "汉字词读音", "读音判断", "选出对应的日语", "汉字书写", "形近字找茬"].contains(q.title)
+                if !zh && !reveals { add(q.prompt) }
+                if q.kind == .match { q.pairs.forEach { add($0.left) } }
+                if q.kind == .speak { add(q.prompt) }
+            }
+        }
+        for l in lib.listening { for x in l.lines { texts.insert(x.text) } }
+        var miss: [String] = []
+        for t in texts where SpeechService.bundledURL(ListeningLine(speaker: "F", text: t)) == nil { miss.append(t) }
+        print("SPEECH_AUDIT total=\(texts.count) missing=\(miss.count)")
+        for m in miss { print("MISS " + m) }
+        // -auditSpeech <文件>：把缺的句子写进文件，交给 Tools/voices/build_voices.py 补录
+        if let i = CommandLine.arguments.firstIndex(of: "-auditSpeech"), i + 1 < CommandLine.arguments.count, !CommandLine.arguments[i + 1].hasPrefix("-") {
+            let path = CommandLine.arguments[i + 1]
+            // 和已有清单合并：已经补录过的句子也要留着，否则生成脚本会把它们的录音当成多余的删掉
+            let old = (try? String(contentsOfFile: path, encoding: .utf8))?.split(separator: "\n").map(String.init) ?? []
+            try? Set(old + miss).sorted().joined(separator: "\n").write(toFile: path, atomically: true, encoding: .utf8)
+        }
+        exit(0)
+    }
+}
+
 /// 调试：-renderAvatars <输出.png> 把全部角色 × 表情画成一张图后退出
 enum AvatarSheet {
     @MainActor static func renderIfRequested() {

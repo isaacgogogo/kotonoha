@@ -20,7 +20,7 @@ struct WordDrillView: View {
 
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text("🃏 记单词").font(.largeTitle.weight(.heavy))
+                PageTitle(.wordDrill, "记单词")
                 Text("N2 词汇共 \(vocabKeys.count) 个：已学 \(learned) · 未学 \(unlearned) · 今天到期 \(due)").foregroundStyle(.secondary)
 
                 // 背新词
@@ -149,7 +149,7 @@ struct SentenceDrillView: View {
         let learnedG = ContentLibrary.shared.grammar.filter { store.state.cards[$0.key] != nil }.count
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text("🔀 排列句子").font(.largeTitle.weight(.heavy))
+                PageTitle(.sentenceDrill, "排列句子")
                 Text("N2「文の組み立て」专项：用 \(ContentLibrary.shared.grammar.count) 个 N2 语法的例句出题。已学语法 \(learnedG) 个。").foregroundStyle(.secondary)
 
                 CardBox(padding: 18) {

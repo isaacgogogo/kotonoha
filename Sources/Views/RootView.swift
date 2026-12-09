@@ -1,14 +1,14 @@
 import SwiftUI
 
 enum NavItem: String, CaseIterable, Identifiable, Hashable {
-    case home, map, cast, mock, n3, yokai, vocab, grammar, readingLib, tadoku, wordDrill, sentenceDrill, particles, listening, translate, chat, essay, stats, settings
+    case home, map, cast, mock, n3, yokai, vocab, grammar, readingLib, tadoku, wordDrill, sentenceDrill, particles, listening, translate, chat, stats, settings
     var id: String { rawValue }
     var label: String {
         switch self {
         case .home: return "今日"
-        case .cast: return "场景 NPC"
+        case .cast: return "町の人々"
         case .map: return "场景地图"
-        case .n3: return "N3 模考"
+        case .n3: return "N3 补强"
         case .yokai: return "错题本"
         case .vocab: return "词汇本"
         case .grammar: return "语法辞典"
@@ -20,8 +20,7 @@ enum NavItem: String, CaseIterable, Identifiable, Hashable {
         case .listening: return "听力训练"
         case .translate: return "翻译工坊"
         case .chat: return "场景对话"
-        case .essay: return "场景作文"
-        case .mock: return "N2 模考"
+        case .mock: return "JLPT 模考"
         case .stats: return "学习统计"
         case .settings: return "设置"
         }
@@ -43,7 +42,6 @@ enum NavItem: String, CaseIterable, Identifiable, Hashable {
         case .listening: return "headphones"
         case .translate: return "character.bubble.fill"
         case .chat: return "bubble.left.and.bubble.right.fill"
-        case .essay: return "pencil.and.scribble"
         case .mock: return "graduationcap.fill"
         case .stats: return "chart.xyaxis.line"
         case .settings: return "gearshape.fill"
@@ -53,7 +51,7 @@ enum NavItem: String, CaseIterable, Identifiable, Hashable {
         ("每日闯关", [.home, .map, .cast, .yokai]),
         ("模拟考试", [.mock, .n3]),
         ("资料库", [.vocab, .grammar]),
-        ("专项训练", [.wordDrill, .sentenceDrill, .particles, .readingLib, .tadoku, .listening, .translate, .chat, .essay]),
+        ("专项训练", [.wordDrill, .sentenceDrill, .particles, .readingLib, .tadoku, .listening, .translate, .chat]),
         ("我的", [.stats, .settings]),
     ]
 }
@@ -173,6 +171,7 @@ struct RootView: View {
             if CommandLine.arguments.contains("-forceDark") { NSApp.appearance = NSAppearance(named: .darkAqua) }
             if CommandLine.arguments.contains("-forceLight") { NSApp.appearance = NSAppearance(named: .aqua) }
             CursorSheet.renderIfRequested()
+            IconSheet.renderIfRequested()
             #endif
             // 调试：-nav <页面> 直接打开某一页；-skipPlacement 跳过入学诊断
             let args = CommandLine.arguments
@@ -180,9 +179,17 @@ struct RootView: View {
             if let i = args.firstIndex(of: "-nav"), i + 1 < args.count, let item = NavItem(rawValue: args[i + 1]) { router.nav = item }
             if CommandLine.arguments.contains("-resultDemo") { resultDemo = true }
             if CommandLine.arguments.contains("-lightningDemo") { lightningDemo = true }
+            // 调试：-questionDemo 直接打开几道单词题，检查答题页排版
+            if CommandLine.arguments.contains("-questionDemo") {
+                let qs = ContentLibrary.shared.vocab.prefix(40).shuffled().prefix(4).compactMap { Planner.question(for: $0.key) }
+                router.session = ActiveSession(mode: .lesson(.words), title: "答题演示", steps: qs.map { .question($0) })
+            }
+            // 调试：-lessonResultDemo 用空关卡直接进入带场景背景的结算画面
+            if CommandLine.arguments.contains("-lessonResultDemo") { router.session = ActiveSession(mode: .lesson(.translate), title: "翻訳工房 1", steps: []) }
             SpeakingCoach.selfTestIfRequested()
             StateMerge.selfTestIfRequested()
             AvatarSheet.renderIfRequested()
+            SpeechAudit.runIfRequested()
             if CommandLine.arguments.contains("-speakDemo") {
                 let vs = ContentLibrary.shared.vocab.filter { !$0.exJa.isEmpty && $0.exJa.count <= 30 }.shuffled().prefix(2)
                 let qs = vs.map { QuestionFactory.speak($0.exJa, zh: $0.exZh, skill: .vocab, key: nil, title: "口语 · 读句子", explanation: $0.word) }
@@ -269,7 +276,6 @@ struct RootView: View {
                 case .listening: ListeningCenterView()
                 case .translate: TranslateWorkshopView()
                 case .chat: ChatView()
-                case .essay: EssayView()
                 case .mock: MockExamView()
                 case .stats: StatsView()
                 case .settings: SettingsView().gamePanelList().pagePadding(20)
@@ -317,11 +323,9 @@ struct GameSidebar: View {
         VStack(spacing: 0) {
             // 标志
             VStack(spacing: 2) {
-                Text("言の葉町")
-                    .font(.custom(Theme.jpFont, size: 28).weight(.heavy))
-                    .foregroundStyle(LinearGradient(colors: [.white, GameColors.cream], startPoint: .top, endPoint: .bottom))
-                    .shadow(color: Theme.accent.opacity(0.9), radius: 0, x: 0, y: 3)
-                    .shadow(color: .black.opacity(0.35), radius: 4, y: 3)
+                Text("言の場")
+                    .font(.custom(Theme.jpFont, size: 26).weight(.heavy))
+                    .foregroundStyle(GameColors.ink)
                 Text("KOTONOHA TOWN · \(ContentLibrary.shared.area(week: Planner.currentWeek)?.name ?? "")篇")
                     .font(.system(size: 10, weight: .heavy, design: .rounded)).tracking(1.5)
                     .foregroundStyle(Theme.gold)
@@ -333,8 +337,8 @@ struct GameSidebar: View {
                     ForEach(NavItem.sections, id: \.0) { sec in
                         HStack(spacing: 6) {
                             Text("✦").foregroundStyle(Theme.gold)
-                            Text(sec.0).foregroundStyle(.white.opacity(0.55))
-                            Rectangle().fill(.white.opacity(0.12)).frame(height: 1)
+                            Text(sec.0).foregroundStyle(GameColors.ink.opacity(0.45))
+                            Rectangle().fill(GameColors.rim).frame(height: 1)
                         }
                         .font(.system(size: 11, weight: .heavy, design: .rounded))
                         .padding(.top, 12).padding(.bottom, 2).padding(.horizontal, 6)
@@ -351,15 +355,8 @@ struct GameSidebar: View {
             }
         }
         .background {
-            ZStack(alignment: .trailing) {
-                LinearGradient(colors: [GameColors.menuTop, GameColors.menuBottom], startPoint: .top, endPoint: .bottom)
-                // 右侧金色镶边
-                HStack(spacing: 2) {
-                    Rectangle().fill(Theme.gold.opacity(0.75)).frame(width: 2)
-                    Rectangle().fill(Color.black.opacity(0.35)).frame(width: 3)
-                }
-            }
-            .ignoresSafeArea()
+            GlassShape(shape: Rectangle())
+                .ignoresSafeArea()
         }
     }
 }
@@ -374,38 +371,28 @@ struct GameMenuRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 10) {
-                Image(systemName: item.icon)
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 28, height: 28)
-                    .background {
-                        RoundedRectangle(cornerRadius: 8, style: .continuous).fill(item.color)
-                            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(.white.opacity(0.3), lineWidth: 1.5))
-                            .shadow(color: .black.opacity(0.3), radius: 0, y: 2)
-                    }
+                NavIcon(item, size: 22)
+                    .frame(width: 32, height: 30)
+                    .background { if !selected { GlassShape(shape: RoundedRectangle(cornerRadius: 9, style: .continuous), tint: 0.6) } }
                 Text(item.label)
-                    .font(.system(size: 14, weight: selected ? .heavy : .bold, design: .rounded))
-                    .foregroundStyle(selected ? Color(platform: Color.hex(0x3A2E2A)) : .white.opacity(0.92))
+                    .font(.system(size: 14, weight: .heavy, design: .rounded))
+                    .foregroundStyle(selected ? AnyShapeStyle(Color.white) : AnyShapeStyle(GameColors.ink.opacity(0.8)))
                 Spacer(minLength: 4)
                 if badge > 0 {
                     Text("\(badge)")
                         .font(.system(size: 11, weight: .heavy, design: .rounded)).monospacedDigit()
                         .foregroundStyle(.white)
                         .padding(.horizontal, 7).padding(.vertical, 2)
-                        .background(Capsule().fill(Color.red))
-                        .overlay(Capsule().strokeBorder(.white, lineWidth: 1.5))
+                        .background(Capsule().fill(Theme.accent))
                 }
             }
             .padding(.horizontal, 8).padding(.vertical, 6)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
                 if selected {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(platform: Color.hex(0xC9A86A))).offset(y: 3)
-                        RoundedRectangle(cornerRadius: 12, style: .continuous).fill(GameColors.cream)
-                    }
+                    GameTile(color: item.color, radius: 12, lip: 4)
                 } else if hover {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.white.opacity(0.08))
+                    RoundedRectangle(cornerRadius: 12, style: .continuous).fill(GameColors.tile)
                 }
             }
             .scaleEffect(hover && !selected ? 1.02 : 1)
@@ -437,17 +424,15 @@ struct GameHUD: View {
             // 等级徽章 + 经验条
             HStack(spacing: 10) {
                 ZStack {
-                    Circle().fill(Color(platform: Color.hex(0xB07A12))).offset(y: 2)
-                    Circle().fill(LinearGradient(colors: [Color(platform: Color.hex(0xFFD86B)), Theme.gold], startPoint: .top, endPoint: .bottom))
-                    Circle().strokeBorder(.white.opacity(0.8), lineWidth: 2)
+                    Circle().fill(Theme.gold)
                     VStack(spacing: -3) {
                         Text("Lv").font(.system(size: 9, weight: .heavy, design: .rounded))
                         Text("\(store.level)").font(.system(size: 17, weight: .black, design: .rounded))
                             .contentTransition(.numericText(value: Double(store.level)))
                     }
-                    .foregroundStyle(.white).shadow(color: .black.opacity(0.3), radius: 0, y: 1)
+                    .foregroundStyle(.white)
                 }
-                .frame(width: 40, height: 40)
+                .frame(width: 38, height: 38)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack {
                         Text(store.levelTitle).font(.system(size: 12, weight: .heavy, design: .rounded)).foregroundStyle(GameColors.ink)
@@ -475,8 +460,7 @@ struct GameHUD: View {
                 }
             }
             .padding(.leading, 6).padding(.trailing, compact ? 10 : 14).padding(.vertical, 5)
-            .background(GamePanelBackground(radius: 26, depth: 3))
-            .padding(.bottom, 3)
+            .glass(Capsule(), tint: 0.5)
 
             Spacer(minLength: compact ? 4 : 8)
 
@@ -535,7 +519,7 @@ struct WelcomeView: View {
     var body: some View {
         VStack(spacing: 18) {
             Text("🏮 ようこそ、言の葉町へ").font(.custom(Theme.jpFont, size: compact ? 24 : 30).bold())
-            Kotone(mood: "😸", line: "欢迎来到言の葉町！这里有学校、医院、公司、便利店、饭店、邻居、家庭、商场 8 个生活场景，每个场景都有一位 NPC 陪你练习。词汇和语法从 N5 一直到 N1，每天来闯几关，日语就能在真实场景里用起来～")
+            Kotone(mood: "😸", line: "欢迎来到言の葉町！学校、医院、公司、便利店、餐厅、街坊邻居、家里、商场，到处都有住在这儿的人。每天来走走，跟他们说说话，从 N5 到 N1 的日语，慢慢就能用在真实生活里了～")
             CardBox {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("每天打算学多久？").font(.headline)
@@ -558,9 +542,10 @@ struct WelcomeView: View {
                     store.update { $0.settings.dailyMinutes = minutes; $0.minutesAskedDay = UserStore.todayKey }
                     router.start(.placement, "入学诊断") { Planner.placementSteps() }
                 } label: { Text("开始诊断").frame(width: 120) }
-                .buttonStyle(.game).tint(Theme.accent).controlSize(.large)
+                .buttonStyle(.game).tint(Theme.accent)
                 .keyboardShortcut(.defaultAction)
             }
+            .controlSize(.large)
         }
         .pagePadding(28)
     }

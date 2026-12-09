@@ -15,7 +15,7 @@ final class TownieVoice: NSObject, ObservableObject, AVAudioPlayerDelegate {
         "shizuku": Spec(voice: "ja-JP-ShioriNeural", pitch: "-4%", rate: "-6%"),                     // 冷静的护士
         "gonda":   Spec(voice: "ja-JP-NaokiNeural", pitch: "-8%", rate: "-4%"),                      // 大叔部长
         "haru":    Spec(voice: "ja-JP-DaichiNeural", pitch: "+6%", rate: "+12%"),                    // 便利店的大学生
-        "gen":     Spec(voice: "ja-JP-NaokiNeural", pitch: "-14%", rate: "+2%"),                     // 定食屋老板
+        "gen":     Spec(voice: "ja-JP-Masaru:DragonHDLatestNeural", pitch: "-6%", rate: "+2%"),      // 定食屋老板（HD 音色，补足第 4 个男声，8 人不重复）
         "chiyo":   Spec(voice: "ja-JP-MayuNeural", pitch: "-12%", rate: "-16%"),                     // 隔壁的老奶奶
         "kotone":  Spec(voice: "ja-JP-NanamiNeural", style: "cheerful", pitch: "+6%", rate: "+8%"),   // 寄宿家庭的姐姐
         "minami":  Spec(voice: "ja-JP-AoiNeural", pitch: "+8%", rate: "+6%"),                        // 服装店店员

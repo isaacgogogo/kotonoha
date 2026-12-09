@@ -13,7 +13,7 @@ struct KotonohaApp: App {
     }
 
     var body: some Scene {
-        WindowGroup("言の葉町") {
+        WindowGroup("言の場") {
             RootView()
                 .modifier(CompactDetector())
                 .nightAware()
@@ -80,21 +80,24 @@ struct KotonohaApp: App {
 // MARK: - 主题
 
 enum Theme {
-    static let accent = Color(red: 0.85, green: 0.33, blue: 0.35)      // 朱色
-    static let indigo = Color(red: 0.20, green: 0.27, blue: 0.52)      // 藍色
-    static let matcha = Color(red: 0.45, green: 0.62, blue: 0.36)
-    static let gold = Color(red: 0.90, green: 0.68, blue: 0.20)
+    // 活力扁平：高饱和纯色，不用渐变和投影
+    static let accent = Color(platform: Color.hex(0xFF4D6D))   // 珊瑚粉
+    static let indigo = Color(platform: Color.hex(0x5B5FEF))   // 电光紫
+    static let matcha = Color(platform: Color.hex(0x1FC47E))   // 薄荷绿
+    static let gold = Color(platform: Color.hex(0xFFB400))     // 向日葵黄
+    static let sky = Color(platform: Color.hex(0x2D9CFF))      // 天蓝
+    static let tangerine = Color(platform: Color.hex(0xFF8A1F)) // 橘
     static let paper = Color.textBackground
     static let jpFont = "Hiragino Maru Gothic ProN"   // 圆体：更有游戏感
 
     static func skillColor(_ s: Skill) -> Color {
         switch s {
         case .vocab: return accent
-        case .kanji: return .orange
+        case .kanji: return tangerine
         case .grammar: return indigo
         case .reading: return matcha
-        case .listening: return .purple
-        case .translation: return .teal
+        case .listening: return Color(platform: Color.hex(0xB14DFF))
+        case .translation: return sky
         }
     }
 }
@@ -117,8 +120,7 @@ struct Pill: View {
     var body: some View {
         Text(text).font(.caption.weight(.heavy))
             .padding(.horizontal, 9).padding(.vertical, 3)
-            .background(Capsule().fill(color.opacity(0.16)))
-            .overlay(Capsule().strokeBorder(color.opacity(0.45), lineWidth: 1.5))
+            .background(Capsule().fill(color.opacity(0.14)))
             .foregroundStyle(color)
     }
 }

@@ -12,7 +12,7 @@ struct N3View: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack { Text("🌱 N3 模考・補強").font(.largeTitle.weight(.heavy)); LevelPill(level: 3) }
+                    HStack { PageTitle(.n3, "N3 模考・補強"); LevelPill(level: 3) }
                     Text("把 N3 的词汇、汉字、语法补扎实。这里学过的内容也会进入每日复习；每日课程的新内容仍按 N2 进度安排。")
                         .foregroundStyle(.secondary)
                 }

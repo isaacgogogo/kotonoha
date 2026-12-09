@@ -3,7 +3,7 @@ configFiles:
   Debug: Config/Signing.xcconfig
   Release: Config/Signing.xcconfig
 options:
-  bundleIdPrefix: app.kotonoha
+  bundleIdPrefix: com.isaac
   deploymentTarget:
     macOS: "14.0"
     iOS: "17.0"
@@ -16,6 +16,7 @@ targets:
   Kotonoha:
     type: application
     platform: macOS
+    scheme: {}
     sources:
       - path: Sources
       - path: Resources
@@ -25,9 +26,9 @@ targets:
         buildPhase: resources
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: app.kotonoha.n2
+        PRODUCT_BUNDLE_IDENTIFIER: com.isaac.kotonoha
         PRODUCT_NAME: Kotonoha
-        INFOPLIST_KEY_CFBundleDisplayName: 言の葉町
+        INFOPLIST_KEY_CFBundleDisplayName: 言の場
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.education
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSMicrophoneUsageDescription: 口语题需要用麦克风录下你的发音来打分。
@@ -41,6 +42,7 @@ targets:
   KotonohaiOS:
     type: application
     platform: iOS
+    scheme: {}
     sources:
       - path: Sources
       - path: Resources
@@ -50,10 +52,10 @@ targets:
         buildPhase: resources
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: app.kotonoha.n2
+        PRODUCT_BUNDLE_IDENTIFIER: com.isaac.kotonoha
         PRODUCT_NAME: Kotonoha
         TARGETED_DEVICE_FAMILY: "1,2"
-        INFOPLIST_KEY_CFBundleDisplayName: 言の葉町
+        INFOPLIST_KEY_CFBundleDisplayName: 言の場
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.education
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSMicrophoneUsageDescription: 口语题需要用麦克风录下你的发音来打分。

@@ -6,6 +6,7 @@ struct HomeView: View {
     @EnvironmentObject var speech: SpeechService
     @EnvironmentObject var ai: ClaudeService
     @ObservedObject private var plan = LessonPlan.shared
+    @Environment(\.isCompact) private var compact
 
     var body: some View {
         let rep = Readiness.report()
@@ -14,89 +15,23 @@ struct HomeView: View {
         let today = store.today
         let goal = store.state.settings.dailyMinutes
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 16) {
                 heroBanner(week: week, area: area, today: today, rep: rep)
-
-                ScenePicker()
 
                 AdaptiveStack {
                     // 今日任务：闯关路线
-                    CardBox(padding: 20) {
-                        VStack(alignment: .leading, spacing: 12) {
-                            let doneN = today.lessonList.count
-                            let total = doneN + plan.lessons.count
-                            HStack(alignment: .center) {
-                                RibbonTitle(text: "📜 今日の委託", color: Theme.accent)
-                                Spacer()
-                                HUDChip { Text("STAGE"); Text("\(min(doneN + 1, max(total, 1)))/\(max(total, 1))") }
-                                HUDChip { Text("⭐"); Text("\(today.lessonStars)").foregroundStyle(Theme.gold) }
-                            }
-                            ProgressView(value: Double(doneN), total: Double(max(total, 1))).tint(Theme.matcha)
-                            if let n = plan.next {
-                                let h = Cast.host(for: n.kind)
-                                let day = Calendar.current.ordinality(of: .day, in: .year, for: Date()) ?? 0
-                                TownieSays(t: h, expr: .happy, line: h.greet[day % h.greet.count], size: 44)
-                            }
-                            LessonPathView(done: today.lessonList, upcoming: plan.lessons, ready: plan.ready) { l in
-                                startLesson(l)
-                            }
-                            .padding(.vertical, 6)
-                            Divider()
-                            HStack {
-                                VStack(alignment: .leading) {
-                                    Text("今日已学 \(today.seconds / 60) / \(goal) 分钟").font(.callout)
-                                    ProgressView(value: Double(min(today.seconds, goal * 60)), total: Double(goal * 60)).tint(Theme.matcha)
-                                }
-                                Spacer(minLength: 20)
-                                if let n = plan.next {
-                                    Button { startLesson(n) } label: {
-                                        Label(doneN == 0 ? "开始第 1 关" : "继续第 \(doneN + 1) 关", systemImage: "play.fill").frame(minWidth: 150)
-                                    }
-                                    .buttonStyle(.game).tint(n.kind.color).controlSize(.large)
-                                    .keyboardShortcut(.defaultAction)
-                                } else if plan.ready {
-                                    Button { bonusLesson() } label: {
-                                        Label("加练一关", systemImage: "plus.circle.fill").frame(minWidth: 150)
-                                    }
-                                    .buttonStyle(.game).tint(Theme.accent).controlSize(.large)
-                                    .keyboardShortcut(.defaultAction)
-                                    .disabled(store.state.cards.isEmpty)
-                                }
-                            }
-                        }
-                    }
-                    // N2 就绪度
-                    CardBox(padding: 20) {
-                        VStack(spacing: 10) {
-                            RibbonTitle(text: "📈 N2 就绪度", color: Theme.indigo)
-                            ZStack {
-                                RingView(value: rep.overall, lineWidth: 18)
-                                VStack(spacing: 0) {
-                                    Text(String(format: "%.1f", rep.overall * 100)).font(.system(size: 36, weight: .black, design: .rounded).monospacedDigit())
-                                        + Text("%").font(.system(size: 18, weight: .heavy, design: .rounded))
-                                    Text("JLPT N2").font(.system(size: 10, weight: .heavy, design: .rounded)).tracking(1).foregroundStyle(.secondary)
-                                }
-                            }.frame(width: 160, height: 160)
-                            Text(rep.distanceText).font(.headline)
-                            if rep.estimatedDays > 0 {
-                                Text("预计还需 \(rep.estimatedDays) 天").font(.callout).foregroundStyle(.secondary)
-                            }
-                            ForEach(rep.parts) { p in
-                                HStack(spacing: 6) {
-                                    Text(p.skill.label).font(.caption.weight(.heavy)).frame(width: 52, alignment: .leading)
-                                    GameBar(value: p.value, height: 10).tint(Theme.skillColor(p.skill))
-                                    Text("\(Int(p.value * 100))").font(.caption.weight(.heavy).monospacedDigit()).frame(width: 28, alignment: .trailing)
-                                }
-                            }
-                        }
-                    }
-                    .adaptiveWidth(280)
+                    CardBox(padding: compact ? 16 : 20) { todayQuest(today: today, goal: goal) }
+                    // 生活力（原 N2 就绪度）
+                    CardBox(padding: compact ? 16 : 20) { LifeSkillCard(rep: rep) }
+                        .adaptiveWidth(330)
                 }
+
+                ScenePicker()
 
                 // 记忆负荷：今天复习多少、能学几个新的、未来一周的负担
                 if store.state.placementDone && !store.state.cards.isEmpty { MemoryLoadCard() }
 
-                AdaptiveStack(alignment: .center) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: 14)], spacing: 14) {
                     bossCard(week: week, area: area)
                     mistakeCard
                     storyCard
@@ -106,17 +41,65 @@ struct HomeView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("⚙️ 解锁完整功能").font(.headline)
                             if !speech.naturalAvailable { Text("· 听力训练需要自然人声：在设置中填写 Azure 语音 Key（免费额度足够日常使用），或允许使用系统 Premium 日语语音。").font(.callout) }
-                            if !ai.available { Text("· 汉译日/作文/NPC 对话的 AI 批改需要 Claude API Key。没有 Key 时使用离线对比评分。").font(.callout) }
+                            if !ai.available { Text("· 汉译日批改和场景对话需要 Claude API Key。没有 Key 时使用离线对比评分。").font(.callout) }
                             Button("打开设置") { router.nav = .settings }
                         }
                     }
                 }
             }
             .pagePadding()
+            .frame(maxWidth: 1100)
+            .frame(maxWidth: .infinity)
         }
         .onAppear { plan.ensure(); StudyLoad.computeFrequencyIfNeeded() }
         .onChange(of: router.session == nil) { _, idle in if idle { plan.ensure() } }
         .onChange(of: store.state.settings.dailyMinutes) { _, _ in plan.invalidate(); plan.ensure() }
+    }
+
+    /// 今日の委託：进度、主持 NPC 的招呼、闯关路线、开始按钮
+    func todayQuest(today: DayLog, goal: Int) -> some View {
+        let doneN = today.lessonList.count
+        let total = doneN + plan.lessons.count
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .center) {
+                RibbonTitle(text: "📜 今日の委託", color: Theme.accent)
+                Spacer()
+                HUDChip { Text("关卡"); Text("\(min(doneN + 1, max(total, 1)))/\(max(total, 1))") }
+                HUDChip { Text("⭐"); Text("\(today.lessonStars)").foregroundStyle(Theme.gold) }
+            }
+            GameBar(value: Double(doneN) / Double(max(total, 1)), height: 10).tint(Theme.matcha)
+            LessonPathView(done: today.lessonList, upcoming: plan.lessons, ready: plan.ready) { l in
+                startLesson(l)
+            }
+            .padding(.vertical, 6)
+            Divider()
+            let minutes = VStack(alignment: .leading, spacing: 4) {
+                Text("今日已学 \(today.seconds / 60) / \(goal) 分钟").font(.callout.weight(.semibold))
+                GameBar(value: Double(min(today.seconds, goal * 60)) / Double(max(1, goal * 60)), height: 8).tint(Theme.matcha)
+            }
+            minutes
+        }
+    }
+
+    @ViewBuilder func startButton(doneN: Int) -> some View {
+        if let n = plan.next {
+            Button { startLesson(n) } label: {
+                Label(doneN == 0 ? "开始第 1 关：\(n.title)" : "继续第 \(doneN + 1) 关：\(n.title)", systemImage: "play.fill")
+                    .lineLimit(1).minimumScaleFactor(0.8)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.gameSecondary).controlSize(.large)
+            .keyboardShortcut(.defaultAction)
+        } else if plan.ready {
+            Button { bonusLesson() } label: {
+                Label("今天的关卡都过了，再加练一关", systemImage: "plus.circle.fill")
+                    .lineLimit(1).minimumScaleFactor(0.8)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.gameSecondary).controlSize(.large)
+            .keyboardShortcut(.defaultAction)
+            .disabled(store.state.cards.isEmpty)
+        }
     }
 
     func startLesson(_ l: Lesson) {
@@ -142,12 +125,12 @@ struct HomeView: View {
     func kotoneLine(today: DayLog, rep: ReadinessReport) -> String {
         let studied = store.state.lastStudyDay == UserStore.todayKey
         if !studied && store.state.streak > 0 {
-            return "连胜 \(store.state.streak) 天就差今天这一关了！先打一关（3 分钟）把火焰保住 🔥"
+            return "已经连续学了 \(store.state.streak) 天，就差今天了！花 3 分钟过一关，别让它断了 🔥"
         }
         if today.completedSession {
-            return "今天的闯关全部完成！想多练的话可以加练一关，或者把错题再过一遍。"
+            return "今天的都学完啦，辛苦了！还想练的话，可以再加一关，或者把错题再看一遍。"
         }
-        if store.activeYokai.count >= 10 { return "错题攒了 \(store.activeYokai.count) 道，今天的复习里会优先出现，一起消灭它们吧！" }
+        if store.activeYokai.count >= 10 { return "你攒了 \(store.activeYokai.count) 道错题，今天复习时先把它们拿出来，咱们一起解决掉吧！" }
         let h = Planner.sceneHost
         let day = Calendar.current.ordinality(of: .day, in: .year, for: Date()) ?? 0
         return h.greet[day % max(1, h.greet.count)].ja + "（" + h.greet[day % max(1, h.greet.count)].zh + "）"
@@ -175,50 +158,49 @@ struct HomeView: View {
     func heroBanner(week: Int, area: TownArea?, today: DayLog, rep: ReadinessReport) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .center, spacing: 14) {
-                Text(area?.emoji ?? "🏮").font(.system(size: 46))
-                    .frame(width: 72, height: 72)
-                    .background(Circle().fill(.white.opacity(0.18)))
-                    .overlay(Circle().strokeBorder(.white.opacity(0.6), lineWidth: 2))
+                Text(area?.emoji ?? "🏮").font(.system(size: compact ? 34 : 44))
+                    .frame(width: compact ? 56 : 70, height: compact ? 56 : 70)
+                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.white.opacity(0.22)))
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("SCENE \(week) · \(Planner.sceneHost.name)").font(.system(size: 11, weight: .heavy, design: .rounded)).tracking(2).foregroundStyle(Theme.gold)
-                    Text(area?.nameJa ?? "言の葉町").font(.custom(Theme.jpFont, size: 30).weight(.heavy)).foregroundStyle(.white)
-                        .shadow(color: .black.opacity(0.35), radius: 0, y: 2)
+                    Text("SCENE \(week) · \(Planner.sceneHost.name)").font(.system(size: 11, weight: .heavy, design: .rounded)).tracking(2).foregroundStyle(.white.opacity(0.8))
+                    Text(area?.nameJa ?? "言の葉町").font(.custom(Theme.jpFont, size: compact ? 24 : 30).weight(.heavy)).foregroundStyle(.white)
+                        .lineLimit(1).minimumScaleFactor(0.7)
                     Text("\(area?.name ?? "") · \(greeting)").font(.callout.weight(.bold)).foregroundStyle(.white.opacity(0.8))
                 }
                 Spacer()
             }
             RPGDialog(t: Planner.sceneHost, expr: today.completedSession ? .excited : .happy, text: kotoneLine(today: today, rep: rep))
+            // 开始按钮放在首屏：打开 App 不用滚动就能点
+            startButton(doneN: today.lessonList.count)
         }
-        .padding(20)
+        .padding(compact ? 16 : 20)
         .background {
+            let c = Color(platform: Color.hex(Self.areaPalette(week)[0]))
             ZStack {
-                RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color(platform: Color.hex(0x161A3A))).offset(y: 6)
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .fill(LinearGradient(colors: Self.areaPalette(week).map { Color(platform: Color.hex($0)) },
-                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+                RoundedRectangle(cornerRadius: 24, style: .continuous).fill(c).overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(.black.opacity(0.22))).offset(y: 4)
+                RoundedRectangle(cornerRadius: 24, style: .continuous).fill(c)
                 // 背景里的大号区域图标，像场景插画
-                Text(area?.emoji ?? "🏮").font(.system(size: 180)).opacity(0.12)
-                    .rotationEffect(.degrees(-12))
+                // 右上角一个大色圆，扁平风的装饰
+                Circle().fill(.white.opacity(0.12)).frame(width: 220, height: 220)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                    .offset(x: -10, y: -30)
-                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(.white.opacity(0.35), lineWidth: 2.5)
+                    .offset(x: 60, y: -90)
+                    .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
             }
         }
-        .padding(.bottom, 6)
+        .padding(.bottom, 4)
     }
 
-    /// 每个场景一套配色：1 学校 2 医院 3 公司 4 便利店 5 饭店 6 邻居 7 家庭 8 商场
+    /// 每个场景一套配色：1 学校 2 医院 3 公司 4 便利店 5 餐厅 6 邻居 7 家庭 8 商场
     static func areaPalette(_ week: Int) -> [UInt32] {
         let all: [[UInt32]] = [
-            [0x2F6B4F, 0x4E8A5F, 0xC9B458],   // 学校：黑板绿 → 粉笔黄
-            [0x3D7FB0, 0x5FA8C9, 0xA8DCD9],   // 医院：清蓝
-            [0x2B3A67, 0x3E5C8F, 0x8A9CC2],   // 公司：藏青西装
-            [0x2E8A5E, 0x3FB27F, 0xF2B544],   // 便利店：绿 → 橙
-            [0x8A3A22, 0xC8643B, 0xF2B544],   // 饭店：暖帘赭红
-            [0x6B8F3F, 0x9CBF5A, 0xF0D98A],   // 邻居：住宅街的树
-            [0xC2557A, 0xE07A5F, 0xF6C38A],   // 家庭：温暖橙粉
-            [0x6A3D8F, 0xB1488A, 0xF28A6B],   // 商场：紫 → 珊瑚
+            [0x18B26B, 0x22C77C, 0x7EE0AE],   // 学校：薄荷绿
+            [0x2D9CFF, 0x4DAEFF, 0x9FD3FF],   // 医院：天蓝
+            [0x5B5FEF, 0x7275F5, 0xB3B5FF],   // 公司：电光紫
+            [0x00B3A4, 0x14C7B8, 0x86E8DF],   // 便利店：青绿
+            [0xFF6B3D, 0xFF8257, 0xFFC1A8],   // 餐厅：橘红
+            [0x6DBE2E, 0x82CC45, 0xC4EDA0],   // 邻居：青柠
+            [0xFF4D8D, 0xFF6FA3, 0xFFB8D1],   // 家庭：玫红
+            [0xA94DFF, 0xB86BFF, 0xDDB8FF],   // 商场：葡萄紫
         ]
         return all[(max(1, week) - 1) % all.count]
     }
@@ -227,7 +209,7 @@ struct HomeView: View {
         let avail = Planner.bossAvailable(week: week) || (week > 1 && Planner.bossAvailable(week: week - 1))
         let bw = Planner.bossAvailable(week: week) ? week : week - 1
         let pct = Int(Planner.sceneProgress(week) * 100)
-        return EventTile(emoji: "🎓", title: "场景结业考", color: Color(platform: Color.hex(0xC8434B)),
+        return EventTile(emoji: "🎓", title: "场景结业考", color: Theme.accent,
                          text: avail ? "「\(ContentLibrary.shared.area(week: bw)?.boss ?? "")」可以挑战了！" : "本场景已学 \(pct)%，学到 40% 开放：\(area?.boss ?? "")",
                          button: "挑战", enabled: avail) {
             router.start(.boss(week: bw), "结业考 · \(ContentLibrary.shared.area(week: bw)?.name ?? "")") { Planner.bossQuestions(week: bw) }
@@ -235,7 +217,7 @@ struct HomeView: View {
     }
 
     var mistakeCard: some View {
-        EventTile(emoji: "📝", title: "错题本", color: Color(platform: Color.hex(0x7A4FB5)),
+        EventTile(emoji: "📝", title: "错题本", color: Theme.indigo,
                   text: "待消灭 \(store.activeYokai.count) 道 · 已掌握 \(store.state.yokai.values.filter(\.sealed).count) 道",
                   button: "重练错题", enabled: !store.activeYokai.isEmpty) {
             router.start(.practice("yokai"), "错题重练") {
@@ -247,7 +229,7 @@ struct HomeView: View {
 
     var storyCard: some View {
         let next = ContentLibrary.shared.stories.first { $0.day == store.state.storyUnlocked + 1 }
-        return EventTile(emoji: "📜", title: "物語", color: Color(platform: Color.hex(0x2F8F7B)),
+        return EventTile(emoji: "📜", title: "物語", color: Theme.sky,
                          text: next.map { "下一话：「\($0.title)」（学得越多解锁越多）" } ?? "已看完全部剧情",
                          button: "重温剧情", enabled: true) { router.nav = .map }
     }
@@ -274,7 +256,7 @@ struct EventTile: View {
                 Text(text).font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.85)).lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 Button(button, action: action)
-                    .buttonStyle(.game).tint(Theme.gold).controlSize(.small)
+                    .buttonStyle(.gameSecondary).controlSize(.small)
                     .disabled(!enabled)
             }
             Spacer(minLength: 0)
@@ -283,13 +265,11 @@ struct EventTile: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             ZStack {
-                RoundedRectangle(cornerRadius: 18, style: .continuous).fill(color).overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.black.opacity(0.35))).offset(y: 5)
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(LinearGradient(colors: [color.opacity(0.85), color], startPoint: .top, endPoint: .bottom))
-                RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(.white.opacity(0.35), lineWidth: 2)
+                RoundedRectangle(cornerRadius: 20, style: .continuous).fill(color).overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(.black.opacity(0.22))).offset(y: 4)
+                RoundedRectangle(cornerRadius: 20, style: .continuous).fill(color)
             }
         }
-        .padding(.bottom, 5)
+        .padding(.bottom, 4)
         .onHover { h in withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { hover = h } }
     }
 }
@@ -316,7 +296,7 @@ struct TownMapView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 AdaptiveRow {
-                    Text("🗾 言の葉町マップ").font(.largeTitle.weight(.heavy))
+                    PageTitle(.map, "言の葉町マップ")
                     Spacer()
                     HUDChip { Text("🎓"); Text("结业 \(store.state.bossCleared.count)/\(lib.areas.count)") }
                 }
@@ -356,8 +336,12 @@ struct TownMapView: View {
         GeometryReader { geo in
             let size = geo.size
             // 手机竖屏：把横向的 S 形小路转成竖向
-            let pts = Self.spots.map { compact ? CGPoint(x: $0.y * size.width, y: $0.x * size.height)
-                                               : CGPoint(x: $0.x * size.width, y: $0.y * size.height) }
+            let raw = Self.spots.map { compact ? CGPoint(x: $0.y, y: $0.x) : $0 }
+            // 竖向留出空间：最上面的节点头顶要站「現在地」的角色，最下面的节点下面有名牌，都不能被地图边缘裁掉
+            let lo = raw.map(\.y).min() ?? 0, hi = raw.map(\.y).max() ?? 1
+            let top: CGFloat = 122, bottom: CGFloat = 56
+            let pts = raw.map { CGPoint(x: $0.x * size.width,
+                                        y: top + ($0.y - lo) / max(hi - lo, 0.01) * max(size.height - top - bottom, 1)) }
             let n = min(lib.areas.count, pts.count)
             ZStack {
                 MapGround(points: Array(pts.prefix(n)), reached: min(n, max(1, cur)))
@@ -458,7 +442,7 @@ struct TownMapView: View {
                         GameBar(value: Double(learned) / Double(max(1, gk.count + vk.count)), height: 10).tint(tint)
                         Text("\(learned)/\(gk.count + vk.count)").font(.caption.weight(.heavy).monospacedDigit()).foregroundStyle(.secondary)
                     }
-                    Text("NPC：\(Cast.host(scene: a.week).name)（\(Cast.host(scene: a.week).role)）　·　结业考：\(a.boss)").font(.caption).foregroundStyle(.secondary)
+                    Text("在这里遇到：\(Cast.host(scene: a.week).name)（\(Cast.host(scene: a.week).role)）　·　结业考：\(a.boss)").font(.caption).foregroundStyle(.secondary)
                     if a.week != cur {
                         Button("在这个场景学习") {
                             store.update { $0.settings.scene = a.week }
@@ -573,7 +557,7 @@ struct YokaiView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             AdaptiveRow {
-                Text("📝 错题本").font(.largeTitle.weight(.heavy))
+                PageTitle(.yokai, "错题本")
                 Spacer()
                 GameSegmented(selection: $tab, options: [
                     ("待消灭 \(store.activeYokai.count)", 0),
@@ -781,8 +765,8 @@ struct ScenePicker: View {
                 HStack {
                     RibbonTitle(text: "🗺 今日の場面", color: Theme.indigo)
                     Spacer()
-                    Text(auto ? "自动轮换中：按进度自动换场景" : "已固定场景，点「自动轮换」恢复")
-                        .font(.caption).foregroundStyle(.secondary)
+                    Text(auto ? "按进度自动换场景" : "已固定场景")
+                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 10) {
@@ -818,14 +802,10 @@ struct ScenePicker: View {
             }
             .padding(.horizontal, 10).padding(.vertical, 8)
             .frame(width: 112, height: 112)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(LinearGradient(colors: on ? [Color(platform: Color.hex(0xF5A623)), Color(platform: Color.hex(0xE0533C))]
-                                                : [Color.gray.opacity(0.55), Color.gray.opacity(0.4)],
-                                     startPoint: .topLeading, endPoint: .bottomTrailing)))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(on ? Theme.gold : .white.opacity(0.3), lineWidth: on ? 3.5 : 1.5))
-            .shadow(color: on ? Theme.gold.opacity(0.6) : .clear, radius: 8)
-            .scaleEffect(on ? 1.05 : 1)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(on ? Theme.accent : Color.gray.opacity(0.45)))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(on ? GameColors.ink : .clear, lineWidth: 3))
         }
         .buttonStyle(.gamePlain)
         .help("按学习进度自动选择还没学完的场景")
@@ -847,17 +827,15 @@ struct ScenePicker: View {
                 if current {
                     Text("当前").font(.system(size: 10, weight: .heavy)).foregroundStyle(.white)
                         .padding(.horizontal, 5).padding(.vertical, 2)
-                        .background(Capsule().fill(Theme.gold))
+                        .background(Capsule().fill(GameColors.ink))
                         .offset(x: 6, y: -4)
                 }
             }
             .padding(.horizontal, 10).padding(.vertical, 8)
             .frame(width: 104)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(LinearGradient(colors: pal, startPoint: .topLeading, endPoint: .bottomTrailing)))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(selected ? Theme.gold : .white.opacity(0.3), lineWidth: selected ? 3 : 1.5))
-            .scaleEffect(selected ? 1.04 : 1)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(pal[0]))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(selected ? GameColors.ink : .clear, lineWidth: 3))
         }
         .buttonStyle(.gamePlain)
         .help("\(a?.nameJa ?? "") · \(h.role)")

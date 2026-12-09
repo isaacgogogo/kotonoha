@@ -11,6 +11,7 @@
 		03FF7DCB1EADD58816776B1B /* Particles.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFFC1A62DDAF731E85447B8F /* Particles.swift */; };
 		04B87DA487209C924E417D41 /* FSRS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6024E049067FC60B23F366D5 /* FSRS.swift */; };
 		080460C735FC4D9EE0B84E51 /* ClaudeService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE82750D2C4F7D2D152CCF2B /* ClaudeService.swift */; };
+		09CD4F9B6BA21655583C6E49 /* LifeSkill.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33E6DAE9FA4EDE1CF25A09AF /* LifeSkill.swift */; };
 		0A9B8621DF5C602B06C935EF /* ReadingStepView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 144DC4492EBEC5C9F7ABCE84 /* ReadingStepView.swift */; };
 		0AF0F23CAF3A2C0B0105F08B /* Content.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E7358A273BE92FF2F61E4E5 /* Content.swift */; };
 		0D34BDC42B195D08E0CBC7DB /* bosshit.wav in Resources */ = {isa = PBXBuildFile; fileRef = 472F65F18BA99FE7F6A7E123 /* bosshit.wav */; };
@@ -41,6 +42,7 @@
 		41E38E6566E1CAF52ACA1F20 /* JapaneseText.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA60207B5E842E6978A68431 /* JapaneseText.swift */; };
 		42F592EAFAEBD62E278322D0 /* coin.wav in Resources */ = {isa = PBXBuildFile; fileRef = 5642C9DAA94DBCDAC9219AAB /* coin.wav */; };
 		44F1A0B6E6771B3D5B48EF12 /* TownieAvatar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05747B24FF12F740959B7F8C /* TownieAvatar.swift */; };
+		4726817D39D6A680D634FDEC /* LifeSkill.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33E6DAE9FA4EDE1CF25A09AF /* LifeSkill.swift */; };
 		490C9675D403AE93B84F63E4 /* WordBank.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0451228E4B2430E4AFA19AA /* WordBank.swift */; };
 		4B5D02AD5299B02E0E5E21C2 /* flip.wav in Resources */ = {isa = PBXBuildFile; fileRef = 34DE62528F986568370DD387 /* flip.wav */; };
 		4BC97D6CD1168A8B09B2375C /* Motivation.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF4096576559C9CE9E8AD6F1 /* Motivation.swift */; };
@@ -169,6 +171,7 @@
 		27BAFDCD566E050341ABBAB5 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		281C5F558E48D80271792CD4 /* listening.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = listening.json; sourceTree = "<group>"; };
 		30C5EA270251CEF2B78731C6 /* SceneBackdrop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneBackdrop.swift; sourceTree = "<group>"; };
+		33E6DAE9FA4EDE1CF25A09AF /* LifeSkill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LifeSkill.swift; sourceTree = "<group>"; };
 		34DE62528F986568370DD387 /* flip.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = flip.wav; sourceTree = "<group>"; };
 		38258C30CAA224037A06CC14 /* Kotonoha.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Kotonoha.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		3BA2F065B3A1B97176C50DF2 /* Platform.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Platform.swift; sourceTree = "<group>"; };
@@ -241,6 +244,7 @@
 				77B7A701F68C2080D18C7A78 /* JLPTQuestions.swift */,
 				1ABD4E2835489B294B3811AF /* League.swift */,
 				6262A83A1927214207E7082A /* Lessons.swift */,
+				33E6DAE9FA4EDE1CF25A09AF /* LifeSkill.swift */,
 				59F464D22E621804B9098938 /* MockPaper.swift */,
 				7C4FCBBB78F7B30ADC2741D3 /* MoreQuestions.swift */,
 				CF4096576559C9CE9E8AD6F1 /* Motivation.swift */,
@@ -567,6 +571,7 @@
 				5A539DB0D6936CC9A2B18021 /* LessonViews.swift in Sources */,
 				2C80C75CD263B58D06C421CF /* Lessons.swift in Sources */,
 				9360CF7F1BE04059B5AEC142 /* LibraryViews.swift in Sources */,
+				4726817D39D6A680D634FDEC /* LifeSkill.swift in Sources */,
 				AA85FD9BA848DE122EC00EA1 /* LoadViews.swift in Sources */,
 				5920EA29CE327E6C0CB2AC6B /* MobileNav.swift in Sources */,
 				4F8960CD0BA847AFE27077BD /* MockPaper.swift in Sources */,
@@ -622,6 +627,7 @@
 				5E8A89CB540B6754A5A12C98 /* LessonViews.swift in Sources */,
 				AC15346A81AFC0420ED9E839 /* Lessons.swift in Sources */,
 				3CAB1D4701B3E67C75FAFB69 /* LibraryViews.swift in Sources */,
+				09CD4F9B6BA21655583C6E49 /* LifeSkill.swift in Sources */,
 				C9AF047F9B6A4765178DAC10 /* LoadViews.swift in Sources */,
 				1CA25EC2ED53092E1595C1D4 /* MobileNav.swift in Sources */,
 				FC07E552ACA2D2E28CB7C543 /* MockPaper.swift in Sources */,
@@ -725,7 +731,7 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "言の葉町";
+				INFOPLIST_KEY_CFBundleDisplayName = "言の場";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "口语题需要用麦克风录下你的发音来打分。";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "没有配置 Azure 时，用系统语音识别判断你说得对不对。";
@@ -736,7 +742,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = app.kotonoha.n2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.isaac.kotonoha;
 				PRODUCT_NAME = Kotonoha;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -820,7 +826,7 @@
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "言の葉町";
+				INFOPLIST_KEY_CFBundleDisplayName = "言の場";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "口语题需要用麦克风录下你的发音来打分。";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "没有配置 Azure 时，用系统语音识别判断你说得对不对。";
@@ -828,7 +834,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = app.kotonoha.n2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.isaac.kotonoha;
 				PRODUCT_NAME = Kotonoha;
 				SDKROOT = macosx;
 			};
@@ -842,7 +848,7 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "言の葉町";
+				INFOPLIST_KEY_CFBundleDisplayName = "言の場";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "口语题需要用麦克风录下你的发音来打分。";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "没有配置 Azure 时，用系统语音识别判断你说得对不对。";
@@ -853,7 +859,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = app.kotonoha.n2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.isaac.kotonoha;
 				PRODUCT_NAME = Kotonoha;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -871,7 +877,7 @@
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "言の葉町";
+				INFOPLIST_KEY_CFBundleDisplayName = "言の場";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "口语题需要用麦克风录下你的发音来打分。";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "没有配置 Azure 时，用系统语音识别判断你说得对不对。";
@@ -879,7 +885,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = app.kotonoha.n2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.isaac.kotonoha;
 				PRODUCT_NAME = Kotonoha;
 				SDKROOT = macosx;
 			};

@@ -52,17 +52,14 @@ struct LessonResultView: View {
     var body: some View {
         VStack(spacing: 20) {
             // 主持角色上台评价
-            HStack(spacing: 14) {
-                TownieAvatar(t: host, expr: stars == 3 || dayDone ? .excited : stars == 2 ? .happy : .smug, size: 110)
-                    .offset(y: bounce ? -10 : 0)
-                    .animation(.easeInOut(duration: 0.35).repeatCount(5, autoreverses: true), value: bounce)
-                if let l = hostLine {
-                    TownieSays(t: host, line: l, size: 64, showAvatar: false)
-                        .frame(maxWidth: 360, alignment: .leading)
-                }
+            // 宽屏头像和气泡并排；窄屏（iPhone）头像在上、气泡在下，避免互相遮挡
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 14) { hostAvatar; hostBubble(.leading).frame(width: 320, alignment: .leading) }
+                VStack(spacing: 0) { hostAvatar; hostBubble(.top) }
             }
             Text(kind.emoji + " " + title).font(.headline).foregroundStyle(.secondary)
-            ZStack {
+                .multilineTextAlignment(.center)
+            VStack(spacing: 10) {
                 HStack(spacing: 14) {
                     ForEach(0..<3, id: \.self) { i in
                         let got = i < shownStars
@@ -85,22 +82,27 @@ struct LessonResultView: View {
                         .offset(y: i == 1 ? -12 : 0)
                     }
                 }
-                // 评级印章：星星落完后砸下来
+                // 评级印章：星星落完后盖在星星下方
                 SealStamp(text: rank.0, color: rank.1, size: 40)
                     .background(Circle().fill(GameColors.panel.opacity(0.85)).padding(-6))
-                    .rotationEffect(.degrees(stamp ? -12 : -40))
+                    .rotationEffect(.degrees(stamp ? -8 : -40))
                     .scaleEffect(stamp ? 1 : 3)
                     .opacity(stamp ? 1 : 0)
-                    .offset(x: 190, y: -6)
             }
             Text(headline).font(.custom(Theme.jpFont, size: 30).weight(.heavy))
+                .foregroundStyle(GameColors.ink)
+                .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.6)
+                .fixedSize(horizontal: false, vertical: true)
                 .shadow(color: Theme.gold.opacity(0.5), radius: 0, y: 2)
 
-            HStack(spacing: 12) {
-                stat("正确率", answered == 0 ? "—" : "\(shownAcc)%", .green)
-                stat("用时", seconds < 60 ? "\(seconds) 秒" : "\(seconds / 60) 分 \(seconds % 60) 秒", .blue)
-                stat("最大连击", "\(bestCombo)", .orange)
-                stat("经验", "+\(shownXP)", Theme.gold)
+            // 宽屏一排四格，窄屏（iPhone）两排两格
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) { statCells }.frame(minWidth: 480)
+                Grid(horizontalSpacing: 12, verticalSpacing: 12) {
+                    GridRow { stat("正确率", accText, .green); stat("用时", timeText, .blue) }
+                    GridRow { stat("最大连击", "\(bestCombo)", .orange); stat("经验", "+\(shownXP)", Theme.gold) }
+                }
             }
             if !sealed.isEmpty {
                 Text("✅ 掌握了错题：" + sealed.joined(separator: "、")).font(.headline)
@@ -120,23 +122,9 @@ struct LessonResultView: View {
             // 所有卡片一开始就参与布局（先透明占位），窗口高度一次到位；之后只做淡入动画，不再撑高窗口
             if streakExtended { streakCard.reveal(stage >= 1, pop: true) }
 
-            HStack(spacing: 12) {
-                if let n = next {
-                    Button { close() } label: { Text("休息一下").frame(width: 110) }
-                        .controlSize(.large)
-                    Button { startNext(n) } label: {
-                        HStack(spacing: 6) {
-                            TownieAvatar(t: Cast.host(for: n.kind), expr: .happy, size: 26)
-                            Text("下一关：\(n.kind.emoji) \(n.title)  ⏎")
-                        }.frame(minWidth: 220)
-                    }
-                    .buttonStyle(ChunkyButtonStyle(color: n.kind.color))
-                    .keyboardShortcut(.defaultAction)
-                } else {
-                    Button { close() } label: { Text("回到首页 ⏎").frame(width: 160) }
-                        .buttonStyle(ChunkyButtonStyle(color: Theme.accent))
-                        .keyboardShortcut(.defaultAction)
-                }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) { actionButtons }
+                VStack(spacing: 10) { actionButtons }
             }
             .padding(.top, 4)
             if next != nil {
@@ -203,12 +191,52 @@ struct LessonResultView: View {
         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.orange.opacity(0.4), lineWidth: 2))
     }
 
+    var hostAvatar: some View {
+        TownieAvatar(t: host, expr: stars == 3 || dayDone ? .excited : stars == 2 ? .happy : .smug, size: 110)
+            .offset(y: bounce ? -10 : 0)
+            .animation(.easeInOut(duration: 0.35).repeatCount(5, autoreverses: true), value: bounce)
+    }
+
+    @ViewBuilder func hostBubble(_ tail: Edge) -> some View {
+        if let l = hostLine { TownieSays(t: host, line: l, size: 64, showAvatar: false, tail: tail) }
+    }
+
+    @ViewBuilder var actionButtons: some View {
+                if let n = next {
+                    Button { close() } label: { Text("休息一下").frame(width: 110) }
+                        .controlSize(.large)
+                    Button { startNext(n) } label: {
+                        HStack(spacing: 6) {
+                            TownieAvatar(t: Cast.host(for: n.kind), expr: .happy, size: 26)
+                            Text("下一关：\(n.kind.emoji) \(n.title)  ⏎")
+                        }.frame(minWidth: 220)
+                    }
+                    .buttonStyle(ChunkyButtonStyle(color: n.kind.color))
+                    .keyboardShortcut(.defaultAction)
+                } else {
+                    Button { close() } label: { Text("回到首页 ⏎").frame(width: 160) }
+                        .buttonStyle(ChunkyButtonStyle(color: Theme.accent))
+                        .keyboardShortcut(.defaultAction)
+                }
+    }
+
+    var accText: String { answered == 0 ? "—" : "\(shownAcc)%" }
+    var timeText: String { seconds < 60 ? "\(seconds) 秒" : "\(seconds / 60) 分 \(seconds % 60) 秒" }
+
+    @ViewBuilder var statCells: some View {
+        stat("正确率", accText, .green)
+        stat("用时", timeText, .blue)
+        stat("最大连击", "\(bestCombo)", .orange)
+        stat("经验", "+\(shownXP)", Theme.gold)
+    }
+
     func stat(_ t: String, _ v: String, _ c: Color) -> some View {
         VStack(spacing: 0) {
             Text(t).font(.caption.weight(.heavy)).foregroundStyle(.white)
                 .frame(maxWidth: .infinity).padding(.vertical, 4)
                 .background(c)
             Text(v).font(.system(size: 22, weight: .black, design: .rounded).monospacedDigit()).foregroundStyle(c)
+                .lineLimit(1).minimumScaleFactor(0.6)
                 .contentTransition(.numericText())
                 .padding(.vertical, 10)
         }

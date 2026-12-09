@@ -162,15 +162,21 @@ struct MockRecord: Codable, Identifiable {
     let listening: Int  // 聴解 0-60
     var listeningSkipped: Bool? = nil   // 未配置自然语音时跳过听解
     var paper: Int? = nil               // 整套仿真试卷的回数
-    var level: Int? = nil               // 3 = N3 模考；nil/2 = N2
+    var level: Int? = nil               // JLPT 等级 1〜5；nil = N2（旧记录）
     var jlpt: Int { level ?? 2 }
-    var passLine: Int { jlpt == 3 ? 95 : 90 }
+    /// 官方合格线：N1 100 / N2 90 / N3 95 / N4 90 / N5 80（满分都是 180）
+    var passLine: Int { [1: 100, 2: 90, 3: 95, 4: 90, 5: 80][jlpt] ?? 90 }
+    /// N4、N5 的「言語知識・読解」合在一起算（0〜120，基准 38）
+    var combinedLanguage: Bool { jlpt >= 4 }
     /// paperResults 的 key：N2 为 "1"…，N3 为 "n3-1"…
     static func paperKey(_ n: Int, level: Int) -> String { level == 3 ? "n3-\(n)" : String(n) }
     var skipped: Bool { listeningSkipped == true }
     /// 跳过听解时，按另两科折算到 180 分制
     var total: Int { skipped ? Int((Double(language + reading) * 1.5).rounded()) : language + reading + listening }
-    var passed: Bool { total >= passLine && language >= 19 && reading >= 19 && (skipped || listening >= 19) }
+    var passed: Bool {
+        let parts = combinedLanguage ? language + reading >= 38 : language >= 19 && reading >= 19
+        return total >= passLine && parts && (skipped || listening >= 19)
+    }
 }
 
 struct EssayRecord: Codable, Identifiable {

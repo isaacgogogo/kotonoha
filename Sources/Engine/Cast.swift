@@ -43,7 +43,7 @@ enum Cast {
     // 场景 1 学校
     static let shiraishi = Townie(
         id: "shiraishi", name: "白石先生", zhName: "白石老师", role: "言の葉学園 · 日语班班主任",
-        bio: "认真又有点唠叨的日语老师，板书工整，最爱说「もう一度」。负责学校场景：上课、考试、社团、留学手续。",
+        bio: "认真又有点唠叨的日语老师，板书工整，最爱说「もう一度」。上课、考试、社团活动、留学手续，有不懂的都可以去问他。",
         teaches: "学校 · 授業と手続き",
         look: Look(skin: Color(red: 0.97, green: 0.85, blue: 0.74), hair: Color(red: 0.20, green: 0.20, blue: 0.24), style: .combover, outfit: Color(red: 0.32, green: 0.46, blue: 0.36), glasses: .square, accent: Color(red: 0.95, green: 0.95, blue: 0.9)),
         intro: [Line("では、授業を始めます", "那么，开始上课"), Line("教科書を開いてください", "请打开课本"), Line("よく聞いて、よく考えて", "好好听，好好想")],
@@ -58,7 +58,7 @@ enum Cast {
     // 场景 2 医院
     static let shizuku = Townie(
         id: "shizuku", name: "雫", zhName: "雫", role: "ひだまり病院 · 护士",
-        bio: "说话冷静简短的护士，看起来冷淡，其实最细心。负责医院场景：挂号、问诊、拿药、住院。",
+        bio: "说话冷静简短的护士，看起来冷淡，其实最细心。挂号、看病、拿药、住院，她都会一步步帮你弄明白。",
         teaches: "病院 · 受付と診察",
         look: Look(skin: Color(red: 0.99, green: 0.89, blue: 0.80), hair: Color(red: 0.30, green: 0.32, blue: 0.55), style: .long, outfit: Color(red: 0.92, green: 0.95, blue: 0.98), glasses: .round, accent: Color(red: 0.95, green: 0.55, blue: 0.65)),
         intro: [Line("…次の方、どうぞ", "…下一位，请"), Line("落ち着いて答えてくださいね", "请冷静回答"), Line("症状を正確に伝えるのが大事よ", "准确说明症状很重要")],
@@ -73,7 +73,7 @@ enum Cast {
     // 场景 3 公司
     static let gonda = Townie(
         id: "gonda", name: "権田部長", zhName: "权田部长", role: "さくら商事 · 营业部部长",
-        bio: "爱讲冷笑话的中年上司，讲完自己笑得最大声。年轻时外派过上海。负责公司场景：报联商、会议、邮件、敬语。",
+        bio: "爱讲冷笑话的中年上司，讲完自己笑得最大声。年轻时外派过上海。汇报工作、开会、写邮件、说敬语，他都会手把手教你。",
         teaches: "会社 · 報連相と敬語",
         look: Look(skin: Color(red: 0.96, green: 0.80, blue: 0.66), hair: Color(red: 0.42, green: 0.36, blue: 0.32), style: .combover, outfit: Color(red: 0.28, green: 0.32, blue: 0.45), glasses: .square, accent: Color(red: 0.8, green: 0.15, blue: 0.2)),
         intro: [Line("では会議を始めよう！", "那么开会吧！"), Line("敬語は社会人の名刺だぞ", "敬语就是社会人的名片"), Line("ビシッといこう、ビシッと！", "干脆利落地来！")],
@@ -88,7 +88,7 @@ enum Cast {
     // 场景 4 便利店
     static let haru = Townie(
         id: "haru", name: "ハル", zhName: "阳翔", role: "コトノハマート · 店员（大学生）",
-        bio: "在便利店打工的热血大学生，口头禅「よっしゃ！」。负责便利店场景：结账、取快递、缴费、打工面试。",
+        bio: "在便利店打工的热血大学生，口头禅「よっしゃ！」。结账、寄快递、交水电费，连打工面试都能找他请教。",
         teaches: "コンビニ · レジと手続き",
         look: Look(skin: Color(red: 0.98, green: 0.84, blue: 0.70), hair: Color(red: 0.95, green: 0.5, blue: 0.15), style: .spiky, outfit: Color(red: 0.20, green: 0.62, blue: 0.45), accent: Color(red: 0.98, green: 0.6, blue: 0.15)),
         intro: [Line("いらっしゃいませー！", "欢迎光临！"), Line("温めますか？…問題もアツアツだぜ！", "要加热吗？…题目也热乎乎的！"), Line("レジ、こちらへどうぞ！", "收银台这边请！")],
@@ -100,10 +100,10 @@ enum Cast {
         greet: [Line("いらっしゃい！今日も寄ってくれたんだ", "欢迎！今天也来了啊"), Line("新商品、入ってるぜ！", "新品到了哦！")],
         taunt: [], stories: [])
 
-    // 场景 5 饭店
+    // 场景 5 餐厅
     static let gen = Townie(
         id: "gen", name: "源さん", zhName: "源大叔", role: "定食屋「源」· 老板兼厨师",
-        bio: "嗓门大、手艺好的定食屋老板，话不多但会多给你一勺饭。负责饭店场景：点餐、预约、过敏、结账。",
+        bio: "嗓门大、手艺好的定食屋老板，话不多，但总会多给你盛一勺饭。来店里吃饭，点菜、订位、说忌口都能跟他学。",
         teaches: "飲食店 · 注文と予約",
         look: Look(skin: Color(red: 0.93, green: 0.76, blue: 0.62), hair: Color(red: 0.25, green: 0.22, blue: 0.20), style: .spiky, outfit: Color(red: 0.25, green: 0.30, blue: 0.50), accent: Color(red: 0.95, green: 0.95, blue: 0.95)),
         intro: [Line("へい、らっしゃい！", "来咧，欢迎！"), Line("ご注文は？", "点什么？"), Line("今日のおすすめはこれだ", "今天推荐的是这个")],
@@ -118,7 +118,7 @@ enum Cast {
     // 场景 6 邻居
     static let chiyo = Townie(
         id: "chiyo", name: "千代さん", zhName: "千代奶奶", role: "隔壁的老奶奶 · 町内会",
-        bio: "住在隔壁的温柔奶奶，町内会的热心人，总想塞零食给你。负责邻居场景：垃圾分类、回览板、搬家寒暄、防灾。",
+        bio: "住在隔壁的温柔奶奶，町内会的热心人，总想塞点心给你。垃圾怎么分、传阅板怎么传、地震了往哪儿躲，她都门儿清。",
         teaches: "ご近所 · 町内の暮らし",
         look: Look(skin: Color(red: 0.97, green: 0.85, blue: 0.75), hair: Color(red: 0.82, green: 0.82, blue: 0.85), style: .bun, outfit: Color(red: 0.55, green: 0.3, blue: 0.5), accent: Color(red: 0.9, green: 0.5, blue: 0.6)),
         intro: [Line("ゆっくりでいいのよ", "慢慢来就好"), Line("お茶でも飲みながら、ね", "边喝茶边来吧"), Line("さあ、一緒にやりましょうね", "来，一起做吧")],
@@ -133,9 +133,9 @@ enum Cast {
     // 场景 7 家庭
     static let kotone = Townie(
         id: "kotone", name: "コトネ", zhName: "琴音", role: "寄宿家庭的姐姐 · 大阪出身",
-        bio: "寄宿家庭的姐姐，关西腔，嘴上爱吐槽其实最关心你。负责家庭场景：家务、做饭、家人对话、节日。",
+        bio: "寄宿家庭的姐姐，关西腔，嘴上爱吐槽，其实最关心你。一起做家务、做饭、过节，家里的日常话都在她嘴边。",
         teaches: "家庭 · 家族との暮らし",
-        look: Look(skin: Color(red: 0.99, green: 0.87, blue: 0.78), hair: Color(red: 0.62, green: 0.34, blue: 0.20), style: .ponytail, outfit: Color(red: 0.95, green: 0.62, blue: 0.40), accent: Color(red: 0.90, green: 0.22, blue: 0.30)),
+        look: Look(skin: Color(red: 0.99, green: 0.87, blue: 0.78), hair: Color(red: 0.62, green: 0.34, blue: 0.20), style: .ponytail, outfit: Color(red: 0.22, green: 0.42, blue: 0.78), accent: Color(red: 0.90, green: 0.22, blue: 0.30)),
         intro: [Line("ほな、いくで！", "那就开始咯！"), Line("サクッといこか", "麻利点搞定吧"), Line("これ、覚えとる？", "这个还记得吗？")],
         correct: [Line("せやせや！", "对对对！"), Line("やるやん！", "可以啊你！"), Line("ええ感じや！", "感觉不错！")],
         wrong: [Line("あちゃ〜", "哎呀～"), Line("ドンマイドンマイ", "没事没事"), Line("ほら、ここ覚えとき", "喏，这里记住")],
@@ -148,7 +148,7 @@ enum Cast {
     // 场景 8 商场
     static let minami = Townie(
         id: "minami", name: "ミナミ", zhName: "美波", role: "コトノハモール · 服装店店员",
-        bio: "元气满满的服装店店员，句尾总带☆。负责商场场景：试穿、退换货、免税、促销。",
+        bio: "元气满满的服装店店员，说话句尾总带☆。试穿、退换货、办免税、抢特价，跟着她逛准没错。",
         teaches: "モール · 買い物と返品",
         look: Look(skin: Color(red: 1.0, green: 0.88, blue: 0.82), hair: Color(red: 0.98, green: 0.55, blue: 0.75), style: .twintails, outfit: Color(red: 0.55, green: 0.40, blue: 0.85), accent: Color(red: 1.0, green: 0.85, blue: 0.2)),
         intro: [Line("いらっしゃいませ☆ご試着どうぞ！", "欢迎光临☆请试穿！"), Line("お探しのものはありますか？", "有在找的东西吗？"), Line("今日はセール中だよ☆", "今天在打折哦☆")],
@@ -160,7 +160,7 @@ enum Cast {
         greet: [Line("今日も来てくれたの？☆", "今天也来了吗？☆"), Line("新作入荷したよ！", "新款到货了！")],
         taunt: [], stories: [])
 
-    /// 场景顺序：1 学校 2 医院 3 公司 4 便利店 5 饭店 6 邻居 7 家庭 8 商场
+    /// 场景顺序：1 学校 2 医院 3 公司 4 便利店 5 餐厅 6 邻居 7 家庭 8 商场
     static let all: [Townie] = [shiraishi, shizuku, gonda, haru, gen, chiyo, kotone, minami]
     static func by(_ id: String) -> Townie? { all.first { $0.id == id } }
     static func byName(_ name: String) -> Townie? { all.first { $0.name == name } }

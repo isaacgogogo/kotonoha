@@ -7,6 +7,8 @@ import Charts
 struct MemoryLoadCard: View {
     @EnvironmentObject var store: UserStore
     @EnvironmentObject var router: Router
+    @Environment(\.isCompact) private var compact
+    @State private var showWhy = false
 
     struct DayBar: Identifiable { let day: Int; let minutes: Double; var id: Int { day } }
 
@@ -17,59 +19,66 @@ struct MemoryLoadCard: View {
         let budget = Double(store.state.settings.reviewBudgetMinutes)
         let total = ContentLibrary.shared.vocab.count + ContentLibrary.shared.kanji.count + ContentLibrary.shared.grammar.count
         let bars = (0..<7).map { DayBar(day: $0, minutes: StudyLoad.pendingMinutes(fc, day: $0)) }
-        CardBox(padding: 20) {
-            HStack(alignment: .top, spacing: 24) {
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack {
-                        RibbonTitle(text: "🧠 記憶の負荷", color: Theme.indigo)
-                        Spacer()
-                        Button("详情") { router.nav = .stats }.buttonStyle(.gameLink)
-                    }
-                    HStack(spacing: 10) {
-                        stat("今天复习", "\(snap.inBudget)", "约 \(Int(snap.reviewMinutesToday.rounded())) 分钟")
-                        stat("今天新学", "\(quota.total)", quota.summary)
-                        stat("稳定掌握", "\(snap.stable)", "共 \(total) · 毕业 \(snap.retired)")
-                        stat("难点", "\(snap.leeches)", "反复遗忘，会换讲法")
-                    }
-                    VStack(alignment: .leading, spacing: 3) {
-                        if quota.total > 0 {
-                            Text("学这 \(quota.total) 个，未来两周每天多约 \(String(format: "%.1f", quota.addedMinutesPerDay)) 分钟复习。")
-                                .font(.callout.weight(.semibold))
-                        }
-                        Text(quota.reason).font(.callout).foregroundStyle(.secondary)
-                        if snap.deferred > 0 {
-                            Text("还有 \(snap.deferred) 项到期但超出今天预算，按遗忘风险排好，顺延到之后几天。")
-                                .font(.callout).foregroundStyle(.secondary)
-                        }
-                    }
+        CardBox(padding: compact ? 16 : 20) {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack {
+                    RibbonTitle(text: "🧠 記憶の負荷", color: Theme.indigo)
+                    Spacer()
+                    Button(showWhy ? "收起" : "为什么这样安排") { withAnimation(.easeOut(duration: 0.2)) { showWhy.toggle() } }
+                        .buttonStyle(.gameLink)
+                    Button("详情") { router.nav = .stats }.buttonStyle(.gameLink)
+                }
+                // 四个数字：手机两行两列，宽屏一行四个；只放数字和极短的说明
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: compact ? 2 : 4), spacing: 10) {
+                    stat("今天复习", "\(snap.inBudget)", "约 \(Int(snap.reviewMinutesToday.rounded())) 分钟", Theme.indigo)
+                    stat("今天新学", "\(quota.total)", quota.total > 0 ? "每天多 \(String(format: "%.1f", quota.addedMinutesPerDay)) 分钟" : "今天先巩固", Theme.accent)
+                    stat("稳定掌握", "\(snap.stable)", "共 \(total)", Theme.matcha)
+                    stat("难点", "\(snap.leeches)", "会换讲法", Theme.tangerine)
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Text("未来 7 天复习（分钟）").font(.caption.weight(.heavy)).foregroundStyle(.secondary)
                     Chart {
                         ForEach(bars) { b in
                             BarMark(x: .value("日", dayLabel(b.day)), y: .value("分钟", b.minutes))
-                                .foregroundStyle(b.minutes > budget * 1.01 ? Color.orange : Theme.matcha)
+                                .foregroundStyle(b.minutes > budget * 1.01 ? Theme.tangerine : Theme.indigo)
+                                .cornerRadius(4)
                         }
                         RuleMark(y: .value("预算", budget))
-                            .foregroundStyle(.red.opacity(0.5)).lineStyle(StrokeStyle(lineWidth: 1, dash: [4]))
+                            .foregroundStyle(Theme.accent.opacity(0.6)).lineStyle(StrokeStyle(lineWidth: 1, dash: [4]))
                             .annotation(position: .top, alignment: .trailing) { Text("预算 \(Int(budget))").font(.caption2).foregroundStyle(.secondary) }
                     }
                     .chartYScale(domain: 0...max(budget * 1.15, (bars.map(\.minutes).max() ?? 0) * 1.1))
-                    .frame(width: 260, height: 130)
+                    .frame(height: compact ? 110 : 130)
+                }
+                // 详细的安排理由默认收起，点「为什么这样安排」才展开
+                if showWhy {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(quota.summary).font(.callout.weight(.semibold))
+                        Text(quota.reason).font(.callout).foregroundStyle(.secondary)
+                        if snap.deferred > 0 {
+                            Text("还有 \(snap.deferred) 项到期但超出今天预算，按遗忘风险排好，顺延到之后几天。")
+                                .font(.callout).foregroundStyle(.secondary)
+                        }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(GameColors.tile))
+                    .transition(.opacity)
                 }
             }
         }
     }
 
-    func stat(_ title: String, _ value: String, _ sub: String) -> some View {
+    func stat(_ title: String, _ value: String, _ sub: String, _ color: Color) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.caption.weight(.heavy)).foregroundStyle(.secondary)
-            Text(value).font(.system(size: 24, weight: .black, design: .rounded).monospacedDigit())
-            Text(sub).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+            Text(title).font(.caption.weight(.heavy)).foregroundStyle(color)
+            Text(value).font(.system(size: 26, weight: .black, design: .rounded).monospacedDigit())
+            Text(sub).font(.caption2.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(10)
-        .background(RoundedRectangle(cornerRadius: 12).fill(GameColors.tile))
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(color.opacity(0.08)))
     }
 
     func dayLabel(_ d: Int) -> String {
@@ -205,7 +214,7 @@ struct SRSSettingsSection: View {
             Text("到期复习时希望还记得的概率。以实际使用为目标、平时还在大量阅读的话，85% 就够了。")
                 .font(.caption).foregroundStyle(.secondary)
             let steady = StudyLoad.steadyNewPerDay()
-            Text("按当前设置：长期每天约学 \(Int(steady.rounded())) 个新知识点，约 \(Planner.estimateDays()) 天学完 N2 内容。学习时间超出预算的部分会安排阅读、听力和翻译。")
+            Text("按当前设置：长期每天约学 \(Int(steady.rounded())) 个新知识点，约 \(Planner.estimateDays()) 天学完全部生活场景。学习时间超出预算的部分会安排阅读、听力和翻译。")
                 .font(.callout)
         }
     }

@@ -34,10 +34,16 @@ struct MinutesPicker: View {
 
     private var detail: String {
         let budget = UserStore.shared.state.settings.reviewBudgetMinutes
-        var s = "新学数量由复习预算（\(budget) 分钟）自动决定，时间长短不影响，避免复习越积越多。"
+        let capMinutes = Int((Double(budget) / 0.9).rounded(.up))
+        var s: String
+        if minutes < capMinutes {
+            s = "时间少于复习预算（\(budget) 分钟），新学会相应放慢，保证每天能把复习做完。"
+        } else {
+            s = "新学数量由复习预算（\(budget) 分钟）决定：超过约 \(Planner.minutesText(capMinutes)) 后，加时间不会加快新学，避免复习越积越多。想学得更快，请在设置里调高复习预算。"
+        }
         if minutes < 20 { s += "\n只做复习和新知识点，不排阅读/听力。" }
         else if minutes > budget { s += "\n多出的约 \(Planner.minutesText(minutes - budget)) 安排阅读、听力和翻译，它们不会产生复习负担。" }
-        if showEstimate { s += "\n按预算的长期节奏，预计约 \(Planner.estimateDays()) 天学完 N2 内容。" }
+        if showEstimate { s += "\n按这个时长的长期节奏，预计约 \(Planner.estimateDays(dailyMinutes: minutes)) 天学完全部生活场景。" }
         return s
     }
 }

@@ -34,6 +34,7 @@ struct QuestionView: View {
     @State private var bankTiles: (answer: [String], all: [String])?
     @AppStorage("useWordBank") private var useWordBank = true
     @FocusState private var focused: Bool
+    @Environment(\.isCompact) private var compact
 
     // 连连看
     @State private var shuffledRight: [String] = []
@@ -44,33 +45,17 @@ struct QuestionView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            HStack(alignment: .center, spacing: 10) {
-                // 主持角色出题：头像 + 开场白气泡（答完后反应移到下方反馈栏）
-                if !examMode {
-                    TownieAvatar(t: host, expr: hostExpr, size: 58)
-                        .help("\(host.name)（\(host.zhName)）· \(host.role)")
-                    if verdict == nil, let l = hostLine {
-                        TownieSays(t: host, line: l, showName: true, showAvatar: false)
-                            .frame(maxWidth: 300, alignment: .leading)
-                    }
-                }
-                Text(q.title)
-                    .font(.headline)
-                    .padding(.horizontal, 12).padding(.vertical, 7)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Theme.skillColor(q.skill).opacity(0.16)))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.skillColor(q.skill).opacity(0.4), lineWidth: 1.5))
-                    .foregroundStyle(Theme.skillColor(q.skill))
-                if let t = q.levelTag { LevelPill(text: t) }
-                Spacer()
-                if !examMode && verdict == nil && !grading {
-                    Button { reveal() } label: { Label("显示答案", systemImage: "eye") }
-                        .buttonStyle(.gameLink).foregroundStyle(.secondary)
-                        .help("直接看答案，本题记为答错")
-                        .keyboardShortcut("e", modifiers: .command)
-                }
-                if !q.hint.isEmpty && verdict == nil {
-                    Button(showHint ? q.hint : "💡 提示") { showHint = true }.buttonStyle(.gameLink)
-                        .keyboardShortcut("/", modifiers: .command)
+            if compact {
+                // 手机：NPC 和开场白单独占一行，题型标签和按钮放在下一行
+                if !examMode { hostRow }
+                HStack(alignment: .center, spacing: 8) { titleTags; Spacer(minLength: 4); headerButtons }
+            } else {
+                HStack(alignment: .center, spacing: 10) {
+                    // 主持角色出题：头像 + 开场白气泡（答完后反应移到下方反馈栏）
+                    if !examMode { hostRow.fixedSize(horizontal: false, vertical: true) }
+                    titleTags
+                    Spacer()
+                    headerButtons
                 }
             }
             promptArea
@@ -108,6 +93,11 @@ struct QuestionView: View {
     // MARK: 题干
 
     /// 题干是中文（释义、中文例句、操作说明）：不标假名、不给朗读按钮
+    /// 题干能不能朗读：挖了空的汉字（□）、语法条目名（～）、单个字都不读
+    static func speakable(_ t: String) -> Bool {
+        (JapaneseText.containsKanji(t) || JapaneseText.isKana(t)) && !t.contains("□") && !t.hasPrefix("～") && !t.hasPrefix("〜") && t.count > 1
+    }
+
     var promptIsChinese: Bool {
         if [.match, .translateZhJa].contains(q.kind) { return true }
         if q.kind == .reorder && q.title != "假名拼词" { return true }
@@ -140,7 +130,7 @@ struct QuestionView: View {
                         Text(q.prompt).font(.system(size: q.prompt.count <= 8 ? 34 : 22, weight: .medium)).textSelection(.enabled)
                     } else {
                         JPText(text: q.prompt, size: q.prompt.count <= 8 ? 40 : 24, furigana: !revealsAnswer)
-                        if !revealsAnswer, JapaneseText.containsKanji(q.prompt) || JapaneseText.isKana(q.prompt) {
+                        if !revealsAnswer, Self.speakable(q.prompt) {
                             SpeakButton(text: q.prompt)
                         }
                     }
@@ -288,6 +278,7 @@ struct QuestionView: View {
                         .disabled(picked.isEmpty)
                         .keyboardShortcut(.defaultAction)
                 }
+                .controlSize(.large)
             }
         }
     }
@@ -465,6 +456,48 @@ struct QuestionView: View {
         if logsMistakes { UserStore.shared.logMistake(q, answer: "（查看了答案）", revealed: true) }
     }
 
+    // MARK: 题头
+
+    var hostRow: some View {
+        HStack(alignment: .center, spacing: 10) {
+            TownieAvatar(t: host, expr: hostExpr, size: compact ? 52 : 58)
+                .help("\(host.name)（\(host.zhName)）· \(host.role)")
+            if verdict == nil, let l = hostLine {
+                TownieSays(t: host, line: l, showName: true, showAvatar: false)
+                    .frame(maxWidth: compact ? .infinity : 300, alignment: .leading)
+            } else if compact {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(host.name).font(.caption.bold()).foregroundStyle(host.look.outfit)
+                    Text(host.role).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }
+        }
+    }
+
+    @ViewBuilder var titleTags: some View {
+        Text(q.title)
+            .font(compact ? .subheadline.weight(.heavy) : .headline)
+            .lineLimit(1).minimumScaleFactor(0.8)
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            .background(Capsule().fill(Theme.skillColor(q.skill).opacity(0.14)))
+            .foregroundStyle(Theme.skillColor(q.skill))
+        if let t = q.levelTag { LevelPill(text: t) }
+    }
+
+    @ViewBuilder var headerButtons: some View {
+        if !examMode && verdict == nil && !grading {
+            Button { reveal() } label: { Label(compact ? "答案" : "显示答案", systemImage: "eye") }
+                .buttonStyle(.gameLink).foregroundStyle(.secondary)
+                .help("直接看答案，本题记为答错")
+                .keyboardShortcut("e", modifiers: .command)
+        }
+        if !q.hint.isEmpty && verdict == nil {
+            Button(showHint ? q.hint : "💡 提示") { showHint = true }.buttonStyle(.gameLink)
+                .keyboardShortcut("/", modifiers: .command)
+        }
+    }
+
     // MARK: 反馈
 
     func feedback(_ v: Verdict) -> some View {
@@ -528,6 +561,7 @@ struct QuestionView: View {
                         .buttonStyle(ChunkyButtonStyle(color: tint))
                         .keyboardShortcut(.defaultAction)
                 }
+                .controlSize(.large)
         }
         .padding(18)
         .background(RoundedRectangle(cornerRadius: 16).fill(tint.opacity(0.12)))

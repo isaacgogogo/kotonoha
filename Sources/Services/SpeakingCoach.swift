@@ -74,7 +74,7 @@ final class SpeakingCoach: NSObject, ObservableObject {
     func start(onAutoStop: @escaping () -> Void) {
         AVCaptureDevice.requestAccess(for: .audio) { ok in
             Task { @MainActor in
-                guard ok else { self.phase = .failed("没有麦克风权限：请到 系统设置 → 隐私与安全性 → 麦克风 里允许「言の葉町」"); return }
+                guard ok else { self.phase = .failed("没有麦克风权限：请到 系统设置 → 隐私与安全性 → 麦克风 里允许「言の場」"); return }
                 self.beginRecording(onAutoStop: onAutoStop)
             }
         }

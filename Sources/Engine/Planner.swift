@@ -122,9 +122,9 @@ enum Planner {
     static var listeningPerDay: Int { minutes < 20 ? 0 : min(6, max(1, Int((1.5 * scale).rounded()))) }
 
     /// 按复习预算的长期节奏粗估学完全部 N2 内容的天数（用于设置界面预览）
-    static func estimateDays(budgetMinutes b: Int? = nil) -> Int {
+    static func estimateDays(budgetMinutes b: Int? = nil, dailyMinutes d: Int? = nil) -> Int {
         let left = Double(unlearned(lib.orderedVocabKeys).count + unlearned(lib.orderedKanjiKeys).count + unlearned(lib.orderedGrammarKeys).count)
-        let pace = max(1, StudyLoad.steadyNewPerDay(budgetMinutes: b))
+        let pace = max(1, StudyLoad.steadyNewPerDay(budgetMinutes: b, dailyMinutes: d))
         return Int((left / pace + 25).rounded(.up))
     }
 

@@ -1,6 +1,6 @@
 import SwiftUI
 
-// MARK: - 场景 NPC：8 个生活场景，每个场景一位 NPC
+// MARK: - 町の人々：8 个生活场景里遇到的人
 
 struct CastView: View {
     @EnvironmentObject var store: UserStore
@@ -9,8 +9,8 @@ struct CastView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("🏮 场景 NPC").font(.largeTitle.weight(.heavy))
-                Text("言の葉町有 8 个生活场景，每个场景由一位 NPC 负责。选中某个场景后，每日闯关的单词、语法、阅读、听力都会围绕这个场景出题，从 N5 到 N1 都有。点头像可以听他们说话。")
+                PageTitle(.cast, "町の人々")
+                Text("言の葉町里住着这些人。你去学校、医院、餐厅……就会遇到在那里的他们，陪你练当地真正用得上的日语。点一下头像，跟他们打个招呼吧。")
                     .foregroundStyle(.secondary)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: Device.gridMin(420)), spacing: 16, alignment: .top)], alignment: .leading, spacing: 16) {
                     ForEach(Cast.all) { t in card(t) }
@@ -48,7 +48,7 @@ struct CastView: View {
                     }
                 }
                 if let p {
-                    TownieSays(t: t, expr: p.0, line: p.1, showName: false, showAvatar: false)
+                    TownieSays(t: t, expr: p.0, line: p.1, showName: false, showAvatar: false, tail: .top, tailAt: 48)
                 }
                 HStack(spacing: 8) {
                     Text("场景进度").font(.caption.weight(.heavy))

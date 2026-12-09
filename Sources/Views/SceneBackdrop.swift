@@ -1,18 +1,51 @@
 import SwiftUI
 
-// MARK: - 答题背景：按题目所属场景画出对应的室内 / 街景（1 学校 2 医院 3 公司 4 便利店 5 饭店 6 邻居 7 家庭 8 商场）
+// MARK: - 答题背景：按题目所属场景显示对应的插画（没有插画时用代码画）（1 学校 2 医院 3 公司 4 便利店 5 餐厅 6 邻居 7 家庭 8 商场）
 
 struct SceneBackdrop: View {
     let scene: Int
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        Canvas { ctx, size in
-            Self.paint(&ctx, size, scene: scene, dark: scheme == .dark)
+        // 优先用内置的场景插画（Assets 里的 scene1〜scene8），没有时退回代码绘制
+        GeometryReader { geo in
+            let portrait = geo.size.height > geo.size.width * 1.1
+            ZStack {
+                if Self.hasArt(scene) {
+                    Image(Self.artName(scene, portrait: portrait))
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: geo.size.width, height: geo.size.height)
+                        .clipped()
+                        .overlay(Color.black.opacity(scheme == .dark ? 0.45 : 0))
+                } else {
+                    Canvas { ctx, size in
+                        Self.paint(&ctx, size, scene: scene, dark: scheme == .dark)
+                    }
+                }
+            }
+            .id(scene)
+            .transition(.opacity)
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .animation(.easeInOut(duration: 0.4), value: scene)
+    }
+
+    static func hasArt(_ scene: Int) -> Bool { exists("scene\(max(1, min(8, scene)))") }
+
+    /// 竖屏有竖版插画（sceneNv）就用竖版，否则用横版裁切
+    static func artName(_ scene: Int, portrait: Bool) -> String {
+        let n = max(1, min(8, scene))
+        return portrait && exists("scene\(n)v") ? "scene\(n)v" : "scene\(n)"
+    }
+
+    static func exists(_ name: String) -> Bool {
+        #if os(macOS)
+        NSImage(named: name) != nil
+        #else
+        UIImage(named: name) != nil
+        #endif
     }
 
     static func c(_ v: UInt32, _ a: Double = 1) -> Color { Color(platform: Color.hex(v)).opacity(a) }
@@ -188,7 +221,7 @@ struct SceneBackdrop: View {
         ctx.fill(round(w * 0.36, h * 0.66, w * 0.07, h * 0.08, 4), with: .color(c(0x3A3F45)))
     }
 
-    // 5 饭店：暖帘、木吧台、灯笼
+    // 5 餐厅：暖帘、木吧台、灯笼
     static func restaurant(_ ctx: inout GraphicsContext, _ w: Double, _ h: Double) {
         room(&ctx, w, h, wall: (0xE9D2B0, 0xD9BC94), floor: (0x7A5434, 0x5C3D24))
         // 木格子墙

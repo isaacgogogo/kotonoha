@@ -30,7 +30,7 @@ struct TadokuView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("📚 多読").font(.largeTitle.weight(.heavy))
+                        PageTitle(.tadoku, "多読")
                         Text("读轻松有趣的故事，不查词典、不回读、看不懂就跳过。读得多，速度和语感自然会上来。")
                             .foregroundStyle(.secondary)
                     }

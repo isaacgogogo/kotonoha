@@ -96,6 +96,11 @@ def speech_jobs():
             if sc["speaker"] not in cast:
                 m = any(x in sc["speaker"] for x in ["部長", "課長", "店長", "先輩", "大家さん", "医者", "記者", "教授", "館長", "主人"])
                 add("M" if m else "F", sc["text"])
+    # 题目生成器改写出来的题干（填空句、假名标注句等），由 App 的 -auditSpeech 列出
+    extra = os.path.join(os.path.dirname(os.path.abspath(__file__)), "extra_lines.txt")
+    if os.path.exists(extra):
+        for line in open(extra, encoding="utf-8"):
+            add("F", line.rstrip("\n"))
     return jobs
 
 

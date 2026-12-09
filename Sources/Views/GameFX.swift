@@ -36,13 +36,14 @@ struct ChunkyButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         let pressed = configuration.isPressed
         configuration.label
-            .font(.headline)
+            .font(.headline.weight(.heavy))
             .foregroundStyle(.white)
-            .padding(.horizontal, 26).padding(.vertical, 12)
+            .padding(.horizontal, 26).padding(.vertical, 4)
+            .frame(minHeight: GameButtonMetrics.large)
             .background(
                 ZStack {
-                    RoundedRectangle(cornerRadius: 14).fill(color).overlay(RoundedRectangle(cornerRadius: 14).fill(.black.opacity(0.3))).offset(y: pressed ? 0 : 4)
-                    RoundedRectangle(cornerRadius: 14).fill(color)
+                    RoundedRectangle(cornerRadius: 16, style: .continuous).fill(color).overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.black.opacity(0.22))).offset(y: pressed ? 0 : 4)
+                    RoundedRectangle(cornerRadius: 16, style: .continuous).fill(color)
                 }
             )
             .offset(y: pressed ? 4 : 0)
@@ -197,39 +198,78 @@ extension Color {
 }
 
 enum GameColors {
-    /// 面板底色：浅色是奶油纸，深色是夜空蓝
-    static let panel = Color.dyn(Color.hex(0xFFFBF2), Color.hex(0x2A2F4C))
-    /// 面板底部厚边（深色模式要比背景更深，才看得出立体感）
-    static let edge = Color.dyn(Color.hex(0xE4CFAE), Color.hex(0x0B0D1E))
-    /// 面板描边（深色模式用偏亮的蓝紫，让面板从夜空背景里浮出来）
-    static let rim = Color.dyn(Color.hex(0xE4CFAE), Color.hex(0x4A5088))
+    /// 页面底色：浅冷灰 / 深夜蓝
+    static let bg = Color.dyn(Color.hex(0xF3F4F9), Color.hex(0x12141F))
+    /// 卡片底色：纯白 / 深灰蓝
+    static let panel = Color.dyn(Color.hex(0xFFFFFF), Color.hex(0x1D2030))
+    /// 玻璃面板上叠的那层颜色和描边
+    static let glassTint = Color.dyn(Color.hex(0xFFFFFF), Color.hex(0x161927))
+    static let glassRim = Color.dyn(Color.hex(0xFFFFFF), Color.hex(0x5A6080))
+    /// 卡片底边（扁平风只留一条很薄的同色系底边）
+    static let edge = Color.dyn(Color.hex(0xE2E5EE), Color.hex(0x0B0C14))
+    /// 卡片描边
+    static let rim = Color.dyn(Color.hex(0xE8EAF2), Color.hex(0x2C3046))
     /// 进度条、圆环的底槽
-    static let track = Color.dyn(PlatformColor.black.withAlphaComponent(0.1), PlatformColor.white.withAlphaComponent(0.12))
-    /// 面板里的选项块：比面板稍亮
-    static let tile = Color.dyn(Color.hex(0xFFFFFF), Color.hex(0x363C64))
-    static let ink = Color.dyn(Color.hex(0x4A3B33), Color.hex(0xF4EEE6))
-    /// 游戏菜单（侧栏）的深蓝木板
-    static let menuTop = Color(platform: Color.hex(0x30346A))
-    static let menuBottom = Color(platform: Color.hex(0x1E2148))
-    static let cream = Color(platform: Color.hex(0xFFF6E3))
+    static let track = Color.dyn(Color.hex(0xD5D9E6), Color.hex(0x343A55))   // 玻璃面板上也要看得见
+    /// 卡片里的小块：比卡片略灰
+    static let tile = Color.dyn(Color.hex(0xF5F6FA), Color.hex(0x262A3D))
+    static let ink = Color.dyn(Color.hex(0x1D2033), Color.hex(0xF2F3F8))
+    /// 侧栏：纯色深海军蓝
+    static let menuTop = Color(platform: Color.hex(0x1D2033))
+    static let menuBottom = Color(platform: Color.hex(0x1D2033))
+    static let cream = Color.dyn(Color.hex(0xFFFFFF), Color.hex(0x262A3D))
 }
 
-/// 游戏面板背景：奶油色底、粗描边、底部一条立体厚边
+/// 卡片背景：纯色底 + 细描边 + 底部一条薄边（活力扁平）
 struct GamePanelBackground: View {
-    var radius: CGFloat = 18
+    var radius: CGFloat = 20
     var fill: Color = GameColors.panel
-    var depth: CGFloat = 5
+    var depth: CGFloat = 3
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        ZStack {
-            shape.fill(GameColors.edge).offset(y: depth)
-            shape.fill(fill)
-            shape.strokeBorder(GameColors.rim, lineWidth: 2.5)
-            // 顶部内侧一道高光，增加“实体感”
-            shape.inset(by: 4).stroke(Color.white.opacity(0.35), lineWidth: 1)
-                .mask(LinearGradient(colors: [.white, .clear], startPoint: .top, endPoint: .center))
+        if fill == GameColors.panel {
+            // 默认面板：毛玻璃，背景图从后面透出来
+            GlassShape(shape: shape)
+        } else {
+            GlassShape(shape: shape, color: fill)
         }
     }
+}
+
+/// 玻璃质感：iOS 26 / macOS 26 起用系统的 Liquid Glass（和控制中心、系统标签栏同一种玻璃），
+/// 更早的系统退回到系统毛玻璃 + 一圈细亮边
+struct GlassShape<S: InsettableShape>: View {
+    let shape: S
+    var tint: Double = 0.42
+    /// 带颜色的玻璃（例如选中项）；nil 是无色玻璃
+    var color: Color? = nil
+    var body: some View {
+        if #available(iOS 26, macOS 26, *) {
+            shape.fill(.clear)
+                .glassEffect(color.map { Glass.regular.tint($0) } ?? .regular, in: shape)
+        } else {
+            ZStack {
+                shape.fill(.regularMaterial)
+                if let color { shape.fill(color.opacity(0.35)) }
+                shape.strokeBorder(.white.opacity(0.35), lineWidth: 0.8)
+            }
+            .shadow(color: .black.opacity(0.08), radius: 10, y: 4)
+        }
+    }
+}
+
+extension View {
+    /// 任意形状套上玻璃底
+    func glass<S: InsettableShape>(_ shape: S, tint: Double = 0.42) -> some View {
+        background(GlassShape(shape: shape, tint: tint))
+    }
+}
+
+/// 按钮统一高度（不含底部厚边）：不管文字、图标、头像，同一尺寸的按钮并排时一样高
+enum GameButtonMetrics {
+    static let large: CGFloat = 46
+    static let regular: CGFloat = 36
+    static let small: CGFloat = 26
 }
 
 /// 立体游戏按钮。主按钮用当前 tint 着色（兼容原来的 .tint(...) 写法），次按钮是奶油色小木牌
@@ -252,22 +292,21 @@ private struct GameButtonBody: View {
         let pressed = configuration.isPressed && enabled
         let large = size == .large || size == .extraLarge
         let small = size == .small || size == .mini
-        let depth: CGFloat = large ? 5 : small ? 3 : 4
-        let radius: CGFloat = large ? 14 : small ? 8 : 11
+        let depth: CGFloat = large ? 4 : small ? 2 : 3
+        let radius: CGFloat = large ? 16 : small ? 9 : 12
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         let destructive = configuration.role == .destructive
         configuration.label
             .font(large ? .headline.weight(.heavy) : small ? .caption.weight(.bold) : .callout.weight(.bold))
             .foregroundStyle(prominent ? AnyShapeStyle(Color.white) : destructive ? AnyShapeStyle(Color.red) : AnyShapeStyle(GameColors.ink))
-            .shadow(color: prominent ? .black.opacity(0.25) : .clear, radius: 0, y: 1)
             .padding(.horizontal, large ? 22 : small ? 9 : 14)
-            .padding(.vertical, large ? 11 : small ? 4 : 7)
+            .padding(.vertical, small ? 2 : 4)
+            .frame(minHeight: large ? GameButtonMetrics.large : small ? GameButtonMetrics.small : GameButtonMetrics.regular)
             .background {
                 ZStack {
                     if prominent {
-                        shape.fill(.tint).overlay(shape.fill(Color.black.opacity(0.3))).offset(y: pressed ? 0 : depth)
+                        shape.fill(.tint).overlay(shape.fill(Color.black.opacity(0.22))).offset(y: pressed ? 0 : depth)
                         shape.fill(.tint)
-                        shape.inset(by: 2.5).fill(LinearGradient(colors: [.white.opacity(0.28), .clear], startPoint: .top, endPoint: .center))
                     } else {
                         shape.fill(GameColors.edge).offset(y: pressed ? 0 : depth)
                         shape.fill(GameColors.panel)
@@ -319,10 +358,6 @@ struct GameBar: View {
                 if v > 0 {
                     Capsule().fill(.tint)
                         .frame(width: max(height, geo.size.width * v))
-                        .overlay(alignment: .top) {
-                            Capsule().fill(.white.opacity(0.4)).frame(height: max(2, height * 0.25))
-                                .padding(.horizontal, height * 0.4).padding(.top, height * 0.18)
-                        }
                         .animation(.spring(response: 0.5, dampingFraction: 0.75), value: v)
                 }
             }
@@ -331,23 +366,16 @@ struct GameBar: View {
     }
 }
 
-/// 彩带标题（两端带燕尾的横幅）
+/// 区块标题：彩色字 + 淡色胶囊底（活力扁平，取代原来的燕尾彩带）
 struct RibbonTitle: View {
     let text: String
     var color: Color = Theme.accent
     var body: some View {
         Text(text)
-            .font(.custom(Theme.jpFont, size: 17).weight(.heavy))
-            .foregroundStyle(.white)
-            .shadow(color: .black.opacity(0.3), radius: 0, y: 1)
-            .padding(.horizontal, 26).padding(.vertical, 6)
-            .background {
-                ZStack {
-                    RibbonShape().fill(color).overlay(RibbonShape().fill(.black.opacity(0.28))).offset(y: 3)
-                    RibbonShape().fill(color)
-                }
-            }
-            .padding(.bottom, 3)
+            .font(.custom(Theme.jpFont, size: 16).weight(.heavy))
+            .foregroundStyle(color)
+            .padding(.horizontal, 12).padding(.vertical, 5)
+            .background(Capsule().fill(color.opacity(0.13)))
     }
 }
 
@@ -401,14 +429,38 @@ enum DayPhase {
 struct GameBackdrop: View {
     @Environment(\.colorScheme) private var scheme
     var body: some View {
-        TimelineView(.everyMinute) { tl in
-            let phase = DayPhase.now(dark: scheme == .dark, date: tl.date)
-            Canvas { ctx, size in
-                Self.paint(ctx: &ctx, size: size, phase: phase)
+        // 有首页插画（Assets 里的 home_h / home_v）就铺插画，没有就用几团柔和的彩色光斑，让玻璃面板有东西可透
+        GeometryReader { g in
+            let portrait = g.size.height > g.size.width
+            ZStack {
+                GameColors.bg
+                if let name = Self.art(portrait: portrait) {
+                    Image(name).resizable().scaledToFill()
+                        .frame(width: g.size.width, height: g.size.height).clipped()
+                        .overlay(Color.black.opacity(scheme == .dark ? 0.5 : 0))
+                } else {
+                    let w = g.size.width, h = g.size.height
+                    Circle().fill(Theme.accent.opacity(scheme == .dark ? 0.22 : 0.28)).frame(width: w * 0.9).blur(radius: 90).position(x: w * 0.05, y: h * 0.08)
+                    Circle().fill(Theme.sky.opacity(scheme == .dark ? 0.22 : 0.30)).frame(width: w * 0.9).blur(radius: 100).position(x: w * 0.95, y: h * 0.45)
+                    Circle().fill(Theme.gold.opacity(scheme == .dark ? 0.16 : 0.26)).frame(width: w * 0.8).blur(radius: 100).position(x: w * 0.2, y: h * 0.95)
+                    Circle().fill(Theme.matcha.opacity(scheme == .dark ? 0.14 : 0.20)).frame(width: w * 0.6).blur(radius: 90).position(x: w * 0.75, y: h * 0.0)
+                }
             }
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)
+    }
+
+    /// 首页插画：竖屏优先 home_v，横屏优先 home_h，缺哪张用另一张
+    static func art(portrait: Bool) -> String? {
+        let order = portrait ? ["home_v", "home_h"] : ["home_h", "home_v"]
+        return order.first { name in
+            #if os(macOS)
+            NSImage(named: name) != nil
+            #else
+            UIImage(named: name) != nil
+            #endif
+        }
     }
 
     static func c(_ v: UInt32) -> Color { Color(platform: Color.hex(v)) }
@@ -518,46 +570,27 @@ struct SplitMix {
     }
 }
 
-/// RPG 式对话框：名牌 + 深色文字框 + 闪烁的 ▼
+/// 首页的对话：头像 + 漫画气泡（名字贴在气泡左上角）
 struct RPGDialog: View {
     let t: Townie
     var expr: Expr = .happy
     let text: String
-    @State private var blink = false
     var body: some View {
-        HStack(alignment: .bottom, spacing: 12) {
+        HStack(alignment: .center, spacing: 4) {
             TownieAvatar(t: t, expr: expr, size: 78)
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(t.name)
-                    .font(.custom(Theme.jpFont, size: 14).weight(.heavy))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 14).padding(.vertical, 4)
-                    .background(Capsule().fill(t.look.outfit))
-                    .overlay(Capsule().stroke(.white.opacity(0.8), lineWidth: 2))
-                    .offset(x: 14, y: 10)
-                    .zIndex(1)
+                    .font(.custom(Theme.jpFont, size: 13).weight(.heavy))
+                    .foregroundStyle(t.look.outfit)
                 Text(text)
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(GameColors.ink)
                     .lineSpacing(3)
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 18).padding(.top, 18).padding(.bottom, 14)
-                    .background {
-                        RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(platform: Color.hex(0x1F2246)).opacity(0.92))
-                    }
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.white.opacity(0.85), lineWidth: 2.5)
-                            .padding(3)
-                    }
-                    .overlay(alignment: .bottomTrailing) {
-                        Text("▼").font(.caption2).foregroundStyle(Theme.gold)
-                            .offset(y: blink ? 2 : -1).opacity(blink ? 1 : 0.4)
-                            .padding(10)
-                    }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .comicBubble(tail: .leading)
         }
-        .onAppear { withAnimation(.easeInOut(duration: 0.6).repeatForever()) { blink = true } }
     }
 }
 
@@ -572,8 +605,9 @@ struct HUDChip<Content: View>: View {
             .foregroundStyle(GameColors.ink)
             .lineLimit(1)
             .padding(.horizontal, compact ? 8 : 12).padding(.vertical, 6)
-            .background(GamePanelBackground(radius: 20, fill: color, depth: 3))
-            .padding(.bottom, 3)
+            .background {
+                if color == GameColors.panel { GlassShape(shape: Capsule(), tint: 0.5) } else { Capsule().fill(color) }
+            }
     }
 }
 
@@ -1065,16 +1099,10 @@ private struct GameFieldBody<F: View>: View {
             .focused($focused)
             .padding(.horizontal, 12).padding(.vertical, 8)
             .background {
-                ZStack(alignment: .top) {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous).fill(GameColors.tile)
-                    // 内侧顶部阴影，做出“凹槽”感
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(LinearGradient(colors: [.black.opacity(0.08), .clear], startPoint: .top, endPoint: .init(x: 0.5, y: 0.35)))
-                }
+                RoundedRectangle(cornerRadius: 12, style: .continuous).fill(GameColors.tile)
             }
             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(focused ? Theme.accent : GameColors.rim, lineWidth: focused ? 2.5 : 2))
-            .shadow(color: focused ? Theme.accent.opacity(0.35) : .clear, radius: 6)
-            .animation(.easeOut(duration: 0.15), value: focused)
+                        .animation(.easeOut(duration: 0.15), value: focused)
     }
 }
 

@@ -149,8 +149,15 @@ enum StudyLoad {
 
     /// 长期稳态下每天可以学多少个新知识点（按预算）。
     /// 稳态时每天的工作量 = 每天新学数 × 每个知识点一生的总复习用时，所以 新学数 = 预算 ÷ 单个总用时
-    static func steadyNewPerDay(budgetMinutes: Int? = nil) -> Double {
-        let b = Double(budgetMinutes ?? store.state.settings.reviewBudgetMinutes) * 60
+    /// 长期每天真正能花在间隔重复上的分钟数：复习预算与每日学习时长（留 10% 余量）取小
+    static func effectiveBudgetMinutes(budgetMinutes: Int? = nil, dailyMinutes: Int? = nil) -> Double {
+        let b = Double(max(5, budgetMinutes ?? store.state.settings.reviewBudgetMinutes))
+        let d = Double(max(5, dailyMinutes ?? store.state.settings.dailyMinutes)) * 0.9
+        return min(b, d)
+    }
+
+    static func steadyNewPerDay(budgetMinutes: Int? = nil, dailyMinutes: Int? = nil) -> Double {
+        let b = effectiveBudgetMinutes(budgetMinutes: budgetMinutes, dailyMinutes: dailyMinutes) * 60
         let wsum = mix.reduce(0) { $0 + $1.weight }
         let perItem = mix.reduce(0) { $0 + $1.weight / wsum * lifetimeCost($1.prefix) }
         return perItem > 0 ? b / perItem : 0

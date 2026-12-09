@@ -19,7 +19,7 @@ struct ChatView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             AdaptiveRow {
-                Text("💬 NPC 对话").font(.largeTitle.weight(.heavy))
+                PageTitle(.chat, "场景对话")
                 Spacer()
                 Picker("场景", selection: $areaWeek) {
                     ForEach(ContentLibrary.shared.areas) { a in Text("\(a.emoji) \(a.nameJa)").tag(a.week) }
@@ -36,7 +36,7 @@ struct ChatView: View {
                 }
             }
             if !ai.available {
-                Text("NPC 对话需要 AI。请在设置中填写 Claude API Key。").foregroundStyle(.orange)
+                Text("场景对话需要 AI。请在设置中填写 Claude API Key。").foregroundStyle(.orange)
             }
             ScrollViewReader { proxy in
                 ScrollView {
@@ -111,159 +111,49 @@ struct ChatView: View {
     }
 }
 
-// MARK: - 周作文
-
-struct EssayView: View {
-    @EnvironmentObject var store: UserStore
-    @EnvironmentObject var ai: ClaudeService
-    @State private var topic = ""
-    @State private var text = ""
-    @State private var busy = false
-    @State private var result: ClaudeService.EssayGrade?
-    @State private var err = ""
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 20) {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("📝 场景作文").font(.largeTitle.weight(.heavy))
-                Picker("题目", selection: $topic) {
-                    ForEach(ContentLibrary.shared.areas) { a in Text(a.essayTopic).tag(a.essayTopic) }
-                }
-                Text("要求：300–400 字，文体统一，尽量使用这个场景学过的语法。").font(.callout).foregroundStyle(.secondary)
-                TextEditor(text: $text)
-                    .font(.custom(Theme.jpFont, size: 17))
-                    .padding(6)
-                    .background(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.3)))
-                HStack {
-                    Text("\(JapaneseText.charCount(text)) 字").monospacedDigit().foregroundStyle(JapaneseText.charCount(text) >= 300 ? .green : .secondary)
-                    Spacer()
-                    if busy { ProgressView().controlSize(.small); Text("AI 批改中…") }
-                    Button("提交批改") { grade() }.buttonStyle(.game).tint(Theme.accent)
-                        .disabled(!ai.available || busy || JapaneseText.charCount(text) < 50)
-                }
-                if !ai.available { Text("作文批改需要 Claude API Key（设置 → AI）").foregroundStyle(.orange).font(.caption) }
-                if !err.isEmpty { Text(err).foregroundStyle(.red).font(.caption) }
-            }
-            .frame(minWidth: 380)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    if let r = result {
-                        HStack { Text("得分").font(.headline); Text("\(r.score)").font(.largeTitle.weight(.heavy)).foregroundStyle(r.score >= 75 ? .green : .orange) }
-                        Text(r.feedback)
-                        if !r.goodPoints.isEmpty {
-                            Text("👍 亮点").font(.headline)
-                            ForEach(r.goodPoints, id: \.self) { Text("· " + $0).font(.callout) }
-                        }
-                        if !r.mistakes.isEmpty {
-                            Text("🔧 需要改进").font(.headline)
-                            ForEach(r.mistakes, id: \.self) { Text("· " + $0).font(.callout).textSelection(.enabled) }
-                        }
-                        Text("✨ 修改后").font(.headline)
-                        JPText(text: r.corrected, size: 16)
-                    } else {
-                        Text("历史作文").font(.headline)
-                        ForEach(store.state.essays.reversed()) { e in
-                            CardBox {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    HStack { Text(e.topic).bold(); Spacer(); Text("\(e.score) 分") }
-                                    Text(e.date.formatted(date: .abbreviated, time: .omitted)).font(.caption).foregroundStyle(.secondary)
-                                    Text(e.feedback).font(.caption).lineLimit(3)
-                                }
-                            }
-                        }
-                        if store.state.essays.isEmpty { Text("还没有写过作文。").foregroundStyle(.secondary) }
-                    }
-                }
-            }
-            .frame(minWidth: 340)
-        }
-        .pagePadding()
-        .onAppear { if topic.isEmpty { topic = ContentLibrary.shared.area(week: Planner.currentWeek)?.essayTopic ?? "" } }
-    }
-
-    func grade() {
-        busy = true; err = ""
-        Task {
-            do {
-                let r = try await ai.gradeEssay(topic: topic, text: text)
-                result = r
-                store.update { $0.essays.append(EssayRecord(date: Date(), topic: topic, text: text, score: r.score, feedback: r.feedback)) }
-                store.record(skill: .translation, ok: r.score >= 75)
-                store.gainXP(60 + r.score / 2)
-                store.markStudied()
-            } catch { err = error.localizedDescription }
-            busy = false
-        }
-    }
-}
-
 // MARK: - 模考中心
 
 struct MockExamView: View {
     @EnvironmentObject var store: UserStore
     @EnvironmentObject var router: Router
+    @Environment(\.isCompact) private var compact
     @State private var running: MockRunner.Exam?
+    @AppStorage("mockLevel") private var level = 2
+
+    static let about: [Int: String] = [
+        5: "N5：能读懂用平假名、片假名和基础汉字写的日常短句，能听懂教室和身边场景里慢速的简短对话。",
+        4: "N4：能读懂身边日常话题的文章，能基本听懂语速稍慢的日常会话。",
+        3: "N3：能读懂日常话题的具体内容和报纸标题的大意，能听懂接近自然语速的日常会话。",
+        2: "N2：能读懂报纸、杂志的评论和解说，能听懂自然语速的会话和新闻，把握要点和人物关系。",
+        1: "N1：能读懂逻辑复杂、抽象度高的文章，能在各种场合听懂自然语速的会话、新闻和讲座。",
+    ]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("🎓 模考中心").font(.largeTitle.weight(.heavy))
-            Text("仿 JLPT N2 结构：言語知識（文字・語彙・文法）+ 読解 + 聴解，各 60 分，总分 180。合格线：总分 ≥ 90 且每科 ≥ 19。")
-                .foregroundStyle(.secondary)
-            HStack {
-                Button { router.load("正在组卷…", build: { MockRunner.build(full: false) }) { running = $0 } } label: { Label("迷你模考（约 25 分钟）", systemImage: "timer") }
-                    .buttonStyle(.gameSecondary).controlSize(.large)
-                Button { router.load("正在组卷…", build: { MockRunner.build(full: true) }) { running = $0 } } label: { Label("完整模考（约 70 分钟）", systemImage: "graduationcap.fill") }
-                    .buttonStyle(.game).tint(Theme.indigo).controlSize(.large)
-            }
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Text("📝 整套仿真试卷").font(.title3.bold())
-                    Text("按 N2 官方题型编排的原创整卷，每回题目固定、互不重复").font(.callout).foregroundStyle(.secondary)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                PageTitle(.mock, "模考中心")
+                Picker("等级", selection: $level) {
+                    ForEach([5, 4, 3, 2, 1], id: \.self) { Text("N\($0)").tag($0) }
                 }
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 5), spacing: 10) {
-                    ForEach(1...MockPaper.count, id: \.self) { n in
-                        let best = store.state.paperResults[String(n)]
-                        Button { router.load("正在生成第\(n)回试卷…", build: { MockPaper.build(n) }) { running = $0 } } label: {
-                            VStack(spacing: 4) {
-                                Text("第\(n)回").font(.headline)
-                                if let best {
-                                    Text("最佳 \(best)/180").font(.caption).monospacedDigit()
-                                        .foregroundStyle(best >= 90 ? .green : .orange)
-                                } else {
-                                    Text("未作答").font(.caption).foregroundStyle(.secondary)
-                                }
-                            }.frame(maxWidth: .infinity).padding(.vertical, 8)
-                        }.buttonStyle(.gameSecondary)
-                    }
+                .pickerStyle(.segmented)
+                .frame(maxWidth: 420)
+                Text(Self.about[level] ?? "").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(level >= 4
+                     ? "结构：言語知識（文字・語彙・文法）・読解 合计 120 分 + 聴解 60 分，总分 180。合格：总分 ≥ \(MockRecord(date: .now, language: 0, reading: 0, listening: 0, level: level).passLine)，言語知識・読解 ≥ 38，聴解 ≥ 19。"
+                     : "结构：言語知識（文字・語彙・文法）+ 読解 + 聴解，各 60 分，总分 180。合格：总分 ≥ \(MockRecord(date: .now, language: 0, reading: 0, listening: 0, level: level).passLine)，且每科 ≥ 19。")
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                ViewThatFits(in: .horizontal) {
+                    HStack { buttons }
+                    VStack(alignment: .leading) { buttons }
                 }
-                Text("※ JLPT 历年真题由日本国际交流基金会等持有版权，不能收录；这里的整卷均为原创题，题型与题量比例参照真题：漢字読み・表記・文脈規定・語彙・文法形式・文の組み立て / 読解（短文・中文・統合理解・長文・情報検索）/ 聴解（課題理解・ポイント理解・概要理解・即時応答）。")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-            if !SpeechService.shared.naturalAvailable {
-                Text("⚠️ 未配置自然语音，聴解部分将跳过，总分按另两科折算，合格只看言語知識与読解。").font(.callout).foregroundStyle(.orange)
-            }
-            if !store.state.mocks.isEmpty {
-                Chart(store.state.mocks.filter { $0.jlpt == 2 }) { m in
-                    BarMark(x: .value("日期", m.date, unit: .day), y: .value("分", m.language)).foregroundStyle(by: .value("科目", "言語知識"))
-                    BarMark(x: .value("日期", m.date, unit: .day), y: .value("分", m.reading)).foregroundStyle(by: .value("科目", "読解"))
-                    BarMark(x: .value("日期", m.date, unit: .day), y: .value("分", m.listening)).foregroundStyle(by: .value("科目", "聴解"))
-                    RuleMark(y: .value("合格", 90)).foregroundStyle(.red).lineStyle(StrokeStyle(dash: [4]))
-                }.frame(height: 220)
-                List(store.state.mocks.reversed()) { m in
-                    HStack {
-                        Text(m.date.formatted(date: .abbreviated, time: .shortened))
-                        LevelPill(level: m.jlpt)
-                        if let p = m.paper { Pill(text: "第\(p)回", color: Theme.indigo) }
-                        Spacer()
-                        Text("言語 \(m.language) · 読解 \(m.reading) · 聴解 \(m.skipped ? "跳过" : String(m.listening))").monospacedDigit()
-                        Text("\(m.total)/180").bold().monospacedDigit()
-                        Pill(text: m.passed ? "合格" : "不合格", color: m.passed ? .green : .red)
-                    }
+                if level == 2 || level == 3 { papers }
+                if !SpeechService.shared.naturalAvailable {
+                    Text("⚠️ 现在没有可用的语音，聴解部分会跳过，总分按另两科折算。").font(.callout).foregroundStyle(.orange)
                 }
-                .gamePanelList()
-            } else { Spacer() }
+                history
+            }
+            .pagePadding()
         }
-        .pagePadding()
         .sessionCover(item: $running) { e in
             MockRunner(exam: e) { rec in
                 if let rec {
@@ -274,6 +164,74 @@ struct MockExamView: View {
                 }
                 running = nil
             }.sheetMinFrame(minWidth: 860, minHeight: 680)
+        }
+    }
+
+    @ViewBuilder var buttons: some View {
+        let lv = level
+        Button { router.load("正在组 N\(lv) 试卷…", build: { MockRunner.build(level: lv, full: false) }) { running = $0 } } label: { Label("N\(lv) 迷你模考（约 25 分钟）", systemImage: "timer") }
+            .buttonStyle(.gameSecondary).controlSize(.large)
+        Button { router.load("正在组 N\(lv) 试卷…", build: { MockRunner.build(level: lv, full: true) }) { running = $0 } } label: { Label("N\(lv) 完整模考（约 70 分钟）", systemImage: "graduationcap.fill") }
+            .buttonStyle(.game).tint(Theme.indigo).controlSize(.large)
+    }
+
+    /// N2、N3 还有按官方题型编排的固定整卷
+    var papers: some View {
+        let lv = level
+        return VStack(alignment: .leading, spacing: 8) {
+            Text("📝 N\(lv) 整套仿真试卷").font(.title3.bold())
+            Text("按官方题型编排的原创整卷，每回题目固定、互不重复").font(.callout).foregroundStyle(.secondary)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: compact ? 3 : 5), spacing: 10) {
+                ForEach(1...(lv == 3 ? N3Mock.count : MockPaper.count), id: \.self) { n in
+                    let best = store.state.paperResults[MockRecord.paperKey(n, level: lv)]
+                    Button {
+                        router.load("正在生成 N\(lv) 第\(n)回试卷…", build: { lv == 3 ? N3Mock.build(n) : MockPaper.build(n) }) { running = $0 }
+                    } label: {
+                        VStack(spacing: 4) {
+                            Text("第\(n)回").font(.headline)
+                            if let best {
+                                Text("最佳 \(best)").font(.caption).monospacedDigit()
+                                    .foregroundStyle(best >= (lv == 3 ? 95 : 90) ? .green : .orange)
+                            } else {
+                                Text("未作答").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }.frame(maxWidth: .infinity).padding(.vertical, 8)
+                    }.buttonStyle(.gameSecondary)
+                }
+            }
+            Text("※ JLPT 历年真题有版权，不能收录；这里的整卷都是原创题，题型和题量比例参照真题。")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder var history: some View {
+        let ms = store.state.mocks.filter { $0.jlpt == level }
+        if !ms.isEmpty {
+            Text("N\(level) 成绩记录").font(.title3.bold())
+            Chart(ms) { m in
+                BarMark(x: .value("日期", m.date, unit: .day), y: .value("分", m.language)).foregroundStyle(by: .value("科目", "言語知識"))
+                BarMark(x: .value("日期", m.date, unit: .day), y: .value("分", m.reading)).foregroundStyle(by: .value("科目", "読解"))
+                BarMark(x: .value("日期", m.date, unit: .day), y: .value("分", m.listening)).foregroundStyle(by: .value("科目", "聴解"))
+                RuleMark(y: .value("合格", m.passLine)).foregroundStyle(.red).lineStyle(StrokeStyle(dash: [4]))
+            }.frame(height: 200)
+            VStack(spacing: 0) {
+                ForEach(ms.reversed()) { m in
+                    HStack {
+                        Text(m.date.formatted(date: .abbreviated, time: .shortened)).font(.callout)
+                        if let p = m.paper { Pill(text: "第\(p)回", color: Theme.indigo) }
+                        Spacer()
+                        if !compact {
+                            Text("言語 \(m.language) · 読解 \(m.reading) · 聴解 \(m.skipped ? "跳过" : String(m.listening))").monospacedDigit().font(.callout)
+                        }
+                        Text("\(m.total)/180").bold().monospacedDigit()
+                        Pill(text: m.passed ? "合格" : "不合格", color: m.passed ? .green : .red)
+                    }
+                    .padding(.vertical, 8)
+                    Divider()
+                }
+            }
+            .padding(.horizontal, 14)
+            .background(GamePanelBackground(radius: 16))
         }
     }
 }
@@ -293,29 +251,45 @@ struct MockRunner: View {
     @State private var reviewing = false
     @State private var reviewIndex = 0
 
-    static func build(full: Bool) -> Exam {
+    /// 按等级随机组卷（N5〜N1）。某一级内容不够时，从相邻等级补
+    static func build(level: Int, full: Bool) -> Exam {
         let lib = ContentLibrary.shared
         var items: [Item] = []
+        func near<T>(_ all: [T], _ lv: (T) -> Int, _ k: Int) -> [T] {
+            var out = all.filter { lv($0) == level }.shuffled()
+            for d in [1, -1, 2, -2] where out.count < k {
+                out += all.filter { lv($0) == level + d }.shuffled().prefix(k - out.count)
+            }
+            return Array(out.prefix(k))
+        }
         let nV = full ? 14 : 7, nG = full ? 14 : 7, nK = full ? 6 : 3
-        for v in lib.vocab.filter({ $0.jlpt <= 2 }).shuffled().prefix(nV) {
+        for v in near(lib.vocab, \.jlpt, nV) {
             let q = Bool.random() && JapaneseText.containsKanji(v.word) ? QuestionFactory.readingChoice(v) : QuestionFactory.vocab(v, mastery: 0, listeningOK: false)
             items.append(Item(section: 0, step: .question(q)))
         }
-        for k in lib.kanji(level: 2).shuffled().prefix(nK) { items.append(Item(section: 0, step: .question(QuestionFactory.kanji(k, mastery: 3)))) }
-        for g in lib.grammar(level: 2).shuffled().prefix(nG) {
+        let ks = lib.kanji(level: level)
+        if ks.isEmpty {
+            // 这一级没有单独的汉字表：改出汉字词的读音题
+            for v in near(lib.vocab.filter { JapaneseText.containsKanji($0.word) }, \.jlpt, nV + nK).suffix(nK) {
+                items.append(Item(section: 0, step: .question(QuestionFactory.readingChoice(v))))
+            }
+        } else {
+            for k in ks.shuffled().prefix(nK) { items.append(Item(section: 0, step: .question(QuestionFactory.kanji(k, mastery: 3)))) }
+        }
+        for g in near(lib.grammar, \.jlpt, nG) {
             var q = QuestionFactory.grammar(g, mastery: 0)
             for _ in 0..<6 where q.kind != .choice && q.kind != .reorder { q = QuestionFactory.grammar(g, mastery: 1) }
             items.append(Item(section: 0, step: .question(q)))
         }
-        for p in lib.readings.filter({ $0.jlpt <= 2 }).shuffled().prefix(full ? 4 : 2) { items.append(Item(section: 1, step: .reading(p))) }
+        for p in near(lib.readings, \.jlpt, full ? 4 : 2) { items.append(Item(section: 1, step: .reading(p))) }
         if SpeechService.shared.naturalAvailable {
-            for l in lib.listening.filter({ $0.jlpt <= 2 }).shuffled().prefix(full ? 8 : 4) { items.append(Item(section: 2, step: .question(QuestionFactory.listening(l)))) }
+            for l in near(lib.listening, \.jlpt, full ? 8 : 4) { items.append(Item(section: 2, step: .question(QuestionFactory.listening(l)))) }
         }
         var counts = [0, 0, 0]
         for it in items {
             if case .reading(let p) = it.step { counts[1] += p.questions.count } else { counts[it.section] += 1 }
         }
-        return Exam(items: items, counts: counts)
+        return Exam(items: items, counts: counts, title: "N\(level) \(full ? "完整" : "迷你")模考", level: level)
     }
 
     var body: some View {
@@ -358,7 +332,7 @@ struct MockRunner: View {
 
     func score(_ s: Int) -> Int { exam.counts[s] == 0 ? 0 : Int((Double(right[s]) / Double(exam.counts[s]) * 60).rounded()) }
 
-    var record: MockRecord { MockRecord(date: Date(), language: score(0), reading: score(1), listening: score(2), listeningSkipped: SpeechService.shared.naturalAvailable ? nil : true, paper: exam.paper, level: exam.level == 3 ? 3 : nil) }
+    var record: MockRecord { MockRecord(date: Date(), language: score(0), reading: score(1), listening: score(2), listeningSkipped: SpeechService.shared.naturalAvailable ? nil : true, paper: exam.paper, level: exam.level == 2 ? nil : exam.level) }
 
     var result: some View {
         let r = record
@@ -377,7 +351,7 @@ struct MockRunner: View {
                     Text("总分 /180").foregroundStyle(.secondary)
                 }
             }
-            Text("合格基准（N\(exam.level)）：总分 \(r.passLine) 分以上，且各科不低于 19 分。").foregroundStyle(.secondary)
+            Text(r.combinedLanguage ? "合格基准（N\(exam.level)）：总分 \(r.passLine) 分以上，言語知識・読解合计不低于 38 分，聴解不低于 19 分。" : "合格基准（N\(exam.level)）：总分 \(r.passLine) 分以上，且各科不低于 19 分。").foregroundStyle(.secondary)
             HStack(spacing: 14) {
                 Button { reviewIndex = log.firstIndex { !$0.ok } ?? 0; reviewing = true } label: {
                     Label("逐题看对错和解析", systemImage: "list.bullet.clipboard")
@@ -528,7 +502,7 @@ struct StatsView: View {
         let rep = Readiness.report()
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text("📊 学习统计").font(.largeTitle.weight(.heavy))
+                PageTitle(.stats, "学习统计")
                 HStack(spacing: 12) {
                     tile("累计学习", "\(store.state.days.values.map(\.seconds).reduce(0, +) / 60) 分")
                     tile("学习天数", "\(store.state.days.values.filter { $0.seconds > 0 }.count) 天")
@@ -541,7 +515,8 @@ struct StatsView: View {
                 LoadDetailSection()
                 CardBox {
                     VStack(alignment: .leading) {
-                        Text("N2 就绪度 · \(rep.distanceText)").font(.headline)
+                        Text(rep.lifeText).font(.headline)
+                        Text("生活力由下面各项能力加权得出，决定你在 8 个生活场景里能做到什么。").font(.caption).foregroundStyle(.secondary)
                         VStack(spacing: 10) {
                             ForEach(rep.parts) { p in
                                 HStack(spacing: 10) {
@@ -560,7 +535,7 @@ struct StatsView: View {
                         }
                         .padding(.vertical, 6)
                         if rep.estimatedDays > 0 {
-                            Text("按每天 \(Planner.minutesText(store.state.settings.dailyMinutes))、每天约 \(Int(rep.pacePerDay)) 个新知识点的节奏，预计还需 \(rep.estimatedDays) 天。")
+                            Text("按每天 \(Planner.minutesText(store.state.settings.dailyMinutes))、每天约 \(Int(rep.pacePerDay)) 个新知识点的节奏，约 \(rep.estimatedDays) 天学完全部生活场景。")
                                 .font(.callout).foregroundStyle(.secondary)
                         }
                     }
@@ -580,7 +555,7 @@ struct StatsView: View {
                     }
                     CardBox {
                         VStack(alignment: .leading) {
-                            Text("就绪度变化").font(.headline)
+                            Text("生活力变化").font(.headline)
                             Chart(points.filter { $0.readiness != nil }) { p in
                                 LineMark(x: .value("日", p.date, unit: .day), y: .value("%", (p.readiness ?? 0) * 100))
                                     .foregroundStyle(Theme.indigo)
@@ -702,7 +677,7 @@ struct SettingsView: View {
                     Text("Claude Sonnet 5.5（更快更省）").tag("claude-sonnet-5-5")
                     Text("Claude Haiku 5.5（最便宜）").tag("claude-haiku-5-5")
                 }
-                Text("用于翻译/作文批改、NPC 对话、错题追问、AI 生成文章和听力。Key 保存在钥匙串中。可在 console.anthropic.com 获取。").font(.caption).foregroundStyle(.secondary)
+                Text("用于翻译批改、场景对话、错题追问、AI 生成文章和听力。Key 保存在钥匙串中。可在 console.anthropic.com 获取。").font(.caption).foregroundStyle(.secondary)
                 HStack {
                     Button("测试连接") {
                         testMsg = "测试中…"
@@ -813,11 +788,11 @@ struct TownieVoiceSetting: View {
     @AppStorage("speakQuestionsOn") var speakOn = true
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Toggle("场景 NPC 说话（内置语音，缺的部分用 Azure 神经语音补录）", isOn: $on)
+            Toggle("人物说话时播放语音", isOn: $on)
             Toggle("出口语题（用麦克风跟读，Azure 发音评测打分）", isOn: Binding(get: { speakOn }, set: { speakOn = $0; Speaking.on = $0; if $0 { Speaking.snoozedUntil = .distantPast } }))
             if let p = voice.progress {
                 ProgressView(value: Double(p.done), total: Double(max(p.total, 1))) {
-                    Text("正在给伙伴们录台词… \(p.done)/\(p.total)").font(.caption)
+                    Text("正在准备语音… \(p.done)/\(p.total)").font(.caption)
                 }
             }
         }

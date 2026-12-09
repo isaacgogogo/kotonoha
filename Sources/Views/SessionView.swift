@@ -120,11 +120,8 @@ struct SessionView: View {
         VStack(spacing: 0) {
             header
                 .background {
-                    ZStack(alignment: .bottom) {
-                        GameColors.panel
-                        Rectangle().fill(GameColors.rim).frame(height: 2.5)
-                    }
-                    .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
+                    GlassShape(shape: Rectangle())
+                        .ignoresSafeArea(edges: .top)
                 }
                 .zIndex(1)
             ScrollView {
@@ -141,12 +138,18 @@ struct SessionView: View {
                                          startNext: { l in
                                              router.session = ActiveSession(mode: .lesson(l.kind), title: l.title, steps: l.steps)
                                          })
+                        .padding(compact ? 16 : 26)
+                        .background(GamePanelBackground(radius: 24))
+                        .padding(.bottom, 5)
                     } else if finished || steps.isEmpty {
                         SessionResultView(session: session, correct: correct, answered: answered, xp: xpGained,
                                           newItems: newItems, sealed: sealed, seconds: Int(Date().timeIntervalSince(start)),
                                           readinessBefore: readinessBefore, bossWon: isBoss ? bossWon : nil) {
                             router.session = nil
                         }
+                        .padding(compact ? 16 : 26)
+                        .background(GamePanelBackground(radius: 24))
+                        .padding(.bottom, 5)
                     } else if inLightning {
                         LightningRound(pool: lightning) { c, t, b in lightningEnded(c, t, b) }
                             .padding(26)
@@ -929,17 +932,17 @@ struct SessionResultView: View {
                 HStack(spacing: 24) {
                     ZStack {
                         RingView(value: rep.overall, lineWidth: 14)
-                        VStack {
-                            Text(String(format: "%.1f%%", rep.overall * 100)).font(.title2.bold().monospacedDigit())
-                            Text("N2 就绪度").font(.caption).foregroundStyle(.secondary)
+                        VStack(spacing: 0) {
+                            Text("\(LifeSkill.score(rep))").font(.system(size: 34, weight: .black, design: .rounded).monospacedDigit())
+                            Text("生活力").font(.caption.weight(.heavy)).foregroundStyle(.secondary)
                         }
                     }.frame(width: 130, height: 130)
                     VStack(alignment: .leading, spacing: 8) {
                         let delta = (rep.overall - readinessBefore) * 100
-                        Text(rep.distanceText).font(.title3.bold())
-                        Text(String(format: "本次 %@%.2f%%", delta >= 0 ? "+" : "", delta)).foregroundStyle(delta >= 0 ? .green : .orange)
+                        Text("「\(LifeSkill.level(LifeSkill.score(rep)).ja)」· \(LifeSkill.level(LifeSkill.score(rep)).zh)").font(.title3.bold())
+                        Text(String(format: "这次生活力 %@%.1f", delta >= 0 ? "+" : "", delta)).foregroundStyle(delta >= 0 ? .green : .orange)
                         if rep.estimatedDays > 0 {
-                            Text("按每天 \(Planner.minutesText(store.state.settings.dailyMinutes))，预计还需约 \(rep.estimatedDays) 天（\(rep.estimatedDays / 7) 周）")
+                            Text("按每天 \(Planner.minutesText(store.state.settings.dailyMinutes))，约 \(rep.estimatedDays) 天（\(rep.estimatedDays / 7) 周）能学完所有生活场景")
                                 .foregroundStyle(.secondary)
                         }
                         Text("还剩：词汇 \(rep.remainingVocab) · 汉字 \(rep.remainingKanji) · 语法 \(rep.remainingGrammar)")

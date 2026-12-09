@@ -36,7 +36,7 @@ struct VocabLibraryView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             AdaptiveRow {
-                Text("📘 词汇本").font(.largeTitle.weight(.heavy))
+                PageTitle(.vocab, "词汇本")
                 Text("\(all.count) 词").foregroundStyle(.secondary)
                 Spacer()
                 Button("练习当前列表") {
@@ -271,7 +271,7 @@ struct ReadingLibraryView: View {
         let lib = ContentLibrary.shared
         VStack(alignment: .leading, spacing: 12) {
             AdaptiveRow {
-                Text("📖 阅读训练").font(.largeTitle.weight(.heavy))
+                PageTitle(.readingLib, "阅读训练")
                 Text("共 \(lib.readings.count) 篇 · \(lib.readings.reduce(0) { $0 + $1.questions.count }) 题 · 已读 \(store.state.readingDone.count)").foregroundStyle(.secondary)
                 Spacer()
                 if ai.available {
@@ -365,7 +365,7 @@ struct ListeningCenterView: View {
         let lib = ContentLibrary.shared
         VStack(alignment: .leading, spacing: 12) {
             AdaptiveRow {
-                Text("🎧 聴解ラジオ").font(.largeTitle.weight(.heavy))
+                PageTitle(.listening, "聴解ラジオ")
                 Spacer()
                 if ai.available && speech.naturalAvailable {
                     Button(generating ? "AI 出题中…" : "AI 生成新对话") {
@@ -430,7 +430,7 @@ struct TranslateWorkshopView: View {
     var body: some View {
         ScrollView {
         VStack(alignment: .leading, spacing: 16) {
-            Text("✍️ 翻訳工房").font(.largeTitle.weight(.heavy))
+            PageTitle(.translate, "翻訳工房")
             Text(ai.available ? "AI 老师逐句批改，给出分数、修改版本和点评。" : "当前为离线评估（与参考答案对比）。在设置中填写 Claude API Key 可获得 AI 批改。")
                 .foregroundStyle(.secondary)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: Device.gridMin(230)), spacing: 14)], spacing: 14) {
