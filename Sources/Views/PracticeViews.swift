@@ -147,7 +147,9 @@ struct MockExamView: View {
                     VStack(alignment: .leading) { buttons }
                 }
                 if level == 2 || level == 3 { papers }
-                if !SpeechService.shared.naturalAvailable {
+                if !store.state.settings.voiceOn {
+                    Text("🔇 当前已关闭语音，模考将跳过聴解部分，总分按另两科折算。").font(.callout).foregroundStyle(.orange)
+                } else if !SpeechService.shared.hasVoiceSource {
                     Text("⚠️ 现在没有可用的语音，聴解部分会跳过，总分按另两科折算。").font(.callout).foregroundStyle(.orange)
                 }
                 history
@@ -614,6 +616,7 @@ struct SettingsView: View {
     @EnvironmentObject var speech: SpeechService
     @EnvironmentObject var ai: ClaudeService
     @State private var testMsg = ""
+    @State private var confirmPlacement = false
     @State private var confirmReset = false
     @ObservedObject private var sync = CloudSync.shared
 
@@ -663,7 +666,8 @@ struct SettingsView: View {
                 Text("最自然的是「神经网络」语音（就是 Siri 用的「声1〜声4」）。下载方法：系统设置 → 辅助功能（アクセシビリティ）→ 朗读内容（読み上げコンテンツ）→ 系统声音旁的「i」→ 日语 → 勾选「声1〜声4」；或在「VoiceOverユーティリティ → スピーチ → 声 → カスタマイズ」里下载。装好后在上面选择即可。男声推荐 Otoya（拡張）或男声的「声」。").font(.caption).foregroundStyle(.secondary)
                 HStack {
                     Button("试听") { speech.play([ListeningLine(speaker: "F", text: "いらっしゃいませ。本日はどのようなご用件でしょうか。"), ListeningLine(speaker: "M", text: "あ、すみません。予約の変更をお願いしたいんですが。")], seed: "test") }
-                    Text("听力：\(speech.naturalAvailable ? "已启用 ✅" : "未启用")").font(.caption)
+                        .disabled(!store.state.settings.voiceOn)
+                    Text("听力：\(!store.state.settings.voiceOn ? "已静音" : speech.hasVoiceSource ? "已启用 ✅" : "未启用")").font(.caption)
                     Spacer()
                     Text("缓存 \(speech.cacheSizeText())").font(.caption).foregroundStyle(.secondary)
                     Button("清除缓存") { speech.clearCache() }
@@ -704,16 +708,26 @@ struct SettingsView: View {
             Section("数据") {
                 Text("数据保存在：\(Persistence.dir.path)").font(.caption).textSelection(.enabled)
                 HStack {
-                    Button("重新做入学诊断") { store.update { $0.placementDone = false } }
+                    Button("重新做入学诊断") { confirmPlacement = true }
                     Button("重置全部进度", role: .destructive) { confirmReset = true }
                 }
             }
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
+        .confirmationDialog("确定要重新做入学诊断吗？确认后将返回首页开始诊断。", isPresented: $confirmPlacement) {
+            Button("重新诊断") {
+                store.update { $0.placementDone = false }
+                LessonPlan.shared.invalidate()
+                Router.shared.nav = .home
+            }
+        }
         .confirmationDialog("将清空所有学习记录，无法恢复。确定吗？", isPresented: $confirmReset) {
             Button("全部重置", role: .destructive) {
                 store.resetAll()
+                Planner.resetVocabOrder()
+                LessonPlan.shared.invalidate()
+                Router.shared.nav = .home
             }
         }
     }

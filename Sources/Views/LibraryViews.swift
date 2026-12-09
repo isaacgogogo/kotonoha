@@ -358,41 +358,71 @@ struct ListeningCenterView: View {
     @State private var generating = false
     @State private var err = ""
     @State private var lv = 0
+    @State private var showVoiceAlert = false
+    @State private var pendingAction: (() -> Void)?
 
     var items: [ListeningItem] { ContentLibrary.shared.listening.level(lv) }
 
+    func runListening(_ action: @escaping () -> Void) {
+        if !store.state.settings.voiceOn {
+            pendingAction = action
+            showVoiceAlert = true
+        } else {
+            action()
+        }
+    }
+
+    func enableVoice() {
+        store.update { $0.settings.voiceOn = true }
+        SpeechService.shared.objectWillChange.send()
+        LessonPlan.shared.invalidate()
+        LessonPlan.shared.rebuildNow()
+    }
+
     var body: some View {
         let lib = ContentLibrary.shared
+        let voiceOn = store.state.settings.voiceOn
         VStack(alignment: .leading, spacing: 12) {
             AdaptiveRow {
                 PageTitle(.listening, "聴解ラジオ")
                 Spacer()
-                if ai.available && speech.naturalAvailable {
+                if ai.available && speech.hasVoiceSource {
                     Button(generating ? "AI 出题中…" : "AI 生成新对话") {
-                        generating = true; err = ""
-                        Task {
-                            do {
-                                let item = try await ai.generateListening(theme: lib.area(week: Planner.currentWeek)?.theme ?? "日常生活", week: Planner.currentWeek)
-                                router.session = ActiveSession(mode: .practice("listen"), title: "听力", steps: [.question(QuestionFactory.listening(item))])
-                            } catch { err = error.localizedDescription }
-                            generating = false
+                        runListening {
+                            generating = true; err = ""
+                            Task {
+                                do {
+                                    let item = try await ai.generateListening(theme: lib.area(week: Planner.currentWeek)?.theme ?? "日常生活", week: Planner.currentWeek)
+                                    router.session = ActiveSession(mode: .practice("listen"), title: "听力", steps: [.question(QuestionFactory.listening(item))])
+                                } catch { err = error.localizedDescription }
+                                generating = false
+                            }
                         }
                     }.disabled(generating)
                 }
                 LevelFilter(level: $lv)
                 Button("随机 5 题") {
-                    router.start(.practice("listen"), "听力训练") {
-                        let qs = items.shuffled().prefix(5).map { QuestionFactory.listening($0) }
-                        return qs.map { .question($0) }
+                    runListening {
+                        router.start(.practice("listen"), "听力训练") {
+                            let qs = items.shuffled().prefix(5).map { QuestionFactory.listening($0) }
+                            return qs.map { .question($0) }
+                        }
                     }
-                }.buttonStyle(.game).tint(.purple).disabled(!speech.naturalAvailable)
+                }.buttonStyle(.game).tint(.purple).disabled(!speech.hasVoiceSource)
             }
             if !err.isEmpty { Text(err).foregroundStyle(.red).font(.caption) }
             CardBox {
                 VStack(alignment: .leading, spacing: 6) {
-                    if speech.azureConfigured {
+                    if !voiceOn {
+                        HStack(spacing: 10) {
+                            Label("当前已关闭语音，无法播放听力。请先开启主界面顶部的语音开关。", systemImage: "speaker.slash.fill").foregroundStyle(.orange)
+                            Spacer()
+                            Button("开启语音") { enableVoice() }
+                                .buttonStyle(.game).tint(Theme.matcha).controlSize(.small)
+                        }
+                    } else if speech.azureConfigured {
                         Label("使用 Azure 神经网络语音（男女多名真人声线），音频会缓存在本地。", systemImage: "checkmark.seal.fill").foregroundStyle(.green)
-                    } else if speech.naturalAvailable {
+                    } else if speech.hasVoiceSource {
                         Label("使用系统语音：\(speech.systemVoiceQualityText)。可在「设置 → 语音」里为男声、女声、旁白分别挑选并试听。", systemImage: "info.circle")
                     } else {
                         Label("听力训练需要自然人声。请在设置 → 语音中填写 Azure 语音 Key，或允许使用系统 Premium 语音。", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
@@ -410,13 +440,25 @@ struct ListeningCenterView: View {
                     if !Device.isPhone { Text(ContentLibrary.shared.sceneLabel(l.week)).font(.caption).foregroundStyle(.secondary) }
                     if store.state.listeningDone.contains(l.id) { Image(systemName: "checkmark.seal.fill").foregroundStyle(.green) }
                     Button("练习") {
-                        router.session = ActiveSession(mode: .practice("listen"), title: "听力", steps: [.question(QuestionFactory.listening(l))])
-                    }.disabled(!speech.naturalAvailable).fixedSize()
+                        runListening {
+                            router.session = ActiveSession(mode: .practice("listen"), title: "听力", steps: [.question(QuestionFactory.listening(l))])
+                        }
+                    }.disabled(!speech.hasVoiceSource).fixedSize()
                 }
             }
             .gamePanelList()
         }
         .pagePadding()
+        .alert("语音已关闭", isPresented: $showVoiceAlert) {
+            Button("开启语音并继续") {
+                enableVoice()
+                let act = pendingAction; pendingAction = nil
+                if speech.naturalAvailable { act?() }
+            }
+            Button("取消", role: .cancel) { pendingAction = nil }
+        } message: {
+            Text("当前处于静音模式，App 不会发出声音。进行听力训练需要先开启语音开关。")
+        }
     }
 }
 

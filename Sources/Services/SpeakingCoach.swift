@@ -14,8 +14,8 @@ enum Speaking {
         get { Date(timeIntervalSince1970: UserDefaults.standard.double(forKey: "speakSnoozeUntil")) }
         set { UserDefaults.standard.set(newValue.timeIntervalSince1970, forKey: "speakSnoozeUntil") }
     }
-    /// 现在可以出口语题吗
-    static var enabled: Bool { on && snoozedUntil < Date() }
+    /// 现在可以出口语题吗（语音关闭时不出语音/口语题）
+    static var enabled: Bool { UserStore.sharedVoiceOn && on && snoozedUntil < Date() }
     static func snooze(hours: Double = 1) { snoozedUntil = Date().addingTimeInterval(hours * 3600) }
 }
 
@@ -134,7 +134,7 @@ final class SpeakingCoach: NSObject, ObservableObject {
     }
 
     func playBack() {
-        guard let f = lastFile else { return }
+        guard UserStore.shared.state.settings.voiceOn, let f = lastFile else { return }
         player = try? AVAudioPlayer(contentsOf: f)
         player?.play()
     }

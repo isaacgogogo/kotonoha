@@ -6,6 +6,8 @@ struct N3View: View {
     @EnvironmentObject var router: Router
     @EnvironmentObject var speech: SpeechService
     @State private var running: MockRunner.Exam?
+    @State private var showVoiceAlert = false
+    @State private var pendingDrill: N3Type?
 
     var body: some View {
         let pack = ContentLibrary.shared.n3
@@ -42,6 +44,21 @@ struct N3View: View {
                 }
                 running = nil
             }.sheetMinFrame(minWidth: 860, minHeight: 680)
+        }
+        .alert("语音已关闭", isPresented: $showVoiceAlert) {
+            Button("开启语音并开始") {
+                store.update { $0.settings.voiceOn = true }
+                SpeechService.shared.objectWillChange.send()
+                LessonPlan.shared.invalidate()
+                LessonPlan.shared.rebuildNow()
+                if let t = pendingDrill {
+                    pendingDrill = nil
+                    router.start(.practice("n3-\(t.rawValue)"), "N3 · \(t.title)") { N3.drill(t, count: N3.defaultCount(t)) }
+                }
+            }
+            Button("取消", role: .cancel) { pendingDrill = nil }
+        } message: {
+            Text("当前处于静音模式，进行听力训练需要先开启语音开关。")
         }
     }
 
@@ -100,16 +117,25 @@ struct N3View: View {
 
     func drillSection(_ sec: N3Type.Section) -> some View {
         let types = N3Type.allCases.filter { $0.section == sec }
+        let voiceOn = store.state.settings.voiceOn
         return VStack(alignment: .leading, spacing: 8) {
             Text(sec == .moji ? "言語知識（文字・語彙）" : sec == .bunpou ? "言語知識（文法）" : sec.rawValue).font(.title3.bold())
-            if sec == .choukai && !speech.naturalAvailable {
+            if sec == .choukai && !voiceOn {
+                Text("当前已关闭语音，开启主界面顶部的语音开关后可进行听力训练。").font(.caption).foregroundStyle(.orange)
+            } else if sec == .choukai && !speech.hasVoiceSource {
                 Text("听力需要自然人声，请先在设置 → 语音里配置。").font(.caption).foregroundStyle(.orange)
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: Device.gridMin(200)), spacing: 10)], spacing: 10) {
                 ForEach(types) { t in
                     let n = N3.available(t)
+                    let muted = t.needsVoice && speech.hasVoiceSource && !voiceOn
                     Button {
-                        router.start(.practice("n3-\(t.rawValue)"), "N3 · \(t.title)") { N3.drill(t, count: N3.defaultCount(t)) }
+                        if muted {
+                            pendingDrill = t
+                            showVoiceAlert = true
+                        } else {
+                            router.start(.practice("n3-\(t.rawValue)"), "N3 · \(t.title)") { N3.drill(t, count: N3.defaultCount(t)) }
+                        }
                     } label: {
                         CardBox(padding: 12) {
                             VStack(alignment: .leading, spacing: 4) {
@@ -118,9 +144,10 @@ struct N3View: View {
                                 Text(n == 0 ? "暂无题目" : "题库 \(n)").font(.caption2).foregroundStyle(.tertiary)
                             }
                         }
+                        .opacity(muted ? 0.6 : 1)
                     }
                     .buttonStyle(.gamePlain)
-                    .disabled(n == 0 || (t.needsVoice && !speech.naturalAvailable))
+                    .disabled(n == 0 || (t.needsVoice && !speech.hasVoiceSource))
                 }
             }
         }

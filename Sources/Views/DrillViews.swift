@@ -215,33 +215,59 @@ struct SentenceDrillView: View {
 struct ExtraTypeGrid: View {
     let title: String
     let types: [ExtraType]
+    @EnvironmentObject var store: UserStore
     @EnvironmentObject var router: Router
     @EnvironmentObject var speech: SpeechService
+    @State private var showVoiceAlert = false
+    @State private var pendingType: ExtraType?
 
     var body: some View {
+        let voiceOn = store.state.settings.voiceOn
         VStack(alignment: .leading, spacing: 8) {
             Text(title).font(.title3.bold())
-            Text("每次 10 题。听力类题型需要可用的自然语音（设置 → 语音）。").font(.callout).foregroundStyle(.secondary)
+            Text("每次 10 题。听力类题型需要开启语音并具备可用的自然语音。").font(.callout).foregroundStyle(.secondary)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: Device.gridMin(200)), spacing: 12)], spacing: 12) {
                 ForEach(types) { t in
-                    let off = t.needsAudio && !speech.naturalAvailable
+                    let noSource = t.needsAudio && !speech.hasVoiceSource
+                    let muted = t.needsAudio && speech.hasVoiceSource && !voiceOn
                     Button {
-                        router.start(.practice(t.title), t.title) { QuestionFactory.drill(t, count: 10).map { .question($0) } }
+                        if muted {
+                            pendingType = t
+                            showVoiceAlert = true
+                        } else {
+                            router.start(.practice(t.title), t.title) { QuestionFactory.drill(t, count: 10).map { .question($0) } }
+                        }
                     } label: {
                         CardBox {
                             VStack(alignment: .leading, spacing: 5) {
                                 Text(t.emoji).font(.system(size: 24))
                                 Text(t.title).font(.headline)
-                                Text(off ? "需要先在设置里启用自然语音" : t.detail).font(.caption).foregroundStyle(.secondary)
+                                Text(noSource ? "需要先在设置里启用自然语音" : muted ? "语音已关闭，点击开启后可练习" : t.detail)
+                                    .font(.caption).foregroundStyle(muted ? .orange : .secondary)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .opacity(off ? 0.5 : 1)
+                        .opacity(noSource || muted ? 0.6 : 1)
                     }
                     .buttonStyle(.gamePlain)
-                    .disabled(off)
+                    .disabled(noSource)
                 }
             }
+        }
+        .alert("语音已关闭", isPresented: $showVoiceAlert) {
+            Button("开启语音并开始") {
+                store.update { $0.settings.voiceOn = true }
+                SpeechService.shared.objectWillChange.send()
+                LessonPlan.shared.invalidate()
+                LessonPlan.shared.rebuildNow()
+                if let t = pendingType {
+                    pendingType = nil
+                    router.start(.practice(t.title), t.title) { QuestionFactory.drill(t, count: 10).map { .question($0) } }
+                }
+            }
+            Button("取消", role: .cancel) { pendingType = nil }
+        } message: {
+            Text("当前处于静音模式，进行听力专项练习需要先开启语音开关。")
         }
     }
 }

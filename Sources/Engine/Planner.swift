@@ -130,7 +130,7 @@ enum Planner {
     /// 新词顺序：按水平（见 levelFirst），同级别同场景里在阅读/听力素材中出现得多的词先学
     private static var _vocabOrder: (tag: String, keys: [String])?
     static var vocabOrder: [String] {
-        let tag = "\(currentWeek)|\(autoScene)|\(hardestAllowed)"
+        let tag = "\(currentWeek)|\(autoScene)|\(startLevel)|\(hardestAllowed)"
         if let o = _vocabOrder, o.tag == tag { return o.keys }
         let f = StudyLoad.vocabFrequency
         let base = lib.orderedVocabKeys
@@ -144,7 +144,7 @@ enum Planner {
         _vocabOrder = (tag, o)
         return o
     }
-    static func resetVocabOrder() { _vocabOrder = nil }
+    static func resetVocabOrder() { _vocabOrder = nil; _level = nil }
 
     /// 同组易混语法（对比卡用），优先已学过的
     static func confusables(_ g: GrammarItem, n: Int = 3) -> [GrammarItem] {
@@ -512,51 +512,152 @@ enum Planner {
 
     // MARK: 入学诊断
 
-    static let placementPerLevel = 4
+    /// 能力测试各题型权重：听力、例句重组、汉译日、改错权重更高（2.0），其余题型为 1.0
+    static func placementWeight(for kind: QKind) -> Double {
+        switch kind {
+        case .listen, .reorder, .translateZhJa, .errorFix:
+            return 2.0
+        default:
+            return 1.0
+        }
+    }
 
-    /// 按级别测水平：N5→N1 每级 3 道词汇 + 1 道语法，共约 20 题
+    /// 按级别测水平：N5→N1 每个级别对现有可用题型各出 1 道（去掉汉字猜义和二选一判断），
+    /// 语音关闭时不出听力/听写/口语；听力、例句重组、汉译日、改错计分权重更高
     static func placementSteps() -> [SessionStep] {
+        let audioOK = SpeechService.shared.naturalAvailable
+        let speakOK = Speaking.enabled
+        var rng = SystemRandomNumberGenerator()
         var qs: [Question] = []
         for l in stride(from: 5, through: 1, by: -1) {
+            var picked: [Question] = []
+            var usedKeys = Set<String>()
+            var usedKinds = Set<QKind>()
             let vs = lib.vocab.filter { $0.jlpt == l }.shuffled()
             let gs = lib.grammar.filter { $0.jlpt == l && !$0.examples.isEmpty }.shuffled()
-            var picked: [Question] = vs.prefix(gs.isEmpty ? placementPerLevel : placementPerLevel - 1)
-                .map { QuestionFactory.vocab($0, mastery: 0, listeningOK: false) }
-            if let g = gs.first {
-                var q = QuestionFactory.grammar(g, mastery: 0)
-                for _ in 0..<4 where q.kind != .choice { q = QuestionFactory.grammar(g, mastery: 0) }
+
+            func add(_ raw: Question, keys: [String] = []) {
+                guard !usedKinds.contains(raw.kind) else { return }
+                var q = raw
+                q.level = l
+                usedKinds.insert(q.kind)
+                for k in keys { usedKeys.insert(k) }
                 picked.append(q)
             }
+
+            // 1. 选择题（.choice）：用 ★ 排序或文脉规定，不出汉字猜义与二选一判断
+            if let g = gs.first(where: { !usedKeys.contains($0.key) }) {
+                add(QuestionFactory.star(g, &rng), keys: [g.key])
+            } else if let v = vs.first(where: { !usedKeys.contains($0.key) && !$0.exJa.isEmpty && $0.exJa.contains($0.word) }) {
+                add(QuestionFactory.bunmyaku(v, &rng), keys: [v.key])
+            }
+
+            // 2. 输入题（.input）：优先语境填空，其次读音输入
+            if let v = vs.first(where: { !usedKeys.contains($0.key) && !$0.exJa.isEmpty && $0.exJa.contains($0.word) }),
+               let q = QuestionFactory.wordFromDefinition(v) {
+                add(q, keys: [v.key])
+            } else if let v = vs.first(where: { !usedKeys.contains($0.key) && JapaneseText.containsKanji($0.word) }) {
+                add(QuestionFactory.writeKana(v), keys: [v.key])
+            }
+
+            // 3. 例句重组（.reorder，高权重）
+            if let v = vs.first(where: { !usedKeys.contains($0.key) && !$0.exJa.isEmpty && !$0.exZh.isEmpty && $0.exJa.contains($0.word) }),
+               let q = QuestionFactory.exampleReorder(v) {
+                add(q, keys: [v.key])
+            } else if let g = gs.first(where: { !usedKeys.contains($0.key) }),
+                      let q = QuestionFactory.grammarReorder(g) {
+                add(q, keys: [g.key])
+            }
+
+            // 4. 连连看（.match）：优先挑假名词避免靠汉字直猜
+            let matchKana = vs.filter { !usedKeys.contains($0.key) && !JapaneseText.containsKanji($0.word) }
+            let matchRest = vs.filter { !usedKeys.contains($0.key) && JapaneseText.containsKanji($0.word) }
+            let matchPool = Array((matchKana + matchRest).prefix(4))
+            if matchPool.count >= 4 {
+                add(QuestionFactory.match(matchPool), keys: matchPool.map(\.key))
+            }
+
+            // 5. 汉译日（.translateZhJa，高权重）
+            if let g = gs.first(where: { !usedKeys.contains($0.key) }),
+               let q = QuestionFactory.grammarZhJa(g) {
+                add(q, keys: [g.key])
+            } else if let v = vs.first(where: { !usedKeys.contains($0.key) && !$0.exJa.isEmpty && !$0.exZh.isEmpty }),
+                      let q = QuestionFactory.vocabZhJa(v) {
+                add(q, keys: [v.key])
+            }
+
+            // 6. 日译汉（.translateJaZh）
+            if let g = gs.first(where: { !usedKeys.contains($0.key) }),
+               let q = QuestionFactory.grammarJaZh(g) {
+                add(q, keys: [g.key])
+            }
+
+            // 7. 听力选择（.listen，高权重，语音开启时）
+            if audioOK, let li = lib.listening.filter({ $0.jlpt == l }).shuffled().first {
+                add(QuestionFactory.listening(li))
+            }
+
+            // 8. 听写（.dictation，语音开启时）
+            if audioOK, let v = vs.first(where: { !usedKeys.contains($0.key) }) {
+                add(Question(kind: .dictation, skill: .listening, itemKey: v.key, title: "听写",
+                             prompt: "听发音，写出这个词", subPrompt: "汉字或假名均可",
+                             answers: [v.word, v.reading], explanation: "\(v.word)［\(v.reading)］\(v.meaning)",
+                             audio: [ListeningLine(speaker: "F", text: v.word)], audioSeed: v.id, xp: 12), keys: [v.key])
+            }
+
+            // 9. 改错题（.errorFix，高权重，该级别有改错素材时）
+            if let g = gs.first(where: { !usedKeys.contains($0.key) && $0.mistake != nil }),
+               let q = QuestionFactory.grammarErrorFix(g) {
+                add(q, keys: [g.key])
+            }
+
+            // 10. 口语跟读（.speak，语音与口语均开启时）
+            if speakOK, let v = vs.first(where: { !usedKeys.contains($0.key) && !$0.exJa.isEmpty && $0.exJa.count <= 40 }) {
+                add(QuestionFactory.speak(v.exJa, zh: v.exZh, skill: .vocab, key: v.key, title: "口语 · 读句子",
+                                          explanation: "\(v.word)［\(v.reading)］\(v.meaning)\n例：\(v.exJa)\n　　\(v.exZh)"), keys: [v.key])
+            }
+
             qs += picked.shuffled()
         }
-        return [.section(title: "入学诊断", emoji: "🧭", detail: "约 20 题，从 N5 到 N1 由浅到深。不会的题直接点「答案」跳过就好，测出你的大致水平后从合适的级别开始学")] + qs.map { .question($0) }
+        let detail = audioOK
+            ? "共 \(qs.count) 题，从 N5 到 N1 由浅到深，每级涵盖全部可用题型各 1 道（听力、例句重组、汉译日、改错权重更高）。当前级别错题较多会自动提前结束并判定水平在该级别以下，不会的题直接点「答案」跳过就好"
+            : "共 \(qs.count) 题，从 N5 到 N1 由浅到深，每级涵盖全部非语音题型各 1 道（例句重组、汉译日、改错权重更高；当前已关闭语音，暂不出听力、听写与口语题）。当前级别错题较多会自动提前结束，不会的题直接点「答案」跳过就好"
+        return [.section(title: "入学诊断", emoji: "🧭", detail: detail)] + qs.map { .question($0) }
     }
 
     static func itemLevel(_ key: String) -> Int? {
         lib.vocabItem(key)?.jlpt ?? lib.grammarItem(key)?.jlpt ?? lib.kanjiItem(key)?.jlpt
     }
 
-    /// 诊断结果 → 估计级别：由浅到深，第一个答对不到 3/4 的级别就是起点
-    static func placementLevel(results: [(key: String, ok: Bool)]) -> Int {
-        var score: [Int: (ok: Int, n: Int)] = [:]
-        for r in results { guard let l = itemLevel(r.key) else { continue }
-            var s = score[l] ?? (0, 0); s.n += 1; if r.ok { s.ok += 1 }; score[l] = s }
+    /// 诊断结果 → 估计级别：由浅到深，第一个加权得分不到 75% 的级别就是起点
+    static func placementLevel(results: [(key: String?, level: Int?, kind: QKind, ok: Bool)]) -> Int {
+        var score: [Int: (ok: Double, total: Double)] = [:]
+        for r in results {
+            guard let l = r.level ?? r.key.flatMap(itemLevel) else { continue }
+            let w = placementWeight(for: r.kind)
+            var s = score[l] ?? (0, 0)
+            s.total += w
+            if r.ok { s.ok += w }
+            score[l] = s
+        }
         for l in stride(from: 5, through: 1, by: -1) {
-            guard let s = score[l], s.n > 0 else { continue }
-            if Double(s.ok) / Double(s.n) < 0.75 { return l }
+            guard let s = score[l], s.total > 0 else { continue }
+            if s.ok / s.total < 0.75 { return l }
         }
         return 1
     }
 
     /// 诊断结果：定下起点级别；答对的题直接进复习；起点以下各级抽 25% 的词进复习，用来确认真的会
-    static func applyPlacement(results: [(key: String, ok: Bool)]) {
+    static func applyPlacement(results: [(key: String?, level: Int?, kind: QKind, ok: Bool)]) {
         let level = placementLevel(results: results)
-        let total = results.count, right = results.filter(\.ok).count
+        let totalW = results.reduce(0.0) { $0 + placementWeight(for: $1.kind) }
+        let rightW = results.filter(\.ok).reduce(0.0) { $0 + placementWeight(for: $1.kind) }
         store.update { st in
             st.placementDone = true
-            st.placementScore = total == 0 ? 0 : Double(right) / Double(total)
+            st.placementScore = totalW == 0 ? 0 : rightW / totalW
             st.settings.startLevel = level
-            for (k, ok) in results where ok {
+            for r in results where r.ok {
+                guard let k = r.key else { continue }
                 var c = SRSCard(); c.stability = 8; c.difficulty = 4; c.reps = 1
                 c.lastReview = Date(); c.due = Date().addingTimeInterval(5 * 86400)
                 st.cards[k] = c
@@ -571,6 +672,8 @@ enum Planner {
             }
         }
         resetVocabOrder()
+        LessonPlan.shared.invalidate()
+        LessonPlan.shared.rebuildNow()
     }
 }
 

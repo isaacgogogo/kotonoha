@@ -36,11 +36,11 @@ struct HomeView: View {
                     mistakeCard
                     storyCard
                 }
-                if !speech.naturalAvailable || !ai.available {
+                if !speech.hasVoiceSource || !ai.available {
                     CardBox {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("⚙️ 解锁完整功能").font(.headline)
-                            if !speech.naturalAvailable { Text("· 听力训练需要自然人声：在设置中填写 Azure 语音 Key（免费额度足够日常使用），或允许使用系统 Premium 日语语音。").font(.callout) }
+                            if !speech.hasVoiceSource { Text("· 听力训练需要自然人声：在设置中填写 Azure 语音 Key（免费额度足够日常使用），或允许使用系统 Premium 日语语音。").font(.callout) }
                             if !ai.available { Text("· 汉译日批改和场景对话需要 Claude API Key。没有 Key 时使用离线对比评分。").font(.callout) }
                             Button("打开设置") { router.nav = .settings }
                         }
@@ -54,6 +54,8 @@ struct HomeView: View {
         .onAppear { plan.ensure(); StudyLoad.computeFrequencyIfNeeded() }
         .onChange(of: router.session == nil) { _, idle in if idle { plan.ensure() } }
         .onChange(of: store.state.settings.dailyMinutes) { _, _ in plan.invalidate(); plan.ensure() }
+        .onChange(of: store.state.settings.startLevel) { _, _ in Planner.resetVocabOrder(); plan.invalidate(); plan.rebuildNow() }
+        .onChange(of: store.state.settings.voiceOn) { _, _ in plan.invalidate(); plan.rebuildNow() }
     }
 
     /// 今日の委託：进度、主持 NPC 的招呼、闯关路线、开始按钮

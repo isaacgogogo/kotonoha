@@ -379,6 +379,16 @@ enum QuestionFactory {
                         requiredPattern: g.pattern, reference: ex.zh, placeholder: "输入中文译文", xp: 18)
     }
 
+    static func grammarReorder(_ g: GrammarItem, _ example: GrammarExample? = nil) -> Question? {
+        guard let ex = example ?? g.examples.filter({ !$0.zh.isEmpty }).randomElement() else { return nil }
+        let ch = JapaneseText.chunks(ex.ja, target: 5, keep: ex.hit)
+        guard ch.count >= 3 else { return nil }
+        let explain = "\(g.pattern)：\(g.meaning)\n接续：\(g.connection)\n\(g.nuance)\n例：\(ex.ja)\n　　\(ex.zh)"
+        return Question(kind: .reorder, skill: .grammar, itemKey: g.key, title: "句子重组",
+                        prompt: ex.zh, subPrompt: "把词块排成正确的句子", answers: [ex.ja],
+                        explanation: explain, chunks: ch, xp: 14)
+    }
+
     static func grammarErrorFix(_ g: GrammarItem, _ example: GrammarExample? = nil) -> Question? {
         guard let m = g.mistake, let ex = example ?? g.examples.randomElement() else { return nil }
         let explain = "\(g.pattern)：\(g.meaning)\n接续：\(g.connection)\n\(g.nuance)\n例：\(ex.ja)\n　　\(ex.zh)"

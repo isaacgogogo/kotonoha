@@ -232,14 +232,15 @@ struct SpeakButton: View {
     let text: String
     var speaker = "F"
     @EnvironmentObject var speech: SpeechService
+    @ObservedObject private var store = UserStore.shared
     var body: some View {
-        // 中文不朗读（日语语音读中文是一串怪音）
-        if !JapaneseText.looksChinese(text) {
+        // 中文不朗读（日语语音读中文是一串怪音）；语音关闭时隐藏朗读按钮
+        if store.state.settings.voiceOn && !JapaneseText.looksChinese(text) {
             Button { speech.speak(text, speaker: speaker, seed: text) } label: {
                 Image(systemName: "speaker.wave.2.fill")
             }
             .buttonStyle(.gameLink)
-            .help(speech.naturalAvailable ? "朗读" : "朗读（系统语音，建议在设置中配置自然语音）")
+            .help(speech.hasVoiceSource ? "朗读" : "朗读（系统语音，建议在设置中配置自然语音）")
         }
     }
 }

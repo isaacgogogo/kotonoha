@@ -101,9 +101,17 @@ final class SpeechService: NSObject, ObservableObject, AVAudioPlayerDelegate, AV
         return s.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "、")))
     }
 
-    /// 是否具备“自然”的语音来源（听力功能开关）
-    var naturalAvailable: Bool {
+    /// 主界面语音总开关
+    var voiceOn: Bool { UserStore.shared.state.settings.voiceOn }
+
+    /// 是否有可用的自然语音来源（不考虑总语音开关）
+    var hasVoiceSource: Bool {
         Self.hasBundledSpeech || azureConfigured || (UserStore.shared.state.settings.allowSystemVoice && !bestSystemVoices.isEmpty)
+    }
+
+    /// 是否具备“自然”的语音来源且语音开关已开启（听力功能开关）
+    var naturalAvailable: Bool {
+        voiceOn && hasVoiceSource
     }
 
     // MARK: 声音分配
@@ -151,6 +159,7 @@ final class SpeechService: NSObject, ObservableObject, AVAudioPlayerDelegate, AV
 
     func play(_ lines: [ListeningLine], seed: String, slow: Bool = false, owner o: UUID? = nil) {
         stop()
+        guard voiceOn else { return }
         TownieVoice.shared.stop()   // 放录音时让角色闭嘴
         owner = o
         isPlaying = true
@@ -262,6 +271,7 @@ final class SpeechService: NSObject, ObservableObject, AVAudioPlayerDelegate, AV
     /// 设置界面试听
     func preview(_ identifier: String, speaker: String) {
         stop()
+        guard voiceOn else { return }
         let u = AVSpeechUtterance(string: speaker == "M" ? "すみません、この近くに郵便局はありますか。" : speaker == "N" ? "では、問題を始めます。会話を聞いて、正しい答えを選んでください。" : "はい、ございます。この道をまっすぐ行って、二つ目の角を右に曲がってください。")
         u.voice = identifier.isEmpty ? systemVoice(for: speaker) : AVSpeechSynthesisVoice(identifier: identifier)
         u.rate = Float(UserStore.shared.state.settings.speechRate)

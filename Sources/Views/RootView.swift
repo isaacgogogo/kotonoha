@@ -474,6 +474,32 @@ struct GameHUD: View {
             .help("当前场景：\(area?.nameJa ?? "") · 点击切换场景")
             HUDChip { Text("🔥").grayscale(studied ? 0 : 0.9); Text("\(store.state.streak)").foregroundStyle(studied ? .orange : .secondary).contentTransition(.numericText(value: Double(store.state.streak))) }
                 .help(studied ? "连续学习天数（今天已完成）" : "连续学习天数：今天还没学")
+            let voiceOn = store.state.settings.voiceOn
+            Button {
+                let next = !voiceOn
+                store.update { $0.settings.voiceOn = next }
+                if !next {
+                    SpeechService.shared.stop()
+                    TownieVoice.shared.stop()
+                } else {
+                    SFX.play(.tap)
+                }
+                SpeechService.shared.objectWillChange.send()
+                LessonPlan.shared.invalidate()
+                LessonPlan.shared.rebuildNow()
+            } label: {
+                HUDChip {
+                    Image(systemName: voiceOn ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                        .foregroundStyle(voiceOn ? Theme.matcha : .secondary)
+                    if !compact {
+                        Text(voiceOn ? "语音开" : "静音")
+                            .foregroundStyle(voiceOn ? GameColors.ink : .secondary)
+                    }
+                }
+            }
+            .buttonStyle(.gamePlain)
+            .help(voiceOn ? "点击关闭语音（静音，且不再出现听力和语音题）" : "当前已静音，点击开启语音与听力/语音题")
+            .accessibilityLabel(voiceOn ? "关闭语音" : "开启语音")
             if !compact {
                 Button { router.nav = .settings } label: {
                     HUDChip { Image(systemName: "gearshape.fill") }

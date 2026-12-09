@@ -14,7 +14,8 @@ struct SessionView: View {
     @State private var xpGained = 0
     @State private var newItems = 0
     @State private var sealed: [String] = []
-    @State private var results: [(key: String, ok: Bool)] = []
+    @State private var results: [(key: String?, level: Int?, kind: QKind, ok: Bool)] = []
+    @State private var placementStoppedLevel: Int? = nil
     @State private var start = Date()
     @State private var lastTick = Date()
     @State private var finished = false
@@ -144,7 +145,8 @@ struct SessionView: View {
                     } else if finished || steps.isEmpty {
                         SessionResultView(session: session, correct: correct, answered: answered, xp: xpGained,
                                           newItems: newItems, sealed: sealed, seconds: Int(Date().timeIntervalSince(start)),
-                                          readinessBefore: readinessBefore, bossWon: isBoss ? bossWon : nil) {
+                                          readinessBefore: readinessBefore, bossWon: isBoss ? bossWon : nil,
+                                          placementStoppedLevel: session.mode == .placement ? placementStoppedLevel : nil) {
                             router.session = nil
                         }
                         .padding(compact ? 16 : 26)
@@ -518,17 +520,41 @@ struct SessionView: View {
             }
         }
 
-        if let key = q.itemKey {
-            results.append((key, v.ok))
-            if session.mode != .placement {
-                let wasNew = StudyLoad.apply(q, v, answer: ans)
-                if wasNew { newItems += 1; var d = store.today; d.newItems += 1; store.today = d }
-                else { var d = store.today; d.reviews += 1; store.today = d }
-                if v.ok {
-                    if store.hitYokai(key) { sealed.append(store.state.yokai[key]?.name ?? key); SFX.play(.seal) }
-                } else {
-                    store.spawnYokai(for: key, wrongAnswer: ans)
+        if session.mode == .placement {
+            let lv = q.level ?? ContentLibrary.shared.level(forKey: q.itemKey)
+            results.append((q.itemKey, lv, q.kind, v.ok))
+            if let lv {
+                let levelQs: [Question] = session.steps.compactMap {
+                    if case .question(let sq) = $0,
+                       (sq.level ?? ContentLibrary.shared.level(forKey: sq.itemKey)) == lv {
+                        return sq
+                    }
+                    return nil
                 }
+                let totalWeight = levelQs.reduce(0.0) { $0 + Planner.placementWeight(for: $1.kind) }
+                let lvResults = results.filter { $0.level == lv }
+                let wrongResults = lvResults.filter { !$0.ok }
+                let wrongWeight = wrongResults.reduce(0.0) { $0 + Planner.placementWeight(for: $1.kind) }
+                let okWeight = lvResults.filter(\.ok).reduce(0.0) { $0 + Planner.placementWeight(for: $1.kind) }
+                // 1) 当前级别错题权重达到 40% 且错满 2 题以上：立刻提前结束
+                // 2) 当前级别题目全部做完但加权得分未达 75%：不再继续测更高级别
+                let failEarly = wrongResults.count >= 2 && totalWeight > 0 && wrongWeight >= totalWeight * 0.4
+                let failLevel = !levelQs.isEmpty && lvResults.count >= levelQs.count && totalWeight > 0 && (okWeight / totalWeight) < 0.75
+                if failEarly || failLevel {
+                    placementStoppedLevel = lv
+                    store.markStudied()
+                    finish()
+                    return
+                }
+            }
+        } else if let key = q.itemKey {
+            let wasNew = StudyLoad.apply(q, v, answer: ans)
+            if wasNew { newItems += 1; var d = store.today; d.newItems += 1; store.today = d }
+            else { var d = store.today; d.reviews += 1; store.today = d }
+            if v.ok {
+                if store.hitYokai(key) { sealed.append(store.state.yokai[key]?.name ?? key); SFX.play(.seal) }
+            } else {
+                store.spawnYokai(for: key, wrongAnswer: ans)
             }
         }
         if isBoss {
@@ -598,8 +624,8 @@ struct SessionView: View {
     func finish() {
         tick()
         finished = true
-        // 标记听力完成
-        for s in steps {
+        // 标记听力完成（提前结束时只标记已做到的步骤）
+        for s in steps.prefix(index + 1) {
             if case .question(let q) = s, q.kind == .listen,
                let item = ContentLibrary.shared.listening.first(where: { $0.id == q.audioSeed }) {
                 store.update { if !$0.listeningDone.contains(item.id) { $0.listeningDone.append(item.id) } }
@@ -854,8 +880,10 @@ struct StoryView: View {
                         HStack(alignment: .top) {
                             JPText(text: s.text, size: 19)
                             if let t = Cast.byName(s.speaker) {
-                                Button { TownieVoice.shared.say(t, Line(s.text, s.zh)) } label: { Image(systemName: "speaker.wave.2.fill") }
-                                    .buttonStyle(.gameLink).help("\(t.name)的语音")
+                                if UserStore.shared.state.settings.voiceOn {
+                                    Button { TownieVoice.shared.say(t, Line(s.text, s.zh)) } label: { Image(systemName: "speaker.wave.2.fill") }
+                                        .buttonStyle(.gameLink).help("\(t.name)的语音")
+                                }
                             } else {
                                 SpeakButton(text: s.text, speaker: gender(s.speaker))
                             }
@@ -903,6 +931,7 @@ struct SessionResultView: View {
     let seconds: Int
     let readinessBefore: Double
     let bossWon: Bool?
+    var placementStoppedLevel: Int? = nil
     let close: () -> Void
     @EnvironmentObject var store: UserStore
 
@@ -914,7 +943,17 @@ struct SessionResultView: View {
                 Text(won ? "这个场景结业了，额外获得 200 XP" : "正确率需要 ≥ 70%，复习一下再来挑战吧").foregroundStyle(.secondary)
             } else if session.mode == .placement {
                 Text("🧭 诊断完成").font(.largeTitle.weight(.heavy))
-                Text(String(format: "答对 %d/%d。估计你的水平在 N%d 左右，会从这一级开始学；答对的内容已直接加入复习。", correct, answered, Planner.startLevel)).foregroundStyle(.secondary)
+                if let stopped = placementStoppedLevel {
+                    Text(stopped == 5
+                         ? "在 N5 阶段错题较多，已提前结束诊断（答对 \(correct)/\(answered)）。判定当前水平在 N5 以下，会从 N5 开始打基础；答对的内容已直接加入复习。"
+                         : "在 N\(stopped) 阶段错题较多，已提前结束诊断（答对 \(correct)/\(answered)）。判定当前水平在 N\(stopped) 以下，会从 N\(stopped) 开始学；答对的内容已直接加入复习。")
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                } else {
+                    Text(String(format: "答对 %d/%d。估计你的水平在 N%d 左右，会从这一级开始学；答对的内容已直接加入复习。", correct, answered, Planner.startLevel))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
                 CardBox {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("觉得不准？可以自己改起点（以后在设置里也能改）").font(.headline)

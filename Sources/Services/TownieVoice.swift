@@ -59,7 +59,7 @@ final class TownieVoice: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     /// 角色说一句话（找不到录音时，如果配置了 Azure 就当场录一句并保存）
     func say(_ t: Townie, _ l: Line) {
-        guard enabled, !UserStore.shared.state.settings.focusMode else { return }
+        guard UserStore.shared.state.settings.voiceOn, enabled, !UserStore.shared.state.settings.focusMode else { return }
         // 正在放题目录音/朗读时角色不说话，免得盖住听力内容
         guard !SpeechService.shared.isPlaying else { return }
         if let u = localURL(t.id, l.ja) { play(u, id: t.id); return }

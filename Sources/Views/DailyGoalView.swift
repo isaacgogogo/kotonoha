@@ -112,5 +112,6 @@ struct StartLevelPicker: View {
         store.update { $0.settings.startLevel = l == 5 ? 0 : l }
         Planner.resetVocabOrder()
         LessonPlan.shared.invalidate()
+        LessonPlan.shared.rebuildNow()
     }
 }

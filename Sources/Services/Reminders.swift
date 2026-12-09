@@ -37,7 +37,7 @@ enum SFX {
     private static var cache: [Sound: SFXPlayer] = [:]
 
     static func play(_ s: Sound) {
-        guard UserStore.sharedSoundOn else { return }
+        guard UserStore.sharedSoundOn, UserStore.sharedVoiceOn else { return }
         let snd: SFXPlayer
         if let c = cache[s] {
             snd = c
@@ -72,6 +72,9 @@ enum SFX {
 extension UserStore {
     nonisolated static var sharedSoundOn: Bool {
         MainActor.assumeIsolated { UserStore.shared.state.settings.soundOn }
+    }
+    nonisolated static var sharedVoiceOn: Bool {
+        MainActor.assumeIsolated { UserStore.shared.state.settings.voiceOn }
     }
     nonisolated static var sharedSFXVolume: Double {
         MainActor.assumeIsolated { UserStore.shared.state.settings.sfxVolume }
