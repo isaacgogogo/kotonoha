@@ -13,7 +13,7 @@ struct KotonohaApp: App {
     }
 
     var body: some Scene {
-        WindowGroup("言の場") {
+        WindowGroup("言の葉町") {
             RootView()
                 .modifier(CompactDetector())
                 .environmentObject(store)
@@ -56,7 +56,7 @@ struct KotonohaApp: App {
                 .environmentObject(speech)
                 .environmentObject(ai)
         } label: {
-            Label("言の葉", systemImage: "character.book.closed.ja")
+            Label("言の葉町", systemImage: "character.book.closed.ja")
         }
         .menuBarExtraStyle(.window)
 

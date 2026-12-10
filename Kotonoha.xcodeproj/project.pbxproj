@@ -731,7 +731,7 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "言の場";
+				INFOPLIST_KEY_CFBundleDisplayName = "言の葉町";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "口语题需要用麦克风录下你的发音来打分。";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "用系统语音识别判断你的日语口语读得对不对。";
@@ -826,7 +826,7 @@
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "言の場";
+				INFOPLIST_KEY_CFBundleDisplayName = "言の葉町";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "口语题需要用麦克风录下你的发音来打分。";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "用系统语音识别判断你的日语口语读得对不对。";
@@ -848,7 +848,7 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "言の場";
+				INFOPLIST_KEY_CFBundleDisplayName = "言の葉町";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "口语题需要用麦克风录下你的发音来打分。";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "用系统语音识别判断你的日语口语读得对不对。";
@@ -877,7 +877,7 @@
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "言の場";
+				INFOPLIST_KEY_CFBundleDisplayName = "言の葉町";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "口语题需要用麦克风录下你的发音来打分。";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "用系统语音识别判断你的日语口语读得对不对。";

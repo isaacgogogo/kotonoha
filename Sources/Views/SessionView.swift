@@ -251,7 +251,7 @@ struct SessionView: View {
         }
         .animation(.easeInOut(duration: 0.3), value: combo >= 3)
         .onReceive(timer) { _ in tick() }
-        .onDisappear { tick(); speech.stop() }
+        .onDisappear { tick(); speech.stop(); TownieVoice.shared.stop() }
         .confirmationDialog("确定退出吗？已完成的部分会保存。", isPresented: $confirmQuit) {
             Button("退出", role: .destructive) { tick(); router.session = nil }
         }
@@ -352,20 +352,41 @@ struct SessionView: View {
         return rest + pendingRetry.count
     }
 
+    private func shouldSkipSnoozed(_ step: SessionStep) -> Bool {
+        guard case .question(let q) = step else { return false }
+        if (q.kind == .listen || q.kind == .dictation) && Listening.isSnoozed && session.mode != .practice("listen") {
+            return true
+        }
+        if q.kind == .speak && Speaking.snoozedUntil > Date() {
+            return true
+        }
+        return false
+    }
+
     func next() {
         tick()
+        TownieVoice.shared.stop()
         withAnimation(.easeInOut(duration: 0.2)) {
-            if index + 1 >= steps.count {
+            var nextIdx = index + 1
+            while nextIdx < steps.count && shouldSkipSnoozed(steps[nextIdx]) {
+                nextIdx += 1
+            }
+            if nextIdx >= steps.count {
                 if !pendingRetry.isEmpty {
+                    let filtered = pendingRetry.filter { !shouldSkipSnoozed(.question($0)) }
+                    pendingRetry = []
+                    if filtered.isEmpty {
+                        endMain()
+                        return
+                    }
                     // 到关末了：把做错的题接到后面再做一轮
                     if !extraSteps.contains(where: { if case .section = $0 { return true } else { return false } }) {
-                        extraSteps.append(.section(title: "错题重做", emoji: "🔁", detail: "刚才做错的 \(pendingRetry.count) 个知识点换个题型再考一次，做对才算过关"))
+                        extraSteps.append(.section(title: "错题重做", emoji: "🔁", detail: "刚才做错的 \(filtered.count) 个知识点换个题型再考一次，做对才算过关"))
                     }
-                    extraSteps += pendingRetry.map { .question($0) }
-                    pendingRetry = []
-                    index += 1
+                    extraSteps += filtered.map { .question($0) }
+                    index = steps.count - filtered.count
                 } else { endMain() }
-            } else { index += 1 }
+            } else { index = nextIdx }
         }
         if wavesOn, waveStarts.contains(index) { waveCleared(currentWave - 1) }
     }
@@ -599,22 +620,19 @@ struct SessionView: View {
         // 主持角色按自己的性格说话（台词在 Cast.swift）
         let h = host
         var line: (Expr, Line)?
-        var voice: Line?      // 录好的原句（显示时会加上连击数）
         if ok {
             wrongStreak = 0
             switch combo {
-            case 3, 5, 8: if let l = h.combo.randomElement() { line = (.excited, Line("\(combo)連続！" + l.ja, "连对 \(combo) 题！" + l.zh)); voice = l }
-            case 10: if let l = h.combo.randomElement() { line = (.excited, Line("10連続！" + l.ja, "连对 10 题！进入认真模式，XP×1.5")); voice = l }
-            case 15, 20, 30: if let l = h.combo.randomElement() { line = (.excited, Line("\(combo)連続！" + l.ja, "连对 \(combo) 题！" + l.zh)); voice = l }
+            case 3, 5, 8: if let l = h.combo.randomElement() { line = (.excited, Line("\(combo)連続！" + l.ja, "连对 \(combo) 题！" + l.zh)) }
+            case 10: if let l = h.combo.randomElement() { line = (.excited, Line("10連続！" + l.ja, "连对 10 题！进入认真模式，XP×1.5")) }
+            case 15, 20, 30: if let l = h.combo.randomElement() { line = (.excited, Line("\(combo)連続！" + l.ja, "连对 \(combo) 题！" + l.zh)) }
             default: break
             }
         } else {
             wrongStreak += 1
-            if wrongStreak == 3, let l = h.wrong.randomElement() { line = (.sad, l); voice = l }
+            if wrongStreak == 3, let l = h.wrong.randomElement() { line = (.sad, l) }
         }
         guard let l = line else { return }
-        // 题目反馈本身也会说话，连击鼓励晚一点再出声，免得两句叠在一起
-        if let v = voice { DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { TownieVoice.shared.say(h, v) } }
         cheerID += 1
         let my = cheerID
         withAnimation(.spring(response: 0.35)) { cheer = (h, l.0, l.1) }

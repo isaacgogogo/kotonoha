@@ -159,9 +159,6 @@ struct RootView: View {
             }
         }
         .onAppear {
-            #if os(macOS)
-            GameCursor.install()
-            #endif
             CloudSync.shared.start()
             syncAppBadge()
             DispatchQueue.main.async { checkDailyGoal()
@@ -170,7 +167,6 @@ struct RootView: View {
             #if os(macOS)
             if CommandLine.arguments.contains("-forceDark") { NSApp.appearance = NSAppearance(named: .darkAqua) }
             if CommandLine.arguments.contains("-forceLight") { NSApp.appearance = NSAppearance(named: .aqua) }
-            CursorSheet.renderIfRequested()
             IconSheet.renderIfRequested()
             #endif
             // 调试：-nav <页面> 直接打开某一页；-skipPlacement 跳过入学诊断
@@ -266,7 +262,7 @@ struct RootView: View {
                 case .home:
                     if store.state.placementDone { HomeView() }
                     else if compact { ScrollView { WelcomeView() } }
-                    else { WelcomeView().frame(maxWidth: 680) }
+                    else { ScrollView { WelcomeView().frame(maxWidth: 680).frame(maxWidth: .infinity) } }
                 case .cast: CastView()
                 case .map: TownMapView()
                 case .yokai: YokaiView()
@@ -341,7 +337,7 @@ struct GameSidebar: View {
         VStack(spacing: 0) {
             // 标志
             VStack(spacing: 2) {
-                Text("言の場")
+                Text("言の葉町")
                     .font(.custom(Theme.jpFont, size: 26).weight(.heavy))
                     .foregroundStyle(GameColors.ink)
                 Text("KOTONOHA TOWN · \(ContentLibrary.shared.area(week: Planner.currentWeek)?.name ?? "")篇")
@@ -507,6 +503,7 @@ struct GameHUD: View {
                     SpeechService.shared.stop()
                     TownieVoice.shared.stop()
                 } else {
+                    Listening.clearSnooze()
                     SFX.play(.tap)
                 }
                 SpeechService.shared.objectWillChange.send()

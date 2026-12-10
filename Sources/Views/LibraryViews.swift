@@ -359,11 +359,13 @@ struct ListeningCenterView: View {
             pendingAction = action
             showVoiceAlert = true
         } else {
+            Listening.clearSnooze()
             action()
         }
     }
 
     func enableVoice() {
+        Listening.clearSnooze()
         store.update { $0.settings.voiceOn = true }
         SpeechService.shared.objectWillChange.send()
         LessonPlan.shared.invalidate()

@@ -22,7 +22,7 @@ struct QuestionView: View {
     @State private var shake: CGFloat = 0
     @State private var praise = ""
     @State private var hostLine: Line?
-    @State private var skippedSpeak = false
+    @State private var skippedAudio = false
     @Environment(\.host) private var envHost
     @State private var lockedHost: Townie?
     /// 本题的主持角色：锁定在本题出现时的主持角色，切题动画期间不跳变
@@ -73,13 +73,13 @@ struct QuestionView: View {
             if hostLine == nil, !host.intro.isEmpty, q.id.hashValue & 1 == 0 {
                 hostLine = host.intro.randomElement()
                 // 听力 / 听写题要放题目录音，开场白就不出声了
-                if !examMode, q.kind != .listen, q.kind != .dictation, q.kind != .speak, let l = hostLine { TownieVoice.shared.say(host, l) }
+                if !examMode, q.kind != .listen, q.kind != .dictation, q.kind != .speak, let l = hostLine { TownieVoice.shared.say(host, l, owner: q.id) }
             }
             if q.kind == .listen || q.kind == .dictation { playAudio() }
             if q.kind == .speak && !examMode { speech.speak(q.prompt, seed: q.prompt) }   // 先听一遍标准发音
             focusInput()
         }
-        .onDisappear { speech.stop(owner: q.id) }
+        .onDisappear { speech.stop(owner: q.id); TownieVoice.shared.stop(owner: q.id) }
     }
 
     /// 进入新题时让输入框拿到焦点。切题有过场动画，窗口还没把新输入框挂上时设焦点会落空，所以分几次补一下。
@@ -120,7 +120,15 @@ struct QuestionView: View {
                         Button { playAudio(slow: true) } label: { Label("慢速", systemImage: "tortoise.fill") }
                         if speech.isPlaying { Button("停止") { speech.stop() } }
                     }
-                    Text("已播放 \(played) 次").font(.caption).foregroundStyle(.secondary)
+                    HStack(spacing: 12) {
+                        Text("已播放 \(played) 次").font(.caption).foregroundStyle(.secondary)
+                        if !examMode && verdict == nil {
+                            Spacer()
+                            Button("现在不方便听语音") { skipListening() }
+                                .buttonStyle(.gameLink)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
                 }
                 if q.kind == .listen { JPText(text: q.prompt, size: 20, furigana: !promptIsChinese).padding(.top, 6) }
                 else { Text(q.prompt).font(.title3) }
@@ -156,8 +164,8 @@ struct QuestionView: View {
                 finishVerdict(v)
             } skip: {
                 Speaking.snooze()
-                skippedSpeak = true
-                finishVerdict(Verdict(ok: true, feedback: "已跳过。1 小时内不会再出口语题（可在设置里关闭口语题）"))
+                skippedAudio = true
+                finishVerdict(Verdict(ok: true, feedback: "已跳过。1 小时内不会再出口语题"))
             }
         case .choice, .listen:
             VStack(spacing: 10) {
@@ -432,10 +440,10 @@ struct QuestionView: View {
         var v = v
         if v.ok && showHint && !q.hint.isEmpty { v.assisted = true }   // 看了提示才答对：按“困难”记
         praise = (v.ok ? Praise.correct : Praise.wrong).randomElement()!
-        hostLine = skippedSpeak ? Line("了解！また今度な", "了解！下次再练") : (v.ok ? host.correct : host.wrong).randomElement()
+        hostLine = skippedAudio ? Line("了解！また今度な", "了解！下次再练") : (v.ok ? host.correct : host.wrong).randomElement()
         // 听力 / 听写题全程不让角色出声（只显示文字），免得和录音混在一起
         if let l = hostLine, q.kind != .listen, q.kind != .dictation {
-            let h = host; DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { TownieVoice.shared.say(h, l) }
+            TownieVoice.shared.sayAfter(0.35, host, l, owner: q.id)
         }
         withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) { verdict = v }
         if !v.ok { withAnimation(.linear(duration: 0.45)) { shake += 1 } }
@@ -505,7 +513,7 @@ struct QuestionView: View {
     // MARK: 反馈
 
     func feedback(_ v: Verdict) -> some View {
-        let tint: Color = skippedSpeak ? .secondary : v.ok ? .green : (revealed ? .orange : .red)
+        let tint: Color = skippedAudio ? .secondary : v.ok ? .green : (revealed ? .orange : .red)
         let showAnswer = !v.ok && !revealed && !q.answerText.isEmpty && !v.feedback.contains(q.answerText)
         return VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 12) {
@@ -594,6 +602,16 @@ struct QuestionView: View {
     func playAudio(slow: Bool = false) {
         played += 1
         speech.play(q.audio, seed: q.audioSeed, slow: slow, owner: q.id)
+    }
+
+    func skipListening() {
+        speech.stop()
+        Listening.snooze()
+        SpeechService.shared.objectWillChange.send()
+        LessonPlan.shared.invalidate()
+        LessonPlan.shared.rebuildNow()
+        skippedAudio = true
+        finishVerdict(Verdict(ok: true, feedback: "已跳过。1 小时内不会再出语音题"))
     }
 }
 

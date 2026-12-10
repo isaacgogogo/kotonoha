@@ -29,6 +29,7 @@ struct MinutesPicker: View {
                 Text(Planner.minutesText(minutes)).monospacedDigit().bold().lineLimit(1).fixedSize().frame(minWidth: 70, alignment: .trailing)
             }
             Text(detail).font(.callout).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -36,8 +37,10 @@ struct MinutesPicker: View {
         let budget = UserStore.shared.state.settings.reviewBudgetMinutes
         let capMinutes = Int((Double(budget) / 0.9).rounded(.up))
         var s: String
-        if minutes < capMinutes {
+        if minutes < budget {
             s = "时间少于复习预算（\(budget) 分钟），新学会相应放慢，保证每天能把复习做完。"
+        } else if minutes < capMinutes {
+            s = "时间接近复习预算（\(budget) 分钟），新学会按预算稳步推进，保证每天能把复习做完。"
         } else {
             s = "新学数量由复习预算（\(budget) 分钟）决定：超过约 \(Planner.minutesText(capMinutes)) 后，加时间不会加快新学，避免复习越积越多。想学得更快，请在设置里调高复习预算。"
         }

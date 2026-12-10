@@ -13,7 +13,10 @@ final class TownieVoice: NSObject, ObservableObject, AVAudioPlayerDelegate {
     @AppStorage("townieVoiceOn") var enabled = true
     /// 正在说话的角色（头像据此对口型）
     @Published private(set) var speakingID: String?
+    /// 当前播放或待播语音所属的题目/视图；离开时只停自己的，不误伤新题
+    private(set) var owner: UUID?
     private var player: AVAudioPlayer?
+    private var pendingWork: DispatchWorkItem?
 
     static let dir: URL = {
         let d = Persistence.dir.appendingPathComponent("Voices", isDirectory: true)
@@ -45,17 +48,43 @@ final class TownieVoice: NSObject, ObservableObject, AVAudioPlayerDelegate {
     }
 
     /// 角色说一句话（优先播内置录音，未内置时用系统日语语音兜底）
-    func say(_ t: Townie, _ l: Line) {
+    func say(_ t: Townie, _ l: Line, owner o: UUID? = nil) {
+        pendingWork?.cancel(); pendingWork = nil
         guard UserStore.shared.state.settings.voiceOn, enabled, !UserStore.shared.state.settings.focusMode else { return }
         // 正在放题目录音/朗读时角色不说话，免得盖住听力内容
         guard !SpeechService.shared.isPlaying else { return }
+        owner = o
         if let u = localURL(t.id, l.ja) { play(u, id: t.id); return }
         guard UserStore.shared.state.settings.allowSystemVoice else { return }
         let sp = Self.maleIDs.contains(t.id) ? "M" : "F"
         SpeechService.shared.speak(Self.clean(l.ja), speaker: sp, seed: t.id)
     }
 
-    func stop() { player?.stop(); speakingID = nil }
+    /// 延迟播放一句台词（切题或调用 stop 时会自动取消，不会串到下一题）
+    func sayAfter(_ delay: TimeInterval, _ t: Townie, _ l: Line, owner o: UUID? = nil) {
+        pendingWork?.cancel()
+        owner = o
+        let work = DispatchWorkItem { [weak self] in
+            Task { @MainActor in
+                guard let self else { return }
+                if let o, self.owner != o { return }
+                self.pendingWork = nil
+                self.say(t, l, owner: o)
+            }
+        }
+        pendingWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+    }
+
+    func stop() {
+        pendingWork?.cancel(); pendingWork = nil
+        player?.stop(); speakingID = nil; owner = nil
+    }
+
+    /// 只在当前播放或待播属于 owner 时才停止
+    func stop(owner o: UUID) {
+        if owner == o { stop() }
+    }
 
     private func play(_ u: URL, id: String) {
         player?.stop()

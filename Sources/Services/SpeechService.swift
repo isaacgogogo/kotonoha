@@ -2,6 +2,17 @@ import Foundation
 import AVFoundation
 import CryptoKit
 
+/// 听力/听写题“现在不方便听语音”（多邻国式：跳过后一小时内不再出语音题）
+enum Listening {
+    static var snoozedUntil: Date {
+        get { Date(timeIntervalSince1970: UserDefaults.standard.double(forKey: "listenSnoozeUntil")) }
+        set { UserDefaults.standard.set(newValue.timeIntervalSince1970, forKey: "listenSnoozeUntil") }
+    }
+    static var isSnoozed: Bool { snoozedUntil > Date() }
+    static func snooze(hours: Double = 1) { snoozedUntil = Date().addingTimeInterval(hours * 3600) }
+    static func clearSnooze() { snoozedUntil = .distantPast }
+}
+
 /// 语音：优先使用 App 内置语音，未内置的内容使用系统日语语音兜底。
 @MainActor
 final class SpeechService: NSObject, ObservableObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate {
@@ -107,9 +118,9 @@ final class SpeechService: NSObject, ObservableObject, AVAudioPlayerDelegate, AV
         Self.hasBundledSpeech || (UserStore.shared.state.settings.allowSystemVoice && !japaneseVoices.isEmpty)
     }
 
-    /// 是否具备可用语音来源且语音开关已开启（听力功能开关）
+    /// 是否具备可用语音来源、语音开关已开启且未处于 1 小时暂停期（听力功能开关）
     var naturalAvailable: Bool {
-        voiceOn && hasVoiceSource
+        voiceOn && hasVoiceSource && !Listening.isSnoozed
     }
 
     // MARK: 播放

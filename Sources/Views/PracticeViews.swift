@@ -737,8 +737,6 @@ struct SettingsView: View {
             }
             Section("语音（听力）") {
                 Text("App 已内置离线自然人声语音，未内置的内容自动使用系统日语语音兜底。").font(.caption).foregroundStyle(.secondary)
-                Toggle("使用系统自带的日语语音兜底", isOn: Binding(get: { store.state.settings.allowSystemVoice }, set: { v in store.update { $0.settings.allowSystemVoice = v } }))
-                TownieVoiceSetting()
                 Text("已安装：\(speech.systemVoiceQualityText)").font(.caption).foregroundStyle(.secondary)
                 voicePicker("女声", \.voiceFemale, "F")
                 voicePicker("男声", \.voiceMale, "M")
@@ -876,7 +874,7 @@ struct QuickReviewView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("言の葉 · 快速复习").font(.headline)
+                Text("言の葉町 · 快速复习").font(.headline)
                 Spacer()
                 Text("🔥\(store.state.streak)  到期 \(Planner.dueKeys().count)").font(.caption).foregroundStyle(.secondary)
             }
@@ -913,14 +911,3 @@ struct QuickReviewView: View {
 }
 
 
-/// 小镇伙伴语音开关 + 口语题开关
-struct TownieVoiceSetting: View {
-    @AppStorage("townieVoiceOn") var on = true
-    @AppStorage("speakQuestionsOn") var speakOn = true
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Toggle("人物说话时播放语音", isOn: $on)
-            Toggle("出口语题（用麦克风跟读，系统语音识别打分）", isOn: Binding(get: { speakOn }, set: { speakOn = $0; Speaking.on = $0; if $0 { Speaking.snoozedUntil = .distantPast } }))
-        }
-    }
-}

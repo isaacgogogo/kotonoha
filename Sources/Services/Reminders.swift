@@ -19,7 +19,7 @@ enum Reminders {
             content.title = "コトネ：今日の委託が届いたにゃ！"
             content.body = ["今天的场景单词和错题在等你～ 30 分钟也好，一起学吧！",
                             "连续打卡不要断哦！今天的剧情更新了。",
-                            "今天也来说几句日语吧，打开言の場看看。"].randomElement()!
+                            "今天也来说几句日语吧，打开言の葉町看看。"].randomElement()!
             content.sound = .default
             var dc = DateComponents(); dc.hour = hour; dc.minute = minute
             let req = UNNotificationRequest(identifier: "daily", content: content,
