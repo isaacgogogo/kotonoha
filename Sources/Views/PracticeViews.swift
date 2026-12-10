@@ -1,179 +1,6 @@
 import SwiftUI
 import Charts
 
-// MARK: - NPC 对话
-
-struct ChatView: View {
-    @EnvironmentObject var store: UserStore
-    @EnvironmentObject var ai: ClaudeService
-    @EnvironmentObject var speech: SpeechService
-    @State private var areaWeek = 1
-    @State private var history: [ChatMessage] = []
-    @State private var input = ""
-    @State private var busy = false
-    @State private var achieved = false
-    @State private var err = ""
-    @State private var confirmRestart = false
-    @State private var loaded = false
-
-    var area: TownArea? { ContentLibrary.shared.area(week: areaWeek) }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            AdaptiveRow {
-                PageTitle(.chat, "场景对话")
-                Spacer()
-                Picker("场景", selection: $areaWeek) {
-                    ForEach(ContentLibrary.shared.areas) { a in Text("\(a.emoji) \(a.nameJa)").tag(a.week) }
-                }.adaptiveWidth(220)
-                Button("重新开始") {
-                    if history.isEmpty { restart() } else { confirmRestart = true }
-                }
-                .disabled(busy)
-            }
-            if let a = area {
-                CardBox {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("👤 \(a.npc)").font(.headline)
-                        Text("任务：\(a.chatScenario)").font(.callout)
-                        if achieved { Text("🎉 任务完成！+50 XP").foregroundStyle(.green).bold() }
-                    }
-                }
-            }
-            if !ai.available {
-                Text("场景对话需要 AI。请在设置中填写 API Key。").foregroundStyle(.orange)
-            }
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 10) {
-                        ForEach(Array(history.enumerated()), id: \.element.id) { i, m in
-                            HStack(alignment: .top) {
-                                if m.role == "user" { Spacer(minLength: 80) }
-                                VStack(alignment: m.role == "user" ? .trailing : .leading, spacing: 4) {
-                                    HStack(alignment: .center, spacing: 8) {
-                                        Text(m.text).font(.custom(Theme.jpFont, size: 17)).textSelection(.enabled)
-                                        if m.role == "assistant" { SpeakButton(text: m.text, speaker: "F") }
-                                    }
-                                    .padding(10)
-                                    .background(RoundedRectangle(cornerRadius: 12).fill(m.role == "user" ? Theme.indigo.opacity(0.15) : Color.secondary.opacity(0.1)))
-                                    if !m.zh.isEmpty { Text(m.zh).font(.caption).foregroundStyle(.secondary) }
-                                    if !m.fix.isEmpty { Text("✏️ " + m.fix).font(.caption).foregroundStyle(.orange).textSelection(.enabled) }
-                                }
-                                if m.role != "user" { Spacer(minLength: 80) }
-                            }.id(i)
-                        }
-                        if busy { ProgressView().controlSize(.small) }
-                    }.padding(4)
-                }
-                .onChange(of: history.count) { _, n in
-                    guard n > 0 else { return }
-                    withAnimation { proxy.scrollTo(n - 1, anchor: .bottom) }
-                }
-            }
-            if !err.isEmpty { Text(err).foregroundStyle(.red).font(.caption) }
-            HStack {
-                TextField("用日语回复…（⏎ 发送）", text: $input).textFieldStyle(GameTextFieldStyle()).font(.custom(Theme.jpFont, size: 17))
-                    .onSubmit { send() }.disabled(!ai.available || busy)
-                Button("发送") { send() }.buttonStyle(.game).disabled(input.isEmpty || busy)
-            }
-        }
-        .pagePadding()
-        .onAppear {
-            if !loaded {
-                loaded = true
-                areaWeek = min(Planner.currentWeek, ContentLibrary.shared.areas.count)
-            }
-            loadScene(areaWeek)
-        }
-        .onChange(of: areaWeek) { _, w in loadScene(w) }
-        .confirmationDialog("确定要清空当前场景的对话记录并重新开始吗？", isPresented: $confirmRestart) {
-            Button("清空并重新开始", role: .destructive) { restart() }
-        }
-    }
-
-    func loadScene(_ week: Int) {
-        err = ""
-        if let saved = store.state.chatLogs[String(week)], !saved.messages.isEmpty {
-            history = saved.messages
-            achieved = saved.achieved
-            return
-        }
-        history = []
-        achieved = false
-        startOpening(for: week)
-    }
-
-    func persist(week: Int, messages: [ChatMessage], achieved: Bool) {
-        store.update {
-            $0.chatLogs[String(week)] = ChatSession(messages: messages, achieved: achieved, updatedAt: Date())
-        }
-    }
-
-    func restart() {
-        let week = areaWeek
-        history = []
-        achieved = false
-        err = ""
-        persist(week: week, messages: [], achieved: false)
-        startOpening(for: week)
-    }
-
-    func startOpening(for week: Int) {
-        guard ai.available, let a = ContentLibrary.shared.area(week: week) else { return }
-        busy = true
-        Task {
-            do {
-                let t = try await ai.chat(area: a, history: [])
-                let msgs = [ChatMessage(role: "assistant", text: t.reply, zh: t.replyZh)]
-                persist(week: week, messages: msgs, achieved: false)
-                if areaWeek == week { history = msgs }
-            } catch {
-                if areaWeek == week { err = error.localizedDescription }
-            }
-            busy = false
-        }
-    }
-
-    func send() {
-        let text = input.trimmingCharacters(in: .whitespaces)
-        let week = areaWeek
-        guard !text.isEmpty, let a = ContentLibrary.shared.area(week: week) else { return }
-        input = ""
-        err = ""
-        var current = history
-        current.append(ChatMessage(role: "user", text: text))
-        history = current
-        persist(week: week, messages: current, achieved: achieved)
-        busy = true
-        Task {
-            do {
-                let t = try await ai.chat(area: a, history: current.map { ($0.role, $0.text) })
-                if !t.correction.isEmpty, let i = current.lastIndex(where: { $0.role == "user" }) {
-                    current[i].fix = t.correction
-                }
-                current.append(ChatMessage(role: "assistant", text: t.reply, zh: t.replyZh))
-                var nowAchieved = achieved
-                store.record(skill: .translation, ok: t.correction.isEmpty)
-                store.gainXP(6)
-                store.markStudied()
-                if t.goalAchieved && !nowAchieved {
-                    nowAchieved = true
-                    store.gainXP(50)
-                    SFX.fanfare()
-                    store.update { if !$0.chatsDone.contains(a.week) { $0.chatsDone.append(a.week) } }
-                }
-                persist(week: week, messages: current, achieved: nowAchieved)
-                if areaWeek == week {
-                    history = current
-                    achieved = nowAchieved
-                }
-            } catch {
-                if areaWeek == week { err = error.localizedDescription }
-            }
-            busy = false
-        }
-    }
-}
 
 // MARK: - 模考中心
 
@@ -205,16 +32,16 @@ struct MockExamView: View {
                 Text(level >= 4
                      ? "结构：言語知識（文字・語彙・文法）・読解 合计 120 分 + 聴解 60 分，总分 180。合格：总分 ≥ \(MockRecord(date: .now, language: 0, reading: 0, listening: 0, level: level).passLine)，言語知識・読解 ≥ 38，聴解 ≥ 19。"
                      : "结构：言語知識（文字・語彙・文法）+ 読解 + 聴解，各 60 分，总分 180。合格：总分 ≥ \(MockRecord(date: .now, language: 0, reading: 0, listening: 0, level: level).passLine)，且每科 ≥ 19。")
-                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .font(.callout).foregroundStyle(.secondary).readableShadow().fixedSize(horizontal: false, vertical: true)
                 ViewThatFits(in: .horizontal) {
                     HStack { buttons }
                     VStack(alignment: .leading) { buttons }
                 }
                 if level == 2 || level == 3 { papers }
                 if !store.state.settings.voiceOn {
-                    Text("🔇 当前已关闭语音，模考将跳过聴解部分，总分按另两科折算。").font(.callout).foregroundStyle(.orange)
+                    Text("🔇 当前已关闭语音，模考将跳过聴解部分，总分按另两科折算。").font(.callout).foregroundStyle(.orange).readableShadow()
                 } else if !SpeechService.shared.hasVoiceSource {
-                    Text("⚠️ 现在没有可用的语音，聴解部分会跳过，总分按另两科折算。").font(.callout).foregroundStyle(.orange)
+                    Text("⚠️ 现在没有可用的语音，聴解部分会跳过，总分按另两科折算。").font(.callout).foregroundStyle(.orange).readableShadow()
                 }
                 history
             }
@@ -245,8 +72,8 @@ struct MockExamView: View {
     var papers: some View {
         let lv = level
         return VStack(alignment: .leading, spacing: 8) {
-            Text("📝 N\(lv) 整套仿真试卷").font(.title3.bold())
-            Text("按官方题型编排的原创整卷，每回题目固定、互不重复").font(.callout).foregroundStyle(.secondary)
+            Text("📝 N\(lv) 整套仿真试卷").font(.title3.bold()).readableShadow()
+            Text("按官方题型编排的原创整卷，每回题目固定、互不重复").font(.callout).foregroundStyle(.secondary).readableShadow()
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: compact ? 3 : 5), spacing: 10) {
                 ForEach(1...(lv == 3 ? N3Mock.count : MockPaper.count), id: \.self) { n in
                     let best = store.state.paperResults[MockRecord.paperKey(n, level: lv)]
@@ -266,14 +93,14 @@ struct MockExamView: View {
                 }
             }
             Text("※ JLPT 历年真题有版权，不能收录；这里的整卷都是原创题，题型和题量比例参照真题。")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.caption).foregroundStyle(.secondary).readableShadow()
         }
     }
 
     @ViewBuilder var history: some View {
         let ms = store.state.mocks.filter { $0.jlpt == level }
         if !ms.isEmpty {
-            Text("N\(level) 成绩记录").font(.title3.bold())
+            Text("N\(level) 成绩记录").font(.title3.bold()).readableShadow()
             Chart(ms) { m in
                 BarMark(x: .value("日期", m.date, unit: .day), y: .value("分", m.language)).foregroundStyle(by: .value("科目", "言語知識"))
                 BarMark(x: .value("日期", m.date, unit: .day), y: .value("分", m.reading)).foregroundStyle(by: .value("科目", "読解"))
@@ -697,8 +524,6 @@ struct StatsView: View {
 struct SettingsView: View {
     @EnvironmentObject var store: UserStore
     @EnvironmentObject var speech: SpeechService
-    @EnvironmentObject var ai: ClaudeService
-    @State private var testMsg = ""
     @State private var confirmPlacement = false
     @State private var confirmReset = false
     @ObservedObject private var sync = CloudSync.shared
@@ -754,62 +579,10 @@ struct SettingsView: View {
                 }
                 if !speech.lastError.isEmpty { Text(speech.lastError).font(.caption).foregroundStyle(.red) }
             }
-            Section("AI 老师") {
-                let provider = store.currentAIProvider
-                Picker("服务商", selection: Binding(get: { store.currentAIProvider }, set: { p in
-                    testMsg = ""
-                    store.update {
-                        $0.settings.aiProvider = p.rawValue
-                        $0.settings.aiModel = p == .claude ? $0.settings.claudeModel : p.defaultModel
-                    }
-                })) {
-                    ForEach(AIProvider.allCases) { p in
-                        Text(p.label).tag(p)
-                    }
-                }
-                SecureField("API Key", text: Binding(
-                    get: { store.apiKey(for: provider) },
-                    set: { store.setAPIKey($0, for: provider) }
-                ))
-                if !provider.models.isEmpty {
-                    let curModel = store.state.settings.aiModel.isEmpty ? (provider == .claude ? store.state.settings.claudeModel : provider.defaultModel) : store.state.settings.aiModel
-                    let activeTag = provider.models.contains(where: { $0.id == curModel }) ? curModel : provider.defaultModel
-                    Picker("模型", selection: Binding(get: { activeTag }, set: { v in
-                        store.update {
-                            $0.settings.aiModel = v
-                            if provider == .claude { $0.settings.claudeModel = v }
-                        }
-                    })) {
-                        ForEach(provider.models, id: \.id) { m in
-                            Text(m.name).tag(m.id)
-                        }
-                    }
-                } else {
-                    TextField("Base URL（如 https://api.example.com/v1）", text: Binding(
-                        get: { store.state.settings.aiBaseURL },
-                        set: { v in store.update { $0.settings.aiBaseURL = v } }
-                    ))
-                    TextField("模型名称", text: Binding(
-                        get: { store.state.settings.aiModel },
-                        set: { v in store.update { $0.settings.aiModel = v } }
-                    ))
-                }
-                Text("用于翻译批改、场景对话、错题追问、AI 生成文章和听力。Key 保存在钥匙串中，可在 \(provider.portalHint) 获取。").font(.caption).foregroundStyle(.secondary)
-                HStack {
-                    Button("测试连接") {
-                        testMsg = "测试中…"
-                        Task {
-                            do { let r = try await ai.send(system: "简短回答。", messages: [["role": "user", "content": "用日语说一句“你好”。"]]); testMsg = "✅ " + r }
-                            catch { testMsg = "❌ " + error.localizedDescription }
-                        }
-                    }.disabled(store.activeAIKey.isEmpty)
-                    Text(testMsg).font(.caption).lineLimit(2)
-                }
-            }
             Section("iCloud 同步") {
                 Toggle("在我的所有设备间同步学习进度", isOn: $sync.enabled)
                 Text(sync.statusText).font(.caption).foregroundStyle(.secondary)
-                Text("同步复习进度、学习记录、设置以及 AI 的 API Key。")
+                Text("同步复习进度、学习记录和设置。")
                     .font(.caption).foregroundStyle(.secondary)
                 if sync.status == .ready {
                     Button("立即同步") { sync.pushNow(); sync.pull() }

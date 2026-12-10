@@ -11,7 +11,7 @@ struct ParticleDrillView: View {
             VStack(alignment: .leading, spacing: 18) {
                 PageTitle(.particles, "格助词")
                 Text("从词汇和语法的例句里挖掉一个格助词，练习「が・を・に・で・へ・と・から・まで・より」的区分。容易两者皆可的组合（に/へ、から/より 等）不会同时出现在选项里。")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondary).readableShadow()
 
                 CardBox(padding: 18) {
                     AdaptiveRow {
@@ -23,11 +23,11 @@ struct ParticleDrillView: View {
 
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: Device.gridMin(240)), spacing: 14)], spacing: 14) {
                     mode("🅰️", "格助词选择", "四选一，选出括号里该填的格助词") { ParticleDrill.drill(count: $0, input: false) }
-                    mode("⌨️", "格助词填空", "不给选项，自己输入格助词（可用罗马字）") { ParticleDrill.drill(count: $0, input: true) }
-                    mode("🔗", "复合格助词", "について・に対して・によって・として 等 N2 必考复合助词") { ParticleDrill.compoundDrill(count: $0) }
+                    mode("⌨️", "格助词填空", "支持单词库点选或键盘输入格助词（可用罗马字）") { ParticleDrill.drill(count: $0, input: true) }
+                    mode("🔗", "复合格助词", "について・に対して・によって・として 等常用复合助词") { ParticleDrill.compoundDrill(count: $0) }
                 }
 
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 10) {
                     Text("📋 速查表").font(.title3.bold())
                     ForEach(ParticleDrill.particles, id: \.self) { p in
                         HStack(alignment: .top, spacing: 12) {
@@ -36,9 +36,16 @@ struct ParticleDrillView: View {
                             Spacer(minLength: 0)
                         }
                         .padding(10)
-                        .background(RoundedRectangle(cornerRadius: 8).fill(Color.secondary.opacity(0.06)))
+                        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(GameColors.tile.opacity(0.9)))
                     }
                 }
+                .padding(16)
+                .background(
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .fill(GameColors.panel.opacity(0.92))
+                        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(GameColors.rim, lineWidth: 1))
+                        .shadow(color: .black.opacity(0.08), radius: 10, y: 4)
+                )
             }
             .pagePadding()
         }
@@ -54,9 +61,11 @@ struct ParticleDrillView: View {
                     Text(e).font(.system(size: 28))
                     Text(t).font(.headline)
                     Text(d).font(.callout).foregroundStyle(.secondary)
+                    Spacer(minLength: 0)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
+            .frame(maxHeight: .infinity)
         }
         .buttonStyle(.gamePlain)
     }

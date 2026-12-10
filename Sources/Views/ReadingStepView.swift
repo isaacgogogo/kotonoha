@@ -9,7 +9,6 @@ struct ReadingStepView: View {
     var onExamAnswer: ((ReadingQuestion, Int?) -> Void)? = nil
     let done: (Int, Int, Double) -> Void
 
-    @EnvironmentObject var ai: ClaudeService
     @EnvironmentObject var speech: SpeechService
     @Environment(\.host) private var envHost
     @State private var hostLine: Line?
@@ -23,10 +22,8 @@ struct ReadingStepView: View {
     @State private var correct = 0
     @State private var evidenceCorrect = 0
     @State private var lookup: Int?
-    @State private var lookupText = ""
     @State private var summary = ""
     @State private var summaryFeedback = ""
-    @State private var grading = false
     /// 每道题选项的显示顺序（打乱，避免答案总在同一个位置）
     @State private var order: [[Int]] = []
     /// 模考时当前选中的选项（可以改，不显示对错）
@@ -52,7 +49,7 @@ struct ReadingStepView: View {
             passageView
             if phase == 0 {
                 HStack {
-                    Text("点击句子可查看读音和翻译。读完后点击右侧按钮开始答题。").font(.caption).foregroundStyle(.secondary)
+                    Text("点击句子可查看读音和朗读。读完后点击右侧按钮开始答题。").font(.caption).foregroundStyle(.secondary)
                     Spacer()
                     Button("读完了 ⏎") {
                         let secs = max(5, Date().timeIntervalSince(startRead))
@@ -95,17 +92,9 @@ struct ReadingStepView: View {
                 if let l = lookup, phase == 0 || awaitingEvidence == false {
                     Divider().padding(.vertical, 6)
                     HStack(alignment: .top) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(JapaneseText.reading(of: sentences[l])).font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
-                            if !lookupText.isEmpty { Text(lookupText).font(.callout).textSelection(.enabled) }
-                        }
+                        Text(JapaneseText.reading(of: sentences[l])).font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
                         Spacer()
                         SpeakButton(text: sentences[l])
-                        if ai.available && lookupText.isEmpty {
-                            Button("AI 翻译") {
-                                Task { lookupText = (try? await ai.translateSentence(sentences[l])) ?? "（失败）" }
-                            }
-                        }
                     }
                 }
             }
@@ -123,7 +112,7 @@ struct ReadingStepView: View {
         if awaitingEvidence {
             evidencePick = i
         } else if phase == 0 {
-            lookup = i; lookupText = ""
+            lookup = i
         }
     }
 
@@ -262,27 +251,13 @@ struct ReadingStepView: View {
             TextField("这篇文章主要说……", text: $summary, axis: .vertical).lineLimit(2...3).textFieldStyle(GameTextFieldStyle())
             if !summaryFeedback.isEmpty { Text(summaryFeedback).font(.callout) }
             HStack {
-                if grading { ProgressView().controlSize(.small) }
                 Spacer()
                 if summaryFeedback.isEmpty {
-                    Button("提交") { gradeSummary() }.buttonStyle(.game).disabled(summary.isEmpty || grading)
+                    Button("提交") { summaryFeedback = "参考主旨：\(passage.summaryHint)" }.buttonStyle(.game).disabled(summary.isEmpty)
                 } else {
                     Button("完成 ⏎") { finish() }.buttonStyle(.game).keyboardShortcut(.defaultAction)
                 }
             }
-        }
-    }
-
-    func gradeSummary() {
-        guard ai.available else {
-            summaryFeedback = "参考主旨：\(passage.summaryHint)"
-            return
-        }
-        grading = true
-        Task {
-            let r = try? await ai.send(system: ClaudeService.tutorSystem, messages: [["role": "user", "content": "文章：\n\(passage.text)\n\n参考主旨：\(passage.summaryHint)\n学生的一句话摘要：\(summary)\n\n请用中文在 60 字内评价学生是否抓住了主旨，并给出 0–10 分。"]])
-            summaryFeedback = r ?? "参考主旨：\(passage.summaryHint)"
-            grading = false
         }
     }
 

@@ -2,7 +2,7 @@ import SwiftUI
 import UserNotifications
 
 enum NavItem: String, CaseIterable, Identifiable, Hashable {
-    case home, map, cast, mock, yokai, vocab, grammar, readingLib, tadoku, wordDrill, sentenceDrill, particles, listening, translate, chat, stats, settings
+    case home, map, cast, mock, yokai, vocab, grammar, readingLib, tadoku, wordDrill, sentenceDrill, particles, listening, translate, stats, settings
     var id: String { rawValue }
     var label: String {
         switch self {
@@ -19,7 +19,6 @@ enum NavItem: String, CaseIterable, Identifiable, Hashable {
         case .particles: return "格助词"
         case .listening: return "听力训练"
         case .translate: return "翻译工坊"
-        case .chat: return "场景对话"
         case .mock: return "JLPT 模考"
         case .stats: return "学习统计"
         case .settings: return "设置"
@@ -40,7 +39,6 @@ enum NavItem: String, CaseIterable, Identifiable, Hashable {
         case .particles: return "character.cursor.ibeam"
         case .listening: return "headphones"
         case .translate: return "character.bubble.fill"
-        case .chat: return "bubble.left.and.bubble.right.fill"
         case .mock: return "graduationcap.fill"
         case .stats: return "chart.xyaxis.line"
         case .settings: return "gearshape.fill"
@@ -50,7 +48,7 @@ enum NavItem: String, CaseIterable, Identifiable, Hashable {
         ("每日闯关", [.home, .map, .cast, .yokai]),
         ("模拟考试", [.mock]),
         ("资料库", [.vocab, .grammar]),
-        ("专项训练", [.wordDrill, .sentenceDrill, .particles, .readingLib, .tadoku, .listening, .translate, .chat]),
+        ("专项训练", [.wordDrill, .sentenceDrill, .particles, .readingLib, .tadoku, .listening, .translate]),
         ("我的", [.stats, .settings]),
     ]
 }
@@ -275,7 +273,6 @@ struct RootView: View {
                 case .particles: ParticleDrillView()
                 case .listening: ListeningCenterView()
                 case .translate: TranslateWorkshopView()
-                case .chat: ChatView()
                 case .mock: MockExamView()
                 case .stats: StatsView()
                 case .settings: SettingsView().gamePanelList().pagePadding(20)

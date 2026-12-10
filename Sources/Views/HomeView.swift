@@ -4,7 +4,6 @@ struct HomeView: View {
     @EnvironmentObject var store: UserStore
     @EnvironmentObject var router: Router
     @EnvironmentObject var speech: SpeechService
-    @EnvironmentObject var ai: ClaudeService
     @ObservedObject private var plan = LessonPlan.shared
     @Environment(\.isCompact) private var compact
 
@@ -30,12 +29,11 @@ struct HomeView: View {
 
                 // 记忆负荷：今天复习多少、能学几个新的、未来一周的负担
                 if store.state.placementDone && !store.state.cards.isEmpty { MemoryLoadCard() }
-                if !speech.hasVoiceSource || !ai.available {
+                if !speech.hasVoiceSource {
                     CardBox {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("⚙️ 解锁完整功能").font(.headline)
-                            if !speech.hasVoiceSource { Text("· 听力训练需要可用语音：请在「设置 → 语音」中开启系统日语语音。").font(.callout) }
-                            if !ai.available { Text("· 汉译日批改和场景对话需要 API Key。没有 Key 时使用离线对比评分。").font(.callout) }
+                            Text("⚙️ 开启语音功能").font(.headline)
+                            Text("· 听力训练需要可用语音：请在「设置 → 语音」中开启系统日语语音。").font(.callout)
                             Button("打开设置") { router.nav = .settings }
                         }
                     }
@@ -345,7 +343,7 @@ struct TownMapView: View {
                         .padding(.bottom, 3)
                     }.buttonStyle(.gamePlain)
                 }
-                if store.state.storyUnlocked == 0 { Text("学会第一批单词后解锁第 1 话。").foregroundStyle(.secondary) }
+                if store.state.storyUnlocked == 0 { Text("学会第一批单词后解锁第 1 话。").foregroundStyle(.secondary).readableShadow() }
             }
             .pagePadding()
         }
@@ -611,7 +609,7 @@ struct YokaiView: View {
         let list = store.state.yokai.values.filter { $0.sealed == (tab == 1) }.sorted { $0.born > $1.born }
         return VStack(alignment: .leading, spacing: 10) {
             Text(tab == 0 ? "答错的知识点会记在这里，连续答对 3 次就算掌握。点击某一项可以单独重练。"
-                          : "已经掌握的错题。点击可以再复习一次。").foregroundStyle(.secondary)
+                          : "已经掌握的错题。点击可以再复习一次。").foregroundStyle(.secondary).readableShadow()
             ScrollView {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: Device.gridMin(200)), spacing: 12)], spacing: 12) {
                     ForEach(list) { y in
@@ -620,7 +618,7 @@ struct YokaiView: View {
                             .help(y.sealed ? "再复习一次" : "单独重练这道错题")
                     }
                 }
-                if list.isEmpty { Text(tab == 1 ? "还没有掌握的错题。" : "目前没有错题 ✨").foregroundStyle(.secondary).padding() }
+                if list.isEmpty { Text(tab == 1 ? "还没有掌握的错题。" : "目前没有错题 ✨").foregroundStyle(.secondary).readableShadow().padding() }
             }
         }
     }
@@ -696,7 +694,7 @@ struct YokaiView: View {
                     Text("全部").tag(Skill?.none)
                     ForEach(Skill.allCases) { s in Text(s.label).tag(Skill?.some(s)) }
                 }.adaptiveWidth(160)
-                Text("共 \(list.count) 条").foregroundStyle(.secondary)
+                Text("共 \(list.count) 条").foregroundStyle(.secondary).readableShadow()
                 Spacer()
                 if !selected.isEmpty {
                     Button("重做选中的 \(selected.count) 题") { redo(list.filter { selected.contains($0.id) }) }
@@ -707,12 +705,12 @@ struct YokaiView: View {
                 Button("清空全部") { confirmClear = true }.disabled(all.isEmpty)
             }
             Text("答错或点了「显示答案」的题都会记在这里（模考除外）。勾选后可删除或重做；重做答对不会自动删除，确认掌握后手动删掉即可。")
-                .font(.callout).foregroundStyle(.secondary)
+                .font(.callout).foregroundStyle(.secondary).readableShadow()
             ScrollView {
                 LazyVStack(spacing: 10) {
                     ForEach(list) { m in mistakeRow(m) }
                 }
-                if list.isEmpty { Text("还没有错题记录 ✨").foregroundStyle(.secondary).padding() }
+                if list.isEmpty { Text("还没有错题记录 ✨").foregroundStyle(.secondary).readableShadow().padding() }
             }
         }
         .confirmationDialog("清空全部 \(all.count) 条错题记录？", isPresented: $confirmClear) {

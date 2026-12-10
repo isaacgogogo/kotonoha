@@ -129,6 +129,10 @@ def npc_jobs():
             nid = names.get(sc["speaker"])
             if nid:
                 jobs.setdefault(f"v_{nid}_{sha16(nid + '|' + npc_clean(sc['text']))}", (nid, npc_clean(sc["text"])))
+    # 通用 NPC 台词（例如 QuestionView 跳过口语题时的回应）
+    for nid in NPC_SPECS:
+        for ja in ["了解！また今度な"]:
+            jobs.setdefault(f"v_{nid}_{sha16(nid + '|' + npc_clean(ja))}", (nid, npc_clean(ja)))
     return jobs
 
 

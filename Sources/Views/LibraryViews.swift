@@ -5,13 +5,9 @@ import SwiftUI
 struct VocabLibraryView: View {
     @EnvironmentObject var store: UserStore
     @EnvironmentObject var router: Router
-    @EnvironmentObject var ai: ClaudeService
     @State private var search = ""
     @State private var week = 0
     @State private var filter = 0   // 0 全部 1 未学 2 学习中 3 已掌握
-    @State private var genTheme = ""
-    @State private var generating = false
-    @State private var msg = ""
     @State private var lv = 0
     @Environment(\.isCompact) private var compact
 
@@ -37,7 +33,7 @@ struct VocabLibraryView: View {
         VStack(alignment: .leading, spacing: 12) {
             AdaptiveRow {
                 PageTitle(.vocab, "词汇本")
-                Text("\(all.count) 词").foregroundStyle(.secondary)
+                Text("\(all.count) 词").foregroundStyle(.secondary).readableShadow()
                 Spacer()
                 Button("练习当前列表") {
                     router.start(.practice("vocab"), "词汇练习") {
@@ -57,20 +53,6 @@ struct VocabLibraryView: View {
                 }.adaptiveWidth(130)
                 GameSegmented(selection: $filter, options: [("全部", 0), ("未学", 1), ("学习中", 2), ("已掌握", 3)])
                     .adaptiveWidth(290)
-            }
-            if ai.available {
-                AdaptiveStack(spacing: 8, alignment: .center) {
-                    TextField("AI 扩充词库：输入主题（如「金融」「環境問題」）", text: $genTheme).textFieldStyle(GameTextFieldStyle())
-                    Button(generating ? "生成中…" : "生成 20 个 N2 词") {
-                        generating = true; msg = ""
-                        Task {
-                            do { let n = try await ai.generateVocab(theme: genTheme, count: 20, week: Planner.currentWeek); msg = "已加入 \(n) 个新词，会出现在接下来的每日学习中" }
-                            catch { msg = error.localizedDescription }
-                            generating = false
-                        }
-                    }.disabled(genTheme.isEmpty || generating)
-                }
-                if !msg.isEmpty { Text(msg).font(.caption).foregroundStyle(.secondary) }
             }
             if compact {
                 List(items) { v in
@@ -168,7 +150,7 @@ struct GrammarDictView: View {
                     if let id = sel, let g = ContentLibrary.shared.grammar.first(where: { $0.id == id }) {
                         detail(g)
                     } else {
-                        Text("← 选择一个语法").foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity).padding(60)
+                        Text("← 选择一个语法").foregroundStyle(.secondary).readableShadow().frame(maxWidth: .infinity, maxHeight: .infinity).padding(60)
                     }
                 }
             }
@@ -204,7 +186,7 @@ struct GrammarDictView: View {
                 }
             }
             .gamePanelList()
-            Text("共 \(all.count) 项").font(.caption).foregroundStyle(.secondary)
+            Text("共 \(all.count) 项").font(.caption).foregroundStyle(.secondary).readableShadow()
         }
     }
 
@@ -223,7 +205,7 @@ struct GrammarDictView: View {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { go() }
                 } else { go() }
             }
-            Text("点击「记住了」开始针对这个语法的 4 道练习").font(.caption).foregroundStyle(.secondary)
+            Text("点击「记住了」开始针对这个语法的 4 道练习").font(.caption).foregroundStyle(.secondary).readableShadow()
             if let m = g.mistake {
                 CardBox {
                     VStack(alignment: .leading, spacing: 4) {
@@ -243,10 +225,6 @@ struct GrammarDictView: View {
 struct ReadingLibraryView: View {
     @EnvironmentObject var store: UserStore
     @EnvironmentObject var router: Router
-    @EnvironmentObject var ai: ClaudeService
-    @State private var genKind = "中文"
-    @State private var generating = false
-    @State private var err = ""
     @State private var kindFilter = "全部"
     @State private var unreadOnly = false
     @State private var lv = 0
@@ -272,13 +250,8 @@ struct ReadingLibraryView: View {
         VStack(alignment: .leading, spacing: 12) {
             AdaptiveRow {
                 PageTitle(.readingLib, "阅读训练")
-                Text("共 \(lib.readings.count) 篇 · \(lib.readings.reduce(0) { $0 + $1.questions.count }) 题 · 已读 \(store.state.readingDone.count)").foregroundStyle(.secondary)
+                Text("共 \(lib.readings.count) 篇 · \(lib.readings.reduce(0) { $0 + $1.questions.count }) 题 · 已读 \(store.state.readingDone.count)").foregroundStyle(.secondary).readableShadow()
                 Spacer()
-                if ai.available {
-                    GameSegmented(selection: $genKind, options: ["短文", "中文", "長文"].map { ($0, $0) })
-                        .adaptiveWidth(200)
-                    Button(generating ? "AI 出题中…" : "AI 生成新文章") { generate() }.disabled(generating)
-                }
             }
             AdaptiveRow {
                 GameSegmented(selection: $kindFilter, options: Self.kinds.map { k in
@@ -286,7 +259,7 @@ struct ReadingLibraryView: View {
                 })
                 .frame(maxWidth: 600)
                 LevelFilter(level: $lv)
-                Toggle("只看未读", isOn: $unreadOnly)
+                Toggle(isOn: $unreadOnly) { Text("只看未读").readableShadow() }
                 Spacer()
                 Button {
                     let pool = filtered.filter { !store.state.readingDone.contains($0.id) }
@@ -295,13 +268,12 @@ struct ReadingLibraryView: View {
                     .buttonStyle(.game).tint(Theme.matcha).disabled(filtered.isEmpty)
             }
             if let note = Self.kindNote[kindFilter] { Text(note).font(.callout).foregroundStyle(.secondary).readableShadow() }
-            if !err.isEmpty { Text(err).foregroundStyle(.red).font(.caption) }
             let recs = store.state.readingRecords
             if !recs.isEmpty {
                 Text(String(format: "已读 %d 篇 · 平均速度 %.0f 字/分 · 平均正确率 %.0f%%（N2 目标：约 400 字/分、80%%）",
                             recs.count, recs.map(\.charsPerMinute).reduce(0, +) / Double(recs.count),
                             recs.map(\.accuracy).reduce(0, +) / Double(recs.count) * 100))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondary).readableShadow()
             }
             List(filtered) { p in
                 Button { openPassage(p) } label: {
@@ -324,19 +296,6 @@ struct ReadingLibraryView: View {
     func openPassage(_ p: ReadingPassage) {
         router.session = ActiveSession(mode: .practice("reading"), title: p.title, steps: [.reading(p)])
     }
-
-    func generate() {
-        generating = true; err = ""
-        let area = ContentLibrary.shared.area(week: Planner.currentWeek)
-        Task {
-            do {
-                let p = try await ai.generateReading(theme: area?.theme ?? "社会", kind: genKind, week: Planner.currentWeek)
-                openPassage(p)
-            }
-            catch { err = error.localizedDescription }
-            generating = false
-        }
-    }
 }
 
 // MARK: - 听力中心
@@ -345,9 +304,6 @@ struct ListeningCenterView: View {
     @EnvironmentObject var store: UserStore
     @EnvironmentObject var speech: SpeechService
     @EnvironmentObject var router: Router
-    @EnvironmentObject var ai: ClaudeService
-    @State private var generating = false
-    @State private var err = ""
     @State private var lv = 0
     @State private var showVoiceAlert = false
     @State private var pendingAction: (() -> Void)?
@@ -373,26 +329,11 @@ struct ListeningCenterView: View {
     }
 
     var body: some View {
-        let lib = ContentLibrary.shared
         let voiceOn = store.state.settings.voiceOn
         VStack(alignment: .leading, spacing: 12) {
             AdaptiveRow {
                 PageTitle(.listening, "聴解ラジオ")
                 Spacer()
-                if ai.available && speech.hasVoiceSource {
-                    Button(generating ? "AI 出题中…" : "AI 生成新对话") {
-                        runListening {
-                            generating = true; err = ""
-                            Task {
-                                do {
-                                    let item = try await ai.generateListening(theme: lib.area(week: Planner.currentWeek)?.theme ?? "日常生活", week: Planner.currentWeek)
-                                    router.session = ActiveSession(mode: .practice("listen"), title: "听力", steps: [.question(QuestionFactory.listening(item))])
-                                } catch { err = error.localizedDescription }
-                                generating = false
-                            }
-                        }
-                    }.disabled(generating)
-                }
                 LevelFilter(level: $lv)
                 Button("随机 5 题") {
                     runListening {
@@ -403,7 +344,6 @@ struct ListeningCenterView: View {
                     }
                 }.buttonStyle(.game).tint(.purple).disabled(!speech.hasVoiceSource)
             }
-            if !err.isEmpty { Text(err).foregroundStyle(.red).font(.caption) }
             CardBox {
                 VStack(alignment: .leading, spacing: 6) {
                     if !voiceOn {
@@ -460,13 +400,12 @@ struct ListeningCenterView: View {
 struct TranslateWorkshopView: View {
     @EnvironmentObject var store: UserStore
     @EnvironmentObject var router: Router
-    @EnvironmentObject var ai: ClaudeService
 
     var body: some View {
         ScrollView {
         VStack(alignment: .leading, spacing: 16) {
             PageTitle(.translate, "翻訳工房")
-            Text(ai.available ? "AI 老师逐句批改，给出分数、修改版本和点评。" : "当前为离线评估（与参考答案对比）。在设置中填写 API Key 可获得 AI 批改。")
+            Text("支持单词库点选或键盘输入，提交后自动与参考答案对比评分。")
                 .foregroundStyle(.secondary).readableShadow()
             LazyVGrid(columns: [GridItem(.adaptive(minimum: Device.gridMin(230)), spacing: 14)], spacing: 14) {
                 mode("🇨🇳→🇯🇵", "汉译日（指定语法）", "用学过的语法把中文译成日语") { learnedGrammar().compactMap { QuestionFactory.grammarZhJa($0) } }

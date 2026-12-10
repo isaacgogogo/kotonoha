@@ -21,7 +21,7 @@ struct WordDrillView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 PageTitle(.wordDrill, "记单词")
-                Text("全部词汇共 \(vocabKeys.count) 个（当前主攻 N\(Planner.learnerLevel)）：已学 \(learned) · 未学 \(unlearned) · 今天到期 \(due)").foregroundStyle(.secondary)
+                Text("全部词汇共 \(vocabKeys.count) 个（当前主攻 N\(Planner.learnerLevel)）：已学 \(learned) · 未学 \(unlearned) · 今天到期 \(due)").foregroundStyle(.secondary).readableShadow()
 
                 // 背新词
                 CardBox(padding: 18) {
@@ -66,8 +66,8 @@ struct WordDrillView: View {
 
                 // 真题题型专练
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("📝 真题题型专练（文字・語彙）").font(.title3.bold())
-                    Text("和正式考试完全相同的题型与指示语，每次 10 题。题目优先使用你已学过的词。").font(.callout).foregroundStyle(.secondary)
+                    Text("📝 真题题型专练（文字・語彙）").font(.title3.bold()).readableShadow()
+                    Text("和正式考试完全相同的题型与指示语，每次 10 题。题目优先使用你已学过的词。").font(.callout).foregroundStyle(.secondary).readableShadow()
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: Device.gridMin(230)), spacing: 14)], spacing: 14) {
                         ForEach([JLPTType.kanjiYomi, .hyouki, .goukei, .bunmyaku, .iikae, .youhou]) { t in
                             typeCard(t)
@@ -150,7 +150,7 @@ struct SentenceDrillView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 PageTitle(.sentenceDrill, "排列句子")
-                Text("「文の組み立て」专项：按当前等级（N\(Planner.learnerLevel) 为主）出题。已学语法 \(learnedG) 个。").foregroundStyle(.secondary)
+                Text("「文の組み立て」专项：按当前等级（N\(Planner.learnerLevel) 为主）出题。已学语法 \(learnedG) 个。").foregroundStyle(.secondary).readableShadow()
 
                 CardBox(padding: 18) {
                     AdaptiveRow(spacing: 20) {
@@ -167,7 +167,7 @@ struct SentenceDrillView: View {
                     modeCard(.bunpou, note: "問題7：选出填入空格的语法形式，排序前先练这个。")
                 }
                 Text("提示：★ 题的做法 —— 先找出语法点前后的接续，把四块排成通顺的句子，再看 ★ 在第几个位置。")
-                    .font(.callout).foregroundStyle(.secondary)
+                    .font(.callout).foregroundStyle(.secondary).readableShadow()
 
                 ExtraTypeGrid(title: "🎲 更多语法题型", types: [.grammarSentenceMeaning, .trueFalseGrammar, .listenGrammar, .keigoChoice])
             }
@@ -226,8 +226,8 @@ struct ExtraTypeGrid: View {
     var body: some View {
         let voiceOn = store.state.settings.voiceOn
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.title3.bold())
-            Text("每次 10 题。听力类题型需要开启语音并具备可用的自然语音。").font(.callout).foregroundStyle(.secondary)
+            Text(title).font(.title3.bold()).readableShadow()
+            Text("每次 10 题。").font(.callout).foregroundStyle(.secondary).readableShadow()
             LazyVGrid(columns: [GridItem(.adaptive(minimum: Device.gridMin(200)), spacing: 12)], spacing: 12) {
                 ForEach(types) { t in
                     let noSource = t.needsAudio && !speech.hasVoiceSource
@@ -244,7 +244,7 @@ struct ExtraTypeGrid: View {
                             VStack(alignment: .leading, spacing: 5) {
                                 Text(t.emoji).font(.system(size: 24))
                                 Text(t.title).font(.headline)
-                                Text(noSource ? "需要先在设置里启用自然语音" : muted ? "语音已关闭，点击开启后可练习" : t.detail)
+                                Text(noSource ? "需要先在设置里开启语音" : muted ? "语音已关闭，点击开启后可练习" : t.detail)
                                     .font(.caption).foregroundStyle(muted ? .orange : .secondary)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)

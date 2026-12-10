@@ -9,13 +9,9 @@ struct QuestionView: View {
     var logsMistakes = true
 
     @EnvironmentObject var speech: SpeechService
-    @EnvironmentObject var ai: ClaudeService
     @State private var input = ""
     @State private var picked: [Int] = []        // 排序题：已选块下标
     @State private var verdict: Verdict?
-    @State private var grading = false
-    @State private var aiExplain = ""
-    @State private var asking = false
     @State private var showHint = false
     @State private var played = 0
     @State private var revealed = false
@@ -203,23 +199,33 @@ struct QuestionView: View {
                 .buttonStyle(.gameLink).font(.callout).foregroundStyle(.secondary)
             }
         case .translateZhJa, .translateJaZh, .errorFix:
-            VStack(alignment: .leading, spacing: 8) {
-                TextField(q.placeholder, text: $input, axis: .vertical)
-                    .lineLimit(2...5)
-                    .textFieldStyle(GameTextFieldStyle()).font(.custom(Theme.jpFont, size: 18))
-                    .focused($focused)
-                    .onSubmit { if verdict == nil && !grading { submit(input) } }
-                    .disabled(verdict != nil || grading)
-                HStack {
-                    Text(ai.available ? "AI 老师会批改并给出修改建议" : "离线评估（与参考答案对比）· 设置 API Key 可获得 AI 批改")
-                        .font(.caption).foregroundStyle(.secondary)
-                    Spacer()
-                    if grading { ProgressView().controlSize(.small); Text("批改中…").font(.caption) }
-                    if verdict == nil && !grading {
-                        Button("提交") { submit(input) }.buttonStyle(.game).tint(Theme.accent)
-                            .disabled(input.trimmingCharacters(in: .whitespaces).isEmpty)
+            if useWordBank && !examMode, let b = bankTiles {
+                wordBankArea(b)
+            } else {
+                VStack(alignment: .leading, spacing: 8) {
+                    TextField(q.placeholder, text: $input, axis: .vertical)
+                        .lineLimit(2...5)
+                        .textFieldStyle(GameTextFieldStyle()).font(.custom(Theme.jpFont, size: 18))
+                        .focused($focused)
+                        .onSubmit { if verdict == nil { submit(input) } }
+                        .disabled(verdict != nil)
+                    HStack {
+                        Text("与参考答案对比评分")
+                            .font(.caption).foregroundStyle(.secondary)
+                        Spacer()
+                        if verdict == nil {
+                            Button("提交") { submit(input) }.buttonStyle(.game).tint(Theme.accent)
+                                .disabled(input.trimmingCharacters(in: .whitespaces).isEmpty)
+                        }
                     }
                 }
+            }
+            if !examMode && bankTiles != nil && verdict == nil {
+                Button(useWordBank ? "⌨️ 改用键盘输入" : "🧩 改用单词库") {
+                    useWordBank.toggle(); picked = []; input = ""
+                    if !useWordBank { focusInput() }
+                }
+                .buttonStyle(.gameLink).font(.callout).foregroundStyle(.secondary)
             }
         case .reorder:
             reorderArea
@@ -412,24 +418,10 @@ struct QuestionView: View {
         input = answer
         switch q.kind {
         case .translateZhJa, .translateJaZh, .errorFix:
-            // 改错题若与标准答案一致直接判对
-            if q.kind == .errorFix, JapaneseText.normalize(answer) == JapaneseText.normalize(q.reference) {
+            if !q.reference.isEmpty, JapaneseText.normalize(answer) == JapaneseText.normalize(q.reference) {
                 finishVerdict(Verdict(ok: true, score: 100, feedback: "完全正确！")); return
             }
-            if ai.available {
-                grading = true
-                Task {
-                    do { finishVerdict(try await ai.gradeTranslation(q, answer: answer)) }
-                    catch {
-                        var v = Checker.offlineTranslation(q, input: answer)
-                        v.feedback = "（AI 批改失败：\(error.localizedDescription)，改为离线评估）\n" + v.feedback
-                        finishVerdict(v)
-                    }
-                    grading = false
-                }
-            } else {
-                finishVerdict(Checker.offlineTranslation(q, input: answer))
-            }
+            finishVerdict(Checker.offlineTranslation(q, input: answer))
         default:
             finishVerdict(Checker.check(q, input: answer))
         }
@@ -458,7 +450,8 @@ struct QuestionView: View {
         speech.stop()
         input = "（查看了答案）"
         if q.kind == .reorder { picked = Array(q.chunks.indices) }
-        if useWordBank, let b = bankTiles, q.kind == .input || q.kind == .dictation {
+        if useWordBank, let b = bankTiles,
+           [.input, .dictation, .translateZhJa, .translateJaZh, .errorFix].contains(q.kind) {
             var used: [Int] = []
             for part in b.answer { if let i = b.all.indices.first(where: { b.all[$0] == part && !used.contains($0) }) { used.append(i) } }
             picked = used
@@ -498,7 +491,7 @@ struct QuestionView: View {
     }
 
     @ViewBuilder var headerButtons: some View {
-        if !examMode && verdict == nil && !grading {
+        if !examMode && verdict == nil {
             Button { reveal() } label: { Label(compact ? "答案" : "显示答案", systemImage: "eye") }
                 .buttonStyle(.gameLink).foregroundStyle(.secondary)
                 .help("直接看答案，本题记为答错")
@@ -560,20 +553,12 @@ struct QuestionView: View {
                     Divider()
                     Text(q.explanation).font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
                 }
-                if !aiExplain.isEmpty {
-                    Divider()
-                    Text("🤖 " + aiExplain).font(.callout).textSelection(.enabled)
-                }
                 HStack {
-                    if !v.ok && ai.available && aiExplain.isEmpty {
-                        Button { askAI() } label: { asking ? AnyView(ProgressView().controlSize(.small)) : AnyView(Text("🙋 我不服，问 AI 为什么")) }
-                            .disabled(asking)
-                    }
                     if !v.ok && !revealed && (q.kind == .translateZhJa || q.kind == .translateJaZh || q.kind == .errorFix || q.kind == .input) {
                         Button("我的答案其实也对") {
                             if logsMistakes { UserStore.shared.forgiveMistake(q) }
                             var nv = v; nv.ok = true; nv.assisted = true; onFinish(nv, input)
-                        }.help("自评为正确（用于离线评估或输入法差异）")
+                        }.help("自评为正确（用于说法不同或输入法差异）")
                     }
                     Spacer()
                     if !compact {
@@ -588,15 +573,6 @@ struct QuestionView: View {
         .background(RoundedRectangle(cornerRadius: 16).fill(tint.opacity(0.12)))
         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(tint.opacity(0.4), lineWidth: 2))
         .transition(.move(edge: .bottom).combined(with: .opacity))
-        .transition(.move(edge: .bottom).combined(with: .opacity))
-    }
-
-    func askAI() {
-        asking = true
-        Task {
-            aiExplain = (try? await ai.explain(question: q, userAnswer: input)) ?? "（AI 暂时无法回答）"
-            asking = false
-        }
     }
 
     func playAudio(slow: Bool = false) {

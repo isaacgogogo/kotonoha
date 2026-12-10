@@ -5,16 +5,10 @@ import Charts
 
 struct TadokuView: View {
     @EnvironmentObject var store: UserStore
-    @EnvironmentObject var ai: ClaudeService
     @EnvironmentObject var router: Router
     @ObservedObject private var shelf = TadokuShelf.shared
 
     @State private var open: (story: TadokuStory, pass: Int)?
-    @State private var theme = Tadoku.themes[0]
-    @State private var custom = ""
-    @State private var lengthIdx = 1
-    @State private var generating = false
-    @State private var err = ""
     @State private var showMined = false
 
     var log: [TadokuRecord] { store.state.tadokuLog }
@@ -95,65 +89,21 @@ struct TadokuView: View {
         CardBox {
             VStack(alignment: .leading, spacing: 12) {
                 Text("读一篇新故事").font(.headline)
-                if ai.available {
-                    WrapLayout(spacing: 8) {
-                        ForEach(Tadoku.themes, id: \.self) { t in
-                            Button { theme = t; custom = "" } label: {
-                                Text(t).padding(.horizontal, 10).padding(.vertical, 5)
-                                    .background(Capsule().fill(theme == t && custom.isEmpty ? Theme.matcha.opacity(0.25) : Color.secondary.opacity(0.1)))
-                            }.buttonStyle(.gamePlain)
-                        }
+                Text("已内置 \(Tadoku.builtinStories.count) 篇分段故事（带逐句中文翻译），离线也能直接读。")
+                    .font(.callout).foregroundStyle(.secondary)
+                Button("随机读一篇精选故事") {
+                    let pool = Tadoku.builtinStories
+                    if !pool.isEmpty {
+                        let unread = pool.filter { s in !log.contains { $0.storyID == s.id } }
+                        let cands = unread.isEmpty ? pool : unread
+                        let lv = store.state.tadokuLevel
+                        let near = cands.filter { abs($0.level - lv) <= 1.0 }
+                        if let s = (near.isEmpty ? cands : near).randomElement() { open = (s, 1) }
+                    } else {
+                        let rpool = ContentLibrary.shared.readings.filter { $0.kind == "長文" }
+                        if let p = rpool.randomElement() { open = (Tadoku.fromReading(p), 1) }
                     }
-                    TextField("或者自己写题材，比如：猫咪侦探、便利店的夜班……", text: $custom).textFieldStyle(GameTextFieldStyle())
-                    AdaptiveRow(spacing: 14) {
-                        GameSegmented(label: "长度", selection: $lengthIdx, options: Tadoku.lengths.indices.map { (Tadoku.lengths[$0].label, $0) })
-                            .adaptiveWidth(330)
-                        HStack(spacing: 4) {
-                            Text("难度：\(Tadoku.levelName(store.state.tadokuLevel))").monospacedDigit()
-                            Stepper("", value: Binding(get: { store.state.tadokuLevel.rounded() },
-                                                       set: { v in store.update { $0.tadokuLevel = v } }), in: 1...5).labelsHidden()
-                        }
-                        .help("读完后根据你的感受自动调整，也可以手动改")
-                        Spacer()
-                        if generating { ProgressView().controlSize(.small) }
-                        Button(generating ? "正在写故事…" : "生成并开始读") { generate() }
-                            .buttonStyle(.game).tint(Theme.matcha).disabled(generating)
-                    }
-                    if generating { Text("AI 正在按你的水平写故事，大约需要半分钟到一分钟。").font(.caption).foregroundStyle(.secondary) }
-                } else {
-                    Text("已内置 \(Tadoku.builtinStories.count) 篇分段故事（带逐句中文翻译），离线也能直接读。填写 AI API Key 后还可按你的水平无限生成新故事。")
-                        .font(.callout).foregroundStyle(.secondary)
-                    Button("随机读一篇精选故事") {
-                        let pool = Tadoku.builtinStories
-                        if !pool.isEmpty {
-                            let unread = pool.filter { s in !log.contains { $0.storyID == s.id } }
-                            let cands = unread.isEmpty ? pool : unread
-                            let lv = store.state.tadokuLevel
-                            let near = cands.filter { abs($0.level - lv) <= 1.0 }
-                            if let s = (near.isEmpty ? cands : near).randomElement() { open = (s, 1) }
-                        } else {
-                            let rpool = ContentLibrary.shared.readings.filter { $0.kind == "長文" }
-                            if let p = rpool.randomElement() { open = (Tadoku.fromReading(p), 1) }
-                        }
-                    }.buttonStyle(.game).tint(Theme.matcha)
-                }
-                if !err.isEmpty { Text(err).font(.callout).foregroundStyle(.red) }
-            }
-        }
-    }
-
-    func generate() {
-        let t = custom.trimmingCharacters(in: .whitespaces).isEmpty ? theme : custom
-        generating = true; err = ""
-        Task {
-            do {
-                let s = try await ai.generateTadoku(theme: t, chars: Tadoku.lengths[lengthIdx].chars, level: store.state.tadokuLevel)
-                shelf.add(s)
-                generating = false
-                open = (s, 1)
-            } catch {
-                generating = false
-                err = "生成失败：\(error.localizedDescription)"
+                }.buttonStyle(.game).tint(Theme.matcha)
             }
         }
     }
@@ -487,7 +437,7 @@ struct TadokuReaderView: View {
     var finishView: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text(pass == 1 ? "🎉 读完了！" : "🎉 第 \(pass) 遍读完了！").font(.largeTitle.weight(.heavy))
+                Text(pass == 1 ? "🎉 读完了！" : "🎉 第 \(pass) 遍读完了！").font(.largeTitle.weight(.heavy)).readableShadow()
                 HStack(spacing: 12) {
                     stat("字数", "\(story.chars) 字")
                     stat("用时", timeText(seconds))
@@ -498,7 +448,7 @@ struct TadokuReaderView: View {
                     let d = (cpm - prev.charsPerMinute) / prev.charsPerMinute * 100
                     Text(d >= 0 ? String(format: "比上一遍快了 %.0f%%（%d → %d 字/分）", d, Int(prev.charsPerMinute), Int(cpm))
                                 : String(format: "比上一遍慢了 %.0f%%，没关系，重读时细看也是收获", -d))
-                        .font(.headline).foregroundStyle(d >= 0 ? Theme.matcha : .secondary)
+                        .font(.headline).foregroundStyle(d >= 0 ? Theme.matcha : .secondary).readableShadow()
                 }
                 if pass == 1 {
                     CardBox {
@@ -532,7 +482,7 @@ struct TadokuReaderView: View {
                     Button("再读一遍") { close(pass + 1) }.buttonStyle(.gameSecondary)
                     Button("回到书架") { close(nil) }.buttonStyle(.game).tint(Theme.matcha)
                         .disabled(pass == 1 && rated == nil)
-                    if pass == 1 && rated == nil { Text("先选一下感受").font(.caption).foregroundStyle(.secondary) }
+                    if pass == 1 && rated == nil { Text("先选一下感受").font(.caption).foregroundStyle(.secondary).readableShadow() }
                 }
             }
             .padding(28)

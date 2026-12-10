@@ -4,7 +4,6 @@ import SwiftUI
 struct KotonohaApp: App {
     @StateObject private var store = UserStore.shared
     @StateObject private var speech = SpeechService.shared
-    @StateObject private var ai = ClaudeService.shared
 
     init() {
         #if os(iOS)
@@ -18,7 +17,6 @@ struct KotonohaApp: App {
                 .modifier(CompactDetector())
                 .environmentObject(store)
                 .environmentObject(speech)
-                .environmentObject(ai)
                 #if os(macOS)
                 .frame(minWidth: 1000, minHeight: 700)
                 #endif
@@ -54,7 +52,6 @@ struct KotonohaApp: App {
                 .progressViewStyle(GameProgressStyle())
                 .environmentObject(store)
                 .environmentObject(speech)
-                .environmentObject(ai)
         } label: {
             Label("言の葉町", systemImage: "character.book.closed.ja")
         }
@@ -69,7 +66,6 @@ struct KotonohaApp: App {
                 .progressViewStyle(GameProgressStyle())
                 .environmentObject(store)
                 .environmentObject(speech)
-                .environmentObject(ai)
                 .frame(width: 560, height: 620)
         }
         #endif

@@ -274,7 +274,6 @@ enum NavGlyph: Equatable {
             case .particles: v = 0xF29A38
             case .listening: v = 0x5C7CFA
             case .translate: v = 0xE8554E
-            case .chat: v = 0x4CB782
             case .stats: v = 0x4A8FE0
             case .settings: v = 0x8A8FA8
             }
@@ -461,7 +460,6 @@ private struct NavIconPainter {
             case .particles: keycap(3, 3, 18, main, "は", .white)
             case .listening: headphones()
             case .translate: translate()
-            case .chat: bubbles()
             case .stats: chart()
             case .settings: gear()
             }
