@@ -493,7 +493,7 @@ final class UserStore: ObservableObject {
         save()
     }
 
-    /// 场景重排（v1）：旧 8 场景（1学校 2医院 3公司 4便利店 5餐厅 6邻居 7家庭 8商场）→ 新 9 场景（1家庭 2邻居 3学校 4便利店 5餐厅 6役所 7公司 8商场 9医院）
+    /// 场景重排（v1）：旧 8 场景（1学校 2医院 3公司 4便利店 5定食屋 6邻居 7家庭 8商场）→ 新 9 场景（1家庭 2邻居 3学校 4便利店 5定食屋 6役所 7公司 8商场 9医院）
     static let sceneOrderVersion = 1
     private func migrateSceneOrder() {
         guard state.settings.sceneOrderVersion < Self.sceneOrderVersion else { return }
@@ -536,15 +536,27 @@ final class UserStore: ObservableObject {
         save(stamp: false)
     }
 
-    /// 重置全部进度（保留设置）；同步到其它设备时，早于此刻的数据都会被丢弃
+    /// 重置全部进度（保留外观、语音、AI 等偏好设置，重置当前场景与起点级别，并删除 iCloud 中的云端进度）
     func resetAll() {
-        let s = state.settings, stamps = state.stamps
+        let now = Date()
+        var s = state.settings
+        s.scene = 0
+        s.startLevel = 0
+        var stamps = state.stamps
+        stamps["settings"] = now
         var fresh = UserState()
         fresh.settings = s
         fresh.stamps = stamps
-        fresh.resetAt = Date()
+        fresh.resetAt = now
+        fresh.modified = now
+        saveTask?.cancel()
+        applyingRemote = true
         state = fresh
-        save()
+        applyingRemote = false
+        if let d = try? JSONEncoder.iso.encode(fresh) {
+            try? d.write(to: file, options: .atomic)
+        }
+        CloudSync.shared.deleteAllCloudData()
     }
 
     func update(_ f: (inout UserState) -> Void) { f(&state); save() }

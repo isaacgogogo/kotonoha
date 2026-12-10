@@ -469,9 +469,14 @@ struct TranslateWorkshopView: View {
             Text(ai.available ? "AI 老师逐句批改，给出分数、修改版本和点评。" : "当前为离线评估（与参考答案对比）。在设置中填写 API Key 可获得 AI 批改。")
                 .foregroundStyle(.secondary).readableShadow()
             LazyVGrid(columns: [GridItem(.adaptive(minimum: Device.gridMin(230)), spacing: 14)], spacing: 14) {
-                mode("🇨🇳→🇯🇵", "汉译日（指定语法）", "用学过的 N2 语法把中文译成日语") { learnedGrammar().compactMap { QuestionFactory.grammarZhJa($0) } }
-                mode("🇯🇵→🇨🇳", "日译汉", "体会 N2 语法的细微语感") { learnedGrammar().compactMap { QuestionFactory.grammarJaZh($0) } }
-                mode("🔧", "改错题", "找出并改正语法错误") { ContentLibrary.shared.grammar.filter { $0.mistake != nil }.shuffled().prefix(8).compactMap { QuestionFactory.grammarErrorFix($0) } }
+                mode("🇨🇳→🇯🇵", "汉译日（指定语法）", "用学过的语法把中文译成日语") { learnedGrammar().compactMap { QuestionFactory.grammarZhJa($0) } }
+                mode("🇯🇵→🇨🇳", "日译汉", "体会语法的细微语感") { learnedGrammar().compactMap { QuestionFactory.grammarJaZh($0) } }
+                mode("🔧", "改错题", "找出并改正语法错误") {
+                    let all = ContentLibrary.shared.grammar.filter { $0.mistake != nil }
+                    let fit = all.filter { Planner.levelOK($0.jlpt) }
+                    let pool = Planner.interleaveByLevel((fit.isEmpty ? all : fit).shuffled(), jlpt: \.jlpt)
+                    return pool.prefix(8).compactMap { QuestionFactory.grammarErrorFix($0) }
+                }
                 mode("🙇", "敬语转换", "尊敬语・谦让语・丁宁语") { ContentLibrary.shared.keigo.shuffled().prefix(10).map { QuestionFactory.keigo($0) } }
                 mode("📝", "例句汉译日", "用新学的词汇翻译句子") { learnedVocab().compactMap { QuestionFactory.vocabZhJa($0) } }
             }
@@ -481,12 +486,18 @@ struct TranslateWorkshopView: View {
     }
 
     func learnedGrammar() -> [GrammarItem] {
-        let l = ContentLibrary.shared.grammar.filter { store.state.cards[$0.key] != nil && !$0.examples.isEmpty }
-        return Array((l.isEmpty ? ContentLibrary.shared.grammar.filter { $0.week <= 1 && !$0.examples.isEmpty } : l).shuffled().prefix(8))
+        let fit = ContentLibrary.shared.grammar.filter { !$0.examples.isEmpty && Planner.levelOK($0.jlpt) }
+        let base = fit.isEmpty ? ContentLibrary.shared.grammar.filter { !$0.examples.isEmpty } : fit
+        let l = base.filter { store.state.cards[$0.key] != nil }
+        let pool = l.isEmpty ? base : l
+        return Array(Planner.interleaveByLevel(pool.shuffled(), jlpt: \.jlpt).prefix(8))
     }
     func learnedVocab() -> [VocabItem] {
-        let l = ContentLibrary.shared.vocab.filter { store.state.cards[$0.key] != nil && !$0.exJa.isEmpty && !$0.exZh.isEmpty }
-        return Array((l.isEmpty ? ContentLibrary.shared.vocab.filter { $0.week <= 1 && !$0.exJa.isEmpty && !$0.exZh.isEmpty } : l).shuffled().prefix(8))
+        let fit = ContentLibrary.shared.vocab.filter { !$0.exJa.isEmpty && !$0.exZh.isEmpty && Planner.levelOK($0.jlpt) }
+        let base = fit.isEmpty ? ContentLibrary.shared.vocab.filter { !$0.exJa.isEmpty && !$0.exZh.isEmpty } : fit
+        let l = base.filter { store.state.cards[$0.key] != nil }
+        let pool = l.isEmpty ? base : l
+        return Array(Planner.interleaveByLevel(pool.shuffled(), jlpt: \.jlpt).prefix(8))
     }
 
     func mode(_ e: String, _ t: String, _ d: String, make: @escaping () -> [Question]) -> some View {

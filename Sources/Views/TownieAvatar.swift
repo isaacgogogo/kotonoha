@@ -191,8 +191,8 @@ struct AvatarPainter {
     // MARK: 头发（后层：长发、马尾、双马尾、发髻，都在身体后面）
 
     func backHair(_ c: inout GraphicsContext) {
-        // 后脑勺的头发，让头顶有厚度
-        fill(&c, ellipse(22, 7, 56, 50), L.hair)
+        // 后脑勺的头发，让头顶有厚度（寸头更贴合头型）
+        fill(&c, L.style == .buzz ? ellipse(24, 9, 52, 46) : ellipse(22, 7, 56, 50), L.hair)
         switch L.style {
         case .long:
             var p = Path()
@@ -257,25 +257,30 @@ struct AvatarPainter {
                 fill(&c, Path(CGRect(x: x, y: 130, width: 8, height: 2)), .white)
                 fill(&c, ellipse(x - 3, 140, 14, 7), shoe)
             }
-        default:   // 裙子：水手服百褶裙 / 偶像的蓬蓬裙 / 雫的长裙
-            let long = t.id == "shizuku"
-            let skirt = t.id == "kotone" ? L.outfit.mix(.black, 0.35) : t.id == "minami" ? L.hair : Color(red: 0.25, green: 0.27, blue: 0.4)
-            let bottom: CGFloat = long ? 134 : 124
-            let legCol = long ? Color(red: 0.2, green: 0.2, blue: 0.25) : L.skin
+        default:   // 裙子：水手服百褶裙 / 偶像的蓬蓬裙 / 雫的白色护士裙
+            let isNurse = t.id == "shizuku"
+            let skirt = t.id == "kotone" ? L.outfit.mix(.black, 0.35) : t.id == "minami" ? L.hair : Color(red: 0.96, green: 0.98, blue: 1.0)
+            let bottom: CGFloat = isNurse ? 127 : 124
+            let legCol = L.skin
             for x in [40.0, 53.0] as [CGFloat] {
                 fill(&c, Path(CGRect(x: x, y: 112, width: 7.5, height: 31)), legCol)
-                if t.id == "kotone" { fill(&c, Path(CGRect(x: x, y: 130, width: 7.5, height: 12)), .white) }   // 白袜
-                fill(&c, ellipse(x - 3, 140, 13.5, 7), t.id == "minami" ? L.accent.mix(.orange, 0.3) : shoe)
+                if t.id == "kotone" || isNurse { fill(&c, Path(CGRect(x: x, y: 130, width: 7.5, height: 12)), .white) }   // 白袜
+                let shoeCol: Color = t.id == "minami" ? L.accent.mix(.orange, 0.3) : isNurse ? Color(red: 0.94, green: 0.95, blue: 0.98) : shoe
+                fill(&c, ellipse(x - 3, 140, 13.5, 7), shoeCol)
+                if isNurse { stroke(&c, ellipse(x - 3, 140, 13.5, 7), L.accent.opacity(0.6), 0.8) }
             }
             var p = Path()
             p.move(to: pt(33, 102)); p.addLine(to: pt(67, 102))
-            p.addLine(to: pt(long ? 70 : 74, bottom))
-            p.addQuadCurve(to: pt(long ? 30 : 26, bottom), control: pt(50, bottom + 4))
+            p.addLine(to: pt(isNurse ? 72 : 74, bottom))
+            p.addQuadCurve(to: pt(isNurse ? 28 : 26, bottom), control: pt(50, bottom + 4))
             p.closeSubpath()
             fill(&c, p, skirt)
             // 褶子
             for x in [38.0, 46.0, 54.0, 62.0] as [CGFloat] {
-                stroke(&c, line((x + (x - 50) * 0.05, 106), (x + (x - 50) * 0.3, bottom)), skirt.mix(.black, 0.25), 0.8)
+                stroke(&c, line((x + (x - 50) * 0.05, 106), (x + (x - 50) * 0.3, bottom)), skirt.mix(.black, isNurse ? 0.12 : 0.25), 0.8)
+            }
+            if isNurse {   // 护士裙粉色滚边
+                stroke(&c, Path { $0.move(to: pt(29, bottom - 2)); $0.addQuadCurve(to: pt(71, bottom - 2), control: pt(50, bottom + 2)) }, L.accent, 1.8)
             }
             if t.id == "minami" {   // 裙摆花边
                 for i in 0..<8 { fill(&c, ellipse(26 + CGFloat(i) * 6, bottom - 2, 6, 5), .white) }
@@ -334,11 +339,22 @@ struct AvatarPainter {
             fill(&c, poly([(44, 70), (56, 70), (50, 78)]), L.skin)
             stroke(&c, Path { $0.move(to: pt(43, 70)); $0.addLine(to: pt(50, 79)); $0.addLine(to: pt(57, 70)) }, .white, 1.6)
             c.draw(Text("10").font(.system(size: 13, weight: .heavy)).foregroundColor(.white), at: pt(50, 92))
-        case "shizuku":   // 白衬衫领 + 开衫
-            fill(&c, poly([(43, 70), (57, 70), (50, 80)]), .white)
-            fill(&c, poly([(45, 70), (55, 70), (50, 75)]), L.skin)
-            stroke(&c, line((50, 80), (50, 106)), L.outfit.mix(.black, 0.25), 1)
-            for y in [86.0, 94.0, 102.0] as [CGFloat] { fill(&c, ellipse(51, y, 2.4, 2.4), .white.opacity(0.8)) }
+        case "shizuku":   // 护士装：白制服 + 粉滚边圆领 + 红十字胸袋 + 粉腰带
+            fill(&c, poly([(44, 70), (56, 70), (50, 77)]), L.skin)
+            stroke(&c, Path { $0.move(to: pt(41, 70)); $0.addLine(to: pt(50, 80)); $0.addLine(to: pt(59, 70)) }, L.accent, 1.8)
+            // 门襟与小纽扣
+            stroke(&c, line((50, 80), (50, 99)), L.outfit.mix(.black, 0.16), 0.9)
+            for y in [84.0, 90.0, 96.0] as [CGFloat] { fill(&c, ellipse(48.9, y, 2.2, 2.2), L.accent.opacity(0.85)) }
+            // 左侧小胸袋 + 迷你红十字
+            fill(&c, Path(roundedRect: CGRect(x: 54.5, y: 81.5, width: 9.5, height: 9.5), cornerRadius: 2), .white)
+            stroke(&c, Path(roundedRect: CGRect(x: 54.5, y: 81.5, width: 9.5, height: 9.5), cornerRadius: 2), L.accent.opacity(0.6), 0.9)
+            let crossRed = Color(red: 0.92, green: 0.24, blue: 0.34)
+            fill(&c, Path(CGRect(x: 58.3, y: 83.4, width: 1.9, height: 5.7)), crossRed)
+            fill(&c, Path(CGRect(x: 56.4, y: 85.3, width: 5.7, height: 1.9)), crossRed)
+            // 粉色腰带
+            fill(&c, Path(CGRect(x: 32, y: 98.5, width: 36, height: 4.5)), L.accent)
+            fill(&c, Path(roundedRect: CGRect(x: 47, y: 98, width: 6, height: 5.5), cornerRadius: 1.2), .white)
+            stroke(&c, Path(roundedRect: CGRect(x: 47, y: 98, width: 6, height: 5.5), cornerRadius: 1.2), L.accent.mix(.black, 0.15), 0.8)
         case "chiyo":   // 和服：白色交领 + 腰带
             fill(&c, poly([(42, 70), (50, 70), (56, 92), (50, 92)]), .white)
             fill(&c, poly([(58, 70), (50, 70), (44, 92), (50, 92)]), .white.opacity(0.92))
@@ -361,7 +377,7 @@ struct AvatarPainter {
             var p = Path(); p.move(to: from); p.addQuadCurve(to: hand, control: elbow)
             stroke(&c, p, sleeve.mix(.black, 0.12), 9.5)
             stroke(&c, p, sleeve, 8)
-            if t.id == "haru" {   // 短袖：小臂露出来
+            if t.id == "haru" || t.id == "shizuku" {   // 短袖：小臂露出来
                 var fore = Path(); fore.move(to: CGPoint(x: (from.x + hand.x * 2) / 3, y: (from.y + hand.y * 2) / 3)); fore.addLine(to: hand)
                 stroke(&c, fore, L.skin, 6.5)
             }
@@ -373,12 +389,6 @@ struct AvatarPainter {
         func mixP(_ a: CGPoint, _ b: CGPoint, _ k: CGFloat) -> CGPoint { pt(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k) }
         let restL = pt(28 + swing, 106), restR = pt(72 - swing, 106)
 
-        // 雫：平时、难过、得意时都抱着书（右手偶尔去推眼镜）
-        if holdsBook {
-            arm(ls, pt(28, 96), pt(42, 98))
-            arm(rs, mixP(pt(72, 96), pt(76, 70), f), mixP(pt(58, 98), pt(61, 42), f))
-            return
-        }
         if pose.talking && expr == .neutral {
             // 说话时边说边比划
             let g = CGFloat(sin(T * 4))
@@ -409,9 +419,9 @@ struct AvatarPainter {
             arm(rs, pt(82, 90), pt(68, 100))
         case .neutral:
             switch t.id {
-            case "shizuku":   // 推眼镜
-                arm(ls, pt(28, 96), pt(42, 98))
-                arm(rs, mixP(pt(72, 96), pt(76, 70), f), mixP(pt(58, 98), pt(61, 42), f))
+            case "shizuku":   // 温柔轻摆（不戴眼镜、不拿书）
+                arm(ls, pt(25, 92), restL)
+                arm(rs, pt(75, 92), restR)
             case "gonda":     // 整理领带
                 arm(ls, pt(25, 92), restL)
                 arm(rs, mixP(pt(75, 92), pt(72, 86), f), mixP(restR, pt(53, 78), f))
@@ -433,8 +443,6 @@ struct AvatarPainter {
             }
         }
     }
-
-    var holdsBook: Bool { t.id == "shizuku" && [.neutral, .sad, .smug].contains(expr) }
 
     /// 比耶的两根手指
     func peace(_ c: inout GraphicsContext, at h: CGPoint) {
@@ -526,9 +534,47 @@ struct AvatarPainter {
             fill(&c, Path(roundedRect: CGRect(x: 24, y: 21, width: 52, height: 5), cornerRadius: 2.5), L.accent)
             fill(&c, poly([(23, 44), (27, 34), (28, 47)]), L.hair)     // 鬓角
             fill(&c, poly([(77, 44), (73, 34), (72, 47)]), L.hair)
-        case .long:   // 雫：齐刘海 + 两侧垂下的长发
+        case .buzz:   // 源大叔：利落寸头 + 日式厨师扭结毛巾头带（ねじり鉢巻）
+            fill(&c, cap([(73, 28), (64, 24), (50, 23), (36, 24), (27, 28)], top: 9, sideY: 41), L.hair)
+            // 头顶寸头短茬质感
+            for (x, y) in [(36.0, 15.0), (43.0, 12.5), (50.0, 12.0), (57.0, 12.5), (64.0, 15.0)] as [(CGFloat, CGFloat)] {
+                stroke(&c, line((x, y), (x, y + 3.2)), hairShade, 1.1)
+            }
+            // 利落短鬓角
+            fill(&c, poly([(24, 41), (27, 31), (28, 42)]), L.hair)
+            fill(&c, poly([(76, 41), (73, 31), (72, 42)]), L.hair)
+            // 白色扭结头带（ねじり鉢巻）
+            let band = Path(roundedRect: CGRect(x: 24, y: 18.5, width: 52, height: 6.2), cornerRadius: 3.1)
+            fill(&c, band, L.accent)
+            stroke(&c, band, Color.black.opacity(0.22), 0.9)
+            // 扭结斜纹
+            for x in stride(from: 29.0, through: 69.0, by: 6.5) as StrideThrough<CGFloat> {
+                stroke(&c, line((x, 19.2), (x + 3.2, 24.0)), Color.black.opacity(0.18), 1.0)
+            }
+            // 右侧小绳结与飘带
+            fill(&c, ellipse(72, 18.2, 6.2, 6.2), L.accent)
+            stroke(&c, ellipse(72, 18.2, 6.2, 6.2), Color.black.opacity(0.22), 0.9)
+            fill(&c, poly([(76.5, 21), (82.5, 25.5), (79.5, 27.5), (75, 23)]), L.accent)
+            stroke(&c, poly([(76.5, 21), (82.5, 25.5), (79.5, 27.5), (75, 23)]), Color.black.opacity(0.2), 0.7)
+        case .long:   // 雫：齐刘海 + 两侧垂下的长发 + 护士帽
             fill(&c, cap([(74, 30), (68, 33), (62, 29), (56, 34), (50, 30), (44, 34), (38, 29), (32, 33), (26, 30)]), L.hair)
             lock(&c, side: -1, to: 74, width: 7); lock(&c, side: 1, to: 74, width: 7)
+            if t.id == "shizuku" {
+                // 经典白色护士帽 + 粉色饰边 + 红十字
+                var hat = Path()
+                hat.move(to: pt(34, 11))
+                hat.addLine(to: pt(38, 0.5))
+                hat.addQuadCurve(to: pt(62, 0.5), control: pt(50, -3))
+                hat.addLine(to: pt(66, 11))
+                hat.addQuadCurve(to: pt(34, 11), control: pt(50, 13.5))
+                hat.closeSubpath()
+                fill(&c, hat, .white)
+                stroke(&c, hat, Color(red: 0.78, green: 0.82, blue: 0.88), 1.1)
+                stroke(&c, Path { $0.move(to: pt(35.5, 9.5)); $0.addQuadCurve(to: pt(64.5, 9.5), control: pt(50, 11.5)) }, L.accent, 1.5)
+                let crossRed = Color(red: 0.92, green: 0.24, blue: 0.34)
+                fill(&c, Path(CGRect(x: 48.8, y: 1.8, width: 2.4, height: 6.4)), crossRed)
+                fill(&c, Path(CGRect(x: 46.8, y: 3.8, width: 6.4, height: 2.4)), crossRed)
+            }
         case .twintails:   // 美波：空气刘海 + 发带 + 星星发卡
             fill(&c, cap([(75, 32), (70, 29), (64, 33), (58, 28), (52, 33), (46, 28), (40, 33), (34, 28), (28, 32)]), L.hair)
             lock(&c, side: -1, to: 52); lock(&c, side: 1, to: 52)
@@ -652,9 +698,7 @@ struct AvatarPainter {
             stroke(&c, L.glasses == .round ? Path(ellipseIn: r) : Path(roundedRect: r, cornerRadius: 3), col, 1.4)
         }
         stroke(&c, Path { $0.move(to: pt(eyeL + 7.5, eyeY - 1)); $0.addQuadCurve(to: pt(eyeR - 7.5, eyeY - 1), control: pt(50, eyeY - 3)) }, col, 1.4)
-        if t.id == "shizuku" && fidget > 0.7 {   // 推眼镜时镜片反光
-            for x in [eyeL, eyeR] { stroke(&c, line((x - 4, eyeY + 3), (x + 3, eyeY - 4)), .white.opacity(0.9), 1.6) }
-        }
+
         stroke(&c, line((eyeL - 7.5, eyeY - 2), (26, eyeY - 3)), col, 1.2)
         stroke(&c, line((eyeR + 7.5, eyeY - 2), (74, eyeY - 3)), col, 1.2)
     }
@@ -710,12 +754,6 @@ struct AvatarPainter {
     // MARK: 小道具
 
     func props(_ c: inout GraphicsContext) {
-        if holdsBook {   // 抱在胸前的书（手压在书上）
-            fill(&c, Path(roundedRect: CGRect(x: 38, y: 88, width: 24, height: 17), cornerRadius: 2), Color(red: 0.72, green: 0.25, blue: 0.25))
-            fill(&c, Path(CGRect(x: 40, y: 90, width: 20, height: 2)), .white.opacity(0.7))
-            fill(&c, ellipse(38, 94, 8.4, 8.4), L.skin)
-            if fidget < 0.05 { fill(&c, ellipse(53.6, 94, 8.4, 8.4), L.skin) }
-        }
     }
 
     func star(_ c: inout GraphicsContext, at p: CGPoint, r: CGFloat, col: Color) {

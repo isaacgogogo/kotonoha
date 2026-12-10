@@ -151,11 +151,11 @@ extension QuestionFactory {
 
     // MARK: 問題3 語形成
 
-    static func goukei<R: RandomNumberGenerator>(_ it: JLPTChoiceItem, _ rng: inout R) -> Question {
+    static func goukei<R: RandomNumberGenerator>(_ it: JLPTChoiceItem, _ rng: inout R, level: Int = 2) -> Question {
         Question(kind: .choice, skill: .vocab, title: JLPTType.goukei.title,
                  prompt: it.s, subPrompt: "（　　）に入れるのに最もよいものを選びなさい。",
                  choices: it.c.shuffled(using: &rng), answers: [it.a],
-                 explanation: "\(it.s.replacingOccurrences(of: "（　）", with: it.a))\n\(it.ex)")
+                 explanation: "\(it.s.replacingOccurrences(of: "（　）", with: it.a))\n\(it.ex)", level: level)
     }
 
     // MARK: 問題4 文脈規定
@@ -175,20 +175,20 @@ extension QuestionFactory {
 
     // MARK: 問題5 言い換え類義
 
-    static func iikae<R: RandomNumberGenerator>(_ it: JLPTChoiceItem, _ rng: inout R) -> Question {
+    static func iikae<R: RandomNumberGenerator>(_ it: JLPTChoiceItem, _ rng: inout R, level: Int = 2) -> Question {
         Question(kind: .choice, skill: .vocab, title: JLPTType.iikae.title,
                  prompt: it.s, subPrompt: "【　】の言葉に意味が最も近いものを選びなさい。",
-                 choices: it.c.shuffled(using: &rng), answers: [it.a], explanation: it.ex)
+                 choices: it.c.shuffled(using: &rng), answers: [it.a], explanation: it.ex, level: level)
     }
 
     // MARK: 問題6 用法
 
-    static func youhou<R: RandomNumberGenerator>(_ it: JLPTUsageItem, _ rng: inout R) -> Question {
+    static func youhou<R: RandomNumberGenerator>(_ it: JLPTUsageItem, _ rng: inout R, level: Int = 2) -> Question {
         let right = it.c[safe: it.a] ?? ""
         return Question(kind: .choice, skill: .vocab, title: JLPTType.youhou.title,
                         prompt: it.w, subPrompt: "次の言葉の使い方として最もよいものを選びなさい。（\(it.r)）",
                         choices: it.c.shuffled(using: &rng), answers: [right],
-                        explanation: "正确用法：\(right)\n\(it.ex)")
+                        explanation: "正确用法：\(right)\n\(it.ex)", level: level)
     }
 
     // MARK: 問題7 文法形式の判断
@@ -253,35 +253,55 @@ extension QuestionFactory {
 
     // MARK: 按题型批量出题（专项练习用）
 
-    /// 词汇池：优先已学过的词，不够时按学习顺序补足
+    /// 词汇池：按当前等级（80% 当前级 + 各 ≤10% 上下一级），优先已学过的词，不够时按学习顺序补足
     @MainActor
     static func vocabPool(_ n: Int, where ok: (VocabItem) -> Bool) -> [VocabItem] {
         let st = UserStore.shared.state
-        let all = lib.vocab.filter(ok)
-        let learned = all.filter { st.cards[$0.key] != nil }.shuffled()
-        let rest = lib.orderedVocabKeys.compactMap { lib.vocabItem($0) }.filter { ok($0) && st.cards[$0.key] == nil }
-        return Array((learned + rest).prefix(n))
+        let fit = lib.vocab.filter { ok($0) && Planner.levelOK($0.jlpt) }
+        let base = fit.isEmpty ? lib.vocab.filter(ok) : fit
+        let learned = base.filter { st.cards[$0.key] != nil }.shuffled()
+        let rest = Planner.vocabOrder.compactMap { lib.vocabItem($0) }.filter { ok($0) && st.cards[$0.key] == nil }
+        let combined = learned + rest
+        return Array(Planner.interleaveByLevel(combined, jlpt: \.jlpt).prefix(n))
     }
 
     @MainActor
     static func grammarPool(_ n: Int) -> [GrammarItem] {
         let st = UserStore.shared.state
-        let learned = lib.grammar.filter { st.cards[$0.key] != nil && !$0.examples.isEmpty }.shuffled()
-        let rest = lib.orderedGrammarKeys.compactMap { lib.grammarItem($0) }.filter { st.cards[$0.key] == nil && !$0.examples.isEmpty }
-        return Array((learned + rest).prefix(n))
+        let fit = lib.grammar.filter { !$0.examples.isEmpty && Planner.levelOK($0.jlpt) }
+        let base = fit.isEmpty ? lib.grammar.filter { !$0.examples.isEmpty } : fit
+        let learned = base.filter { st.cards[$0.key] != nil }.shuffled()
+        let rest = Planner.grammarOrder.compactMap { lib.grammarItem($0) }.filter { st.cards[$0.key] == nil && !$0.examples.isEmpty }
+        let combined = learned + rest
+        return Array(Planner.interleaveByLevel(combined, jlpt: \.jlpt).prefix(n))
     }
 
     @MainActor
     static func drill(_ type: JLPTType, count n: Int) -> [Question] {
         var rng = SystemRandomNumberGenerator()
         let withKanjiInEx: (VocabItem) -> Bool = { JapaneseText.containsKanji($0.word) && $0.exJa.contains($0.word) }
+        let lv = Planner.learnerLevel
         switch type {
         case .kanjiYomi: return vocabPool(n, where: withKanjiInEx).map { kanjiYomi($0, &rng) }
         case .hyouki: return vocabPool(n, where: withKanjiInEx).map { hyouki($0, &rng) }
         case .bunmyaku: return vocabPool(n, where: { $0.exJa.contains($0.word) }).map { bunmyaku($0, &rng) }
-        case .goukei: return lib.jlpt.goukei.shuffled().prefix(n).map { goukei($0, &rng) }
-        case .iikae: return lib.jlpt.iikae.shuffled().prefix(n).map { iikae($0, &rng) }
-        case .youhou: return lib.jlpt.youhou.shuffled().prefix(n).map { youhou($0, &rng) }
+        case .goukei: return lib.jlpt.goukei.shuffled().prefix(n).map { goukei($0, &rng, level: 2) }
+        case .iikae:
+            if lv >= 3 && !lib.n3.jlpt.iikae.isEmpty {
+                let n2Cap = max(0, n / 10)
+                let n3Part = lib.n3.jlpt.iikae.shuffled().prefix(n - n2Cap).map { iikae($0, &rng, level: 3) }
+                let n2Part = lib.jlpt.iikae.shuffled().prefix(n2Cap).map { iikae($0, &rng, level: 2) }
+                return (n3Part + n2Part).shuffled(using: &rng)
+            }
+            return lib.jlpt.iikae.shuffled().prefix(n).map { iikae($0, &rng, level: 2) }
+        case .youhou:
+            if lv >= 3 && !lib.n3.jlpt.youhou.isEmpty {
+                let n2Cap = max(0, n / 10)
+                let n3Part = lib.n3.jlpt.youhou.shuffled().prefix(n - n2Cap).map { youhou($0, &rng, level: 3) }
+                let n2Part = lib.jlpt.youhou.shuffled().prefix(n2Cap).map { youhou($0, &rng, level: 2) }
+                return (n3Part + n2Part).shuffled(using: &rng)
+            }
+            return lib.jlpt.youhou.shuffled().prefix(n).map { youhou($0, &rng, level: 2) }
         case .bunpou: return grammarPool(n).map { bunpou($0, &rng) }
         case .kumitate: return grammarPool(n).map { kumitate($0, &rng) }
         case .star: return grammarPool(n).map { star($0, &rng) }

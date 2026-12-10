@@ -166,6 +166,32 @@ final class CloudSync: ObservableObject {
         }
     }
 
+    /// 删除 iCloud 容器里所有设备的同步进度文件（重置全部进度时调用）
+    func deleteAllCloudData() {
+        pushTask?.cancel()
+        var knownURLs: [URL] = []
+        if let q = query {
+            q.disableUpdates()
+            for case let item as NSMetadataItem in q.results {
+                if let u = item.value(forAttribute: NSMetadataItemURLKey) as? URL { knownURLs.append(u) }
+            }
+            q.enableUpdates()
+        }
+        let existingFolder = self.folder
+        let io = self.io
+        Task.detached(priority: .utility) {
+            let dir = existingFolder ?? FileManager.default
+                .url(forUbiquityContainerIdentifier: CloudSync.containerID)?
+                .appendingPathComponent("Sync", isDirectory: true)
+            guard let dir else { return }
+            io.deleteAll(in: dir, extra: knownURLs)
+            await MainActor.run {
+                self.peers = 0
+                self.lastSync = nil
+            }
+        }
+    }
+
     var statusText: String {
         switch status {
         case .off: return "已关闭"
@@ -221,5 +247,26 @@ private final class SyncIO: @unchecked Sendable {
             ok = (try? data.write(to: u, options: .atomic)) != nil
         }
         return ok && err == nil
+    }
+
+    func deleteAll(in dir: URL, extra: [URL] = []) {
+        lock.lock(); seen.removeAll(); lock.unlock()
+        let dirURLs = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
+        var targets: [URL] = []
+        var visited = Set<String>()
+        for url in extra + dirURLs {
+            let name = url.lastPathComponent
+            let isState = (name.hasPrefix("state-") && name.hasSuffix(".json"))
+                || (name.hasPrefix(".state-") && name.hasSuffix(".json.icloud"))
+            if isState && visited.insert(url.path).inserted {
+                targets.append(url)
+            }
+        }
+        for url in targets {
+            var err: NSError?
+            NSFileCoordinator().coordinate(writingItemAt: url, options: .forDeleting, error: &err) { u in
+                try? FileManager.default.removeItem(at: u)
+            }
+        }
     }
 }

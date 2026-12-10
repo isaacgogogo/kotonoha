@@ -214,16 +214,13 @@ enum Planner {
     static var kanjiLeftToday: Int { max(0, newKanjiPerDay - learnedToday("k:")) }
     static var grammarLeftToday: Int { max(0, newGrammarPerDay - learnedToday("g:")) }
 
-    /// 当前所在的场景（1 学校 … 8 商场）：用户选定的，或最早一个还没学完的场景
+    /// 当前所在的场景（1 家庭 … 9 医院）：用户选定的，或最早一个还没学完的场景
     static var currentWeek: Int {
         let s = store.state.settings.scene
         if (1...sceneCount).contains(s) { return s }
-        // 自动轮换：每天换一个还没学完的场景（NPC 也跟着换）
+        // 自动模式：从第 1 个场景开始，选最早一个还没学完的场景
         let un = Set(unlearned(lib.orderedVocabKeys).compactMap { lib.vocabItem($0)?.week })
-        let day = Int(Calendar.current.startOfDay(for: Date()).timeIntervalSinceReferenceDate / 86400)
-        let start = ((day % sceneCount) + sceneCount) % sceneCount
-        for i in 0..<sceneCount {
-            let w = (start + i) % sceneCount + 1
+        for w in 1...sceneCount {
             if un.isEmpty || un.contains(w) { return w }
         }
         return 1
@@ -282,17 +279,32 @@ enum Planner {
             }
         }
 
-        // ②′ N2 题型小练：語形成・言い換え類義・用法（真题形式）
-        // 题量按用时凑满一关（约 4 分钟），做过的题往后放；N4 词汇基本掌握（进入 N3 阶段）之前不出
+        // ②′ 真题题型小练：N3 阶段以 N3 题为主（最多 10% N2）；N2 及以上以 N2 题为主
         if minutes >= 15 && learnerLevel <= 3 {
             var rng = SystemRandomNumberGenerator()
-            let j = lib.jlpt
-            var pool: [Question] = j.goukei.shuffled().prefix(30).map { QuestionFactory.goukei($0, &rng) }
-            pool += j.iikae.shuffled().prefix(30).map { QuestionFactory.iikae($0, &rng) }
-            pool += j.youhou.shuffled().prefix(30).map { QuestionFactory.youhou($0, &rng) }
-            let qs = fill(freshFirst(pool.shuffled()), seconds: Planner.lessonSeconds)
+            let j2 = lib.jlpt
+            let j3 = lib.n3.jlpt
+            let pool: [Question]
+            let label: String
+            if learnerLevel == 3 && (!j3.iikae.isEmpty || !j3.youhou.isEmpty) {
+                var n3Pool: [Question] = j3.iikae.shuffled().prefix(30).map { QuestionFactory.iikae($0, &rng, level: 3) }
+                n3Pool += j3.youhou.shuffled().prefix(30).map { QuestionFactory.youhou($0, &rng, level: 3) }
+                var n2Pool: [Question] = j2.goukei.shuffled().prefix(10).map { QuestionFactory.goukei($0, &rng, level: 2) }
+                n2Pool += j2.iikae.shuffled().prefix(10).map { QuestionFactory.iikae($0, &rng, level: 2) }
+                n2Pool += j2.youhou.shuffled().prefix(10).map { QuestionFactory.youhou($0, &rng, level: 2) }
+                let ordered = interleaveByLevel(freshFirst(n3Pool.shuffled()) + freshFirst(n2Pool.shuffled()), jlpt: { $0.level ?? 2 })
+                pool = ordered
+                label = "N3 真题形式：言い換え類義・用法"
+            } else {
+                var n2Pool: [Question] = j2.goukei.shuffled().prefix(30).map { QuestionFactory.goukei($0, &rng, level: 2) }
+                n2Pool += j2.iikae.shuffled().prefix(30).map { QuestionFactory.iikae($0, &rng, level: 2) }
+                n2Pool += j2.youhou.shuffled().prefix(30).map { QuestionFactory.youhou($0, &rng, level: 2) }
+                pool = freshFirst(n2Pool.shuffled())
+                label = "N2 真题形式：語形成・言い換え類義・用法"
+            }
+            let qs = fill(pool, seconds: Planner.lessonSeconds)
             if !qs.isEmpty {
-                steps.append(.section(title: "語彙力チェック", emoji: "🧱", detail: "N2 真题形式：語形成・言い換え類義・用法 \(qs.count) 题"))
+                steps.append(.section(title: "語彙力チェック", emoji: "🧱", detail: "\(label) \(qs.count) 题"))
                 steps += qs.map { .question($0) }
             }
         }
@@ -342,7 +354,7 @@ enum Planner {
                 let makers: [(GrammarItem) -> Question?] = [{ QuestionFactory.grammarZhJa($0) }, { QuestionFactory.grammarJaZh($0) }, { QuestionFactory.grammarErrorFix($0) }]
                 if let q = makers.shuffled().lazy.compactMap({ $0(g) }).first { cand.append(q) }
             }
-            if let k = lib.keigo.randomElement() {
+            if let k = keigoPool(forWeek: currentWeek).randomElement() {
                 cand.insert((Bool.random() ? QuestionFactory.keigoChoice(k) : nil) ?? QuestionFactory.keigo(k), at: min(2, cand.count))
             }
             let budget = Planner.lessonSeconds * max(1, Int((scale * 1.5).rounded()))
@@ -522,11 +534,24 @@ enum Planner {
         var qs: [Question] = vk.map { QuestionFactory.vocab($0, mastery: 2, listeningOK: SpeechService.shared.naturalAvailable) }
         qs += gk.map { QuestionFactory.grammar($0, mastery: 2) }
         qs += kk.map { QuestionFactory.kanji($0, mastery: 2) }
-        if let k = lib.keigo.randomElement() { qs.append(QuestionFactory.keigo(k)) }
+        if let k = keigoPool(forWeek: week).randomElement() { qs.append(QuestionFactory.keigo(k)) }
         if SpeechService.shared.naturalAvailable, let l = lib.listening.filter({ $0.week == week }).randomElement() {
             qs.append(QuestionFactory.listening(l))
         }
         return qs.shuffled().map { .question($0) }
+    }
+
+    /// 按场景过滤敬语题：职场称谓仅限公司(7)，医生/患者仅限医院(9)，老师仅限学校(3)/医院(9)，客人仅限服务/职场场景(4/5/7/8)
+    static func keigoPool(forWeek week: Int) -> [KeigoItem] {
+        let filtered = lib.keigo.filter { k in
+            let p = k.plain
+            if p.contains("社長") || p.contains("部長") || p.contains("課長") { return week == 7 }
+            if p.contains("医者") || p.contains("患者") { return week == 9 }
+            if p.contains("先生") { return week == 3 || week == 9 }
+            if p.contains("お客様") { return [4, 5, 7, 8].contains(week) }
+            return true
+        }
+        return filtered.isEmpty ? lib.keigo : filtered
     }
 
     /// 场景学习进度（词汇 + 语法 + 汉字中已学的比例）

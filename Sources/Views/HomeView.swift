@@ -56,10 +56,21 @@ struct HomeView: View {
     func todayQuest(today: DayLog, goal: Int) -> some View {
         let doneN = today.lessonList.count
         let total = doneN + plan.lessons.count
+        let dueCount = Planner.dueKeys().count
         return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center) {
                 RibbonTitle(text: "📜 今日の委託", color: Theme.accent)
                 Spacer()
+                if dueCount > 0 {
+                    Button { reviewDueLesson() } label: {
+                        HUDChip(color: Theme.accent.opacity(0.16)) {
+                            Text("待复习").foregroundStyle(Theme.accent)
+                            Text("\(dueCount)").foregroundStyle(Theme.accent)
+                        }
+                    }
+                    .buttonStyle(.gamePlain)
+                    .help("点击立即复习当前到期的 \(dueCount) 项")
+                }
                 HUDChip { Text("关卡"); Text("\(min(doneN + 1, max(total, 1)))/\(max(total, 1))") }
                 HUDChip { Text("⭐"); Text("\(today.lessonStars)").foregroundStyle(Theme.gold) }
             }
@@ -78,9 +89,18 @@ struct HomeView: View {
     }
 
     @ViewBuilder func startButton(doneN: Int) -> some View {
+        let dueCount = Planner.dueKeys().count
         if let n = plan.next {
             Button { startLesson(n) } label: {
                 Label(doneN == 0 ? "开始第 1 关：\(n.title)" : "继续第 \(doneN + 1) 关：\(n.title)", systemImage: "play.fill")
+                    .lineLimit(1).minimumScaleFactor(0.8)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.game).tint(Color(platform: Color.hex(0xE53935))).controlSize(.large)
+            .keyboardShortcut(.defaultAction)
+        } else if plan.ready && dueCount > 0 {
+            Button { reviewDueLesson() } label: {
+                Label("还有 \(dueCount) 项到期复习，点此开始复习", systemImage: "arrow.clockwise.circle.fill")
                     .lineLimit(1).minimumScaleFactor(0.8)
                     .frame(maxWidth: .infinity)
             }
@@ -102,10 +122,20 @@ struct HomeView: View {
         router.session = ActiveSession(mode: .lesson(l.kind), title: l.title, steps: l.steps)
     }
 
-    /// 全部通关后的加练：随机抽 10 个已学的知识点
+    /// 立即复习当前已到期的卡片（与侧边栏「今日」角标一致）
+    func reviewDueLesson() {
+        router.start(.lesson(.review), "到期复习") {
+            let keys = Array(Planner.dueKeys().prefix(20))
+            return Planner.reviewSteps(Planner.interleave(keys))
+        }
+    }
+
+    /// 全部通关后的加练：优先抽到期项，否则随机抽 10 个已学的知识点
     func bonusLesson() {
         router.start(.lesson(.review), "加练关") {
-            store.state.cards.keys.shuffled().prefix(10).compactMap { Planner.question(for: $0) }.map { .question($0) }
+            let due = Array(Planner.dueKeys().prefix(10))
+            let keys = due.isEmpty ? Array(store.state.cards.keys.shuffled().prefix(10)) : due
+            return keys.compactMap { Planner.question(for: $0) }.map { .question($0) }
         }
     }
 
@@ -183,14 +213,14 @@ struct HomeView: View {
         .padding(.bottom, 4)
     }
 
-    /// 每个场景一套配色：1 家庭 2 邻居 3 学校 4 便利店 5 餐厅 6 役所 7 公司 8 商场 9 医院
+    /// 每个场景一套配色：1 家庭 2 邻居 3 学校 4 便利店 5 定食屋 6 役所 7 公司 8 商场 9 医院
     static func areaPalette(_ week: Int) -> [UInt32] {
         let all: [[UInt32]] = [
             [0xFF4D8D, 0xFF6FA3, 0xFFB8D1],   // 1 家庭：玫红
             [0x6DBE2E, 0x82CC45, 0xC4EDA0],   // 2 邻居：青柠
             [0x18B26B, 0x22C77C, 0x7EE0AE],   // 3 学校：薄荷绿
             [0x00B3A4, 0x14C7B8, 0x86E8DF],   // 4 便利店：青绿
-            [0xFF6B3D, 0xFF8257, 0xFFC1A8],   // 5 餐厅：橘红
+            [0xFF6B3D, 0xFF8257, 0xFFC1A8],   // 5 定食屋：橘红
             [0x2E6DA4, 0x4286C2, 0x99C4E8],   // 6 役所：市厅蓝
             [0x5B5FEF, 0x7275F5, 0xB3B5FF],   // 7 公司：电光紫
             [0xA94DFF, 0xB86BFF, 0xDDB8FF],   // 8 商场：葡萄紫
@@ -320,6 +350,7 @@ struct TownMapView: View {
             .pagePadding()
         }
         .onAppear { bob = true }
+        .onChange(of: cur) { _, _ in selected = nil }
         .sheet(item: $replay) { ep in
             ScrollView { StoryView(episode: ep) { replay = nil }.pagePadding() }.sheetFrame(width: 700, height: 560)
         }

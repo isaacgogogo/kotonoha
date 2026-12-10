@@ -93,8 +93,14 @@ struct SessionView: View {
         case .question(let q):
             if let k = q.itemKey {
                 w = lib.vocabItem(k)?.week ?? lib.grammarItem(k)?.week ?? lib.kanjiItem(k)?.week
-            } else if q.audioSeed.hasPrefix("l"), let d = q.audioSeed.dropFirst().first, let n = Int(String(d)) {
-                w = n
+            } else if let l = lib.listening.first(where: { $0.id == q.audioSeed }) {
+                w = l.week
+            } else if q.prompt.contains("社長") || q.prompt.contains("部長") || q.prompt.contains("課長") {
+                w = 7
+            } else if q.prompt.contains("医者") || q.prompt.contains("患者") {
+                w = 9
+            } else if q.prompt.contains("先生") {
+                w = 3
             } else { w = nil }
         case .card(let c):
             switch c {

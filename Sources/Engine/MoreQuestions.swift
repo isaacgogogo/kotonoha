@@ -282,8 +282,11 @@ extension QuestionFactory {
         }
         if t.isKanji {
             let st = UserStore.shared.state
-            let learned = lib.kanji.filter { st.cards[$0.key] != nil }.shuffled()
-            let rest = lib.orderedKanjiKeys.compactMap { lib.kanjiItem($0) }.filter { st.cards[$0.key] == nil }
+            let fit = lib.kanji.filter { Planner.levelOK($0.jlpt) }
+            let base = fit.isEmpty ? lib.kanji : fit
+            let learned = base.filter { st.cards[$0.key] != nil }.shuffled()
+            let rest = Planner.kanjiOrder.compactMap { lib.kanjiItem($0) }.filter { st.cards[$0.key] == nil }
+            let ordered = Planner.interleaveByLevel(learned + rest, jlpt: \.jlpt)
             let make: (KanjiItem) -> Question? = {
                 switch t {
                 case .partsToKanji: return partsToKanji($0)
@@ -291,7 +294,7 @@ extension QuestionFactory {
                 default: return kanjiBlank($0)
                 }
             }
-            return Array((learned + rest).prefix(n * 3).compactMap(make).prefix(n))
+            return Array(ordered.prefix(n * 3).compactMap(make).prefix(n))
         }
         let vs = vocabPool(n * 4) { _ in true }
         return Array(vs.compactMap { extraVocab(t, $0) }.prefix(n))

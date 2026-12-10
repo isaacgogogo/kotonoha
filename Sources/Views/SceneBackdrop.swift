@@ -1,6 +1,6 @@
 import SwiftUI
 
-// MARK: - 答题背景：按题目所属场景显示对应的插画（没有插画时用代码画）（1 学校 2 医院 3 公司 4 便利店 5 餐厅 6 邻居 7 家庭 8 商场）
+// MARK: - 答题背景：按题目所属场景显示对应的插画（没有插画时用代码画）（1 学校 2 医院 3 公司 4 便利店 5 定食屋 6 邻居 7 家庭 8 商场）
 
 struct SceneBackdrop: View {
     let scene: Int
@@ -32,7 +32,7 @@ struct SceneBackdrop: View {
         .animation(.easeInOut(duration: 0.4), value: scene)
     }
 
-    /// 新场景序号（1 家庭 2 邻居 3 学校 4 便利店 5 餐厅 6 役所 7 公司 8 商场 9 医院）映射到 Assets 插画编号
+    /// 新场景序号（1 家庭 2 邻居 3 学校 4 便利店 5 定食屋 6 役所 7 公司 8 商场 9 医院）映射到 Assets 插画编号
     private static let assetIndex = [7, 6, 1, 4, 5, 9, 3, 8, 2]
     static func artIndex(_ scene: Int) -> Int {
         let i = max(1, min(assetIndex.count, scene)) - 1
@@ -258,7 +258,7 @@ struct SceneBackdrop: View {
         ctx.fill(round(w * 0.36, h * 0.66, w * 0.07, h * 0.08, 4), with: .color(c(0x3A3F45)))
     }
 
-    // 5 餐厅：暖帘、木吧台、灯笼
+    // 5 定食屋：暖帘、木吧台、灯笼
     static func restaurant(_ ctx: inout GraphicsContext, _ w: Double, _ h: Double) {
         room(&ctx, w, h, wall: (0xE9D2B0, 0xD9BC94), floor: (0x7A5434, 0x5C3D24))
         // 木格子墙

@@ -21,13 +21,13 @@ struct WordDrillView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 PageTitle(.wordDrill, "记单词")
-                Text("N2 词汇共 \(vocabKeys.count) 个：已学 \(learned) · 未学 \(unlearned) · 今天到期 \(due)").foregroundStyle(.secondary)
+                Text("全部词汇共 \(vocabKeys.count) 个（当前主攻 N\(Planner.learnerLevel)）：已学 \(learned) · 未学 \(unlearned) · 今天到期 \(due)").foregroundStyle(.secondary)
 
                 // 背新词
                 CardBox(padding: 18) {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("📚 背新词").font(.headline)
-                        Text("按学习顺序取出新词：先看词卡，再用 N2 真题题型（漢字読み・表記）检测，每 5 个一组做连连看。").font(.callout).foregroundStyle(.secondary)
+                        Text("按当前等级（N\(Planner.learnerLevel) 为主）取出新词：先看词卡，再用真题题型（漢字読み・表記）检测，每 5 个一组做连连看。").font(.callout).foregroundStyle(.secondary)
                         AdaptiveRow {
                             GameSegmented(label: "数量", selection: $newCount, options: [10, 20, 30, 50].map { ("\($0) 个", $0) })
                                 .adaptiveWidth(300)
@@ -57,16 +57,16 @@ struct WordDrillView: View {
                     reviewCard("✍️", "写假名", "看汉字词，输入读音（20 题）", disabled: false) {
                         let lib = ContentLibrary.shared
                         let st = UserStore.shared.state
-                        let kanjiWords = lib.orderedVocabKeys.compactMap { lib.vocabItem($0) }.filter { JapaneseText.containsKanji($0.word) }
+                        let kanjiWords = Planner.vocabOrder.compactMap { lib.vocabItem($0) }.filter { JapaneseText.containsKanji($0.word) }
                         let learnedW = kanjiWords.filter { st.cards[$0.key] != nil }.shuffled()
                         let pool = learnedW.count >= 20 ? learnedW : learnedW + kanjiWords.filter { st.cards[$0.key] == nil }.prefix(20 - learnedW.count)
                         return pool.prefix(20).map { QuestionFactory.writeKana($0) }
                     }
                 }
 
-                // N2 题型专练
+                // 真题题型专练
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("📝 N2 题型专练（文字・語彙）").font(.title3.bold())
+                    Text("📝 真题题型专练（文字・語彙）").font(.title3.bold())
                     Text("和正式考试完全相同的题型与指示语，每次 10 题。题目优先使用你已学过的词。").font(.callout).foregroundStyle(.secondary)
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: Device.gridMin(230)), spacing: 14)], spacing: 14) {
                         ForEach([JLPTType.kanjiYomi, .hyouki, .goukei, .bunmyaku, .iikae, .youhou]) { t in
@@ -85,7 +85,7 @@ struct WordDrillView: View {
     func startNew() {
         let n = newCount
         router.start(.practice("背新词"), "背新词 \(n) 个") {
-            let vs = Planner.unlearned(ContentLibrary.shared.orderedVocabKeys).prefix(n).compactMap { ContentLibrary.shared.vocabItem($0) }
+            let vs = Planner.unlearned(Planner.vocabOrder).prefix(n).compactMap { ContentLibrary.shared.vocabItem($0) }
             var rng = SystemRandomNumberGenerator()
             var steps: [SessionStep] = []
             for group in vs.chunked(5) {
@@ -150,7 +150,7 @@ struct SentenceDrillView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 PageTitle(.sentenceDrill, "排列句子")
-                Text("N2「文の組み立て」专项：用 \(ContentLibrary.shared.grammar.count) 个 N2 语法的例句出题。已学语法 \(learnedG) 个。").foregroundStyle(.secondary)
+                Text("「文の組み立て」专项：按当前等级（N\(Planner.learnerLevel) 为主）出题。已学语法 \(learnedG) 个。").foregroundStyle(.secondary)
 
                 CardBox(padding: 18) {
                     AdaptiveRow(spacing: 20) {
@@ -182,12 +182,14 @@ struct SentenceDrillView: View {
                 var rng = SystemRandomNumberGenerator()
                 let lib = ContentLibrary.shared
                 let st = UserStore.shared.state
-                var pool = lib.grammar.filter { !$0.examples.isEmpty }
+                let fit = lib.grammar.filter { !$0.examples.isEmpty && Planner.levelOK($0.jlpt) }
+                var pool = fit.isEmpty ? lib.grammar.filter { !$0.examples.isEmpty } : fit
                 if learnedOnly {
                     let l = pool.filter { st.cards[$0.key] != nil }
                     if l.count >= 5 { pool = l }
                 }
-                return pool.shuffled().prefix(n).map { g -> SessionStep in
+                let ordered = Planner.interleaveByLevel(pool.shuffled(), jlpt: \.jlpt)
+                return ordered.prefix(n).map { g -> SessionStep in
                     switch t {
                     case .star: return .question(QuestionFactory.star(g, &rng))
                     case .bunpou: return .question(QuestionFactory.bunpou(g, &rng))

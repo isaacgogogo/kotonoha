@@ -427,8 +427,9 @@ enum QuestionFactory {
     // MARK: 其他
 
     static func match(_ items: [VocabItem]) -> Question {
-        Question(kind: .match, skill: .vocab, title: "词汇连连看", prompt: "把日语和中文配对",
-                 pairs: items.prefix(5).map { MatchPair(left: $0.word, right: $0.meaning) }, xp: 15)
+        let topLevel = Dictionary(grouping: items.prefix(5), by: \.jlpt).max { $0.value.count < $1.value.count }?.key
+        return Question(kind: .match, skill: .vocab, title: "词汇连连看", prompt: "把日语和中文配对",
+                        pairs: items.prefix(5).map { MatchPair(left: $0.word, right: $0.meaning) }, xp: 15, level: topLevel)
     }
 
     static func keigo(_ k: KeigoItem) -> Question {
@@ -447,7 +448,7 @@ enum QuestionFactory {
     static func readingQuestion(_ p: ReadingPassage, _ i: Int) -> Question {
         let q = p.questions[i]
         return Question(kind: .choice, skill: .reading, title: "阅读理解", prompt: q.q, choices: q.choices.shuffled(),
-                        answers: [q.choices[safe: q.answer] ?? ""], explanation: q.explain, xp: 18)
+                        answers: [q.choices[safe: q.answer] ?? ""], explanation: q.explain, xp: 18, level: p.jlpt)
     }
 }
 

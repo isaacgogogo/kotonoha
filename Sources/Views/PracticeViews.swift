@@ -835,7 +835,7 @@ struct SettingsView: View {
                 Router.shared.nav = .home
             }
         }
-        .confirmationDialog("将清空所有学习记录，无法恢复。确定吗？", isPresented: $confirmReset) {
+        .confirmationDialog("将清空本机和 iCloud 中的所有学习记录，无法恢复。确定吗？", isPresented: $confirmReset) {
             Button("全部重置", role: .destructive) {
                 store.resetAll()
                 Planner.resetVocabOrder()

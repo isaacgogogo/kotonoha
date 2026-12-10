@@ -49,10 +49,10 @@ struct GameTabBar: View {
         HStack(alignment: .center, spacing: 2) {
             tab(.map)
             tab(.yokai)
-            tab(.home, isHome: true)
+            homeButton
             tab(.grammar)
             side(glyph: inMore ? .nav(router.nav) : .bag, label: inMore ? router.nav.shortLabel : "更多",
-                 color: inMore ? router.nav.color : Theme.gold, selected: inMore, badge: 0, isHome: false) { showMore = true }
+                 color: inMore ? router.nav.color : Theme.gold, selected: inMore, badge: 0) { showMore = true }
         }
         .padding(.horizontal, 10).padding(.vertical, 6)
         .background {
@@ -82,22 +82,81 @@ struct GameTabBar: View {
         withAnimation(.spring(response: 0.35, dampingFraction: 0.62)) { router.nav = item }
     }
 
-    func tab(_ item: NavItem, isHome: Bool = false) -> some View {
-        side(glyph: .nav(item), label: item.shortLabel, color: item.color, selected: router.nav == item, badge: badge(item), isHome: isHome) { go(item) }
+    func tab(_ item: NavItem) -> some View {
+        side(glyph: .nav(item), label: item.shortLabel, color: item.color, selected: router.nav == item, badge: badge(item)) { go(item) }
+    }
+
+    /// 中央「今日」突出按钮：直径 60pt，约三分之一（20pt）高出底部胶囊导航栏
+    var homeButton: some View {
+        let selected = router.nav == .home
+        let count = badge(.home)
+        let color = NavItem.home.color
+        let diameter: CGFloat = 60
+        return Button { go(.home) } label: {
+            ZStack {
+                // 厚底阴影，突出悬浮立体感
+                Circle()
+                    .fill(selected ? color.mix(.black, 0.28) : Color.black.opacity(0.22))
+                    .frame(width: diameter, height: diameter)
+                    .offset(y: 3)
+                // 主体圆盘
+                Circle()
+                    .fill(
+                        selected
+                        ? AnyShapeStyle(LinearGradient(
+                            colors: [color.mix(.white, 0.18), color],
+                            startPoint: .topLeading, endPoint: .bottomTrailing))
+                        : AnyShapeStyle(LinearGradient(
+                            colors: [GameColors.tile, GameColors.panel],
+                            startPoint: .top, endPoint: .bottom))
+                    )
+                    .frame(width: diameter, height: diameter)
+                    .overlay(
+                        Circle().strokeBorder(
+                            selected ? .white.opacity(0.75) : color.opacity(0.55),
+                            lineWidth: selected ? 2.5 : 2
+                        )
+                    )
+                    .shadow(color: (selected ? color : Color.black).opacity(selected ? 0.45 : 0.18), radius: selected ? 10 : 6, y: 4)
+                NavIcon(glyph: .nav(.home), size: 32)
+                    .scaleEffect(selected ? (activeBounce ? 1.14 : 1.04) : 0.98)
+                    .offset(y: selected ? (activeBounce ? -2.5 : -0.5) : 0)
+                    .rotationEffect(.degrees(selected ? (activeBounce ? 5 : -5) : 0))
+            }
+            .frame(width: diameter, height: diameter)
+            .contentShape(Circle())
+            .overlay(alignment: .topTrailing) {
+                if count > 0 {
+                    Text("\(min(count, 99))")
+                        .font(.system(size: 10, weight: .heavy, design: .rounded)).monospacedDigit()
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 5).padding(.vertical, 1)
+                        .background(Capsule().fill(Theme.gold))
+                        .overlay(Capsule().strokeBorder(.white, lineWidth: 1.5))
+                        .offset(x: 4, y: -2)
+                }
+            }
+            .offset(y: -18)
+            .frame(maxWidth: .infinity)
+            .frame(height: 44)
+        }
+        .buttonStyle(.gamePlain)
+        .accessibilityLabel(NavItem.home.shortLabel)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     /// 一体化图标按钮：去掉底部文字，选中时图标弹跳呼吸 + 柔和色底胶囊
-    func side(glyph: NavGlyph, label: String, color: Color, selected: Bool, badge: Int, isHome: Bool, action: @escaping () -> Void) -> some View {
+    func side(glyph: NavGlyph, label: String, color: Color, selected: Bool, badge: Int, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             ZStack {
                 if selected {
                     Capsule()
                         .fill(color.opacity(0.22))
                         .overlay(Capsule().strokeBorder(color.opacity(0.45), lineWidth: 1.2))
-                        .frame(width: isHome ? 54 : 48, height: 40)
+                        .frame(width: 48, height: 40)
                         .matchedGeometryEffect(id: "tabSel", in: ns)
                 }
-                NavIcon(glyph: glyph, size: isHome ? 30 : 26)
+                NavIcon(glyph: glyph, size: 26)
                     .scaleEffect(selected ? (activeBounce ? 1.18 : 1.08) : 0.96)
                     .saturation(selected ? 1.05 : 0.82)
                     .offset(y: selected ? (activeBounce ? -3.5 : -1) : 0)
@@ -109,7 +168,7 @@ struct GameTabBar: View {
                                 .font(.system(size: 10, weight: .heavy, design: .rounded)).monospacedDigit()
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 5).padding(.vertical, 1)
-                                .background(Capsule().fill(isHome ? Theme.gold : Theme.accent))
+                                .background(Capsule().fill(Theme.accent))
                                 .overlay(Capsule().strokeBorder(.white, lineWidth: 1.5))
                                 .offset(x: 11, y: -5)
                         }

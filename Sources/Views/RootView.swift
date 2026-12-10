@@ -113,6 +113,7 @@ struct RootView: View {
                     GameHUD()
                     page
                     GameTabBar(badge: badge)
+                        .zIndex(3)
                 }
             } else {
                 HStack(spacing: 0) {
@@ -202,8 +203,7 @@ struct RootView: View {
             checkDailyGoal()
             syncAppBadge()
         }
-        .onChange(of: store.state.cards.count) { _, _ in syncAppBadge() }
-        .onChange(of: store.state.yokai.count) { _, _ in syncAppBadge() }
+        .onChange(of: store.revision) { _, _ in syncAppBadge() }
         .onChange(of: router.session == nil) { _, idle in if idle { syncAppBadge() } }
         #if DEBUG
         .sheet(isPresented: $lightningDemo) {
@@ -478,6 +478,20 @@ struct GameHUD: View {
 
             Spacer(minLength: compact ? 4 : 8)
 
+            Button { router.nav = .settings } label: {
+                if compact {
+                    LevelPill(level: Planner.learnerLevel)
+                } else {
+                    HUDChip {
+                        LevelPill(level: Planner.learnerLevel)
+                        Text("当前等级")
+                    }
+                }
+            }
+            .buttonStyle(.gamePlain)
+            .help("当前学习等级：N\(Planner.learnerLevel)（出题以 N\(Planner.learnerLevel) 为主）· 点击前往设置调整起点")
+            .accessibilityLabel("当前等级 N\(Planner.learnerLevel)")
+
             Button { router.nav = .map } label: {
                 HUDChip {
                     TownieAvatar(t: Cast.host(scene: scene), expr: .happy, size: 22)
@@ -567,7 +581,7 @@ struct WelcomeView: View {
     var body: some View {
         VStack(spacing: 18) {
             Text("🏮 ようこそ、言の葉町へ").font(.custom(Theme.jpFont, size: compact ? 24 : 30).bold())
-            Kotone(mood: "😸", line: "欢迎来到言の葉町！家庭、邻居、学校、便利店、餐厅、役所、公司、商场、医院，到处都有住在这儿的人。每天来走走，跟他们说说话，从 N5 到 N1 的日语，慢慢就能用在真实生活里了～")
+            Kotone(mood: "😸", line: "欢迎来到言の葉町！家庭、邻居、学校、便利店、定食屋、役所、公司、商场、医院，到处都有住在这儿的人。每天来走走，跟他们说说话，从 N5 到 N1 的日语，慢慢就能用在真实生活里了～")
             CardBox {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("每天打算学多久？").font(.headline)

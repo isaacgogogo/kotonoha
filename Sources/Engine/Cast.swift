@@ -8,7 +8,7 @@ struct Line: Hashable {
     init(_ ja: String, _ zh: String) { self.ja = ja; self.zh = zh }
 }
 
-enum HairStyle { case cat, spiky, long, combover, bun, twintails, ponytail }
+enum HairStyle { case cat, spiky, buzz, long, combover, bun, twintails, ponytail }
 enum Glasses { case none, round, square }
 
 struct Look {
@@ -60,7 +60,7 @@ enum Cast {
         id: "shizuku", name: "雫", zhName: "雫", role: "ひだまり病院 · 护士",
         bio: "说话冷静简短的护士，看起来冷淡，其实最细心。挂号、看病、拿药、住院，她都会一步步帮你弄明白。",
         teaches: "病院 · 受付と診察",
-        look: Look(skin: Color(red: 0.99, green: 0.89, blue: 0.80), hair: Color(red: 0.30, green: 0.32, blue: 0.55), style: .long, outfit: Color(red: 0.92, green: 0.95, blue: 0.98), glasses: .round, accent: Color(red: 0.95, green: 0.55, blue: 0.65)),
+        look: Look(skin: Color(red: 0.99, green: 0.89, blue: 0.80), hair: Color(red: 0.30, green: 0.32, blue: 0.55), style: .long, outfit: Color(red: 0.92, green: 0.95, blue: 0.98), glasses: .none, accent: Color(red: 0.95, green: 0.55, blue: 0.65)),
         intro: [Line("…次の方、どうぞ", "…下一位，请"), Line("落ち着いて答えてくださいね", "请冷静回答"), Line("症状を正確に伝えるのが大事よ", "准确说明症状很重要")],
         correct: [Line("…正解。問題ないわ", "…正确。没问题"), Line("ちゃんと伝わったわ", "准确传达了"), Line("それでいいの", "这样就对了")],
         wrong: [Line("…違うわ。もう一度", "…不对。再来"), Line("病院では誤解が一番怖いのよ", "在医院误会最可怕"), Line("大丈夫、ゆっくりでいい", "没事，慢慢来")],
@@ -100,12 +100,12 @@ enum Cast {
         greet: [Line("いらっしゃい！今日も寄ってくれたんだ", "欢迎！今天也来了啊"), Line("新商品、入ってるぜ！", "新品到了哦！")],
         taunt: [], stories: [])
 
-    // 场景 5 餐厅
+    // 场景 5 定食屋
     static let gen = Townie(
         id: "gen", name: "源さん", zhName: "源大叔", role: "定食屋「源」· 老板兼厨师",
         bio: "嗓门大、手艺好的定食屋老板，话不多，但总会多给你盛一勺饭。来店里吃饭，点菜、订位、说忌口都能跟他学。",
         teaches: "飲食店 · 注文と予約",
-        look: Look(skin: Color(red: 0.93, green: 0.76, blue: 0.62), hair: Color(red: 0.25, green: 0.22, blue: 0.20), style: .spiky, outfit: Color(red: 0.25, green: 0.30, blue: 0.50), accent: Color(red: 0.95, green: 0.95, blue: 0.95)),
+        look: Look(skin: Color(red: 0.93, green: 0.76, blue: 0.62), hair: Color(red: 0.25, green: 0.22, blue: 0.20), style: .buzz, outfit: Color(red: 0.25, green: 0.30, blue: 0.50), accent: Color(red: 0.95, green: 0.95, blue: 0.95)),
         intro: [Line("へい、らっしゃい！", "来咧，欢迎！"), Line("ご注文は？", "点什么？"), Line("今日のおすすめはこれだ", "今天推荐的是这个")],
         correct: [Line("おう、わかってるじゃねえか", "哦，你懂行嘛"), Line("いい注文だ！", "点得好！"), Line("へい、お待ち！", "来咧，久等！")],
         wrong: [Line("おっと、そりゃ注文違いだ", "哎，点错啦"), Line("焦るな、メニューをよく見な", "别急，好好看菜单")],
@@ -175,7 +175,7 @@ enum Cast {
         greet: [Line("こんにちは。お引越しの手続きはお済みですか", "您好。搬家手续办好了吗"), Line("分からないことがあれば、いつでも窓口へどうぞ", "有不懂的地方随时来窗口哦")],
         taunt: [], stories: [])
 
-    /// 场景顺序：1 家庭 2 邻居 3 学校 4 便利店 5 餐厅 6 役所 7 公司 8 商场 9 医院
+    /// 场景顺序：1 家庭 2 邻居 3 学校 4 便利店 5 定食屋 6 役所 7 公司 8 商场 9 医院
     static let all: [Townie] = [kotone, chiyo, shiraishi, haru, gen, sakurai, gonda, minami, shizuku]
     static func by(_ id: String) -> Townie? { all.first { $0.id == id } }
     static func byName(_ name: String) -> Townie? { all.first { $0.name == name } }
