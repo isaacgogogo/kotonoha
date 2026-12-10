@@ -213,14 +213,14 @@ struct HomeView: View {
         .padding(.bottom, 4)
     }
 
-    /// 每个场景一套配色：1 家庭 2 邻居 3 学校 4 便利店 5 定食屋 6 役所 7 公司 8 商场 9 医院
+    /// 每个场景一套配色：1 家庭 2 邻居 3 学校 4 便利店 5 餐厅 6 役所 7 公司 8 商场 9 医院
     static func areaPalette(_ week: Int) -> [UInt32] {
         let all: [[UInt32]] = [
             [0xFF4D8D, 0xFF6FA3, 0xFFB8D1],   // 1 家庭：玫红
             [0x6DBE2E, 0x82CC45, 0xC4EDA0],   // 2 邻居：青柠
             [0x18B26B, 0x22C77C, 0x7EE0AE],   // 3 学校：薄荷绿
             [0x00B3A4, 0x14C7B8, 0x86E8DF],   // 4 便利店：青绿
-            [0xFF6B3D, 0xFF8257, 0xFFC1A8],   // 5 定食屋：橘红
+            [0xFF6B3D, 0xFF8257, 0xFFC1A8],   // 5 餐厅：橘红
             [0x2E6DA4, 0x4286C2, 0x99C4E8],   // 6 役所：市厅蓝
             [0x5B5FEF, 0x7275F5, 0xB3B5FF],   // 7 公司：电光紫
             [0xA94DFF, 0xB86BFF, 0xDDB8FF],   // 8 商场：葡萄紫

@@ -15,7 +15,7 @@ struct CastView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 PageTitle(.cast, "町の人々")
-                Text("言の葉町里住着这些人。你去学校、医院、定食屋……就会遇到在那里的他们，陪你练当地真正用得上的日语。点一下头像，跟他们打个招呼吧。")
+                Text("言の葉町里住着这些人。你去学校、医院、餐厅……就会遇到在那里的他们，陪你练当地真正用得上的日语。点一下头像，跟他们打个招呼吧。")
                     .foregroundStyle(.secondary)
                 LazyVGrid(columns: columns, alignment: .leading, spacing: 14) {
                     ForEach(Cast.all) { t in card(t) }

@@ -434,9 +434,69 @@ struct GameHUD: View {
         let scene = Planner.currentWeek
         let area = ContentLibrary.shared.area(week: scene)
         let studied = store.state.lastStudyDay == UserStore.todayKey
-        HStack(spacing: 10) {
+        let voiceOn = store.state.settings.voiceOn
+
+        let levelButton = Button { router.nav = .settings } label: {
+            if compact {
+                LevelPill(level: Planner.learnerLevel)
+            } else {
+                HUDChip {
+                    LevelPill(level: Planner.learnerLevel)
+                    Text("当前等级")
+                }
+            }
+        }
+        .buttonStyle(.gamePlain)
+        .help("当前学习等级：N\(Planner.learnerLevel)（出题以 N\(Planner.learnerLevel) 为主）· 点击前往设置调整起点")
+        .accessibilityLabel("当前等级 N\(Planner.learnerLevel)")
+
+        let sceneButton = Button { router.nav = .map } label: {
+            HUDChip {
+                TownieAvatar(t: Cast.host(scene: scene), expr: .happy, size: compact ? 18 : 22)
+                Text("\(area?.emoji ?? "") \(area?.name ?? "")")
+            }
+        }
+        .buttonStyle(.gamePlain)
+        .help("当前场景：\(area?.nameJa ?? "") · 点击切换场景")
+
+        let streakChip = HUDChip {
+            if studied {
+                AnimatedFlame(size: compact ? 13 : 15, hot: store.state.streak >= 7)
+            } else {
+                Text("🔥").grayscale(0.9)
+            }
+            Text("\(store.state.streak)").foregroundStyle(studied ? .orange : .secondary).contentTransition(.numericText(value: Double(store.state.streak)))
+        }
+        .help(studied ? "连续学习天数（今天已完成）" : "连续学习天数：今天还没学")
+
+        let voiceButton = Button {
+            let next = !voiceOn
+            store.update { $0.settings.voiceOn = next }
+            if !next {
+                SpeechService.shared.stop()
+                TownieVoice.shared.stop()
+            } else {
+                Listening.clearSnooze()
+                SFX.play(.tap)
+            }
+            SpeechService.shared.objectWillChange.send()
+            LessonPlan.shared.invalidate()
+            LessonPlan.shared.rebuildNow()
+        } label: {
+            HUDChip {
+                Image(systemName: voiceOn ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                    .foregroundStyle(voiceOn ? Theme.matcha : .secondary)
+                Text(compact ? (voiceOn ? "语音" : "静音") : (voiceOn ? "语音开" : "静音"))
+                    .foregroundStyle(voiceOn ? GameColors.ink : .secondary)
+            }
+        }
+        .buttonStyle(.gamePlain)
+        .help(voiceOn ? "点击关闭语音（静音，且不再出现听力和语音题）" : "当前已静音，点击开启语音与听力/语音题")
+        .accessibilityLabel(voiceOn ? "关闭语音" : "开启语音")
+
+        HStack(alignment: .center, spacing: compact ? 8 : 10) {
             // 等级徽章 + 经验条
-            HStack(spacing: 10) {
+            HStack(spacing: compact ? 8 : 10) {
                 ZStack {
                     Circle().fill(Theme.gold)
                     VStack(spacing: -3) {
@@ -447,18 +507,25 @@ struct GameHUD: View {
                     .foregroundStyle(.white)
                 }
                 .frame(width: 38, height: 38)
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack {
-                        Text(store.levelTitle).font(.system(size: 12, weight: .heavy, design: .rounded)).foregroundStyle(GameColors.ink)
-                        Spacer()
-                        Text("\(xp.cur)/\(xp.need) XP").font(.system(size: 10, weight: .bold, design: .rounded).monospacedDigit()).foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: compact ? 4 : 3) {
+                    HStack(spacing: 4) {
+                        Text(store.levelTitle)
+                            .font(.system(size: 12, weight: .heavy, design: .rounded))
+                            .foregroundStyle(GameColors.ink)
+                            .lineLimit(1)
+                        Spacer(minLength: 2)
+                        Text(compact ? "\(xp.cur)/\(xp.need)" : "\(xp.cur)/\(xp.need) XP")
+                            .font(.system(size: 10, weight: .bold, design: .rounded).monospacedDigit())
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                             .contentTransition(.numericText(value: Double(xp.cur)))
                     }
-                    GameBar(value: Double(xp.cur) / Double(max(1, xp.need)), height: 10).tint(Theme.gold)
+                    GameBar(value: Double(xp.cur) / Double(max(1, xp.need)), height: compact ? 9 : 10).tint(Theme.gold)
                         .shadow(color: Theme.gold.opacity(barGlow ? 0.9 : 0), radius: barGlow ? 8 : 0)
                 }
                 .frame(width: compact ? nil : 170)
-                .frame(maxWidth: compact ? 120 : nil)
+                .frame(maxWidth: compact ? .infinity : nil)
                 .overlay(alignment: .bottomTrailing) {
                     // 拿到经验：「+N XP」从下方飞进经验条
                     if let p = xpPop {
@@ -473,70 +540,35 @@ struct GameHUD: View {
                     }
                 }
             }
-            .padding(.leading, 6).padding(.trailing, compact ? 10 : 14).padding(.vertical, 5)
-            .glass(Capsule(), tint: 0.5)
-
-            Spacer(minLength: compact ? 4 : 8)
-
-            Button { router.nav = .settings } label: {
+            .padding(.leading, compact ? 7 : 6).padding(.trailing, compact ? 10 : 14).padding(.vertical, compact ? 7 : 5)
+            .frame(maxWidth: compact ? .infinity : nil, alignment: .leading)
+            .background {
                 if compact {
-                    LevelPill(level: Planner.learnerLevel)
+                    GlassShape(shape: RoundedRectangle(cornerRadius: 18, style: .continuous), tint: 0.5)
                 } else {
-                    HUDChip {
-                        LevelPill(level: Planner.learnerLevel)
-                        Text("当前等级")
-                    }
+                    GlassShape(shape: Capsule(), tint: 0.5)
                 }
             }
-            .buttonStyle(.gamePlain)
-            .help("当前学习等级：N\(Planner.learnerLevel)（出题以 N\(Planner.learnerLevel) 为主）· 点击前往设置调整起点")
-            .accessibilityLabel("当前等级 N\(Planner.learnerLevel)")
 
-            Button { router.nav = .map } label: {
-                HUDChip {
-                    TownieAvatar(t: Cast.host(scene: scene), expr: .happy, size: 22)
-                    Text("\(area?.emoji ?? "") \(area?.name ?? "")")
-                }
-            }
-            .buttonStyle(.gamePlain)
-            .help("当前场景：\(area?.nameJa ?? "") · 点击切换场景")
-            HUDChip {
-                if studied {
-                    AnimatedFlame(size: 15, hot: store.state.streak >= 7)
-                } else {
-                    Text("🔥").grayscale(0.9)
-                }
-                Text("\(store.state.streak)").foregroundStyle(studied ? .orange : .secondary).contentTransition(.numericText(value: Double(store.state.streak)))
-            }
-                .help(studied ? "连续学习天数（今天已完成）" : "连续学习天数：今天还没学")
-            let voiceOn = store.state.settings.voiceOn
-            Button {
-                let next = !voiceOn
-                store.update { $0.settings.voiceOn = next }
-                if !next {
-                    SpeechService.shared.stop()
-                    TownieVoice.shared.stop()
-                } else {
-                    Listening.clearSnooze()
-                    SFX.play(.tap)
-                }
-                SpeechService.shared.objectWillChange.send()
-                LessonPlan.shared.invalidate()
-                LessonPlan.shared.rebuildNow()
-            } label: {
-                HUDChip {
-                    Image(systemName: voiceOn ? "speaker.wave.2.fill" : "speaker.slash.fill")
-                        .foregroundStyle(voiceOn ? Theme.matcha : .secondary)
-                    if !compact {
-                        Text(voiceOn ? "语音开" : "静音")
-                            .foregroundStyle(voiceOn ? GameColors.ink : .secondary)
+            if compact {
+                // iOS 窄屏：右侧 4 项分为两行，避免挤在一行被截断
+                VStack(alignment: .trailing, spacing: 5) {
+                    HStack(spacing: 5) {
+                        levelButton
+                        sceneButton
+                    }
+                    HStack(spacing: 5) {
+                        streakChip
+                        voiceButton
                     }
                 }
-            }
-            .buttonStyle(.gamePlain)
-            .help(voiceOn ? "点击关闭语音（静音，且不再出现听力和语音题）" : "当前已静音，点击开启语音与听力/语音题")
-            .accessibilityLabel(voiceOn ? "关闭语音" : "开启语音")
-            if !compact {
+                .fixedSize(horizontal: true, vertical: false)
+            } else {
+                Spacer(minLength: 8)
+                levelButton
+                sceneButton
+                streakChip
+                voiceButton
                 Button { router.nav = .settings } label: {
                     HUDChip { Image(systemName: "gearshape.fill") }
                 }
@@ -544,7 +576,7 @@ struct GameHUD: View {
                 .help("设置")
             }
         }
-        .padding(.horizontal, compact ? 10 : 22).padding(.top, compact ? 4 : 10).padding(.bottom, 4)
+        .padding(.horizontal, compact ? 12 : 22).padding(.top, compact ? 4 : 10).padding(.bottom, compact ? 6 : 4)
         .animation(.spring(response: 0.5, dampingFraction: 0.8), value: store.state.xp)
         .animation(.spring(response: 0.5, dampingFraction: 0.8), value: store.state.streak)
         .zIndex(2)
@@ -581,7 +613,7 @@ struct WelcomeView: View {
     var body: some View {
         VStack(spacing: 18) {
             Text("🏮 ようこそ、言の葉町へ").font(.custom(Theme.jpFont, size: compact ? 24 : 30).bold())
-            Kotone(mood: "😸", line: "欢迎来到言の葉町！家庭、邻居、学校、便利店、定食屋、役所、公司、商场、医院，到处都有住在这儿的人。每天来走走，跟他们说说话，从 N5 到 N1 的日语，慢慢就能用在真实生活里了～")
+            Kotone(mood: "😸", line: "欢迎来到言の葉町！家庭、邻居、学校、便利店、餐厅、役所、公司、商场、医院，到处都有住在这儿的人。每天来走走，跟他们说说话，从 N5 到 N1 的日语，慢慢就能用在真实生活里了～")
             CardBox {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("每天打算学多久？").font(.headline)

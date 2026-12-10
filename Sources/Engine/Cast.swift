@@ -100,10 +100,10 @@ enum Cast {
         greet: [Line("いらっしゃい！今日も寄ってくれたんだ", "欢迎！今天也来了啊"), Line("新商品、入ってるぜ！", "新品到了哦！")],
         taunt: [], stories: [])
 
-    // 场景 5 定食屋
+    // 场景 5 餐厅
     static let gen = Townie(
         id: "gen", name: "源さん", zhName: "源大叔", role: "定食屋「源」· 老板兼厨师",
-        bio: "嗓门大、手艺好的定食屋老板，话不多，但总会多给你盛一勺饭。来店里吃饭，点菜、订位、说忌口都能跟他学。",
+        bio: "嗓门大、手艺好的餐厅老板，话不多，但总会多给你盛一勺饭。来店里吃饭，点菜、订位、说忌口都能跟他学。",
         teaches: "飲食店 · 注文と予約",
         look: Look(skin: Color(red: 0.93, green: 0.76, blue: 0.62), hair: Color(red: 0.25, green: 0.22, blue: 0.20), style: .buzz, outfit: Color(red: 0.25, green: 0.30, blue: 0.50), accent: Color(red: 0.95, green: 0.95, blue: 0.95)),
         intro: [Line("へい、らっしゃい！", "来咧，欢迎！"), Line("ご注文は？", "点什么？"), Line("今日のおすすめはこれだ", "今天推荐的是这个")],
@@ -175,7 +175,7 @@ enum Cast {
         greet: [Line("こんにちは。お引越しの手続きはお済みですか", "您好。搬家手续办好了吗"), Line("分からないことがあれば、いつでも窓口へどうぞ", "有不懂的地方随时来窗口哦")],
         taunt: [], stories: [])
 
-    /// 场景顺序：1 家庭 2 邻居 3 学校 4 便利店 5 定食屋 6 役所 7 公司 8 商场 9 医院
+    /// 场景顺序：1 家庭 2 邻居 3 学校 4 便利店 5 餐厅 6 役所 7 公司 8 商场 9 医院
     static let all: [Townie] = [kotone, chiyo, shiraishi, haru, gen, sakurai, gonda, minami, shizuku]
     static func by(_ id: String) -> Townie? { all.first { $0.id == id } }
     static func byName(_ name: String) -> Townie? { all.first { $0.name == name } }

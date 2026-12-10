@@ -493,7 +493,7 @@ final class UserStore: ObservableObject {
         save()
     }
 
-    /// 场景重排（v1）：旧 8 场景（1学校 2医院 3公司 4便利店 5定食屋 6邻居 7家庭 8商场）→ 新 9 场景（1家庭 2邻居 3学校 4便利店 5定食屋 6役所 7公司 8商场 9医院）
+    /// 场景重排（v1）：旧 8 场景（1学校 2医院 3公司 4便利店 5餐厅 6邻居 7家庭 8商场）→ 新 9 场景（1家庭 2邻居 3学校 4便利店 5餐厅 6役所 7公司 8商场 9医院）
     static let sceneOrderVersion = 1
     private func migrateSceneOrder() {
         guard state.settings.sceneOrderVersion < Self.sceneOrderVersion else { return }

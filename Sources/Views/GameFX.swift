@@ -656,10 +656,10 @@ struct HUDChip<Content: View>: View {
     @Environment(\.isCompact) private var compact
     var body: some View {
         HStack(spacing: compact ? 4 : 6) { content }
-            .font(.system(size: compact ? 13 : 14, weight: .heavy, design: .rounded).monospacedDigit())
+            .font(.system(size: compact ? 12 : 14, weight: .heavy, design: .rounded).monospacedDigit())
             .foregroundStyle(GameColors.ink)
             .lineLimit(1)
-            .padding(.horizontal, compact ? 8 : 12).padding(.vertical, 6)
+            .padding(.horizontal, compact ? 8 : 12).padding(.vertical, compact ? 4 : 6)
             .background {
                 if color == GameColors.panel { GlassShape(shape: Capsule(), tint: 0.5) } else { Capsule().fill(color) }
             }
