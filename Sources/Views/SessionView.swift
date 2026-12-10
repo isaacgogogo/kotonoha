@@ -18,6 +18,7 @@ struct SessionView: View {
     @State private var placementStoppedLevel: Int? = nil
     @State private var start = Date()
     @State private var lastTick = Date()
+    @State private var frozenSeconds: Int? = nil
     @State private var finished = false
     @State private var readinessBefore = 0.0
     @State private var bossHP = 0
@@ -37,7 +38,7 @@ struct SessionView: View {
     @State private var rankAfter = 0
     @State private var nextLesson: Lesson?
     @State private var dayDone = false
-    @State private var cheer: (Expr, Line)?
+    @State private var cheer: (Townie, Expr, Line)?
     @State private var affinityUp: Int?
     @State private var cheerID = 0
     @State private var burst: (combo: Int, id: Int)?
@@ -103,6 +104,8 @@ struct SessionView: View {
             case .contrast(let g, _): w = g.week
             }
         case .reading(let p): w = p.week
+        case .story(let ep):
+            w = ep.scenes.compactMap { Cast.byName($0.speaker) }.first.map { Cast.scene(of: $0) }
         default: w = nil
         }
         guard let w, (1...Planner.sceneCount).contains(w) else { return nil }
@@ -130,7 +133,7 @@ struct SessionView: View {
                     if (finished || steps.isEmpty), case .lesson(let k) = session.mode {
                         LessonResultView(kind: k, title: session.title, stars: stars, correct: correct, answered: answered,
                                          xp: xpGained, bestCombo: maxCombo, sealed: sealed,
-                                         seconds: Int(Date().timeIntervalSince(start)),
+                                         seconds: frozenSeconds ?? Int(Date().timeIntervalSince(start)),
                                          next: nextLesson, dayDone: dayDone,
                                          streakExtended: streakExtended, milestone: milestone,
                                          rankBefore: rankBefore, rankAfter: rankAfter, events: events,
@@ -144,7 +147,7 @@ struct SessionView: View {
                         .padding(.bottom, 5)
                     } else if finished || steps.isEmpty {
                         SessionResultView(session: session, correct: correct, answered: answered, xp: xpGained,
-                                          newItems: newItems, sealed: sealed, seconds: Int(Date().timeIntervalSince(start)),
+                                          newItems: newItems, sealed: sealed, seconds: frozenSeconds ?? Int(Date().timeIntervalSince(start)),
                                           readinessBefore: readinessBefore, bossWon: isBoss ? bossWon : nil,
                                           placementStoppedLevel: session.mode == .placement ? placementStoppedLevel : nil) {
                             router.session = nil
@@ -226,7 +229,7 @@ struct SessionView: View {
         }
         .overlay(alignment: .bottomTrailing) {
             if let c = cheer, !finished, !store.state.settings.focusMode {
-                TownieSays(t: host, expr: c.0, line: c.1, size: 72)
+                TownieSays(t: c.0, expr: c.1, line: c.2, size: 72)
                     .frame(maxWidth: 380, alignment: .trailing)
                     .padding(16)
                     .background(GamePanelBackground(radius: 20).shadow(color: .black.opacity(0.2), radius: 8, y: 3))
@@ -285,9 +288,25 @@ struct SessionView: View {
                 }
             }
             if combo >= 3 && !store.state.settings.focusMode {
-                Text("\(combo) COMBO\(combo >= 10 ? " 🔥本気" : "")")
-                    .font(.headline.monospacedDigit()).foregroundStyle(combo >= 10 ? .orange : Theme.accent)
-                    .scaleEffect(comboFlash ? 1.3 : 1).animation(.spring(response: 0.25), value: comboFlash)
+                HStack(spacing: 3) {
+                    AnimatedFlame(size: 13, hot: combo >= 10)
+                    Text("\(combo)x")
+                        .font(.system(size: 13, weight: .black, design: .rounded).monospacedDigit())
+                        .foregroundStyle(.white)
+                }
+                .padding(.horizontal, 8).padding(.vertical, 3)
+                .background(
+                    Capsule().fill(
+                        LinearGradient(
+                            colors: combo >= 10 ? [.red, .orange] : [Theme.accent, .orange],
+                            startPoint: .leading, endPoint: .trailing
+                        )
+                    )
+                )
+                .shadow(color: (combo >= 10 ? Color.red : Color.orange).opacity(0.45), radius: comboFlash ? 7 : 3)
+                .scaleEffect(comboFlash ? 1.22 : 1.0)
+                .rotationEffect(.degrees(comboFlash ? -4 : 0))
+                .animation(.spring(response: 0.24, dampingFraction: 0.45), value: comboFlash)
             }
             Spacer()
             Text("✓ \(correct)/\(answered)").monospacedDigit().foregroundStyle(.secondary)
@@ -467,6 +486,7 @@ struct SessionView: View {
     }
 
     func tick() {
+        guard !finished else { return }
         let now = Date()
         let s = Int(now.timeIntervalSince(lastTick))
         lastTick = now
@@ -597,7 +617,7 @@ struct SessionView: View {
         if let v = voice { DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { TownieVoice.shared.say(h, v) } }
         cheerID += 1
         let my = cheerID
-        withAnimation(.spring(response: 0.35)) { cheer = l }
+        withAnimation(.spring(response: 0.35)) { cheer = (h, l.0, l.1) }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
             if cheerID == my { withAnimation(.easeOut(duration: 0.3)) { cheer = nil } }
         }
@@ -623,6 +643,7 @@ struct SessionView: View {
 
     func finish() {
         tick()
+        if frozenSeconds == nil { frozenSeconds = Int(Date().timeIntervalSince(start)) }
         finished = true
         // 标记听力完成（提前结束时只标记已做到的步骤）
         for s in steps.prefix(index + 1) {
@@ -689,6 +710,7 @@ struct StudyCardView: View {
     let card: StudyCard
     let done: () -> Void
     @EnvironmentObject var speech: SpeechService
+    @Environment(\.isCompact) private var compact
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -777,12 +799,13 @@ struct StudyCardView: View {
     }
 
     func kanji(_ k: KanjiItem) -> some View {
-        CardBox(padding: 24) {
-            HStack(alignment: .top, spacing: 30) {
-                VStack {
-                    Text(k.char).font(.custom(Theme.jpFont, size: 120))
-                    HStack { Pill(text: "汉字卡牌", color: .orange); LevelPill(level: k.jlpt) }
+        CardBox(padding: compact ? 18 : 24) {
+            AdaptiveStack(spacing: compact ? 14 : 30, alignment: .top) {
+                VStack(spacing: 6) {
+                    Text(k.char).font(.custom(Theme.jpFont, size: compact ? 84 : 120))
+                    HStack(spacing: 6) { Pill(text: "汉字卡牌", color: .orange); LevelPill(level: k.jlpt) }
                 }
+                .frame(maxWidth: compact ? .infinity : nil)
                 VStack(alignment: .leading, spacing: 10) {
                     Text(k.meaning).font(.title2.bold())
                     LabeledContent("音读", value: k.on.isEmpty ? "—（国字）" : k.on)
@@ -790,12 +813,20 @@ struct StudyCardView: View {
                     if !k.parts.isEmpty { LabeledContent("部件", value: k.parts) }
                     if !k.story.isEmpty { Text("💡 " + k.story).font(.callout).foregroundStyle(.secondary) }
                     Divider()
-                    ForEach(k.words, id: \.word) { w in
-                        HStack {
-                            JPText(text: w.word, size: 18)
-                            Text(w.reading).foregroundStyle(.secondary)
-                            Text(w.meaning)
-                            SpeakButton(text: w.word)
+                    VStack(alignment: .leading, spacing: 10) {
+                        ForEach(k.words, id: \.word) { w in
+                            HStack(alignment: .center, spacing: 10) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                        JPText(text: w.word, size: 18)
+                                        Text(w.reading).font(.callout).foregroundStyle(.secondary)
+                                    }
+                                    Text(w.meaning).font(.callout).foregroundStyle(.primary.opacity(0.85))
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                                Spacer(minLength: 4)
+                                SpeakButton(text: w.word)
+                            }
                         }
                     }
                 }
@@ -862,11 +893,36 @@ struct StoryView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Text("📜 今日の物語").font(.title2.bold())
-                Text("第 \(episode.day) 話「\(episode.title)」").foregroundStyle(.secondary)
-                Spacer()
-                Toggle("显示中文", isOn: $showZh).toggleStyle(.switch)
+            HStack(alignment: .center, spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("📜 今日の物語").font(.title3.bold())
+                    Text("第 \(episode.day) 話「\(episode.title)」")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 8)
+                Button {
+                    withAnimation(.spring(response: 0.28, dampingFraction: 0.78)) { showZh.toggle() }
+                } label: {
+                    HStack(spacing: 2) {
+                        Text("日")
+                            .font(.caption.weight(.heavy))
+                            .padding(.horizontal, 8).padding(.vertical, 5)
+                            .background(Capsule().fill(!showZh ? Theme.indigo : Color.clear))
+                            .foregroundStyle(!showZh ? .white : .secondary)
+                        Text("中")
+                            .font(.caption.weight(.heavy))
+                            .padding(.horizontal, 8).padding(.vertical, 5)
+                            .background(Capsule().fill(showZh ? Theme.accent : Color.clear))
+                            .foregroundStyle(showZh ? .white : .secondary)
+                    }
+                    .padding(3)
+                    .background(Capsule().fill(Color.secondary.opacity(0.14)))
+                    .overlay(Capsule().strokeBorder(Color.secondary.opacity(0.22), lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .help(showZh ? "隐藏中文翻译" : "显示中文翻译")
             }
             ForEach(Array(episode.scenes.prefix(shown).enumerated()), id: \.offset) { _, s in
                 HStack(alignment: .top, spacing: 12) {
@@ -934,6 +990,7 @@ struct SessionResultView: View {
     var placementStoppedLevel: Int? = nil
     let close: () -> Void
     @EnvironmentObject var store: UserStore
+    @State private var shownScore: Double = 0
 
     var body: some View {
         let rep = Readiness.report()
@@ -974,18 +1031,18 @@ struct SessionResultView: View {
                 CardBox { Text("✅ 掌握了错题：" + sealed.joined(separator: "、")).font(.headline) }
             }
             CardBox(padding: 20) {
-                HStack(spacing: 24) {
+                VStack(spacing: 16) {
                     ZStack {
                         RingView(value: rep.overall, lineWidth: 14)
                         VStack(spacing: 0) {
-                            Text("\(LifeSkill.score(rep))").font(.system(size: 34, weight: .black, design: .rounded).monospacedDigit())
+                            AnimatedPercentText(value: shownScore, size: 32, percentSize: 15)
                             Text("生活力").font(.caption.weight(.heavy)).foregroundStyle(.secondary)
                         }
                     }.frame(width: 130, height: 130)
                     VStack(alignment: .leading, spacing: 8) {
                         let delta = (rep.overall - readinessBefore) * 100
                         Text("「\(LifeSkill.level(LifeSkill.score(rep)).ja)」· \(LifeSkill.level(LifeSkill.score(rep)).zh)").font(.title3.bold())
-                        Text(String(format: "这次生活力 %@%.1f", delta >= 0 ? "+" : "", delta)).foregroundStyle(delta >= 0 ? .green : .orange)
+                        Text(String(format: "这次生活力 %@%.1f%%", delta >= 0 ? "+" : "", delta)).foregroundStyle(delta >= 0 ? .green : .orange)
                         if rep.estimatedDays > 0 {
                             Text("按每天 \(Planner.minutesText(store.state.settings.dailyMinutes))，约 \(rep.estimatedDays) 天（\(rep.estimatedDays / 7) 周）能学完所有生活场景")
                                 .foregroundStyle(.secondary)
@@ -993,7 +1050,13 @@ struct SessionResultView: View {
                         Text("还剩：词汇 \(rep.remainingVocab) · 汉字 \(rep.remainingKanji) · 语法 \(rep.remainingGrammar)")
                             .font(.callout).foregroundStyle(.secondary)
                     }
-                    Spacer()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .onAppear {
+                    shownScore = 0
+                    withAnimation(.easeOut(duration: 0.95)) {
+                        shownScore = Double(LifeSkill.score(rep))
+                    }
                 }
             }
             Button { close() } label: { Text("回到小镇 ⏎").frame(width: 160) }
@@ -1032,7 +1095,7 @@ struct FatProgressBar: View {
                     .shadow(color: onFire ? .orange.opacity(0.7) : .clear, radius: 6)
                     .animation(.spring(response: 0.5, dampingFraction: 0.7), value: value)
                 if onFire {
-                    Text("🔥").font(.system(size: 18)).offset(x: w - 14, y: -1)
+                    AnimatedFlame(size: 16, hot: true).offset(x: w - 12, y: -1)
                         .transition(.scale)
                 }
             }

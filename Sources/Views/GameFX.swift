@@ -236,21 +236,27 @@ struct GamePanelBackground: View {
     }
 }
 
-/// 玻璃质感：iOS 26 / macOS 26 起用系统原生 Liquid Glass，
-/// 更早的系统退回到超薄毛玻璃 + 高光描边 + 柔和投影
+/// 玻璃质感：实时响应设置中的玻璃透明度滑块
 struct GlassShape<S: InsettableShape>: View {
     let shape: S
     var tint: Double = 0.42
     /// 带颜色的玻璃（例如选中项）；nil 是无色玻璃
     var color: Color? = nil
+    @ObservedObject private var store = UserStore.shared
     var body: some View {
+        let op = max(0.08, min(0.96, store.state.settings.glassOpacity))
         if #available(iOS 26, macOS 26, *) {
-            Color.clear
-                .glassEffect(color.map { Glass.regular.tint($0.opacity(0.28)) } ?? .regular, in: shape)
+            ZStack {
+                Color.clear
+                    .glassEffect(color.map { Glass.regular.tint($0.opacity(0.26)) } ?? .regular, in: shape)
+                    .opacity(min(1, 0.35 + op * 0.65))
+                shape.fill((color ?? GameColors.glassTint).opacity(op * (color == nil ? 0.56 : 0.30)))
+            }
         } else {
             ZStack {
-                shape.fill(.ultraThinMaterial)
-                if let color { shape.fill(color.opacity(0.24)) }
+                shape.fill(.ultraThinMaterial).opacity(min(1, 0.30 + op * 0.70))
+                shape.fill(GameColors.glassTint.opacity(op * 0.58))
+                if let color { shape.fill(color.opacity(0.18 + op * 0.18)) }
                 shape.fill(LinearGradient(colors: [.white.opacity(0.22), .clear, .white.opacity(0.06)],
                                           startPoint: .topLeading, endPoint: .bottomTrailing))
                 shape.strokeBorder(
@@ -264,10 +270,51 @@ struct GlassShape<S: InsettableShape>: View {
     }
 }
 
+/// 跳动的火焰图标：用于今日连胜与答题连击
+struct AnimatedFlame: View {
+    var size: CGFloat = 16
+    var hot: Bool = false
+    @State private var flick = false
+    var body: some View {
+        Text("🔥")
+            .font(.system(size: size))
+            .scaleEffect(x: flick ? (hot ? 1.14 : 1.07) : 0.96, y: flick ? (hot ? 1.20 : 1.12) : 0.94, anchor: .bottom)
+            .rotationEffect(.degrees(flick ? (hot ? 7 : 4) : (hot ? -7 : -4)), anchor: .bottom)
+            .shadow(color: (hot ? Color.red : Color.orange).opacity(flick ? 0.65 : 0.25), radius: hot ? 6 : 3)
+            .onAppear {
+                withAnimation(.easeInOut(duration: hot ? 0.36 : 0.58).repeatForever(autoreverses: true)) {
+                    flick = true
+                }
+            }
+    }
+}
+
+/// 无背景文字加一圈柔和阴影/光晕，在任意壁纸背景上都清晰可读
+struct ReadableShadow: ViewModifier {
+    var lightText: Bool = false
+    @Environment(\.colorScheme) private var scheme
+    func body(content: Content) -> some View {
+        if lightText || scheme == .dark {
+            content
+                .shadow(color: .black.opacity(0.75), radius: 2.5, x: 0, y: 1)
+                .shadow(color: .black.opacity(0.45), radius: 5, x: 0, y: 0)
+        } else {
+            content
+                .shadow(color: .white.opacity(0.92), radius: 2.5, x: 0, y: 0)
+                .shadow(color: .white.opacity(0.75), radius: 5, x: 0, y: 0)
+                .shadow(color: .black.opacity(0.16), radius: 1.5, x: 0, y: 1)
+        }
+    }
+}
+
 extension View {
     /// 任意形状套上玻璃底
     func glass<S: InsettableShape>(_ shape: S, tint: Double = 0.42) -> some View {
         background(GlassShape(shape: shape, tint: tint))
+    }
+    /// 给没有背景卡片的文字加一圈清晰阴影
+    func readableShadow(lightText: Bool = false) -> some View {
+        modifier(ReadableShadow(lightText: lightText))
     }
 }
 
@@ -1047,7 +1094,7 @@ struct CloudWipe: View {
 }
 
 
-/// 宝箱：未通关时偶尔晃一下；全部通关后打开，金光旋转、奖杯升起
+/// 宝箱：拟真木纹 + 金属包边铆钉 + 锁扣高光；未通关时偶尔晃一下，通关后打开金光四射
 struct TreasureChest: View {
     let open: Bool
     var size: CGFloat = 60
@@ -1055,52 +1102,124 @@ struct TreasureChest: View {
     @State private var lid = false
     @State private var spin = false
 
+    private var goldMetal: LinearGradient {
+        LinearGradient(colors: [
+            Color(platform: Color.hex(0xFFF0B3)),
+            Color(platform: Color.hex(0xE8B43C)),
+            Color(platform: Color.hex(0xB37A18)),
+            Color(platform: Color.hex(0xF5D26B))
+        ], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+
     var body: some View {
         ZStack {
+            Ellipse()
+                .fill(.black.opacity(0.26))
+                .frame(width: size * 0.92, height: size * 0.16)
+                .blur(radius: 2)
+                .offset(y: size * 0.45)
+
             if lid {
-                // 旋转的光芒
                 ForEach(0..<10, id: \.self) { i in
-                    Capsule().fill(LinearGradient(colors: [Theme.gold.opacity(0.75), Theme.gold.opacity(0)], startPoint: .bottom, endPoint: .top))
-                        .frame(width: size * 0.13, height: size * 0.9)
-                        .offset(y: -size * 0.45)
+                    Capsule().fill(LinearGradient(colors: [Theme.gold.opacity(0.82), Theme.gold.opacity(0)], startPoint: .bottom, endPoint: .top))
+                        .frame(width: size * 0.12, height: size * 0.92)
+                        .offset(y: -size * 0.44)
                         .rotationEffect(.degrees(Double(i) * 36))
                 }
                 .rotationEffect(.degrees(spin ? 360 : 0))
                 .animation(.linear(duration: 9).repeatForever(autoreverses: false), value: spin)
-                .offset(y: -size * 0.05)
-                Text("🏆").font(.system(size: size * 0.5))
+                .offset(y: -size * 0.06)
+                Text("🏆").font(.system(size: size * 0.48))
+                    .shadow(color: Theme.gold.opacity(0.8), radius: 6)
                     .offset(y: -size * 0.42)
                     .transition(.offset(y: size * 0.4).combined(with: .opacity))
             }
-            // 箱身
+
             ZStack {
-                RoundedRectangle(cornerRadius: size * 0.08).fill(Color(platform: Color.hex(0x5A3417))).offset(y: size * 0.05)
-                RoundedRectangle(cornerRadius: size * 0.08)
-                    .fill(LinearGradient(colors: [Color(platform: Color.hex(0xB9733A)), Color(platform: Color.hex(0x8A4E22))], startPoint: .top, endPoint: .bottom))
-                Rectangle().fill(Theme.gold).frame(width: size * 0.12)
-                RoundedRectangle(cornerRadius: size * 0.08).strokeBorder(Theme.gold, lineWidth: size * 0.05)
-                RoundedRectangle(cornerRadius: 2).fill(Color(platform: Color.hex(0xFFE08A)))
-                    .frame(width: size * 0.18, height: size * 0.2)
-                    .overlay(Circle().fill(Color(platform: Color.hex(0x5A3417))).frame(width: size * 0.06))
-                    .offset(y: -size * 0.12)
+                RoundedRectangle(cornerRadius: size * 0.09, style: .continuous)
+                    .fill(Color(platform: Color.hex(0x3D200C)))
+                    .offset(y: size * 0.04)
+                RoundedRectangle(cornerRadius: size * 0.09, style: .continuous)
+                    .fill(LinearGradient(colors: [
+                        Color(platform: Color.hex(0xA8602D)),
+                        Color(platform: Color.hex(0x7B421B)),
+                        Color(platform: Color.hex(0x522A10))
+                    ], startPoint: .top, endPoint: .bottom))
+                VStack(spacing: size * 0.13) {
+                    Rectangle().fill(.black.opacity(0.24)).frame(height: 1)
+                    Rectangle().fill(.black.opacity(0.24)).frame(height: 1)
+                }
+                HStack {
+                    Rectangle().fill(goldMetal).frame(width: size * 0.10)
+                    Spacer()
+                    Rectangle().fill(goldMetal).frame(width: size * 0.10)
+                }
+                .padding(.horizontal, size * 0.12)
+                VStack {
+                    HStack {
+                        Circle().fill(Color(platform: Color.hex(0xFFF4C8))).frame(width: size * 0.05)
+                        Spacer()
+                        Circle().fill(Color(platform: Color.hex(0xFFF4C8))).frame(width: size * 0.05)
+                    }
+                    Spacer()
+                    HStack {
+                        Circle().fill(Color(platform: Color.hex(0xFFF4C8))).frame(width: size * 0.05)
+                        Spacer()
+                        Circle().fill(Color(platform: Color.hex(0xFFF4C8))).frame(width: size * 0.05)
+                    }
+                }
+                .padding(.horizontal, size * 0.145)
+                .padding(.vertical, size * 0.07)
+                RoundedRectangle(cornerRadius: size * 0.09, style: .continuous)
+                    .strokeBorder(goldMetal, lineWidth: size * 0.055)
+                VStack {
+                    Rectangle().fill(.black.opacity(0.35)).frame(height: size * 0.05)
+                    Spacer()
+                }
+                ZStack {
+                    RoundedRectangle(cornerRadius: size * 0.05, style: .continuous)
+                        .fill(Color(platform: Color.hex(0x7A4E0D)))
+                        .offset(y: size * 0.025)
+                    RoundedRectangle(cornerRadius: size * 0.05, style: .continuous)
+                        .fill(goldMetal)
+                        .overlay(RoundedRectangle(cornerRadius: size * 0.05, style: .continuous).strokeBorder(.white.opacity(0.55), lineWidth: 0.8))
+                    VStack(spacing: 0) {
+                        Circle().fill(Color(platform: Color.hex(0x3B1F0B))).frame(width: size * 0.065)
+                        Rectangle().fill(Color(platform: Color.hex(0x3B1F0B))).frame(width: size * 0.032, height: size * 0.06).offset(y: -1)
+                    }
+                }
+                .frame(width: size * 0.20, height: size * 0.24)
+                .offset(y: -size * 0.13)
             }
-            .frame(width: size * 0.9, height: size * 0.5)
-            .offset(y: size * 0.2)
-            // 箱盖：沿上沿翻开
+            .frame(width: size * 0.90, height: size * 0.50)
+            .offset(y: size * 0.20)
+
             ZStack {
-                UnevenRoundedRectangle(topLeadingRadius: size * 0.2, bottomLeadingRadius: 2, bottomTrailingRadius: 2, topTrailingRadius: size * 0.2)
-                    .fill(LinearGradient(colors: [Color(platform: Color.hex(0xCB8546)), Color(platform: Color.hex(0x9C5A28))], startPoint: .top, endPoint: .bottom))
-                Rectangle().fill(Theme.gold).frame(width: size * 0.12)
-                UnevenRoundedRectangle(topLeadingRadius: size * 0.2, bottomLeadingRadius: 2, bottomTrailingRadius: 2, topTrailingRadius: size * 0.2)
-                    .strokeBorder(Theme.gold, lineWidth: size * 0.05)
+                let lidShape = UnevenRoundedRectangle(topLeadingRadius: size * 0.24, bottomLeadingRadius: 2, bottomTrailingRadius: 2, topTrailingRadius: size * 0.24)
+                lidShape.fill(LinearGradient(colors: [
+                    Color(platform: Color.hex(0xD99252)),
+                    Color(platform: Color.hex(0xA65F2A)),
+                    Color(platform: Color.hex(0x6D3916))
+                ], startPoint: .top, endPoint: .bottom))
+                Capsule()
+                    .fill(.white.opacity(0.24))
+                    .frame(width: size * 0.72, height: size * 0.05)
+                    .offset(y: -size * 0.08)
+                HStack {
+                    Rectangle().fill(goldMetal).frame(width: size * 0.10)
+                    Spacer()
+                    Rectangle().fill(goldMetal).frame(width: size * 0.10)
+                }
+                .padding(.horizontal, size * 0.12)
+                lidShape.strokeBorder(goldMetal, lineWidth: size * 0.055)
             }
-            .frame(width: size * 0.94, height: size * 0.3)
+            .frame(width: size * 0.94, height: size * 0.30)
             .offset(y: -size * 0.15)
-            .rotation3DEffect(.degrees(lid ? 70 : 0), axis: (x: 1, y: 0, z: 0), anchor: .top, perspective: 0.6)
+            .rotation3DEffect(.degrees(lid ? 72 : 0), axis: (x: 1, y: 0, z: 0), anchor: .top, perspective: 0.6)
             .offset(y: lid ? -size * 0.12 : 0)
         }
         .frame(width: size, height: size)
-        .rotationEffect(.degrees(wobble ? 7 : 0), anchor: .bottom)
+        .rotationEffect(.degrees(wobble ? 6 : 0), anchor: .bottom)
         .onAppear {
             if open {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {

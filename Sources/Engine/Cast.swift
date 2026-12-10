@@ -160,8 +160,23 @@ enum Cast {
         greet: [Line("今日も来てくれたの？☆", "今天也来了吗？☆"), Line("新作入荷したよ！", "新款到货了！")],
         taunt: [], stories: [])
 
-    /// 场景顺序：1 学校 2 医院 3 公司 4 便利店 5 餐厅 6 邻居 7 家庭 8 商场
-    static let all: [Townie] = [shiraishi, shizuku, gonda, haru, gen, chiyo, kotone, minami]
+    // 场景 6 役所
+    static let sakurai = Townie(
+        id: "sakurai", name: "桜井さん", zhName: "樱井小姐", role: "言の葉市役所 · 市民课窗口职员",
+        bio: "温柔耐心的市役所窗口职员，说话清晰有条理，总能把复杂的手续讲得通俗易懂。住民票、迁入迁出、医保、税金，去役所办事找她准没错。",
+        teaches: "役所 · 届出と手続き",
+        look: Look(skin: Color(red: 0.99, green: 0.88, blue: 0.80), hair: Color(red: 0.28, green: 0.22, blue: 0.20), style: .bun, outfit: Color(red: 0.26, green: 0.44, blue: 0.62), glasses: .round, accent: Color(red: 0.92, green: 0.72, blue: 0.30)),
+        intro: [Line("番号札をお持ちの方、どうぞ", "请拿号码牌的位这边来"), Line("本日はどのようなお手続きでしょうか", "请问您今天办理什么手续"), Line("必要書類を確認しましょうね", "我们一起核对一下所需材料吧")],
+        correct: [Line("はい、書類に不備はありません", "好的，材料没有问题"), Line("手続き完了です。お疲れさまでした", "手续办好了，辛苦了"), Line("とても正確ですね", "非常准确呢")],
+        wrong: [Line("記入漏れがあるようです。もう一度確認しましょう", "好像有漏填的地方，再确认一下吧"), Line("大丈夫ですよ、書き直せますからね", "没关系的，可以重新填写哦")],
+        combo: [Line("手続きがとてもスムーズですね", "办手续非常顺利呢"), Line("もう市役所の常連さんですね", "已经是市役所的常客了呢")],
+        perfect: [Line("完璧です。次回からはお一人でも安心ですね", "太完美了。下次一个人来也很放心呢")],
+        okay: [Line("無事受理されました。控えをお持ちくださいね", "已经顺利受理了，请收好回执")],
+        greet: [Line("こんにちは。お引越しの手続きはお済みですか", "您好。搬家手续办好了吗"), Line("分からないことがあれば、いつでも窓口へどうぞ", "有不懂的地方随时来窗口哦")],
+        taunt: [], stories: [])
+
+    /// 场景顺序：1 家庭 2 邻居 3 学校 4 便利店 5 餐厅 6 役所 7 公司 8 商场 9 医院
+    static let all: [Townie] = [kotone, chiyo, shiraishi, haru, gen, sakurai, gonda, minami, shizuku]
     static func by(_ id: String) -> Townie? { all.first { $0.id == id } }
     static func byName(_ name: String) -> Townie? { all.first { $0.name == name } }
     static func host(scene: Int) -> Townie { all[(max(1, min(all.count, scene))) - 1] }

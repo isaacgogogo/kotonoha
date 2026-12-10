@@ -146,13 +146,24 @@ extension Planner {
             }
         }
 
+        // 若汉字段太短（少于 4 题），合并回相邻的词汇段，避免出现只有 1 道题的独立汉字关
+        var mergedSegments: [(LessonKind, [SessionStep])] = []
+        for seg in segments {
+            if seg.0 == .kanji, seg.1.filter(\.isQuestion).count < 4,
+               let last = mergedSegments.indices.last, mergedSegments[last].0 == .words {
+                mergedSegments[last].1 += seg.1
+            } else {
+                mergedSegments.append(seg)
+            }
+        }
+
         // 2) 每段切成小关
         var lessons: [Lesson] = []
         var readingsLeft = max(0, readingPerDay - today.filter { $0.kind == LessonKind.reading.rawValue }.count)
-        for (k, ss) in segments {
+        for (k, ss) in mergedSegments {
             if k.oncePerDay && doneKinds.contains(k.rawValue) { continue }
             if k == .reading { if readingsLeft == 0 { continue }; readingsLeft -= 1 }
-            // 按估计用时切：每关都在 lessonSeconds 左右
+            // 按估计用时和题数切：每关控制在 3–5 分钟、约 8–12 题
             let chunks: [[SessionStep]]
             switch k {
             case .words, .kanji, .grammar: chunks = split(ss, target: lessonSeconds, atCardGroups: true)
@@ -163,6 +174,30 @@ extension Planner {
                 lessons.append(Lesson(kind: k, title: k.name, subtitle: subtitle(k, c), steps: c))
             }
         }
+
+        // 防止极短关（只有 1–2 题、不到 90 秒）：优先并入相邻普通练习关
+        var balanced: [Lesson] = []
+        for l in lessons {
+            let isShort = l.kind != .reading && l.kind != .story && l.questionCount < 3 && l.seconds < 90
+            if isShort, let prev = balanced.indices.last,
+               balanced[prev].kind != .reading, balanced[prev].kind != .story,
+               balanced[prev].questionCount + l.questionCount <= 14 {
+                balanced[prev].steps += l.steps
+                balanced[prev].subtitle = subtitle(balanced[prev].kind, balanced[prev].steps)
+            } else {
+                balanced.append(l)
+            }
+        }
+        if balanced.count >= 2,
+           balanced[0].kind != .reading, balanced[0].kind != .story,
+           balanced[0].questionCount < 3, balanced[0].seconds < 90,
+           balanced[1].kind != .reading, balanced[1].kind != .story {
+            balanced[1].steps = balanced[0].steps + balanced[1].steps
+            balanced[1].subtitle = subtitle(balanced[1].kind, balanced[1].steps)
+            balanced.removeFirst()
+        }
+        lessons = balanced
+
         // 同类关卡编号：文法道場 1、文法道場 2…
         var count: [LessonKind: Int] = [:]
         for l in lessons { count[l.kind, default: 0] += 1 }
@@ -188,35 +223,39 @@ extension Planner {
         }
     }
 
-    /// 每一关的目标用时（秒）：约 7 分钟（三个波次 + 守关妖怪），关末再加一轮闪电挑战
-    static let lessonSeconds = 420
+    /// 每一关的目标用时（秒）：约 4 分钟，避免有的关 20 多题、有的关只有 1 题
+    static let lessonSeconds = 240
     /// 闪电挑战限时（秒）
     static let lightningSeconds = 45
 
-    /// 按估计用时把一段切成几关，每关时间尽量相等。
+    /// 按估计用时与题数把一段切成几关，每关耗时尽量接近（每关最多约 12 题）。
     /// atCardGroups：学新内容的段只在“新一组卡片开始”处切，保证先学后练不被拆开
     static func split(_ ss: [SessionStep], target: Int, atCardGroups: Bool) -> [[SessionStep]] {
         let total = ss.reduce(0) { $0 + $1.estSeconds }
-        let n = max(1, Int((Double(total) / Double(target)).rounded()))
+        let qTotal = ss.filter(\.isQuestion).count
+        let nByTime = Int((Double(total) / Double(target)).rounded())
+        let nByCount = (qTotal + 11) / 12
+        let n = max(1, max(nByTime, nByCount))
         guard n > 1 else { return [ss] }
         let per = Double(total) / Double(n)
+        let perQ = Double(qTotal) / Double(n)
         var out: [[SessionStep]] = []
         var cur: [SessionStep] = []
-        var acc = 0, sawQuestion = false
+        var acc = 0, qAcc = 0, sawQuestion = false
         for s in ss {
             let canCut: Bool
             if atCardGroups { if case .card = s { canCut = sawQuestion } else { canCut = false } }
             else if case .some(.card) = cur.last { canCut = false }   // 学习卡和它后面的题不拆开
             else { canCut = true }
-            if canCut, !cur.isEmpty, Double(acc) >= per * 0.85, out.count < n - 1 {
-                out.append(cur); cur = []; acc = 0; sawQuestion = false
+            if canCut, !cur.isEmpty, (Double(acc) >= per * 0.85 || Double(qAcc) >= perQ * 0.95), out.count < n - 1 {
+                out.append(cur); cur = []; acc = 0; qAcc = 0; sawQuestion = false
             }
-            if case .question = s { sawQuestion = true }
+            if case .question = s { sawQuestion = true; qAcc += 1 }
             cur.append(s); acc += s.estSeconds
         }
         if !cur.isEmpty {
             // 太短的尾巴并进上一关
-            if Double(acc) < per * 0.4, !out.isEmpty { out[out.count - 1] += cur } else { out.append(cur) }
+            if (Double(acc) < per * 0.4 || qAcc < 3), !out.isEmpty { out[out.count - 1] += cur } else { out.append(cur) }
         }
         return out
     }

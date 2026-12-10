@@ -172,7 +172,7 @@ struct LessonResultView: View {
     var streakCard: some View {
         let n = store.state.streak
         return HStack(spacing: 16) {
-            Text("🔥").font(.system(size: 54))
+            AnimatedFlame(size: 48, hot: true)
                 .scaleEffect(stage >= 1 ? 1 : 0.3)
             VStack(alignment: .leading, spacing: 4) {
                 Text(milestone ? "连续学习 \(n) 天里程碑！" : "连续学习 \(n) 天！").font(.title2.bold()).foregroundStyle(.orange)
@@ -229,7 +229,7 @@ struct LessonResultView: View {
     @ViewBuilder var statCells: some View {
         stat("正确率", accText, .green)
         stat("用时", timeText, .blue)
-        stat("最大连击", "\(bestCombo)", .orange)
+        stat("连续正确", "\(bestCombo)", .orange)
         stat("经验", "+\(shownXP)", Theme.gold)
     }
 

@@ -10,11 +10,6 @@ enum Persistence {
         try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
         return d
     }()
-    static let audioCache: URL = {
-        let d = dir.appendingPathComponent("AudioCache", isDirectory: true)
-        try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
-        return d
-    }()
 }
 
 enum Keychain {
@@ -208,23 +203,24 @@ struct AppSettings: Codable, Equatable {
     var reminderHour: Int = 20
     var reminderMinute: Int = 0
     var remindersOn: Bool = true
-    var allowSystemVoice: Bool = true   // 未配置神经语音时使用系统高品质语音（Premium/Enhanced）
-    var azureRegion: String = "japaneast"
+    var allowSystemVoice: Bool = true   // 使用系统日语语音兜底朗读未内置内容
     var claudeModel: String = "claude-opus-5-5"
     var aiProvider: String = AIProvider.claude.rawValue
     var aiModel: String = ""
     var aiBaseURL: String = ""
-    var focusMode: Bool = false
+    var focusMode: Bool = false         // 已弃用，一律保持关闭
     var soundOn: Bool = true
     var sfxVolume: Double = 0.8
+    var glassOpacity: Double = 0.5      // 玻璃效果透明度（0.15–0.95）
     var voiceFemale: String = ""       // 系统语音 identifier，空 = 自动选最自然的
     var voiceMale: String = ""
     var voiceNarrator: String = ""
     var speechRate: Double = 0.5        // AVSpeechUtterance.rate，0.5 为正常语速
     var reviewBudgetMinutes: Int = 30   // 每天间隔重复（复习 + 新学）的时间预算；新学多少由它反推
     var targetRetention: Double = 0.85  // 目标记忆率 0.80–0.92
-    var scene: Int = 0                  // 当前所在场景 1–8；0 = 自动（最早没学完的场景）
+    var scene: Int = 0                  // 当前所在场景 1–9；0 = 自动（最早没学完的场景）
     var contentVersion: Int = 0         // 题库版本：换题库时据此清理旧进度
+    var sceneOrderVersion: Int = 0      // 场景顺序版本（1 = 9 场景新顺序）
     var sceneAutoDefault: Bool = true   // 已应用“默认自动轮换”（旧存档读取时会把场景重置为自动一次）
     var startLevel: Int = 0             // 学习起点级别 5–1（N5…N1）；比它简单的级别不再安排新学。0 = 从 N5 开始
     var voiceOn: Bool = true            // 主界面语音总开关：关闭时不发声、不出听力和口语题
@@ -272,6 +268,8 @@ struct UserState: Codable {
     var affinity: [String: Int] = [:]        // 和各角色的羁绊值
     var errorLog: [ErrorEntry] = []          // 错因记录（新在后，最多 800 条）
 
+    var syncedAPIKeys: [String: String] = [:] // 随 iCloud 同步的 API Key（各 AI 服务商）
+
     // iCloud 同步用的元数据
     var modified: Date? = nil                // 最近一次本机修改
     var resetAt: Date? = nil                 // 最近一次“重置全部进度”
@@ -299,14 +297,14 @@ extension AppSettings {
         reminderMinute = try c.decodeIfPresent(Int.self, forKey: .reminderMinute) ?? d.reminderMinute
         remindersOn = try c.decodeIfPresent(Bool.self, forKey: .remindersOn) ?? d.remindersOn
         allowSystemVoice = try c.decodeIfPresent(Bool.self, forKey: .allowSystemVoice) ?? d.allowSystemVoice
-        azureRegion = try c.decodeIfPresent(String.self, forKey: .azureRegion) ?? d.azureRegion
         claudeModel = try c.decodeIfPresent(String.self, forKey: .claudeModel) ?? d.claudeModel
         aiProvider = (try? c.decodeIfPresent(String.self, forKey: .aiProvider)) ?? d.aiProvider
         aiModel = (try? c.decodeIfPresent(String.self, forKey: .aiModel)) ?? d.aiModel
         aiBaseURL = (try? c.decodeIfPresent(String.self, forKey: .aiBaseURL)) ?? d.aiBaseURL
-        focusMode = try c.decodeIfPresent(Bool.self, forKey: .focusMode) ?? d.focusMode
+        focusMode = false // 已取消专注模式，一律关闭
         soundOn = try c.decodeIfPresent(Bool.self, forKey: .soundOn) ?? d.soundOn
         sfxVolume = try c.decodeIfPresent(Double.self, forKey: .sfxVolume) ?? d.sfxVolume
+        glassOpacity = (try? c.decodeIfPresent(Double.self, forKey: .glassOpacity)) ?? d.glassOpacity
         voiceFemale = try c.decodeIfPresent(String.self, forKey: .voiceFemale) ?? d.voiceFemale
         voiceMale = try c.decodeIfPresent(String.self, forKey: .voiceMale) ?? d.voiceMale
         voiceNarrator = try c.decodeIfPresent(String.self, forKey: .voiceNarrator) ?? d.voiceNarrator
@@ -317,6 +315,7 @@ extension AppSettings {
         startLevel = (try? c.decodeIfPresent(Int.self, forKey: .startLevel)) ?? d.startLevel
         voiceOn = (try? c.decodeIfPresent(Bool.self, forKey: .voiceOn)) ?? d.voiceOn
         contentVersion = (try? c.decodeIfPresent(Int.self, forKey: .contentVersion)) ?? d.contentVersion
+        sceneOrderVersion = (try? c.decodeIfPresent(Int.self, forKey: .sceneOrderVersion)) ?? d.sceneOrderVersion
         // 默认自动轮换：老存档第一次读到时重置为自动
         if (try? c.decodeIfPresent(Bool.self, forKey: .sceneAutoDefault)) == nil { scene = 0 }
         sceneAutoDefault = true
@@ -347,6 +346,7 @@ extension UserState {
         monthBadges = (try? c.decodeIfPresent([String].self, forKey: .monthBadges)) ?? d.monthBadges
         affinity = (try? c.decodeIfPresent([String: Int].self, forKey: .affinity)) ?? d.affinity
         errorLog = (try? c.decodeIfPresent([ErrorEntry].self, forKey: .errorLog)) ?? d.errorLog
+        syncedAPIKeys = (try? c.decodeIfPresent([String: String].self, forKey: .syncedAPIKeys)) ?? d.syncedAPIKeys
         modified = (try? c.decodeIfPresent(Date.self, forKey: .modified)) ?? d.modified
         resetAt = (try? c.decodeIfPresent(Date.self, forKey: .resetAt)) ?? d.resetAt
         stamps = (try? c.decodeIfPresent([String: Date].self, forKey: .stamps)) ?? d.stamps
@@ -400,9 +400,8 @@ final class UserStore: ObservableObject {
     private var saveTask: Task<Void, Never>?
     private let file = Persistence.dir.appendingPathComponent("state.json")
 
-    @Published var claudeKey: String { didSet { Keychain.set(claudeKey, for: "claude") } }
+    @Published var claudeKey: String { didSet { Keychain.set(claudeKey, for: "claude"); syncAPIKey("claude", claudeKey) } }
     @Published var aiKeys: [String: String] = [:]
-    @Published var azureKey: String { didSet { Keychain.set(azureKey, for: "azure") } }
 
     var currentAIProvider: AIProvider { AIProvider(rawValue: state.settings.aiProvider) ?? .claude }
 
@@ -416,6 +415,27 @@ final class UserStore: ObservableObject {
         } else {
             aiKeys[provider.rawValue] = value
             Keychain.set(value, for: provider.keychainAccount)
+            syncAPIKey(provider.rawValue, value)
+        }
+    }
+
+    private func syncAPIKey(_ name: String, _ value: String) {
+        guard !applyingRemote else { return }
+        if state.syncedAPIKeys[name] != value {
+            state.syncedAPIKeys[name] = value
+            state.stamps["apiKeys"] = Date()
+            save()
+        }
+    }
+
+    private func hydrateKeysFromState() {
+        let synced = state.syncedAPIKeys
+        if let cl = synced["claude"], !cl.isEmpty, cl != claudeKey { claudeKey = cl }
+        for p in AIProvider.allCases where p != .claude {
+            if let v = synced[p.rawValue], !v.isEmpty, v != aiKeys[p.rawValue] {
+                aiKeys[p.rawValue] = v
+                Keychain.set(v, for: p.keychainAccount)
+            }
         }
     }
 
@@ -430,19 +450,30 @@ final class UserStore: ObservableObject {
         } else {
             state = UserState()
         }
+        applyingRemote = true
         claudeKey = Keychain.get("claude")
         var loadedKeys: [String: String] = [:]
         for p in AIProvider.allCases where p != .claude {
             loadedKeys[p.rawValue] = Keychain.get(p.keychainAccount)
         }
         aiKeys = loadedKeys
-        azureKey = Keychain.get("azure")
+        // 把本机已填好的 Key 镜像进 syncedAPIKeys（方便同步到其它设备），或从 syncedAPIKeys 回填本机空项
+        var keysChanged = false
+        if !claudeKey.isEmpty && (state.syncedAPIKeys["claude"] ?? "").isEmpty { state.syncedAPIKeys["claude"] = claudeKey; keysChanged = true }
+        for p in AIProvider.allCases where p != .claude {
+            let v = loadedKeys[p.rawValue] ?? ""
+            if !v.isEmpty && (state.syncedAPIKeys[p.rawValue] ?? "").isEmpty { state.syncedAPIKeys[p.rawValue] = v; keysChanged = true }
+        }
+        hydrateKeysFromState()
+        applyingRemote = false
+        if keysChanged { state.stamps["apiKeys"] = Date() }
         // 旧存档没有每日 XP：按当天答对题数和新学数量估算补上（联赛、成就要用）
         for (k, d) in state.days where d.xp == nil && (d.correct > 0 || d.newItems > 0) {
             var nd = d; nd.xp = d.correct * 10 + d.newItems * 2; state.days[k] = nd
         }
         FSRS.desiredRetention = state.settings.targetRetention
         migrateContent()
+        migrateSceneOrder()
         refreshStreak()
     }
 
@@ -459,6 +490,23 @@ final class UserStore: ObservableObject {
         state.listeningDone = []
         state.storyUnlocked = 0
         state.settings.contentVersion = Self.contentVersion
+        save()
+    }
+
+    /// 场景重排（v1）：旧 8 场景（1学校 2医院 3公司 4便利店 5餐厅 6邻居 7家庭 8商场）→ 新 9 场景（1家庭 2邻居 3学校 4便利店 5餐厅 6役所 7公司 8商场 9医院）
+    static let sceneOrderVersion = 1
+    private func migrateSceneOrder() {
+        guard state.settings.sceneOrderVersion < Self.sceneOrderVersion else { return }
+        let map = [7: 1, 6: 2, 1: 3, 4: 4, 5: 5, 3: 7, 8: 8, 2: 9]
+        if let nw = map[state.settings.scene] { state.settings.scene = nw }
+        state.bossCleared = Array(Set(state.bossCleared.compactMap { map[$0] })).sorted()
+        state.chatsDone = Array(Set(state.chatsDone.compactMap { map[$0] })).sorted()
+        var newLogs: [String: ChatSession] = [:]
+        for (k, v) in state.chatLogs {
+            if let old = Int(k), let nw = map[old] { newLogs[String(nw)] = v } else { newLogs[k] = v }
+        }
+        state.chatLogs = newLogs
+        state.settings.sceneOrderVersion = Self.sceneOrderVersion
         save()
     }
 
@@ -479,7 +527,10 @@ final class UserStore: ObservableObject {
     /// 套用和其它设备合并后的数据
     func applyMerged(_ s: UserState) {
         applyingRemote = true
-        state = s
+        var merged = s
+        merged.settings.focusMode = false
+        state = merged
+        hydrateKeysFromState()
         applyingRemote = false
         refreshStreak()
         save(stamp: false)

@@ -43,16 +43,17 @@ enum LifeSkill {
         return LifeLevel(lv: i + 1, ja: l.1, zh: l.2, floor: l.0, next: i + 1 < levels.count ? levels[i + 1].0 : nil)
     }
 
-    /// 每个场景由易到难 3 条「能做到」
+    /// 每个场景由易到难 3 条「能做到」（1 家庭 2 邻居 3 学校 4 便利店 5 餐厅 6 役所 7 公司 8 商场 9 医院）
     static let canDo: [Int: [String]] = [
-        1: ["听懂课堂上的指示", "自己办好选课和请假手续", "在课堂上发表自己的看法"],
-        2: ["挂号并说出主要症状", "听懂医嘱和用药说明", "讲清以前的病史，办好住院手续"],
-        3: ["用敬语打招呼、接电话", "向上司汇报工作，写简单的工作邮件", "在会上提方案、和同事商量"],
+        1: ["和家人日常寒暄，帮忙做家务", "聊家常，讲讲自己身边的事", "一起过节，向家人表达感谢和祝福"],
+        2: ["和邻居打招呼，按规矩扔垃圾", "参加町内会，和邻居互相借东西", "心平气和地和邻居商量噪音等麻烦事"],
+        3: ["听懂课堂上的指示", "自己办好选课和请假手续", "在课堂上发表自己的看法"],
         4: ["结账时要袋子、要小票", "在店里寄快递、交水电费", "办退换货，把不满说清楚"],
         5: ["看着菜单点菜、结账", "打电话订位，说清过敏和忌口", "和老板聊家常、聊吃的"],
-        6: ["和邻居打招呼，按规矩扔垃圾", "参加町内会，和邻居互相借东西", "心平气和地和邻居商量噪音等麻烦事"],
-        7: ["和家人日常寒暄，帮忙做家务", "聊家常，讲讲自己身边的事", "一起过节，向家人表达感谢和祝福"],
+        6: ["在窗口取号，开住民票和证明", "办理搬家迁入、国民健康保险手续", "咨询税金、在留与津贴相关规定"],
+        7: ["用敬语打招呼、接电话", "向上司汇报工作，写简单的工作邮件", "在会上提方案、和同事商量"],
         8: ["问价格，试穿衣服", "办退换货和会员卡", "和店员聊穿搭，帮朋友挑礼物"],
+        9: ["挂号并说出主要症状", "听懂医嘱和用药说明", "讲清以前的病史，办好住院手续"],
     ]
 
     static func score(_ rep: ReadinessReport) -> Int { Int((rep.overall * 100).rounded()) }
@@ -79,22 +80,49 @@ extension ReadinessReport {
     var lifeText: String {
         let s = Int((overall * 100).rounded())
         let l = LifeSkill.level(s)
-        if let n = l.next { return "生活力 \(s) · \(l.ja)，再提高 \(n - s) 分就能成为「\(LifeSkill.level(n).ja)」" }
-        return "生活力 \(s) · \(l.ja)：生活起来已经和本地人没什么两样了 🎉"
+        if let n = l.next { return "生活力 \(s)% · \(l.ja)，再提高 \(n - s) 分就能成为「\(LifeSkill.level(n).ja)」" }
+        return "生活力 \(s)% · \(l.ja)：生活起来已经和本地人没什么两样了 🎉"
     }
 }
 
-/// 生活力卡片：大号分数 + 居民等级 + 已能做到 / 下一步 + 8 个场景的点亮情况
+/// 动画数字视图：每次出现时从 0 涨到目标值，并带一个小一点的 %
+struct AnimatedPercentText: View, Animatable {
+    var value: Double
+    var size: CGFloat = 52
+    var percentSize: CGFloat = 22
+    var color: Color = GameColors.ink
+
+    var animatableData: Double {
+        get { value }
+        set { value = newValue }
+    }
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 2) {
+            Text("\(Int(value.rounded()))")
+                .font(.system(size: size, weight: .black, design: .rounded).monospacedDigit())
+                .foregroundStyle(color)
+            Text("%")
+                .font(.system(size: percentSize, weight: .heavy, design: .rounded))
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// 生活力卡片：大号分数 + 居民等级 + 已能做到 / 下一步 + 9 个场景的点亮情况（3×3 网格）
 struct LifeSkillCard: View {
     let rep: ReadinessReport
     var showScenes = true
     @Environment(\.isCompact) private var compact
+    @State private var shownScore: Double = 0
+    @State private var shownBar: Double = 0
 
     var body: some View {
         let s = LifeSkill.score(rep)
         let lv = LifeSkill.level(s)
         let scenes = LifeSkill.scenes()
         let head = LifeSkill.headline(scenes)
+        let barTarget = lv.next.map { Double(s - lv.floor) / Double(max(1, $0 - lv.floor)) } ?? 1
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
                 RibbonTitle(text: "🌱 生活力", color: Theme.matcha)
@@ -102,23 +130,12 @@ struct LifeSkillCard: View {
                 Text("日本語で暮らす力").font(.custom(Theme.jpFont, size: 11).weight(.bold)).foregroundStyle(.secondary)
             }
             HStack(alignment: .center, spacing: 14) {
-                HStack(alignment: .firstTextBaseline, spacing: 2) {
-                    Text("\(s)").font(.system(size: 52, weight: .black, design: .rounded).monospacedDigit())
-                        .foregroundStyle(GameColors.ink)
-                        .contentTransition(.numericText(value: Double(s)))
-                    Text("%").font(.system(size: 22, weight: .heavy, design: .rounded))
-                        .foregroundStyle(.secondary)
-                }
+                AnimatedPercentText(value: shownScore, size: 52, percentSize: 22, color: GameColors.ink)
                 VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 6) {
-                        Text("Lv.\(lv.lv)").font(.caption.weight(.black)).foregroundStyle(.white)
-                            .padding(.horizontal, 7).padding(.vertical, 2)
-                            .background(Capsule().fill(Theme.matcha))
-                        Text(lv.ja).font(.custom(Theme.jpFont, size: 18).weight(.heavy))
-                    }
+                    Text(lv.ja).font(.custom(Theme.jpFont, size: 18).weight(.heavy))
                     Text(lv.zh).font(.caption).foregroundStyle(.secondary)
                     if let n = lv.next {
-                        GameBar(value: Double(s - lv.floor) / Double(max(1, n - lv.floor)), height: 8).tint(Theme.matcha)
+                        GameBar(value: shownBar, height: 8).tint(Theme.matcha)
                         Text("再提高 \(n - s) 分就能成为「\(LifeSkill.level(n).ja)」").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
                     }
                 }
@@ -131,9 +148,23 @@ struct LifeSkillCard: View {
                 }
             }
             if showScenes {
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
                     ForEach(scenes) { sc in sceneChip(sc) }
                 }
+            }
+        }
+        .onAppear {
+            shownScore = 0
+            shownBar = 0
+            withAnimation(.spring(response: 0.9, dampingFraction: 0.82).delay(0.08)) {
+                shownScore = Double(s)
+                shownBar = barTarget
+            }
+        }
+        .onChange(of: s) { _, newVal in
+            withAnimation(.spring(response: 0.7, dampingFraction: 0.82)) {
+                shownScore = Double(newVal)
+                shownBar = barTarget
             }
         }
     }
@@ -152,18 +183,19 @@ struct LifeSkillCard: View {
     func sceneChip(_ sc: SceneCanDo) -> some View {
         let a = ContentLibrary.shared.area(week: sc.week)
         let c = Color(platform: Color.hex(HomeView.areaPalette(sc.week)[1]))
-        return HStack(spacing: 6) {
-            Text(a?.emoji ?? "").font(.system(size: 18))
-            VStack(alignment: .leading, spacing: 3) {
+        return VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 5) {
+                Text(a?.emoji ?? "").font(.system(size: 16))
                 Text(a?.name ?? "").font(.caption.weight(.heavy)).lineLimit(1)
-                HStack(spacing: 3) {
-                    ForEach(0..<3, id: \.self) { i in
-                        Capsule().fill(i < sc.reached ? c : GameColors.track).frame(height: 5)
-                    }
+            }
+            HStack(spacing: 3) {
+                ForEach(0..<3, id: \.self) { i in
+                    Capsule().fill(i < sc.reached ? c : GameColors.track).frame(height: 5)
                 }
             }
         }
         .padding(.horizontal, 8).padding(.vertical, 7)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(GameColors.tile))
         .help(sc.steps.enumerated().map { "\($0.offset < sc.reached ? "✓" : "・") \($0.element)" }.joined(separator: "\n"))
     }

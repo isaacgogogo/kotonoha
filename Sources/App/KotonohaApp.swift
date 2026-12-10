@@ -124,12 +124,30 @@ struct Pill: View {
     }
 }
 
-/// JLPT 级别标签：N3 青色、N2 藍色
+/// JLPT 级别标签：高对比实心胶囊，各级别区分清晰易读
 struct LevelPill: View {
     let text: String
     init(text: String) { self.text = text }
     init(level: Int) { self.text = "N\(level)" }
-    var body: some View { Pill(text: text, color: text == "N3" ? .teal : Theme.indigo) }
+    private var badgeColor: Color {
+        switch text {
+        case "N5": return Color(platform: Color.hex(0x18A86B))
+        case "N4": return Color(platform: Color.hex(0x1E88E5))
+        case "N3": return Color(platform: Color.hex(0x00897B))
+        case "N2": return Color(platform: Color.hex(0x4F46E5))
+        case "N1": return Color(platform: Color.hex(0xD9385A))
+        default: return Theme.indigo
+        }
+    }
+    var body: some View {
+        Text(text)
+            .font(.system(size: 11, weight: .black, design: .rounded))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 8).padding(.vertical, 3)
+            .background(Capsule().fill(badgeColor))
+            .overlay(Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 1))
+            .shadow(color: badgeColor.opacity(0.35), radius: 2, y: 1)
+    }
 }
 
 /// 级别筛选：0 全部 / 2 N2 / 3 N3
@@ -157,14 +175,26 @@ struct RingView: View {
     let value: Double
     var lineWidth: CGFloat = 12
     var color: Color = Theme.accent
+    @State private var animated: Double = 0
     var body: some View {
+        let shown = max(0.001, min(1, animated))
         ZStack {
             Circle().stroke(GameColors.track, lineWidth: lineWidth)
-            Circle().trim(from: 0, to: max(0.001, min(1, value)))
-                .stroke(AngularGradient(colors: [color.opacity(0.75), color, Theme.gold], center: .center, startAngle: .degrees(0), endAngle: .degrees(360 * max(0.001, min(1, value)))),
+            Circle().trim(from: 0, to: shown)
+                .stroke(AngularGradient(colors: [color.opacity(0.75), color, Theme.gold], center: .center, startAngle: .degrees(0), endAngle: .degrees(360 * shown)),
                         style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-                .animation(.easeOut(duration: 0.8), value: value)
+        }
+        .onAppear {
+            animated = 0
+            withAnimation(.spring(response: 0.95, dampingFraction: 0.80).delay(0.06)) {
+                animated = value
+            }
+        }
+        .onChange(of: value) { _, newVal in
+            withAnimation(.spring(response: 0.75, dampingFraction: 0.82)) {
+                animated = newVal
+            }
         }
     }
 }

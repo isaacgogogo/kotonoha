@@ -242,8 +242,8 @@ struct GrammarDictView: View {
 
 struct ReadingLibraryView: View {
     @EnvironmentObject var store: UserStore
+    @EnvironmentObject var router: Router
     @EnvironmentObject var ai: ClaudeService
-    @State private var open: ReadingPassage?
     @State private var genKind = "中文"
     @State private var generating = false
     @State private var err = ""
@@ -290,11 +290,11 @@ struct ReadingLibraryView: View {
                 Spacer()
                 Button {
                     let pool = filtered.filter { !store.state.readingDone.contains($0.id) }
-                    open = (pool.isEmpty ? filtered : pool).randomElement()
+                    if let p = (pool.isEmpty ? filtered : pool).randomElement() { openPassage(p) }
                 } label: { Label("随机一篇", systemImage: "shuffle") }
                     .buttonStyle(.game).tint(Theme.matcha).disabled(filtered.isEmpty)
             }
-            if let note = Self.kindNote[kindFilter] { Text(note).font(.callout).foregroundStyle(.secondary) }
+            if let note = Self.kindNote[kindFilter] { Text(note).font(.callout).foregroundStyle(.secondary).readableShadow() }
             if !err.isEmpty { Text(err).foregroundStyle(.red).font(.caption) }
             let recs = store.state.readingRecords
             if !recs.isEmpty {
@@ -304,7 +304,7 @@ struct ReadingLibraryView: View {
                     .foregroundStyle(.secondary)
             }
             List(filtered) { p in
-                Button { open = p } label: {
+                Button { openPassage(p) } label: {
                     HStack {
                         Pill(text: p.kind, color: Theme.matcha)
                         LevelPill(level: p.jlpt)
@@ -319,29 +319,20 @@ struct ReadingLibraryView: View {
             .gamePanelList()
         }
         .pagePadding()
-        .sheet(item: $open) { p in
-            ScrollView {
-                ReadingStepView(passage: p, withSummary: true) { ok, total, cpm in
-                    store.update {
-                        if !$0.readingDone.contains(p.id) { $0.readingDone.append(p.id) }
-                        if cpm > 30 && cpm < 2000 { $0.readingRecords.append(ReadingRecord(date: Date(), charsPerMinute: cpm, accuracy: total == 0 ? 0 : Double(ok) / Double(total))) }
-                    }
-                    for i in 0..<total { store.record(skill: .reading, ok: i < ok) }
-                    store.gainXP(ok * 18 + 10); store.markStudied()
-                    open = nil
-                }
-                .pagePadding()
-            }
-            .sheetFrame(width: 820, height: 680)
-            .overlay(alignment: .topTrailing) { Button("关闭") { open = nil }.padding(8).keyboardShortcut(.escape, modifiers: []) }
-        }
+    }
+
+    func openPassage(_ p: ReadingPassage) {
+        router.session = ActiveSession(mode: .practice("reading"), title: p.title, steps: [.reading(p)])
     }
 
     func generate() {
         generating = true; err = ""
         let area = ContentLibrary.shared.area(week: Planner.currentWeek)
         Task {
-            do { open = try await ai.generateReading(theme: area?.theme ?? "社会", kind: genKind, week: Planner.currentWeek) }
+            do {
+                let p = try await ai.generateReading(theme: area?.theme ?? "社会", kind: genKind, week: Planner.currentWeek)
+                openPassage(p)
+            }
             catch { err = error.localizedDescription }
             generating = false
         }
@@ -420,12 +411,12 @@ struct ListeningCenterView: View {
                             Button("开启语音") { enableVoice() }
                                 .buttonStyle(.game).tint(Theme.matcha).controlSize(.small)
                         }
-                    } else if speech.azureConfigured {
-                        Label("使用 Azure 神经网络语音（男女多名真人声线），音频会缓存在本地。", systemImage: "checkmark.seal.fill").foregroundStyle(.green)
+                    } else if SpeechService.hasBundledSpeech {
+                        Label("已内置离线自然人声语音，未内置内容自动使用系统日语语音。", systemImage: "checkmark.seal.fill").foregroundStyle(.green)
                     } else if speech.hasVoiceSource {
                         Label("使用系统语音：\(speech.systemVoiceQualityText)。可在「设置 → 语音」里为男声、女声、旁白分别挑选并试听。", systemImage: "info.circle")
                     } else {
-                        Label("听力训练需要自然人声。请在设置 → 语音中填写 Azure 语音 Key，或允许使用系统 Premium 语音。", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                        Label("听力训练需要可用语音。请在「设置 → 语音」中开启系统日语语音。", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
                         Button("打开设置") { router.nav = .settings }
                     }
                     if !speech.lastError.isEmpty { Text(speech.lastError).font(.caption).foregroundStyle(.red) }
@@ -474,7 +465,7 @@ struct TranslateWorkshopView: View {
         VStack(alignment: .leading, spacing: 16) {
             PageTitle(.translate, "翻訳工房")
             Text(ai.available ? "AI 老师逐句批改，给出分数、修改版本和点评。" : "当前为离线评估（与参考答案对比）。在设置中填写 API Key 可获得 AI 批改。")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.secondary).readableShadow()
             LazyVGrid(columns: [GridItem(.adaptive(minimum: Device.gridMin(230)), spacing: 14)], spacing: 14) {
                 mode("🇨🇳→🇯🇵", "汉译日（指定语法）", "用学过的 N2 语法把中文译成日语") { learnedGrammar().compactMap { QuestionFactory.grammarZhJa($0) } }
                 mode("🇯🇵→🇨🇳", "日译汉", "体会 N2 语法的细微语感") { learnedGrammar().compactMap { QuestionFactory.grammarJaZh($0) } }

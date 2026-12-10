@@ -201,7 +201,7 @@ struct MockExamView: View {
                 }
                 .pickerStyle(.segmented)
                 .frame(maxWidth: 420)
-                Text(Self.about[level] ?? "").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(Self.about[level] ?? "").foregroundStyle(.secondary).readableShadow().fixedSize(horizontal: false, vertical: true)
                 Text(level >= 4
                      ? "结构：言語知識（文字・語彙・文法）・読解 合计 120 分 + 聴解 60 分，总分 180。合格：总分 ≥ \(MockRecord(date: .now, language: 0, reading: 0, listening: 0, level: level).passLine)，言語知識・読解 ≥ 38，聴解 ≥ 19。"
                      : "结构：言語知識（文字・語彙・文法）+ 読解 + 聴解，各 60 分，总分 180。合格：总分 ≥ \(MockRecord(date: .now, language: 0, reading: 0, listening: 0, level: level).passLine)，且每科 ≥ 19。")
@@ -588,7 +588,7 @@ struct StatsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 PageTitle(.stats, "学习统计")
-                HStack(spacing: 12) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 108), spacing: 10)], spacing: 10) {
                     tile("累计学习", "\(store.state.days.values.map(\.seconds).reduce(0, +) / 60) 分")
                     tile("学习天数", "\(store.state.days.values.filter { $0.seconds > 0 }.count) 天")
                     tile("最长连续", "\(store.state.bestStreak) 天")
@@ -601,7 +601,7 @@ struct StatsView: View {
                 CardBox {
                     VStack(alignment: .leading) {
                         Text(rep.lifeText).font(.headline)
-                        Text("生活力由下面各项能力加权得出，决定你在 8 个生活场景里能做到什么。").font(.caption).foregroundStyle(.secondary)
+                        Text("生活力由下面各项能力加权得出，决定你在 9 个生活场景里能做到什么。").font(.caption).foregroundStyle(.secondary)
                         VStack(spacing: 10) {
                             ForEach(rep.parts) { p in
                                 HStack(spacing: 10) {
@@ -708,9 +708,13 @@ struct SettingsView: View {
             Section("学习节奏") {
                 MinutesPicker(minutes: Binding(get: { store.state.settings.dailyMinutes }, set: { v in store.update { $0.settings.dailyMinutes = v } }))
                 Picker("振假名", selection: Binding(get: { store.state.settings.furigana }, set: { v in store.update { $0.settings.furigana = v } })) {
-                    Text("全部显示").tag(0); Text("仅未掌握的 N2 词").tag(1); Text("不显示").tag(2)
+                    Text("全部显示").tag(0); Text("仅未掌握的词").tag(1); Text("不显示").tag(2)
                 }
-                Toggle("专注模式（隐藏连击与游戏特效）", isOn: Binding(get: { store.state.settings.focusMode }, set: { v in store.update { $0.settings.focusMode = v } }))
+                HStack {
+                    Text("玻璃透明度")
+                    Slider(value: Binding(get: { store.state.settings.glassOpacity }, set: { v in store.update { $0.settings.glassOpacity = v } }), in: 0.15...0.95, step: 0.05)
+                    Text("\(Int((store.state.settings.glassOpacity * 100).rounded()))%").monospacedDigit().frame(width: 44)
+                }
                 Toggle("音效（筝音）", isOn: Binding(get: { store.state.settings.soundOn }, set: { v in store.update { $0.settings.soundOn = v } }))
                 if store.state.settings.soundOn {
                     HStack {
@@ -732,10 +736,8 @@ struct SettingsView: View {
                 }), displayedComponents: .hourAndMinute)
             }
             Section("语音（听力）") {
-                SecureField("Azure 语音 Key", text: $store.azureKey)
-                TextField("Azure 区域", text: Binding(get: { store.state.settings.azureRegion }, set: { v in store.update { $0.settings.azureRegion = v } }))
-                Text("推荐：Azure 神经网络语音（Nanami、Keita 等），发音接近真人。在 Azure 门户创建「语音服务」资源即可获得 Key，免费层每月 50 万字符。").font(.caption).foregroundStyle(.secondary)
-                Toggle("使用 Mac 系统自带的高品质语音（未配置 Azure 时）", isOn: Binding(get: { store.state.settings.allowSystemVoice }, set: { v in store.update { $0.settings.allowSystemVoice = v } }))
+                Text("App 已内置离线自然人声语音，未内置的内容自动使用系统日语语音兜底。").font(.caption).foregroundStyle(.secondary)
+                Toggle("使用系统自带的日语语音兜底", isOn: Binding(get: { store.state.settings.allowSystemVoice }, set: { v in store.update { $0.settings.allowSystemVoice = v } }))
                 TownieVoiceSetting()
                 Text("已安装：\(speech.systemVoiceQualityText)").font(.caption).foregroundStyle(.secondary)
                 voicePicker("女声", \.voiceFemale, "F")
@@ -751,9 +753,6 @@ struct SettingsView: View {
                     Button("试听") { speech.play([ListeningLine(speaker: "F", text: "いらっしゃいませ。本日はどのようなご用件でしょうか。"), ListeningLine(speaker: "M", text: "あ、すみません。予約の変更をお願いしたいんですが。")], seed: "test") }
                         .disabled(!store.state.settings.voiceOn)
                     Text("听力：\(!store.state.settings.voiceOn ? "已静音" : speech.hasVoiceSource ? "已启用 ✅" : "未启用")").font(.caption)
-                    Spacer()
-                    Text("缓存 \(speech.cacheSizeText())").font(.caption).foregroundStyle(.secondary)
-                    Button("清除缓存") { speech.clearCache() }
                 }
                 if !speech.lastError.isEmpty { Text(speech.lastError).font(.caption).foregroundStyle(.red) }
             }
@@ -812,7 +811,7 @@ struct SettingsView: View {
             Section("iCloud 同步") {
                 Toggle("在我的所有设备间同步学习进度", isOn: $sync.enabled)
                 Text(sync.statusText).font(.caption).foregroundStyle(.secondary)
-                Text("同步复习进度、学习记录和设置。AI / Azure 的 API Key 不会同步，需要在每台设备上分别填写。")
+                Text("同步复习进度、学习记录、设置以及 AI 的 API Key。")
                     .font(.caption).foregroundStyle(.secondary)
                 if sync.status == .ready {
                     Button("立即同步") { sync.pushNow(); sync.pull() }
@@ -914,20 +913,14 @@ struct QuickReviewView: View {
 }
 
 
-/// 小镇伙伴语音开关 + 录音进度
+/// 小镇伙伴语音开关 + 口语题开关
 struct TownieVoiceSetting: View {
-    @ObservedObject var voice = TownieVoice.shared
     @AppStorage("townieVoiceOn") var on = true
     @AppStorage("speakQuestionsOn") var speakOn = true
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Toggle("人物说话时播放语音", isOn: $on)
-            Toggle("出口语题（用麦克风跟读，Azure 发音评测打分）", isOn: Binding(get: { speakOn }, set: { speakOn = $0; Speaking.on = $0; if $0 { Speaking.snoozedUntil = .distantPast } }))
-            if let p = voice.progress {
-                ProgressView(value: Double(p.done), total: Double(max(p.total, 1))) {
-                    Text("正在准备语音… \(p.done)/\(p.total)").font(.caption)
-                }
-            }
+            Toggle("出口语题（用麦克风跟读，系统语音识别打分）", isOn: Binding(get: { speakOn }, set: { speakOn = $0; Speaking.on = $0; if $0 { Speaking.snoozedUntil = .distantPast } }))
         }
     }
 }

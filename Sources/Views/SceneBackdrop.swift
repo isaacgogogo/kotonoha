@@ -32,11 +32,18 @@ struct SceneBackdrop: View {
         .animation(.easeInOut(duration: 0.4), value: scene)
     }
 
-    static func hasArt(_ scene: Int) -> Bool { exists("scene\(max(1, min(8, scene)))") }
+    /// 新场景序号（1 家庭 2 邻居 3 学校 4 便利店 5 餐厅 6 役所 7 公司 8 商场 9 医院）映射到 Assets 插画编号
+    private static let assetIndex = [7, 6, 1, 4, 5, 9, 3, 8, 2]
+    static func artIndex(_ scene: Int) -> Int {
+        let i = max(1, min(assetIndex.count, scene)) - 1
+        return assetIndex[i]
+    }
+
+    static func hasArt(_ scene: Int) -> Bool { exists("scene\(artIndex(scene))") }
 
     /// 竖屏有竖版插画（sceneNv）就用竖版，否则用横版裁切
     static func artName(_ scene: Int, portrait: Bool) -> String {
-        let n = max(1, min(8, scene))
+        let n = artIndex(scene)
         return portrait && exists("scene\(n)v") ? "scene\(n)v" : "scene\(n)"
     }
 
@@ -57,17 +64,47 @@ struct SceneBackdrop: View {
     static func paint(_ ctx: inout GraphicsContext, _ size: CGSize, scene: Int, dark: Bool) {
         let w = size.width, h = size.height
         switch scene {
-        case 1: school(&ctx, w, h)
-        case 2: hospital(&ctx, w, h)
-        case 3: office(&ctx, w, h)
+        case 1: home(&ctx, w, h)
+        case 2: street(&ctx, w, h)
+        case 3: school(&ctx, w, h)
         case 4: konbini(&ctx, w, h)
         case 5: restaurant(&ctx, w, h)
-        case 6: street(&ctx, w, h)
-        case 7: home(&ctx, w, h)
-        default: mall(&ctx, w, h)
+        case 6: yakusho(&ctx, w, h)
+        case 7: office(&ctx, w, h)
+        case 8: mall(&ctx, w, h)
+        default: hospital(&ctx, w, h)
         }
         // 暗色模式压暗一点，保证题目面板可读
         if dark { ctx.fill(rect(0, 0, w, h), with: .color(.black.opacity(0.45))) }
+    }
+
+    // 6 役所：市民课窗口、木质柜台、叫号屏、绿植
+    static func yakusho(_ ctx: inout GraphicsContext, _ w: Double, _ h: Double) {
+        room(&ctx, w, h, wall: (0xF7F2E8, 0xEAE1D2), floor: (0xD6B892, 0xBA986E), floorY: 0.68)
+        window(&ctx, w * 0.66, h * 0.08, w * 0.30, h * 0.44, sky: 0xAED9F8, frame: 0xC8A57B)
+        ctx.fill(rect(0, h * 0.14, w * 0.62, h * 0.09), with: .color(c(0xB6895B)))
+        for i in 0..<3 {
+            let sx = w * (0.06 + Double(i) * 0.19)
+            ctx.fill(round(sx, h * 0.155, w * 0.14, h * 0.06, 6), with: .color(c(0x2B3A42)))
+            ctx.draw(Text("\(i + 1)番窓口").font(.system(size: 14, weight: .heavy, design: .rounded)).foregroundColor(c(0xFFE082)),
+                     at: CGPoint(x: sx + w * 0.07, y: h * 0.185))
+        }
+        ctx.fill(round(w * 0.08, h * 0.30, w * 0.20, h * 0.16, 6), with: .color(c(0xC99E67)))
+        ctx.fill(rect(w * 0.09, h * 0.315, w * 0.18, h * 0.13), with: .color(c(0xE8D3B0)))
+        for i in 0..<3 {
+            ctx.fill(rect(w * (0.105 + Double(i) * 0.055), h * 0.33, w * 0.042, h * 0.06), with: .color(.white.opacity(0.9)))
+        }
+        ctx.fill(rect(0, h * 0.56, w * 0.66, h * 0.14), with: .color(c(0xC99A63)))
+        ctx.fill(rect(0, h * 0.55, w * 0.66, h * 0.02), with: .color(c(0xE6C394)))
+        for i in 0..<2 {
+            let px = w * (0.22 + Double(i) * 0.22)
+            ctx.fill(round(px, h * 0.44, 8, h * 0.12, 4), with: .color(c(0xA67846)))
+        }
+        ctx.fill(round(w * 0.86, h * 0.50, w * 0.09, h * 0.22, 8), with: .color(c(0xC69A68)))
+        ctx.fill(round(w * 0.875, h * 0.525, w * 0.06, h * 0.07, 4), with: .color(c(0xE3F2FD)))
+        ctx.fill(round(w * 0.42, h * 0.72, w * 0.34, h * 0.12, 10), with: .color(c(0xD8B482)))
+        ctx.fill(round(w * 0.04, h * 0.62, 34, 42, 6), with: .color(c(0xB97A57)))
+        ctx.fill(Path(ellipseIn: CGRect(x: w * 0.04 - 16, y: h * 0.50, width: 66, height: 60)), with: .color(c(0x5A9E62)))
     }
 
     /// 墙 + 地板的基础透视

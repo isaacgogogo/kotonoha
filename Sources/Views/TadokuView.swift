@@ -33,11 +33,13 @@ struct TadokuView: View {
                         PageTitle(.tadoku, "多読")
                         Text("读轻松有趣的故事，不查词典、不回读、看不懂就跳过。读得多，速度和语感自然会上来。")
                             .foregroundStyle(.secondary)
+                            .readableShadow()
                     }
                     statsRow
                     if firstPasses.count >= 2 { speedChart }
                     generateCard
                     if !shelf.stories.isEmpty { bookshelf }
+                    if !Tadoku.builtinStories.isEmpty { builtinShelf }
                     minedCard
                 }
                 .pagePadding()
@@ -119,12 +121,20 @@ struct TadokuView: View {
                     }
                     if generating { Text("AI 正在按你的水平写故事，大约需要半分钟到一分钟。").font(.caption).foregroundStyle(.secondary) }
                 } else {
-                    Text("在设置里填写 API Key 后，AI 会按你的水平写故事。现在可以先读内置文章（没有中文翻译）。")
+                    Text("已内置 \(Tadoku.builtinStories.count) 篇分段故事（带逐句中文翻译），离线也能直接读。填写 AI API Key 后还可按你的水平无限生成新故事。")
                         .font(.callout).foregroundStyle(.secondary)
-                    Button("随机读一篇内置文章") {
-                        let pool = ContentLibrary.shared.readings
-                        let unread = pool.filter { p in !log.contains { $0.storyID == "rd-\(p.id)" } }
-                        if let p = (unread.isEmpty ? pool : unread).randomElement() { open = (Tadoku.fromReading(p), 1) }
+                    Button("随机读一篇精选故事") {
+                        let pool = Tadoku.builtinStories
+                        if !pool.isEmpty {
+                            let unread = pool.filter { s in !log.contains { $0.storyID == s.id } }
+                            let cands = unread.isEmpty ? pool : unread
+                            let lv = store.state.tadokuLevel
+                            let near = cands.filter { abs($0.level - lv) <= 1.0 }
+                            if let s = (near.isEmpty ? cands : near).randomElement() { open = (s, 1) }
+                        } else {
+                            let rpool = ContentLibrary.shared.readings.filter { $0.kind == "長文" }
+                            if let p = rpool.randomElement() { open = (Tadoku.fromReading(p), 1) }
+                        }
                     }.buttonStyle(.game).tint(Theme.matcha)
                 }
                 if !err.isEmpty { Text(err).font(.callout).foregroundStyle(.red) }
@@ -152,7 +162,7 @@ struct TadokuView: View {
 
     var bookshelf: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("书架").font(.headline)
+            Text("书架").font(.headline).readableShadow()
             ForEach(shelf.stories) { s in
                 let rs = log.filter { $0.storyID == s.id }
                 let best = rs.map(\.charsPerMinute).max() ?? 0
@@ -174,6 +184,34 @@ struct TadokuView: View {
                             .buttonStyle(.gameSecondary)
                         Button(role: .destructive) { shelf.remove(s.id) } label: { Image(systemName: "trash") }
                             .buttonStyle(.gameLink).help("从书架移除（阅读记录保留）")
+                    }
+                }
+            }
+        }
+    }
+
+    var builtinShelf: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("内置精选故事（\(Tadoku.builtinStories.count) 篇）").font(.headline).readableShadow()
+            ForEach(Tadoku.builtinStories) { s in
+                let rs = log.filter { $0.storyID == s.id }
+                let best = rs.map(\.charsPerMinute).max() ?? 0
+                CardBox(padding: 12) {
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(s.title).font(.custom(Theme.jpFont, size: 17).bold())
+                            HStack(spacing: 6) {
+                                Pill(text: s.theme, color: Theme.indigo)
+                                Pill(text: Tadoku.levelName(s.level), color: Theme.matcha)
+                                Text("\(s.chars) 字 · \(s.paragraphs.count) 段").font(.caption).foregroundStyle(.secondary)
+                                if !rs.isEmpty {
+                                    Text("· 读过 \(rs.count) 遍 · 最快 \(Int(best)) 字/分").font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                        Spacer()
+                        Button(rs.isEmpty ? "阅读" : "再读一遍") { open = (s, (rs.map(\.pass).max() ?? 0) + 1) }
+                            .buttonStyle(.gameSecondary)
                     }
                 }
             }
@@ -231,9 +269,13 @@ struct TadokuView: View {
 extension Tadoku {
     /// 没有 API Key 时：把内置阅读文章当作多读材料
     static func fromReading(_ p: ReadingPassage) -> TadokuStory {
-        let paras = p.text.components(separatedBy: "\n")
+        var paras = p.text.components(separatedBy: "\n")
             .map { JapaneseText.splitSentences($0).map { TadokuSentence(ja: $0, zh: "") } }
             .filter { !$0.isEmpty }
+        if paras.count == 1, paras[0].count >= 4 {
+            let all = paras[0]
+            paras = stride(from: 0, to: all.count, by: 3).map { Array(all[$0..<min($0 + 3, all.count)]) }
+        }
         return TadokuStory(id: "rd-\(p.id)", title: p.title, theme: "内置文章", level: 4, paragraphs: paras)
     }
 
@@ -323,6 +365,7 @@ struct TadokuReaderView: View {
             }
         }
         .padding(.horizontal, 20).padding(.vertical, 10)
+        .background(GlassShape(shape: Rectangle()))
     }
 
     // MARK: 正文
@@ -330,7 +373,7 @@ struct TadokuReaderView: View {
     var reader: some View {
         VStack(spacing: 0) {
             ScrollView {
-                VStack(alignment: .leading, spacing: fontSize * 0.9) {
+                VStack(alignment: .leading, spacing: fontSize * 1.15) {
                     ForEach(story.paragraphs.indices, id: \.self) { p in
                         Text(paragraph(p))
                             .font(.custom(Theme.jpFont, size: fontSize))
@@ -343,8 +386,11 @@ struct TadokuReaderView: View {
                             })
                     }
                 }
+                .padding(Device.isPhone ? 20 : 32)
                 .frame(maxWidth: 760, alignment: .leading)
-                .padding(.horizontal, 40).padding(.vertical, 28)
+                .background(GamePanelBackground(radius: 24))
+                .padding(.horizontal, Device.isPhone ? 14 : 28)
+                .padding(.vertical, 20)
                 .frame(maxWidth: .infinity)
             }
             Divider()
@@ -354,6 +400,9 @@ struct TadokuReaderView: View {
 
     func paragraph(_ p: Int) -> AttributedString {
         var out = AttributedString()
+        if let first = story.paragraphs[p].first?.ja, !first.hasPrefix("「"), !first.hasPrefix("『"), !first.hasPrefix("　") {
+            out += AttributedString("　")
+        }
         for (j, s) in story.paragraphs[p].enumerated() {
             let gi = offsets[p] + j
             var a = AttributedString(s.ja)
@@ -401,6 +450,7 @@ struct TadokuReaderView: View {
                 .buttonStyle(.game).tint(Theme.matcha)
         }
         .padding(.horizontal, 20).padding(.vertical, 12)
+        .background(GlassShape(shape: Rectangle()))
     }
 
     // MARK: 读完

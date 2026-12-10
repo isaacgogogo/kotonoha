@@ -70,6 +70,7 @@
 		7BB1577FF3E798015810A6C5 /* QuestionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95A3C387DC4EC40B214ABFE5 /* QuestionView.swift */; };
 		807E52A050E963B9A19FED23 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 27BAFDCD566E050341ABBAB5 /* Assets.xcassets */; };
 		8351583C92E79FB1462C0091 /* reading.json in Resources */ = {isa = PBXBuildFile; fileRef = F81200102860C501A23578DC /* reading.json */; };
+		A1B2C3D4E5F60718293A4B5C /* tadoku.json in Resources */ = {isa = PBXBuildFile; fileRef = F81200102860C501A23578DD /* tadoku.json */; };
 		854408D1367CC9190832ABE8 /* JLPTQuestions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77B7A701F68C2080D18C7A78 /* JLPTQuestions.swift */; };
 		87E2CF5FB35DA23C932A29E8 /* SpeechService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEB476B123201C9AF554014E /* SpeechService.swift */; };
 		89942B9103A26A96F74E37CA /* League.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1ABD4E2835489B294B3811AF /* League.swift */; };
@@ -79,6 +80,7 @@
 		8C20727F970D4D8E3BC28497 /* wrong.wav in Resources */ = {isa = PBXBuildFile; fileRef = 67B78615345E1650E3B6814B /* wrong.wav */; };
 		8F41C469836F9FDF0DDBED96 /* keigo.json in Resources */ = {isa = PBXBuildFile; fileRef = 91E918D4ADA891EC006BC493 /* keigo.json */; };
 		9010E527F361F7927DCFA6CD /* reading.json in Resources */ = {isa = PBXBuildFile; fileRef = F81200102860C501A23578DC /* reading.json */; };
+		B2C3D4E5F60718293A4B5C6D /* tadoku.json in Resources */ = {isa = PBXBuildFile; fileRef = F81200102860C501A23578DD /* tadoku.json */; };
 		91278D76CAE72D2CD8FA72EB /* Reminders.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78F0EB5E6DAA854E65E9F620 /* Reminders.swift */; };
 		91784550161C206B26F3A448 /* vocab.tsv in Resources */ = {isa = PBXBuildFile; fileRef = F11D79A6035B8BDCB6D8FCA6 /* vocab.tsv */; };
 		92354ACAF4BBBC973D120DFA /* grammar.json in Resources */ = {isa = PBXBuildFile; fileRef = 042FB0FBF14B58AEE8E1D02E /* grammar.json */; };
@@ -228,6 +230,7 @@
 		F11D79A6035B8BDCB6D8FCA6 /* vocab.tsv */ = {isa = PBXFileReference; path = vocab.tsv; sourceTree = "<group>"; };
 		F1469CBC6C8BCF2D060F27AA /* DailyGoalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyGoalView.swift; sourceTree = "<group>"; };
 		F81200102860C501A23578DC /* reading.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = reading.json; sourceTree = "<group>"; };
+		F81200102860C501A23578DD /* tadoku.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = tadoku.json; sourceTree = "<group>"; };
 		FCA3AD77B2EBCDF828E2C7ED /* Questions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Questions.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -395,6 +398,7 @@
 				281C5F558E48D80271792CD4 /* listening.json */,
 				7A533A4369FC5F773D8D60CD /* n3_jlpt.json */,
 				F81200102860C501A23578DC /* reading.json */,
+				F81200102860C501A23578DD /* tadoku.json */,
 				B5CFF249C4797FF554C82BD8 /* story.json */,
 				F11D79A6035B8BDCB6D8FCA6 /* vocab.tsv */,
 			);
@@ -501,6 +505,7 @@
 				CD425478AA1AC9DC1A4A5594 /* match.wav in Resources */,
 				2386ECF6C678B1E0BAE0CB0B /* n3_jlpt.json in Resources */,
 				8351583C92E79FB1462C0091 /* reading.json in Resources */,
+				A1B2C3D4E5F60718293A4B5C /* tadoku.json in Resources */,
 				A655DE21150A7F651AF809E0 /* seal.wav in Resources */,
 				59E4A3C90A79C5F6434610C7 /* start.wav in Resources */,
 				DD5C310737E29D289366A02E /* story.json in Resources */,
@@ -532,6 +537,7 @@
 				776D089165093F040E9DCD6E /* match.wav in Resources */,
 				5EC3A187645806789EA89806 /* n3_jlpt.json in Resources */,
 				9010E527F361F7927DCFA6CD /* reading.json in Resources */,
+				B2C3D4E5F60718293A4B5C6D /* tadoku.json in Resources */,
 				7795B7B3AE0E46BA61A50648 /* seal.wav in Resources */,
 				1A77804AD17885C509EDD0CF /* start.wav in Resources */,
 				234EA416686A576DC5927790 /* story.json in Resources */,
@@ -728,7 +734,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "言の場";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "口语题需要用麦克风录下你的发音来打分。";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "没有配置 Azure 时，用系统语音识别判断你说得对不对。";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "用系统语音识别判断你的日语口语读得对不对。";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
@@ -823,7 +829,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "言の場";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "口语题需要用麦克风录下你的发音来打分。";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "没有配置 Azure 时，用系统语音识别判断你说得对不对。";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "用系统语音识别判断你的日语口语读得对不对。";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -845,7 +851,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "言の場";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "口语题需要用麦克风录下你的发音来打分。";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "没有配置 Azure 时，用系统语音识别判断你说得对不对。";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "用系统语音识别判断你的日语口语读得对不对。";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
@@ -874,7 +880,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "言の場";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "口语题需要用麦克风录下你的发音来打分。";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "没有配置 Azure 时，用系统语音识别判断你说得对不对。";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "用系统语音识别判断你的日语口语读得对不对。";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",

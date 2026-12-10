@@ -24,7 +24,7 @@ struct MemoryLoadCard: View {
                 HStack {
                     RibbonTitle(text: "🧠 記憶の負荷", color: Theme.indigo)
                     Spacer()
-                    Button(showWhy ? "收起" : "为什么这样安排") { withAnimation(.easeOut(duration: 0.2)) { showWhy.toggle() } }
+                    Button(showWhy ? "收起" : "更多") { withAnimation(.easeOut(duration: 0.2)) { showWhy.toggle() } }
                         .buttonStyle(.gameLink)
                     Button("详情") { router.nav = .stats }.buttonStyle(.gameLink)
                 }

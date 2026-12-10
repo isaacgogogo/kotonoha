@@ -11,7 +11,7 @@ Azure Key 从钥匙串读取（service app.kotonoha.n2 / account azure，App 设
 已是 Azure 录音的文件（Speech/.azure 清单里记着）会跳过，可以反复运行。
 用法：python3 Tools/voices/build_voices.py [--limit N] [--workers N]
 """
-import csv, hashlib, json, os, re, subprocess, sys, tempfile, threading, time, urllib.request, urllib.error
+import csv, hashlib, http.client, json, os, re, subprocess, sys, tempfile, threading, time, urllib.request, urllib.error
 from concurrent.futures import ThreadPoolExecutor
 from xml.sax.saxutils import escape
 
@@ -25,13 +25,21 @@ CLASS_SPEC = {"F": ("ja-JP-NanamiNeural", None, "0%", "0%"), "M": ("ja-JP-KeitaN
               "N": ("ja-JP-AoiNeural", None, "0%", "-4%")}
 
 
+NPC_SPECS = {
+    "shiraishi": ("ja-JP-KeitaNeural", None, "-4%", "-6%"),
+    "shizuku":   ("ja-JP-ShioriNeural", None, "-4%", "-6%"),
+    "gonda":     ("ja-JP-NaokiNeural", None, "-8%", "-4%"),
+    "haru":      ("ja-JP-DaichiNeural", None, "+6%", "+12%"),
+    "gen":       ("ja-JP-Masaru:DragonHDLatestNeural", None, "-6%", "+2%"),
+    "chiyo":     ("ja-JP-MayuNeural", None, "-12%", "-16%"),
+    "kotone":    ("ja-JP-NanamiNeural", "cheerful", "+6%", "+8%"),
+    "minami":    ("ja-JP-AoiNeural", None, "+8%", "+6%"),
+    "sakurai":   ("ja-JP-Nanami:DragonHDLatestNeural", None, "-2%", "-2%"),
+}
+
+
 def npc_specs():
-    """直接从 TownieVoice.swift 读，保证和 App 里现场合成的一样"""
-    src = open(os.path.join(ROOT, "Sources", "Services", "TownieVoice.swift"), encoding="utf-8").read()
-    out = {}
-    for m in re.finditer(r'"(\w+)":\s*Spec\(voice: "([^"]+)"(?:, style: "([^"]+)")?, pitch: "([^"]+)", rate: "([^"]+)"\)', src):
-        out[m.group(1)] = (m.group(2), m.group(3), m.group(4), m.group(5))
-    return out
+    return dict(NPC_SPECS)
 
 
 def sha16(s):
@@ -159,7 +167,7 @@ def synth(spec, text):
             if e.code in (429, 500, 502, 503, 504):
                 time.sleep(int(e.headers.get("Retry-After") or delay)); delay = min(delay * 2, 60); continue
             raise RuntimeError(f"HTTP {e.code}")
-        except (urllib.error.URLError, TimeoutError, RuntimeError):
+        except (urllib.error.URLError, http.client.HTTPException, TimeoutError, OSError, RuntimeError):
             time.sleep(delay); delay = min(delay * 2, 60)
     raise RuntimeError("giving up")
 

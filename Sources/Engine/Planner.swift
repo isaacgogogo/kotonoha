@@ -70,7 +70,7 @@ enum Planner {
     static var newKanjiPerDay: Int { StudyLoad.quota().kanji }
     static var newGrammarPerDay: Int { StudyLoad.quota().grammar }
 
-    static let sceneCount = 8
+    static let sceneCount = 9
 
     /// 场景距离：当前场景为 0，之后的场景依次 1、2…（学完当前场景再去下一个）
     static func sceneRank(_ week: Int, from cur: Int) -> Int { ((week - cur) % sceneCount + sceneCount) % sceneCount }
@@ -97,16 +97,50 @@ enum Planner {
         _level = (store.revision, lv)
         return lv
     }
-    /// 新学内容最多比当前级别难一级（N5 阶段最多学到 N4），免得一上来就是 N2 的东西
+    /// 新学内容最多比当前级别难一级（N3 阶段最多到 N2），也最多只降一级（N3 阶段最多降到 N4）
     static var hardestAllowed: Int { max(1, learnerLevel - 1) }
+    static var easiestAllowed: Int { min(5, learnerLevel + 1) }
     /// 学习起点（5 = 从 N5 开始）
     static var startLevel: Int { (1...5).contains(store.state.settings.startLevel) ? store.state.settings.startLevel : 5 }
-    static func levelOK(_ jlpt: Int) -> Bool { jlpt >= hardestAllowed && jlpt <= startLevel }
+    static func levelOK(_ jlpt: Int) -> Bool { jlpt >= hardestAllowed && jlpt <= easiestAllowed }
     static var autoScene: Bool { !(1...sceneCount).contains(store.state.settings.scene) }
 
-    /// 新学排序（都会去掉超出当前水平的内容）：
-    /// · 自动轮换：按级别由浅到深；同级别里各场景轮流出（今天的场景排第一），背景和 NPC 跟着每道题的场景换
-    /// · 指定场景：只出这个场景的内容
+    /// 按 80% 当前等级 + 最多各 10% 上下相邻等级交错（10 题为一个周期：8 当前 + 1 降一级 + 1 升一级）
+    static func interleaveByLevel<T>(_ items: [T], jlpt: (T) -> Int) -> [T] {
+        let target = learnerLevel
+        var cur = items.filter { jlpt($0) == target }
+        var easy = items.filter { jlpt($0) > target }
+        var hard = items.filter { jlpt($0) < target }
+        var out: [T] = []
+        out.reserveCapacity(items.count)
+        var ci = 0, ei = 0, hi = 0
+        while ci < cur.count {
+            let blockEnd = min(cur.count, ci + 8)
+            while ci < blockEnd {
+                out.append(cur[ci]); ci += 1
+            }
+            if ei < easy.count {
+                out.append(easy[ei]); ei += 1
+            } else if ci < cur.count {
+                out.append(cur[ci]); ci += 1
+            }
+            if hi < hard.count {
+                out.append(hard[hi]); hi += 1
+            } else if ci < cur.count {
+                out.append(cur[ci]); ci += 1
+            }
+        }
+        // 当前等级全部出完后，再补剩余的上下相邻等级
+        while ei < easy.count || hi < hard.count {
+            if ei < easy.count { out.append(easy[ei]); ei += 1 }
+            if hi < hard.count { out.append(hard[hi]); hi += 1 }
+        }
+        return out
+    }
+
+    /// 新学排序（只保留当前等级 ±1 级的内容，且跨级比率不超过 10%）：
+    /// · 同级别里各场景轮流出（今天的场景排第一）
+    /// · 级别按 80% 当前等级 + 各 ≤10% 上下一级交错
     static func levelFirst(_ keys: [String], week: (String) -> Int?, jlpt: (String) -> Int?) -> [String] {
         let cur = currentWeek, auto = autoScene
         var pos: [String: Int] = [:]   // 在（场景, 级别）组里的第几个，用来轮流
@@ -118,11 +152,11 @@ enum Planner {
             let p = pos[g, default: 0]; pos[g] = p + 1
             items.append((k, w, l, p))
         }
-        return items.sorted { a, b in
-            if a.l != b.l { return a.l > b.l }
+        let sceneSorted = items.sorted { a, b in
             if a.p != b.p { return a.p < b.p }
             return sceneRank(a.w, from: cur) < sceneRank(b.w, from: cur)
-        }.map(\.key)
+        }
+        return interleaveByLevel(sceneSorted, jlpt: \.l).map(\.key)
     }
     static var kanjiOrder: [String] { levelFirst(lib.orderedKanjiKeys, week: { lib.kanjiItem($0)?.week }, jlpt: { lib.kanjiItem($0)?.jlpt }) }
     static var grammarOrder: [String] { levelFirst(lib.orderedGrammarKeys, week: { lib.grammarItem($0)?.week }, jlpt: { lib.grammarItem($0)?.jlpt }) }
@@ -130,12 +164,12 @@ enum Planner {
     /// 新词顺序：按水平（见 levelFirst），同级别同场景里在阅读/听力素材中出现得多的词先学
     private static var _vocabOrder: (tag: String, keys: [String])?
     static var vocabOrder: [String] {
-        let tag = "\(currentWeek)|\(autoScene)|\(startLevel)|\(hardestAllowed)"
+        let tag = "\(currentWeek)|\(autoScene)|\(learnerLevel)|\(easiestAllowed)|\(hardestAllowed)"
         if let o = _vocabOrder, o.tag == tag { return o.keys }
         let f = StudyLoad.vocabFrequency
         let base = lib.orderedVocabKeys
         let idx = Dictionary(uniqueKeysWithValues: base.enumerated().map { ($1, $0) })
-        // 同场景同级别里：素材中出现得多的词先学，然后交给 levelFirst 做场景轮流
+        // 同场景同级别里：素材中出现得多的词先学，然后交给 levelFirst 做场景轮流与 80/10/10 配比
         let pre = base.sorted { a, b in
             let fa = f[a] ?? 0, fb = f[b] ?? 0
             return fa != fb ? fa > fb : idx[a]! < idx[b]!
@@ -441,13 +475,12 @@ enum Planner {
         let tagged = base.map { x -> (T, Int) in
             let g = "\(week(x))|\(jlpt(x))"; let p = pos[g, default: 0]; pos[g] = p + 1; return (x, p)
         }
-        return tagged.sorted { a, b in
-            let la = jlpt(a.0), lb = jlpt(b.0)
-            if la != lb { return la > lb }
+        let sceneSorted = tagged.sorted { a, b in
             if a.1 != b.1 { return a.1 < b.1 }
             let ra = sceneRank(week(a.0), from: cur), rb = sceneRank(week(b.0), from: cur)
             return ra != rb ? ra < rb : id(a.0) < id(b.0)
         }.map(\.0)
+        return interleaveByLevel(sceneSorted, jlpt: jlpt)
     }
 
     static func nextReadings(_ k: Int) -> [ReadingPassage] {

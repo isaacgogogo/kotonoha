@@ -32,9 +32,24 @@ enum StateMerge {
         // 以最后修改为准的字段
         if newer("settings", remote, than: local) {
             m.settings = remote.settings
+            m.settings.focusMode = false
             m.settings.voiceFemale = local.settings.voiceFemale
             m.settings.voiceMale = local.settings.voiceMale
             m.settings.voiceNarrator = local.settings.voiceNarrator
+        }
+        // API Key 同步：以较新的为准，但保留另一侧不为空且本侧为空的 Key
+        if newer("apiKeys", remote, than: local) {
+            var mergedKeys = local.syncedAPIKeys
+            for (k, v) in remote.syncedAPIKeys where !v.isEmpty || (mergedKeys[k] ?? "").isEmpty {
+                mergedKeys[k] = v
+            }
+            m.syncedAPIKeys = mergedKeys
+        } else {
+            var mergedKeys = remote.syncedAPIKeys
+            for (k, v) in local.syncedAPIKeys where !v.isEmpty || (mergedKeys[k] ?? "").isEmpty {
+                mergedKeys[k] = v
+            }
+            m.syncedAPIKeys = mergedKeys
         }
         if local.stamps["placement"] == nil && remote.stamps["placement"] == nil {
             m.placementDone = local.placementDone || remote.placementDone

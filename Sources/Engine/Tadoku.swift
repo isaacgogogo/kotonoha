@@ -15,6 +15,20 @@ struct TadokuStory: Codable, Identifiable, Hashable {
     var date = Date()
     let paragraphs: [[TadokuSentence]]
 
+    init(id: String, title: String, theme: String, level: Double, date: Date = Date(), paragraphs: [[TadokuSentence]]) {
+        self.id = id; self.title = title; self.theme = theme; self.level = level; self.date = date; self.paragraphs = paragraphs
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        title = try c.decode(String.self, forKey: .title)
+        theme = try c.decode(String.self, forKey: .theme)
+        level = try c.decode(Double.self, forKey: .level)
+        date = try c.decodeIfPresent(Date.self, forKey: .date) ?? Date()
+        paragraphs = try c.decode([[TadokuSentence]].self, forKey: .paragraphs)
+    }
+
     var sentences: [TadokuSentence] { paragraphs.flatMap { $0 } }
     var text: String { paragraphs.map { $0.map(\.ja).joined() }.joined(separator: "\n") }
     var chars: Int { JapaneseText.charCount(text) }
@@ -66,6 +80,15 @@ enum Tadoku {
         default: return "JLPT N2 上限：较多 N2 词汇、书面表达和较长的复句"
         }
     }
+
+    /// 内置离线精选长篇多读故事（带分段与逐句中文翻译）
+    static let builtinStories: [TadokuStory] = {
+        let url = Bundle.main.url(forResource: "tadoku", withExtension: "json", subdirectory: "Content")
+            ?? Bundle.main.url(forResource: "tadoku", withExtension: "json")
+        guard let url, let data = try? Data(contentsOf: url),
+              let arr = try? JSONDecoder().decode([TadokuStory].self, from: data) else { return [] }
+        return arr
+    }()
 
     static let themes = ["推理・法庭", "日常生活", "职场", "校园", "奇幻冒险", "温馨治愈", "旅行美食"]
     static let lengths: [(label: String, chars: Int)] = [("短 ~600字", 600), ("中 ~1200字", 1200), ("长 ~2000字", 2000)]

@@ -34,7 +34,7 @@ struct HomeView: View {
                     CardBox {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("⚙️ 解锁完整功能").font(.headline)
-                            if !speech.hasVoiceSource { Text("· 听力训练需要自然人声：在设置中填写 Azure 语音 Key（免费额度足够日常使用），或允许使用系统 Premium 日语语音。").font(.callout) }
+                            if !speech.hasVoiceSource { Text("· 听力训练需要可用语音：请在「设置 → 语音」中开启系统日语语音。").font(.callout) }
                             if !ai.available { Text("· 汉译日批改和场景对话需要 API Key。没有 Key 时使用离线对比评分。").font(.callout) }
                             Button("打开设置") { router.nav = .settings }
                         }
@@ -84,7 +84,7 @@ struct HomeView: View {
                     .lineLimit(1).minimumScaleFactor(0.8)
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.gameSecondary).controlSize(.large)
+            .buttonStyle(.game).tint(Color(platform: Color.hex(0xE53935))).controlSize(.large)
             .keyboardShortcut(.defaultAction)
         } else if plan.ready {
             Button { bonusLesson() } label: {
@@ -92,7 +92,7 @@ struct HomeView: View {
                     .lineLimit(1).minimumScaleFactor(0.8)
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.gameSecondary).controlSize(.large)
+            .buttonStyle(.game).tint(Color(platform: Color.hex(0xE53935))).controlSize(.large)
             .keyboardShortcut(.defaultAction)
             .disabled(store.state.cards.isEmpty)
         }
@@ -143,60 +143,58 @@ struct HomeView: View {
                 let k = UserStore.dayKey(d)
                 let log = store.state.days[k]
                 VStack(spacing: 2) {
-                    Text(log?.completedSession == true ? "🔥" : (log?.seconds ?? 0) > 0 ? "✨" : "・")
+                    if log?.completedSession == true {
+                        AnimatedFlame(size: 16)
+                    } else {
+                        Text((log?.seconds ?? 0) > 0 ? "✨" : "・")
+                    }
                     Text(d.formatted(.dateTime.weekday(.narrow))).font(.caption2).foregroundStyle(.secondary)
                 }.frame(width: 26)
             }
         }
     }
 
-    /// 顶部横幅：区域场景 + 问候 + コトネ的 RPG 对话
+    /// 顶部横幅：玻璃质感 + 场景微着色 + 问候 + RPG 对话 + 红色闯关按钮
     func heroBanner(week: Int, area: TownArea?, today: DayLog, rep: ReadinessReport) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+        let c = Color(platform: Color.hex(Self.areaPalette(week)[0]))
+        return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .center, spacing: 14) {
                 Text(area?.emoji ?? "🏮").font(.system(size: compact ? 34 : 44))
                     .frame(width: compact ? 56 : 70, height: compact ? 56 : 70)
-                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.white.opacity(0.22)))
+                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(c.opacity(0.22)))
+                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(c.opacity(0.45), lineWidth: 1.5))
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("SCENE \(week) · \(Planner.sceneHost.name)").font(.system(size: 11, weight: .heavy, design: .rounded)).tracking(2).foregroundStyle(.white.opacity(0.8))
-                    Text(area?.nameJa ?? "言の葉町").font(.custom(Theme.jpFont, size: compact ? 24 : 30).weight(.heavy)).foregroundStyle(.white)
+                    Text("SCENE \(week) · \(Planner.sceneHost.name)").font(.system(size: 11, weight: .heavy, design: .rounded)).tracking(2).foregroundStyle(c).readableShadow()
+                    Text(area?.nameJa ?? "言の葉町").font(.custom(Theme.jpFont, size: compact ? 24 : 30).weight(.heavy)).foregroundStyle(GameColors.ink)
                         .lineLimit(1).minimumScaleFactor(0.7)
-                    Text("\(area?.name ?? "") · \(greeting)").font(.callout.weight(.bold)).foregroundStyle(.white.opacity(0.8))
+                        .readableShadow()
+                    Text("\(area?.name ?? "") · \(greeting)").font(.callout.weight(.bold)).foregroundStyle(GameColors.ink.opacity(0.8)).readableShadow()
                 }
                 Spacer()
             }
             RPGDialog(t: Planner.sceneHost, expr: today.completedSession ? .excited : .happy, text: kotoneLine(today: today, rep: rep))
-            // 开始按钮放在首屏：打开 App 不用滚动就能点
+            // 开始按钮放在首屏：红色主按钮，打开 App 不用滚动就能点
             startButton(doneN: today.lessonList.count)
         }
         .padding(compact ? 16 : 20)
         .background {
-            let c = Color(platform: Color.hex(Self.areaPalette(week)[0]))
-            ZStack {
-                RoundedRectangle(cornerRadius: 24, style: .continuous).fill(c).overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(.black.opacity(0.22))).offset(y: 4)
-                RoundedRectangle(cornerRadius: 24, style: .continuous).fill(c)
-                // 背景里的大号区域图标，像场景插画
-                // 右上角一个大色圆，扁平风的装饰
-                Circle().fill(.white.opacity(0.12)).frame(width: 220, height: 220)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                    .offset(x: 60, y: -90)
-                    .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-            }
+            GlassShape(shape: RoundedRectangle(cornerRadius: 24, style: .continuous), color: c)
         }
         .padding(.bottom, 4)
     }
 
-    /// 每个场景一套配色：1 学校 2 医院 3 公司 4 便利店 5 餐厅 6 邻居 7 家庭 8 商场
+    /// 每个场景一套配色：1 家庭 2 邻居 3 学校 4 便利店 5 餐厅 6 役所 7 公司 8 商场 9 医院
     static func areaPalette(_ week: Int) -> [UInt32] {
         let all: [[UInt32]] = [
-            [0x18B26B, 0x22C77C, 0x7EE0AE],   // 学校：薄荷绿
-            [0x2D9CFF, 0x4DAEFF, 0x9FD3FF],   // 医院：天蓝
-            [0x5B5FEF, 0x7275F5, 0xB3B5FF],   // 公司：电光紫
-            [0x00B3A4, 0x14C7B8, 0x86E8DF],   // 便利店：青绿
-            [0xFF6B3D, 0xFF8257, 0xFFC1A8],   // 餐厅：橘红
-            [0x6DBE2E, 0x82CC45, 0xC4EDA0],   // 邻居：青柠
-            [0xFF4D8D, 0xFF6FA3, 0xFFB8D1],   // 家庭：玫红
-            [0xA94DFF, 0xB86BFF, 0xDDB8FF],   // 商场：葡萄紫
+            [0xFF4D8D, 0xFF6FA3, 0xFFB8D1],   // 1 家庭：玫红
+            [0x6DBE2E, 0x82CC45, 0xC4EDA0],   // 2 邻居：青柠
+            [0x18B26B, 0x22C77C, 0x7EE0AE],   // 3 学校：薄荷绿
+            [0x00B3A4, 0x14C7B8, 0x86E8DF],   // 4 便利店：青绿
+            [0xFF6B3D, 0xFF8257, 0xFFC1A8],   // 5 餐厅：橘红
+            [0x2E6DA4, 0x4286C2, 0x99C4E8],   // 6 役所：市厅蓝
+            [0x5B5FEF, 0x7275F5, 0xB3B5FF],   // 7 公司：电光紫
+            [0xA94DFF, 0xB86BFF, 0xDDB8FF],   // 8 商场：葡萄紫
+            [0x2D9CFF, 0x4DAEFF, 0x9FD3FF],   // 9 医院：天蓝
         ]
         return all[(max(1, week) - 1) % all.count]
     }
@@ -280,10 +278,11 @@ struct TownMapView: View {
     @State private var bob = false
     @Environment(\.isCompact) private var compact
 
-    /// 8 个场景在地图上的位置（宽高的比例），沿一条 S 形小路排开
+    /// 9 个场景在地图上的位置（3×3 优雅 S 形路线，横竖屏均对称舒展）
     static let spots: [CGPoint] = [
-        CGPoint(x: 0.11, y: 0.24), CGPoint(x: 0.37, y: 0.16), CGPoint(x: 0.63, y: 0.24), CGPoint(x: 0.88, y: 0.18),
-        CGPoint(x: 0.86, y: 0.74), CGPoint(x: 0.62, y: 0.82), CGPoint(x: 0.37, y: 0.74), CGPoint(x: 0.12, y: 0.82),
+        CGPoint(x: 0.16, y: 0.16), CGPoint(x: 0.50, y: 0.12), CGPoint(x: 0.84, y: 0.18),
+        CGPoint(x: 0.84, y: 0.50), CGPoint(x: 0.50, y: 0.48), CGPoint(x: 0.16, y: 0.52),
+        CGPoint(x: 0.16, y: 0.84), CGPoint(x: 0.50, y: 0.88), CGPoint(x: 0.84, y: 0.82),
     ]
 
     var body: some View {

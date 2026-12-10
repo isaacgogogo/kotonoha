@@ -529,15 +529,15 @@ enum Checker {
             usesPattern = key.isEmpty || norm.contains(JapaneseText.normalize(key))
         }
         let sim = max(surface, readSim, chunk)
-        // 只有一字不差才显示 100%
+        // 只有一字不差才显示 100%；完全一致时直接判对，避免因语法模式含「～は～です」等拆字误杀
         let score = exact ? 100 : min(99, Int(sim * 100))
-        let ok = usesPattern && (exact || chunk >= 0.8 || max(surface, readSim) >= 0.9)
+        let ok = exact || (usesPattern && (chunk >= 0.8 || max(surface, readSim) >= 0.9))
         var fb = exact ? "与参考答案一致。" : "与参考答案相似度 \(score)%。"
         if !exact && !missing.isEmpty && missing.count <= 4 {
             fb += "参考答案里的「\(missing.joined(separator: "」「"))」在你的句子里没有对上。"
         }
         if !ok && usesPattern && sim >= 0.45 { fb += "\n可能只是说法不同——如果你确信没问题，点「我的答案其实也对」。" }
-        if !usesPattern { fb += "没有使用指定语法「\(q.requiredPattern)」。" }
+        if !exact && !usesPattern { fb += "没有使用指定语法「\(q.requiredPattern)」。" }
         fb += "\n参考答案：\(q.reference)"
         return Verdict(ok: ok, score: score, feedback: fb, corrected: q.reference, assisted: ok && !exact)
     }

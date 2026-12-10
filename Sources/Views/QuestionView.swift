@@ -24,8 +24,9 @@ struct QuestionView: View {
     @State private var hostLine: Line?
     @State private var skippedSpeak = false
     @Environment(\.host) private var envHost
-    /// 本题的主持角色：会话指定的优先，否则按题型
-    var host: Townie { envHost ?? Cast.host(for: q.skill) }
+    @State private var lockedHost: Townie?
+    /// 本题的主持角色：锁定在本题出现时的主持角色，切题动画期间不跳变
+    var host: Townie { lockedHost ?? envHost ?? Cast.host(for: q.skill) }
     var hostExpr: Expr {
         guard let v = verdict else { return hostLine == nil ? .neutral : .happy }
         if revealed { return .surprised }
@@ -65,6 +66,7 @@ struct QuestionView: View {
             Spacer(minLength: 0)
         }
         .onAppear {
+            if lockedHost == nil { lockedHost = envHost ?? Cast.host(for: q.skill) }
             shuffledRight = q.pairs.map(\.right).shuffled()
             if bankTiles == nil { bankTiles = WordBank.tiles(for: q) }
             // 不是每题都说话，免得啰嗦：大约一半的题目有开场白
@@ -488,10 +490,6 @@ struct QuestionView: View {
     }
 
     @ViewBuilder var headerButtons: some View {
-        if compact, let v = verdict {
-            Button { onFinish(v, input) } label: { Label("继续", systemImage: "arrow.right") }
-                .buttonStyle(.gameLink)
-        }
         if !examMode && verdict == nil && !grading {
             Button { reveal() } label: { Label(compact ? "答案" : "显示答案", systemImage: "eye") }
                 .buttonStyle(.gameLink).foregroundStyle(.secondary)
@@ -676,7 +674,7 @@ struct SpeakAnswerView: View {
                             Text(m).font(.callout).foregroundStyle(.orange)
                         case .idle:
                             Text(tries == 0 ? "按下麦克风（空格键），大声读出上面的日语" : "再试一次，或者点「就这样」提交").font(.callout)
-                            Text(UserStore.shared.azureKey.isEmpty ? "系统语音识别判分" : "Azure 发音评测：逐词打分").font(.caption).foregroundStyle(.secondary)
+                            Text("系统语音识别判分").font(.caption).foregroundStyle(.secondary)
                         }
                     }
                     Spacer()
@@ -738,47 +736,17 @@ struct SpeakAnswerView: View {
 
     func submit(_ r: Assessment) {
         let s = Int(r.pron.rounded())
-        var fb = "你读的：\(r.recognized)"
-        if r.byAzure { fb += "\n发音 \(Int(r.accuracy)) · 流利 \(Int(r.fluency)) · 完整 \(Int(r.completeness))" }
-        let weak = r.words.filter { $0.error != "None" || $0.accuracy < 60 }.map(\.word)
-        if !weak.isEmpty { fb += "\n要多练的：" + weak.prefix(5).joined(separator: "、") }
-        done(Verdict(ok: r.passed, score: s, feedback: fb))
+        done(Verdict(ok: r.passed, score: s, feedback: "你读的：\(r.recognized)"))
     }
 
     func resultView(_ r: Assessment) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            if r.byAzure && !r.words.isEmpty {
-                // 逐词上色：绿=准，橙=有点偏，红=读错，灰删除线=漏读
-                WrapLayout(spacing: 4) {
-                    ForEach(r.words) { w in
-                        Text(w.word)
-                            .font(.custom(Theme.jpFont, size: 22).bold())
-                            .strikethrough(w.error == "Omission")
-                            .foregroundStyle(color(w))
-                            .padding(.horizontal, 4).padding(.vertical, 2)
-                            .background(RoundedRectangle(cornerRadius: 6).fill(color(w).opacity(0.12)))
-                            .help(w.error == "Omission" ? "漏读了" : w.error == "Insertion" ? "多读了" : "准确度 \(Int(w.accuracy))")
-                    }
-                }
-            } else {
-                Text("识别到：\(r.recognized)").font(.custom(Theme.jpFont, size: 18))
-            }
+            Text("识别到：\(r.recognized)").font(.custom(Theme.jpFont, size: 18))
             HStack(spacing: 10) {
                 scorePill("综合", r.pron)
-                if r.byAzure {
-                    scorePill("发音", r.accuracy)
-                    scorePill("流利", r.fluency)
-                    scorePill("完整", r.completeness)
-                }
                 if !r.passed && !locked { Text("70 分及格，再来一次？").font(.caption.bold()).foregroundStyle(.orange) }
             }
         }
-    }
-
-    func color(_ w: SpokenWord) -> Color {
-        if w.error == "Omission" { return .gray }
-        if w.error == "Insertion" { return .purple }
-        return w.accuracy >= 80 ? .green : w.accuracy >= 60 ? .orange : .red
     }
 
     func scorePill(_ name: String, _ v: Double) -> some View {

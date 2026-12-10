@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 enum NavItem: String, CaseIterable, Identifiable, Hashable {
     case home, map, cast, mock, yokai, vocab, grammar, readingLib, tadoku, wordDrill, sentenceDrill, particles, listening, translate, chat, stats, settings
@@ -162,7 +163,8 @@ struct RootView: View {
             GameCursor.install()
             #endif
             CloudSync.shared.start()
-            DispatchQueue.main.async { checkDailyGoal(); TownieVoice.shared.prefetchAll()
+            syncAppBadge()
+            DispatchQueue.main.async { checkDailyGoal()
             #if DEBUG
             // 调试：-forceDark / -forceLight 强制外观，方便检查两种配色
             #if os(macOS)
@@ -197,11 +199,16 @@ struct RootView: View {
         } }
         .onReceive(NotificationCenter.default.publisher(for: appWillResignActive)) { _ in
             CloudSync.shared.pushNow()
+            syncAppBadge()
         }
         .onReceive(NotificationCenter.default.publisher(for: appDidBecomeActive)) { _ in
             CloudSync.shared.pull()
             checkDailyGoal()
+            syncAppBadge()
         }
+        .onChange(of: store.state.cards.count) { _, _ in syncAppBadge() }
+        .onChange(of: store.state.yokai.count) { _, _ in syncAppBadge() }
+        .onChange(of: router.session == nil) { _, idle in if idle { syncAppBadge() } }
         #if DEBUG
         .sheet(isPresented: $lightningDemo) {
             VStack(spacing: 16) {
@@ -293,6 +300,20 @@ struct RootView: View {
         case .home: return Planner.dueKeys().count
         default: return 0
         }
+    }
+
+    /// 把导航栏上的角标数字相加后同步到 App 图标角标
+    func syncAppBadge() {
+        let total = badge(.home) + badge(.yokai)
+        #if os(iOS)
+        UNUserNotificationCenter.current().requestAuthorization(options: [.badge]) { _, _ in
+            Task { @MainActor in
+                try? await UNUserNotificationCenter.current().setBadgeCount(total)
+            }
+        }
+        #elseif os(macOS)
+        NSApp.dockTile.badgeLabel = total > 0 ? "\(total)" : nil
+        #endif
     }
 }
 
@@ -469,7 +490,14 @@ struct GameHUD: View {
             }
             .buttonStyle(.gamePlain)
             .help("当前场景：\(area?.nameJa ?? "") · 点击切换场景")
-            HUDChip { Text("🔥").grayscale(studied ? 0 : 0.9); Text("\(store.state.streak)").foregroundStyle(studied ? .orange : .secondary).contentTransition(.numericText(value: Double(store.state.streak))) }
+            HUDChip {
+                if studied {
+                    AnimatedFlame(size: 15, hot: store.state.streak >= 7)
+                } else {
+                    Text("🔥").grayscale(0.9)
+                }
+                Text("\(store.state.streak)").foregroundStyle(studied ? .orange : .secondary).contentTransition(.numericText(value: Double(store.state.streak)))
+            }
                 .help(studied ? "连续学习天数（今天已完成）" : "连续学习天数：今天还没学")
             let voiceOn = store.state.settings.voiceOn
             Button {
@@ -542,7 +570,7 @@ struct WelcomeView: View {
     var body: some View {
         VStack(spacing: 18) {
             Text("🏮 ようこそ、言の葉町へ").font(.custom(Theme.jpFont, size: compact ? 24 : 30).bold())
-            Kotone(mood: "😸", line: "欢迎来到言の葉町！学校、医院、公司、便利店、餐厅、街坊邻居、家里、商场，到处都有住在这儿的人。每天来走走，跟他们说说话，从 N5 到 N1 的日语，慢慢就能用在真实生活里了～")
+            Kotone(mood: "😸", line: "欢迎来到言の葉町！家庭、邻居、学校、便利店、餐厅、役所、公司、商场、医院，到处都有住在这儿的人。每天来走走，跟他们说说话，从 N5 到 N1 的日语，慢慢就能用在真实生活里了～")
             CardBox {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("每天打算学多久？").font(.headline)

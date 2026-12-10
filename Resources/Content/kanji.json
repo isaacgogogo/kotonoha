@@ -4,7 +4,7 @@
   "on": "カイ",
   "kun": "-",
   "meaning": "楼层；阶梯",
-  "week": 6,
+  "week": 2,
   "parts": "阝+皆",
   "story": "靠着土坡（阝）大家（皆）一层层往上走。",
   "words": [
@@ -31,7 +31,7 @@
   "on": "ダン",
   "kun": "-",
   "meaning": "台阶；段",
-  "week": 3,
+  "week": 7,
   "parts": "𠂤+殳",
   "story": "手拿工具把石头凿成一级一级。",
   "words": [
@@ -58,7 +58,7 @@
   "on": "オク",
   "kun": "や",
   "meaning": "房屋；店",
-  "week": 6,
+  "week": 2,
   "parts": "尸+至",
   "story": "人（尸）到（至）了的地方就是屋。",
   "words": [
@@ -85,7 +85,7 @@
   "on": "コン",
   "kun": "ね",
   "meaning": "根",
-  "week": 6,
+  "week": 2,
   "parts": "木+艮",
   "story": "树木停住不动的地方——根。",
   "words": [
@@ -112,7 +112,7 @@
   "on": "テイ",
   "kun": "にわ",
   "meaning": "庭院",
-  "week": 7,
+  "week": 1,
   "parts": "广+廷",
   "story": "房檐下宽敞的场地。",
   "words": [
@@ -139,7 +139,7 @@
   "on": "モン",
   "kun": "かど",
   "meaning": "门",
-  "week": 1,
+  "week": 3,
   "parts": "象形",
   "story": "两扇门板的形状。",
   "words": [
@@ -193,19 +193,19 @@
   "on": "フ",
   "kun": "ぬの",
   "meaning": "布",
-  "week": 8,
+  "week": 1,
   "parts": "ナ+巾",
   "story": "手里拿着一块巾。",
   "words": [
    {
-    "word": "財布売り場",
-    "reading": "さいふうりば",
-    "meaning": "钱包柜台"
+    "word": "布団",
+    "reading": "ふとん",
+    "meaning": "被褥"
    },
    {
-    "word": "財布の紐",
-    "reading": "さいふのひも",
-    "meaning": "钱袋子"
+    "word": "毛布",
+    "reading": "もうふ",
+    "meaning": "毛毯"
    },
    {
     "word": "財布",
@@ -220,7 +220,7 @@
   "on": "ダン",
   "kun": "-",
   "meaning": "团；集团",
-  "week": 7,
+  "week": 1,
   "parts": "囗+寸",
   "story": "围在一起的一团人。",
   "words": [
@@ -235,9 +235,9 @@
     "meaning": "团聚"
    },
    {
-    "word": "一家団欒",
-    "reading": "いっかだんらん",
-    "meaning": "全家团圆"
+    "word": "団結",
+    "reading": "だんけつ",
+    "meaning": "团结"
    }
   ],
   "level": 3
@@ -247,7 +247,7 @@
   "on": "モウ",
   "kun": "け",
   "meaning": "毛",
-  "week": 4,
+  "week": 1,
   "parts": "象形",
   "story": "一撮毛的样子。",
   "words": [
@@ -328,9 +328,9 @@
     "meaning": "垃圾箱"
    },
    {
-    "word": "箱",
-    "reading": "はこ",
-    "meaning": "箱子"
+    "word": "筆箱",
+    "reading": "ふでばこ",
+    "meaning": "铅笔盒；文具盒"
    }
   ],
   "level": 3
@@ -340,7 +340,7 @@
   "on": "トウ",
   "kun": "ゆ",
   "meaning": "热水",
-  "week": 2,
+  "week": 9,
   "parts": "氵+昜",
   "story": "太阳晒热的水。",
   "words": [
@@ -443,7 +443,7 @@
   "on": "ケン",
   "kun": "かぎ",
   "meaning": "钥匙",
-  "week": 6,
+  "week": 2,
   "parts": "金+建",
   "story": "金属做的、能\"建立\"安全的东西。",
   "words": [
@@ -465,7 +465,7 @@
   "on": "リュウ",
   "kun": "と-める",
   "meaning": "停留",
-  "week": 1,
+  "week": 3,
   "parts": "卯+田",
   "story": "在田边停下来。",
   "words": [
@@ -492,7 +492,7 @@
   "on": "シュ",
   "kun": "まも-る",
   "meaning": "守护",
-  "week": 6,
+  "week": 2,
   "parts": "宀+寸",
   "story": "在屋里用手守着。",
   "words": [
@@ -524,19 +524,19 @@
   "story": "在田里按顺序播种。",
   "words": [
    {
-    "word": "交番",
-    "reading": "こうばん",
-    "meaning": "派出所"
+    "word": "順番",
+    "reading": "じゅんばん",
+    "meaning": "顺序；次序"
    },
    {
-    "word": "留守番",
-    "reading": "るすばん",
-    "meaning": "看家"
+    "word": "番号札",
+    "reading": "ばんごうふだ",
+    "meaning": "号码牌"
    },
    {
-    "word": "掃除当番",
-    "reading": "そうじとうばん",
-    "meaning": "扫除值日"
+    "word": "電話番号",
+    "reading": "でんわばんごう",
+    "meaning": "电话号码"
    }
   ],
   "level": 3
@@ -546,7 +546,7 @@
   "on": "ジュウ",
   "kun": "す-む",
   "meaning": "居住",
-  "week": 6,
+  "week": 2,
   "parts": "亻+主",
   "story": "人成为主人的地方。",
   "words": [
@@ -578,19 +578,19 @@
   "story": "门边放斧头的地方。",
   "words": [
    {
-    "word": "近所",
-    "reading": "きんじょ",
-    "meaning": "附近；邻居"
+    "word": "市役所",
+    "reading": "しやくしょ",
+    "meaning": "市政府；市役所"
    },
    {
-    "word": "住所",
-    "reading": "じゅうしょ",
-    "meaning": "地址"
+    "word": "区役所",
+    "reading": "くやくしょ",
+    "meaning": "区政府；区役所"
    },
    {
-    "word": "近所付き合い",
-    "reading": "きんじょづきあい",
-    "meaning": "邻里交往"
+    "word": "市役所前駅",
+    "reading": "しやくしょまええき",
+    "meaning": "市役所前站"
    }
   ],
   "level": 3
@@ -600,24 +600,24 @@
   "on": "カツ",
   "kun": "-",
   "meaning": "活动；生活",
-  "week": 4,
+  "week": 6,
   "parts": "氵+舌",
   "story": "有水润舌才能活。",
   "words": [
    {
-    "word": "生活必需品",
-    "reading": "せいかつひつじゅひん",
-    "meaning": "生活必需品"
+    "word": "生活相談",
+    "reading": "せいかつそうだん",
+    "meaning": "生活咨询"
    },
    {
-    "word": "見守り活動",
-    "reading": "みまもりかつどう",
-    "meaning": "守护活动"
+    "word": "生活保護",
+    "reading": "せいかつほご",
+    "meaning": "生活保障（低保）"
    },
    {
-    "word": "部活",
-    "reading": "ぶかつ",
-    "meaning": "社团活动"
+    "word": "地域活性化",
+    "reading": "ちいきかっせいか",
+    "meaning": "地区振兴；地方激活"
    }
   ],
   "level": 3
@@ -627,7 +627,7 @@
   "on": "ジョウ",
   "kun": "つね",
   "meaning": "平常",
-  "week": 2,
+  "week": 9,
   "parts": "尚+巾",
   "story": "一直挂着的巾。",
   "words": [
@@ -654,10 +654,15 @@
   "on": "シン",
   "kun": "ね-る",
   "meaning": "睡",
-  "week": 7,
+  "week": 1,
   "parts": "宀+爿+帚",
   "story": "屋里床上躺下。",
   "words": [
+   {
+    "word": "朝寝坊",
+    "reading": "あさねぼう",
+    "meaning": "睡懒觉"
+   },
    {
     "word": "昼寝",
     "reading": "ひるね",
@@ -667,11 +672,6 @@
     "word": "寝坊",
     "reading": "ねぼう",
     "meaning": "睡懒觉"
-   },
-   {
-    "word": "寝室",
-    "reading": "しんしつ",
-    "meaning": "卧室"
    }
   ],
   "level": 3
@@ -681,7 +681,7 @@
   "on": "カク",
   "kun": "おぼ-える",
   "meaning": "记住；醒",
-  "week": 1,
+  "week": 3,
   "parts": "⺍+冖+見",
   "story": "头上光一闪，看见了——醒悟。",
   "words": [
@@ -703,7 +703,7 @@
   "on": "キ",
   "kun": "お-きる",
   "meaning": "起来",
-  "week": 7,
+  "week": 1,
   "parts": "走+己",
   "story": "自己站起来走。",
   "words": [
@@ -730,7 +730,7 @@
   "on": "セン",
   "kun": "あら-う",
   "meaning": "洗",
-  "week": 7,
+  "week": 1,
   "parts": "氵+先",
   "story": "先用水冲一冲。",
   "words": [
@@ -757,7 +757,7 @@
   "on": "フツ",
   "kun": "わ-く",
   "meaning": "沸腾",
-  "week": 7,
+  "week": 1,
   "parts": "氵+弗",
   "story": "水咕嘟咕嘟冒泡。",
   "words": [
@@ -806,7 +806,7 @@
   "on": "シュウ",
   "kun": "ひろ-う",
   "meaning": "捡",
-  "week": 7,
+  "week": 8,
   "parts": "扌+合",
   "story": "用手合拢捡起来。",
   "words": [
@@ -828,7 +828,7 @@
   "on": "ヘイ",
   "kun": "し-める",
   "meaning": "关闭",
-  "week": 1,
+  "week": 3,
   "parts": "門+才",
   "story": "门里加闩。",
   "words": [
@@ -838,14 +838,14 @@
     "meaning": "关上"
    },
    {
+    "word": "閉庁",
+    "reading": "へいちょう",
+    "meaning": "下班；闭厅"
+   },
+   {
     "word": "閉まる",
     "reading": "しまる",
     "meaning": "关（门）"
-   },
-   {
-    "word": "閉店セール",
-    "reading": "へいてんせーる",
-    "meaning": "关店大甩卖"
    }
   ],
   "level": 3
@@ -855,24 +855,24 @@
   "on": "カイ",
   "kun": "ひら-く",
   "meaning": "打开",
-  "week": 5,
+  "week": 6,
   "parts": "門+幵",
   "story": "两手推开门。",
   "words": [
    {
-    "word": "開店",
-    "reading": "かいてん",
-    "meaning": "开张；开门"
+    "word": "開庁",
+    "reading": "かいちょう",
+    "meaning": "办公；开厅（政府机关开门）"
    },
    {
-    "word": "お開き",
-    "reading": "おひらき",
-    "meaning": "散席"
+    "word": "開示",
+    "reading": "かいじ",
+    "meaning": "公开；披露"
    },
    {
-    "word": "開く",
-    "reading": "あく",
-    "meaning": "开（门）"
+    "word": "情報公開",
+    "reading": "じょうほうこうかい",
+    "meaning": "信息公开"
    }
   ],
   "level": 3
@@ -882,24 +882,24 @@
   "on": "ケツ",
   "kun": "むす-ぶ",
   "meaning": "结",
-  "week": 1,
+  "week": 7,
   "parts": "糸+吉",
   "story": "把线系成吉祥结。",
   "words": [
    {
-    "word": "結果",
-    "reading": "けっか",
-    "meaning": "结果"
+    "word": "締結",
+    "reading": "ていけつ",
+    "meaning": "缔结"
+   },
+   {
+    "word": "妥結",
+    "reading": "だけつ",
+    "meaning": "达成协议；妥协解决"
    },
    {
     "word": "結婚",
     "reading": "けっこん",
     "meaning": "结婚"
-   },
-   {
-    "word": "締結",
-    "reading": "ていけつ",
-    "meaning": "缔结"
    }
   ],
   "level": 3
@@ -909,7 +909,7 @@
   "on": "ハ",
   "kun": "やぶ-る",
   "meaning": "破",
-  "week": 5,
+  "week": 2,
   "parts": "石+皮",
   "story": "石头把皮划破。",
   "words": [
@@ -931,7 +931,7 @@
   "on": "カイ",
   "kun": "こわ-す",
   "meaning": "毁坏",
-  "week": 1,
+  "week": 3,
   "parts": "土+褱",
   "story": "土墙塌了。",
   "words": [
@@ -953,7 +953,7 @@
   "on": "ラク",
   "kun": "お-ちる",
   "meaning": "落下",
-  "week": 1,
+  "week": 3,
   "parts": "艹+洛",
   "story": "草叶落进河里。",
   "words": [
@@ -980,7 +980,7 @@
   "on": "トウ",
   "kun": "たお-れる",
   "meaning": "倒",
-  "week": 3,
+  "week": 7,
   "parts": "亻+到",
   "story": "人到了极限就倒下。",
   "words": [
@@ -1034,7 +1034,7 @@
   "on": "ベイ",
   "kun": "こめ",
   "meaning": "米",
-  "week": 7,
+  "week": 1,
   "parts": "象形",
   "story": "稻穗上一粒粒米。",
   "words": [
@@ -1078,7 +1078,7 @@
   "on": "フン",
   "kun": "こな",
   "meaning": "粉",
-  "week": 2,
+  "week": 9,
   "parts": "米+分",
   "story": "把米分得细细的。",
   "words": [
@@ -1105,7 +1105,7 @@
   "on": "トウ",
   "kun": "まめ",
   "meaning": "豆",
-  "week": 7,
+  "week": 1,
   "parts": "象形",
   "story": "高脚器皿，后借为豆。",
   "words": [
@@ -1247,7 +1247,7 @@
   "on": "バイ",
   "kun": "かい",
   "meaning": "贝",
-  "week": 6,
+  "week": 7,
   "parts": "象形",
   "story": "贝壳的样子。",
   "words": [
@@ -1296,7 +1296,7 @@
   "on": "カ",
   "kun": "は-たす",
   "meaning": "果实",
-  "week": 1,
+  "week": 3,
   "parts": "田+木",
   "story": "树上结着果子。",
   "words": [
@@ -1323,7 +1323,7 @@
   "on": "ウ",
   "kun": "いも",
   "meaning": "薯",
-  "week": 4,
+  "week": 3,
   "parts": "艹+于",
   "story": "地下长的块根。",
   "words": [
@@ -1487,24 +1487,24 @@
   "on": "ベン",
   "kun": "-",
   "meaning": "辩；便当",
-  "week": 7,
+  "week": 4,
   "parts": "厶+廾",
   "story": "两手捧着。",
   "words": [
    {
-    "word": "お弁当作り",
-    "reading": "おべんとうづくり",
-    "meaning": "做便当"
-   },
-   {
-    "word": "手作り弁当",
-    "reading": "てづくりべんとう",
-    "meaning": "自制便当"
+    "word": "弁当",
+    "reading": "べんとう",
+    "meaning": "便当；盒饭"
    },
    {
     "word": "お弁当",
     "reading": "おべんとう",
     "meaning": "便当"
+   },
+   {
+    "word": "お弁当作り",
+    "reading": "おべんとうづくり",
+    "meaning": "做便当"
    }
   ],
   "level": 3
@@ -1514,7 +1514,7 @@
   "on": "フク",
   "kun": "はら",
   "meaning": "肚子",
-  "week": 2,
+  "week": 9,
   "parts": "月+复",
   "story": "身体中间鼓起的部分。",
   "words": [
@@ -1541,24 +1541,24 @@
   "on": "マン",
   "kun": "み-ちる",
   "meaning": "满",
-  "week": 1,
+  "week": 8,
   "parts": "氵+㒼",
   "story": "水满到边。",
   "words": [
    {
-    "word": "満点",
-    "reading": "まんてん",
-    "meaning": "满分"
+    "word": "顧客満足度",
+    "reading": "こきゃくまんぞくど",
+    "meaning": "顾客满意度"
+   },
+   {
+    "word": "顧客満足",
+    "reading": "こきゃくまんぞく",
+    "meaning": "顾客满意"
    },
    {
     "word": "満席",
     "reading": "まんせき",
     "meaning": "满座"
-   },
-   {
-    "word": "円満",
-    "reading": "えんまん",
-    "meaning": "圆满"
    }
   ],
   "level": 3
@@ -1568,7 +1568,7 @@
   "on": "キ",
   "kun": "うつわ",
   "meaning": "器皿",
-  "week": 2,
+  "week": 9,
   "parts": "四口+犬",
   "story": "狗看守着一堆器皿。",
   "words": [
@@ -1622,7 +1622,7 @@
   "on": "カン",
   "kun": "あま-い",
   "meaning": "甜",
-  "week": 2,
+  "week": 9,
   "parts": "象形",
   "story": "嘴里含着好东西。",
   "words": [
@@ -1720,19 +1720,19 @@
   "on": "コ",
   "kun": "かた-い",
   "meaning": "硬；固",
-  "week": 3,
+  "week": 6,
   "parts": "囗+古",
   "story": "围起来的古老东西很坚固。",
   "words": [
    {
+    "word": "固定資産税",
+    "reading": "こていしさんぜい",
+    "meaning": "不动产税；固定资产税"
+   },
+   {
     "word": "固い",
     "reading": "かたい",
     "meaning": "硬"
-   },
-   {
-    "word": "固定",
-    "reading": "こてい",
-    "meaning": "固定"
    }
   ],
   "level": 3
@@ -1769,7 +1769,7 @@
   "on": "シ",
   "kun": "ため-す",
   "meaning": "尝试",
-  "week": 1,
+  "week": 3,
   "parts": "言+式",
   "story": "按格式说一遍试试。",
   "words": [
@@ -1796,7 +1796,7 @@
   "on": "ダイ",
   "kun": "-",
   "meaning": "题目",
-  "week": 1,
+  "week": 3,
   "parts": "是+頁",
   "story": "写在头页的东西。",
   "words": [
@@ -1823,7 +1823,7 @@
   "on": "トウ",
   "kun": "こた-える",
   "meaning": "回答",
-  "week": 1,
+  "week": 3,
   "parts": "竹+合",
   "story": "竹简上写的合适回应。",
   "words": [
@@ -1850,7 +1850,7 @@
   "on": "カ",
   "kun": "-",
   "meaning": "科",
-  "week": 2,
+  "week": 9,
   "parts": "禾+斗",
   "story": "用斗量禾谷来分类。",
   "words": [
@@ -1904,7 +1904,7 @@
   "on": "ゴ",
   "kun": "かた-る",
   "meaning": "语言",
-  "week": 1,
+  "week": 3,
   "parts": "言+吾",
   "story": "我说的话。",
   "words": [
@@ -1919,9 +1919,9 @@
     "meaning": "敬语"
    },
    {
-    "word": "多言語",
-    "reading": "たげんご",
-    "meaning": "多语言"
+    "word": "多言語対応",
+    "reading": "たげんごたいおう",
+    "meaning": "多语言服务"
    }
   ],
   "level": 3
@@ -1931,7 +1931,7 @@
   "on": "レン",
   "kun": "ね-る",
   "meaning": "练",
-  "week": 1,
+  "week": 3,
   "parts": "糸+東",
   "story": "反复揉搓丝线。",
   "words": [
@@ -1958,7 +1958,7 @@
   "on": "シュウ",
   "kun": "なら-う",
   "meaning": "学习",
-  "week": 1,
+  "week": 3,
   "parts": "羽+白",
   "story": "小鸟反复扇翅学飞。",
   "words": [
@@ -1985,7 +1985,7 @@
   "on": "キュウ",
   "kun": "-",
   "meaning": "等级",
-  "week": 1,
+  "week": 3,
   "parts": "糸+及",
   "story": "丝线的等级。",
   "words": [
@@ -2012,7 +2012,7 @@
   "on": "コウ",
   "kun": "-",
   "meaning": "学校",
-  "week": 1,
+  "week": 3,
   "parts": "木+交",
   "story": "木头交错建的学堂。",
   "words": [
@@ -2039,7 +2039,7 @@
   "on": "ド",
   "kun": "つと-める",
   "meaning": "努力",
-  "week": 1,
+  "week": 3,
   "parts": "奴+力",
   "story": "像奴隶一样使劲。",
   "words": [
@@ -2061,7 +2061,7 @@
   "on": "ヤク",
   "kun": "わけ",
   "meaning": "翻译；理由",
-  "week": 1,
+  "week": 3,
   "parts": "言+尺",
   "story": "按尺度把话转过来。",
   "words": [
@@ -2074,6 +2074,11 @@
     "word": "申し訳ない",
     "reading": "もうしわけない",
     "meaning": "非常抱歉"
+   },
+   {
+    "word": "通訳",
+    "reading": "つうやく",
+    "meaning": "口译；翻译人员"
    }
   ],
   "level": 3
@@ -2083,7 +2088,7 @@
   "on": "シャ",
   "kun": "うつ-す",
   "meaning": "抄写；拍",
-  "week": 7,
+  "week": 1,
   "parts": "冖+与",
   "story": "盖起来照着描。",
   "words": [
@@ -2091,6 +2096,11 @@
     "word": "写真",
     "reading": "しゃしん",
     "meaning": "照片"
+   },
+   {
+    "word": "写し",
+    "reading": "うつし",
+    "meaning": "复印件；副本"
    },
    {
     "word": "住民票の写し",
@@ -2105,7 +2115,7 @@
   "on": "イ",
   "kun": "ちが-う",
   "meaning": "不同；错",
-  "week": 1,
+  "week": 3,
   "parts": "辶+韋",
   "story": "走的方向相反。",
   "words": [
@@ -2127,7 +2137,7 @@
   "on": "カイ",
   "kun": "と-く",
   "meaning": "解开",
-  "week": 1,
+  "week": 3,
   "parts": "角+刀+牛",
   "story": "用刀分解牛角。",
   "words": [
@@ -2154,7 +2164,7 @@
   "on": "アン",
   "kun": "くら-い",
   "meaning": "暗；背诵",
-  "week": 1,
+  "week": 3,
   "parts": "日+音",
   "story": "太阳落下只剩声音。",
   "words": [
@@ -2181,7 +2191,7 @@
   "on": "エキ",
   "kun": "やさ-しい",
   "meaning": "容易",
-  "week": 1,
+  "week": 3,
   "parts": "日+勿",
   "story": "太阳一照就变——容易。",
   "words": [
@@ -2203,24 +2213,24 @@
   "on": "トク",
   "kun": "え-る",
   "meaning": "得到；擅长",
-  "week": 1,
+  "week": 6,
   "parts": "彳+旦+寸",
   "story": "走路时用手拿到了。",
   "words": [
    {
-    "word": "取得",
-    "reading": "しゅとく",
-    "meaning": "取得"
+    "word": "所得証明",
+    "reading": "しょとくしょうめい",
+    "meaning": "收入证明"
    },
    {
-    "word": "習得",
-    "reading": "しゅうとく",
-    "meaning": "掌握；学会"
+    "word": "所得課税証明書",
+    "reading": "しょとくかぜいしょうめいしょ",
+    "meaning": "收入课税证明书"
    },
    {
-    "word": "心得",
-    "reading": "こころえ",
-    "meaning": "须知；心得"
+    "word": "所得",
+    "reading": "しょとく",
+    "meaning": "收入；所得"
    }
   ],
   "level": 3
@@ -2230,7 +2240,7 @@
   "on": "ク",
   "kun": "くる-しい",
   "meaning": "苦",
-  "week": 6,
+  "week": 2,
   "parts": "艹+古",
   "story": "古老的草很苦。",
   "words": [
@@ -2257,7 +2267,7 @@
   "on": "イン",
   "kun": "-",
   "meaning": "成员",
-  "week": 3,
+  "week": 7,
   "parts": "口+貝",
   "story": "有份额的人。",
   "words": [
@@ -2284,24 +2294,24 @@
   "on": "カ",
   "kun": "-",
   "meaning": "科；课",
-  "week": 1,
+  "week": 6,
   "parts": "言+果",
   "story": "分派结果的工作。",
   "words": [
    {
-    "word": "放課後",
-    "reading": "ほうかご",
-    "meaning": "放学后"
+    "word": "市民課",
+    "reading": "しみんか",
+    "meaning": "市民科（窗口部门）"
    },
    {
-    "word": "課題",
-    "reading": "かだい",
-    "meaning": "课题；作业"
+    "word": "保険課",
+    "reading": "ほけんか",
+    "meaning": "保险科"
    },
    {
-    "word": "課長",
-    "reading": "かちょう",
-    "meaning": "科长"
+    "word": "年金課",
+    "reading": "ねんきんか",
+    "meaning": "养老金科"
    }
   ],
   "level": 3
@@ -2311,19 +2321,19 @@
   "on": "ケイ",
   "kun": "かかり",
   "meaning": "负责人；关系",
-  "week": 3,
+  "week": 8,
   "parts": "亻+系",
   "story": "人与人连起来。",
   "words": [
    {
+    "word": "案内係",
+    "reading": "あんないがかり",
+    "meaning": "导购员；引导员"
+   },
+   {
     "word": "係",
     "reading": "かかり",
     "meaning": "负责人"
-   },
-   {
-    "word": "関係",
-    "reading": "かんけい",
-    "meaning": "关系"
    }
   ],
   "level": 3
@@ -2338,19 +2348,19 @@
   "story": "乐器架上的装饰，引申为事业。",
   "words": [
    {
-    "word": "営業",
-    "reading": "えいぎょう",
-    "meaning": "营业；销售"
+    "word": "授業",
+    "reading": "じゅぎょう",
+    "meaning": "课"
    },
    {
-    "word": "残業",
-    "reading": "ざんぎょう",
-    "meaning": "加班"
+    "word": "卒業",
+    "reading": "そつぎょう",
+    "meaning": "毕业"
    },
    {
-    "word": "業務",
-    "reading": "ぎょうむ",
-    "meaning": "业务"
+    "word": "授業料",
+    "reading": "じゅぎょうりょう",
+    "meaning": "学费；课时费"
    }
   ],
   "level": 3
@@ -2360,7 +2370,7 @@
   "on": "ノウ",
   "kun": "-",
   "meaning": "农",
-  "week": 3,
+  "week": 4,
   "parts": "曲+辰",
   "story": "在田里耕作。",
   "words": [
@@ -2382,7 +2392,7 @@
   "on": "ボウ",
   "kun": "-",
   "meaning": "贸易",
-  "week": 3,
+  "week": 7,
   "parts": "卯+貝",
   "story": "用钱交换货物。",
   "words": [
@@ -2399,7 +2409,7 @@
   "on": "ドウ",
   "kun": "はたら-く",
   "meaning": "工作",
-  "week": 3,
+  "week": 7,
   "parts": "亻+動",
   "story": "人在动——工作。",
   "words": [
@@ -2426,7 +2436,7 @@
   "on": "ジュン",
   "kun": "-",
   "meaning": "标准；准备",
-  "week": 3,
+  "week": 7,
   "parts": "氵+隼",
   "story": "水平面是标准。",
   "words": [
@@ -2436,9 +2446,9 @@
     "meaning": "准备"
    },
    {
-    "word": "基準",
-    "reading": "きじゅん",
-    "meaning": "基准"
+    "word": "準用",
+    "reading": "じゅんよう",
+    "meaning": "参照适用；准用"
    }
   ],
   "level": 3
@@ -2448,24 +2458,24 @@
   "on": "ビ",
   "kun": "そな-える",
   "meaning": "准备",
-  "week": 1,
+  "week": 6,
   "parts": "亻+𤰈",
   "story": "人把箭准备好。",
   "words": [
    {
-    "word": "予備校",
-    "reading": "よびこう",
-    "meaning": "升学补习学校"
+    "word": "不備",
+    "reading": "ふび",
+    "meaning": "不全；有缺漏"
    },
    {
-    "word": "準備",
-    "reading": "じゅんび",
-    "meaning": "准备"
+    "word": "道路整備",
+    "reading": "どうろせいび",
+    "meaning": "道路整修"
    },
    {
-    "word": "警備員",
-    "reading": "けいびいん",
-    "meaning": "保安"
+    "word": "備蓄品",
+    "reading": "びちくひん",
+    "meaning": "储备物资"
    }
   ],
   "level": 3
@@ -2475,19 +2485,19 @@
   "on": "フ",
   "kun": "-",
   "meaning": "普遍",
-  "week": 7,
+  "week": 6,
   "parts": "並+日",
   "story": "太阳普照大家。",
   "words": [
    {
+    "word": "普通徴収",
+    "reading": "ふつうちょうしゅう",
+    "meaning": "自行缴纳（个人用缴款书缴税）"
+   },
+   {
     "word": "普通",
     "reading": "ふつう",
     "meaning": "普通"
-   },
-   {
-    "word": "普及",
-    "reading": "ふきゅう",
-    "meaning": "普及"
    }
   ],
   "level": 3
@@ -2497,7 +2507,7 @@
   "on": "キュウ",
   "kun": "いそ-ぐ",
   "meaning": "急",
-  "week": 2,
+  "week": 9,
   "parts": "刍+心",
   "story": "心里急着赶路。",
   "words": [
@@ -2524,7 +2534,7 @@
   "on": "トウ",
   "kun": "あたま",
   "meaning": "头",
-  "week": 1,
+  "week": 3,
   "parts": "豆+頁",
   "story": "头部像高脚豆器。",
   "words": [
@@ -2578,19 +2588,19 @@
   "on": "シュ",
   "kun": "くび",
   "meaning": "脖子；首",
-  "week": 7,
+  "week": 6,
   "parts": "象形",
   "story": "头和头发的样子。",
   "words": [
    {
+    "word": "首長",
+    "reading": "しゅちょう",
+    "meaning": "地方行政长官（知事/市长等）"
+   },
+   {
     "word": "首",
     "reading": "くび",
     "meaning": "脖子"
-   },
-   {
-    "word": "首都",
-    "reading": "しゅと",
-    "meaning": "首都"
    }
   ],
   "level": 3
@@ -2600,7 +2610,7 @@
   "on": "ケン",
   "kun": "かた",
   "meaning": "肩",
-  "week": 2,
+  "week": 7,
   "parts": "戸+月",
   "story": "像门板一样平的身体部位。",
   "words": [
@@ -2622,7 +2632,7 @@
   "on": "ハイ",
   "kun": "せ",
   "meaning": "背",
-  "week": 2,
+  "week": 9,
   "parts": "北+月",
   "story": "身体背对着的一面。",
   "words": [
@@ -2644,7 +2654,7 @@
   "on": "キョウ",
   "kun": "むね",
   "meaning": "胸",
-  "week": 1,
+  "week": 5,
   "parts": "月+匈",
   "story": "身体前面包住心的地方。",
   "words": [
@@ -2666,7 +2676,7 @@
   "on": "シ",
   "kun": "ゆび",
   "meaning": "手指",
-  "week": 1,
+  "week": 3,
   "parts": "扌+旨",
   "story": "用手指着好吃的。",
   "words": [
@@ -2693,7 +2703,7 @@
   "on": "シ",
   "kun": "は",
   "meaning": "牙",
-  "week": 2,
+  "week": 9,
   "parts": "止+米形",
   "story": "嘴里一排米粒般的牙。",
   "words": [
@@ -2735,9 +2745,9 @@
     "meaning": "嘴刁"
    },
    {
-    "word": "舌鼓を打つ",
-    "reading": "したつづみをうつ",
-    "meaning": "品尝咂嘴；吃得津津有味"
+    "word": "舌鼓",
+    "reading": "したつづみ",
+    "meaning": "啧啧称赞；大饱口福"
    }
   ],
   "level": 3
@@ -2747,7 +2757,7 @@
   "on": "ジ",
   "kun": "みみ",
   "meaning": "耳朵",
-  "week": 2,
+  "week": 9,
   "parts": "象形",
   "story": "耳朵的形状。",
   "words": [
@@ -2769,7 +2779,7 @@
   "on": "ハツ",
   "kun": "かみ",
   "meaning": "头发",
-  "week": 3,
+  "week": 5,
   "parts": "髟+犮",
   "story": "长长的毛发。",
   "words": [
@@ -2791,7 +2801,7 @@
   "on": "ヒ",
   "kun": "かわ",
   "meaning": "皮",
-  "week": 2,
+  "week": 9,
   "parts": "象形",
   "story": "手剥兽皮。",
   "words": [
@@ -2818,7 +2828,7 @@
   "on": "ケツ",
   "kun": "ち",
   "meaning": "血",
-  "week": 2,
+  "week": 9,
   "parts": "皿+丿",
   "story": "皿里滴下的血。",
   "words": [
@@ -2845,7 +2855,7 @@
   "on": "ソク",
   "kun": "いき",
   "meaning": "呼吸",
-  "week": 2,
+  "week": 9,
   "parts": "自+心",
   "story": "从鼻（自）到心的气。",
   "words": [
@@ -2867,7 +2877,7 @@
   "on": "セイ",
   "kun": "こえ",
   "meaning": "声音",
-  "week": 6,
+  "week": 2,
   "parts": "士+尸形",
   "story": "敲击乐器发出的声音。",
   "words": [
@@ -2889,7 +2899,7 @@
   "on": "ネツ",
   "kun": "あつ-い",
   "meaning": "热；发烧",
-  "week": 2,
+  "week": 9,
   "parts": "埶+灬",
   "story": "火在下面烧。",
   "words": [
@@ -2916,7 +2926,7 @@
   "on": "ジャ",
   "kun": "-",
   "meaning": "邪",
-  "week": 2,
+  "week": 9,
   "parts": "牙+阝",
   "story": "带牙的坏东西。",
   "words": [
@@ -2938,7 +2948,7 @@
   "on": "ヤク",
   "kun": "くすり",
   "meaning": "药",
-  "week": 2,
+  "week": 9,
   "parts": "艹+楽",
   "story": "让人快乐的草药。",
   "words": [
@@ -2965,7 +2975,7 @@
   "on": "イン",
   "kun": "-",
   "meaning": "院",
-  "week": 2,
+  "week": 9,
   "parts": "阝+完",
   "story": "围墙完整的建筑。",
   "words": [
@@ -2992,7 +3002,7 @@
   "on": "イ",
   "kun": "-",
   "meaning": "医",
-  "week": 2,
+  "week": 9,
   "parts": "匚+矢",
   "story": "箱里放着治伤的箭镞。",
   "words": [
@@ -3019,7 +3029,7 @@
   "on": "ジュウ",
   "kun": "おも-い",
   "meaning": "重",
-  "week": 2,
+  "week": 9,
   "parts": "象形",
   "story": "人背着重物。",
   "words": [
@@ -3046,7 +3056,7 @@
   "on": "メイ",
   "kun": "いのち",
   "meaning": "生命",
-  "week": 2,
+  "week": 9,
   "parts": "亼+叩",
   "story": "上天下的命令。",
   "words": [
@@ -3073,7 +3083,7 @@
   "on": "ウン",
   "kun": "はこ-ぶ",
   "meaning": "运",
-  "week": 1,
+  "week": 3,
   "parts": "辶+軍",
   "story": "军队走着运送。",
   "words": [
@@ -3100,24 +3110,24 @@
   "on": "セツ",
   "kun": "お-る",
   "meaning": "折",
-  "week": 2,
+  "week": 7,
   "parts": "扌+斤",
   "story": "用斧子把树枝折断。",
   "words": [
    {
-    "word": "折れる",
-    "reading": "おれる",
-    "meaning": "折断"
-   },
-   {
-    "word": "骨折",
-    "reading": "こっせつ",
-    "meaning": "骨折"
-   },
-   {
     "word": "折り返し",
     "reading": "おりかえし",
     "meaning": "回电；立即回复"
+   },
+   {
+    "word": "折衝",
+    "reading": "せっしょう",
+    "meaning": "交涉；谈判"
+   },
+   {
+    "word": "折衷案",
+    "reading": "せっちゅうあん",
+    "meaning": "折中方案"
    }
   ],
   "level": 3
@@ -3127,7 +3137,7 @@
   "on": "ジョ",
   "kun": "たす-ける",
   "meaning": "帮助",
-  "week": 6,
+  "week": 2,
   "parts": "且+力",
   "story": "叠加力量帮忙。",
   "words": [
@@ -3154,7 +3164,7 @@
   "on": "キ",
   "kun": "あぶ-ない",
   "meaning": "危险",
-  "week": 2,
+  "week": 9,
   "parts": "⺈+厄",
   "story": "人站在悬崖上。",
   "words": [
@@ -3176,7 +3186,7 @@
   "on": "シン",
   "kun": "-",
   "meaning": "信",
-  "week": 3,
+  "week": 7,
   "parts": "亻+言",
   "story": "人说的话要可信。",
   "words": [
@@ -3186,9 +3196,9 @@
     "meaning": "信用"
    },
    {
-    "word": "信号",
-    "reading": "しんごう",
-    "meaning": "信号灯"
+    "word": "返信用",
+    "reading": "へんしんよう",
+    "meaning": "回信用"
    }
   ],
   "level": 3
@@ -3198,19 +3208,24 @@
   "on": "ゴウ",
   "kun": "-",
   "meaning": "号",
-  "week": 2,
+  "week": 6,
   "parts": "口+丂",
   "story": "大声喊号。",
   "words": [
    {
-    "word": "番号",
-    "reading": "ばんごう",
-    "meaning": "号码"
+    "word": "番号札",
+    "reading": "ばんごうふだ",
+    "meaning": "号码牌"
    },
    {
-    "word": "信号",
-    "reading": "しんごう",
-    "meaning": "信号灯"
+    "word": "電話番号",
+    "reading": "でんわばんごう",
+    "meaning": "电话号码"
+   },
+   {
+    "word": "郵便番号",
+    "reading": "ゆうびんばんごう",
+    "meaning": "邮政编码"
    }
   ],
   "level": 3
@@ -3220,7 +3235,7 @@
   "on": "サ",
   "kun": "さ-す",
   "meaning": "差",
-  "week": 6,
+  "week": 2,
   "parts": "𦍌+工",
   "story": "做工有差别。",
   "words": [
@@ -3247,7 +3262,7 @@
   "on": "オウ",
   "kun": "よこ",
   "meaning": "横",
-  "week": 3,
+  "week": 8,
   "parts": "木+黄",
   "story": "横着放的木头。",
   "words": [
@@ -3269,7 +3284,7 @@
   "on": "ダン",
   "kun": "ことわ-る",
   "meaning": "断；拒绝",
-  "week": 2,
+  "week": 9,
   "parts": "㡭+斤",
   "story": "用斧子砍断丝。",
   "words": [
@@ -3296,7 +3311,7 @@
   "on": "ホ",
   "kun": "ある-く",
   "meaning": "走",
-  "week": 6,
+  "week": 2,
   "parts": "止+少",
   "story": "一步一步走。",
   "words": [
@@ -3345,7 +3360,7 @@
   "on": "チュウ",
   "kun": "-",
   "meaning": "停驻",
-  "week": 6,
+  "week": 2,
   "parts": "馬+主",
   "story": "马停在主人身边。",
   "words": [
@@ -3353,6 +3368,16 @@
     "word": "駐車場",
     "reading": "ちゅうしゃじょう",
     "meaning": "停车场"
+   },
+   {
+    "word": "駐輪場",
+    "reading": "ちゅうりんじょう",
+    "meaning": "自行车停放处"
+   },
+   {
+    "word": "駐輪",
+    "reading": "ちゅうりん",
+    "meaning": "停放自行车"
    }
   ],
   "level": 3
@@ -3362,7 +3387,7 @@
   "on": "カイ",
   "kun": "あらた-める",
   "meaning": "改",
-  "week": 2,
+  "week": 9,
   "parts": "己+攵",
   "story": "敲打自己来改正。",
   "words": [
@@ -3375,6 +3400,11 @@
     "word": "改装",
     "reading": "かいそう",
     "meaning": "装修改造"
+   },
+   {
+    "word": "改ざん",
+    "reading": "かいざん",
+    "meaning": "篡改"
    }
   ],
   "level": 3
@@ -3384,19 +3414,19 @@
   "on": "セン",
   "kun": "-",
   "meaning": "线",
-  "week": 6,
+  "week": 2,
   "parts": "糸+泉",
   "story": "像泉水一样细长的线。",
   "words": [
    {
+    "word": "防災無線",
+    "reading": "ぼうさいむせん",
+    "meaning": "防灾广播"
+   },
+   {
     "word": "境界線",
     "reading": "きょうかいせん",
     "meaning": "分界线"
-   },
-   {
-    "word": "線路",
-    "reading": "せんろ",
-    "meaning": "铁轨"
    }
   ],
   "level": 3
@@ -3406,7 +3436,7 @@
   "on": "ロ",
   "kun": "みち",
   "meaning": "路",
-  "week": 6,
+  "week": 2,
   "parts": "足+各",
   "story": "各人用脚走出的路。",
   "words": [
@@ -3433,7 +3463,7 @@
   "on": "シュウ",
   "kun": "お-わる",
   "meaning": "结束",
-  "week": 1,
+  "week": 3,
   "parts": "糸+冬",
   "story": "丝线到了冬天就终了。",
   "words": [
@@ -3460,7 +3490,7 @@
   "on": "シ",
   "kun": "はじ-める",
   "meaning": "开始",
-  "week": 1,
+  "week": 3,
   "parts": "女+台",
   "story": "万物从女性开始。",
   "words": [
@@ -3473,6 +3503,11 @@
     "word": "始める",
     "reading": "はじめる",
     "meaning": "开始"
+   },
+   {
+    "word": "年末年始",
+    "reading": "ねんまつねんし",
+    "meaning": "岁末年初"
    }
   ],
   "level": 3
@@ -3482,7 +3517,7 @@
   "on": "エキ",
   "kun": "-",
   "meaning": "车站",
-  "week": 6,
+  "week": 2,
   "parts": "馬+尺",
   "story": "换马的站点。",
   "words": [
@@ -3492,9 +3527,9 @@
     "meaning": "车站"
    },
    {
-    "word": "駅員",
-    "reading": "えきいん",
-    "meaning": "站务员"
+    "word": "市役所前駅",
+    "reading": "しやくしょまええき",
+    "meaning": "市役所前站"
    }
   ],
   "level": 3
@@ -3531,7 +3566,7 @@
   "on": "ザ",
   "kun": "すわ-る",
   "meaning": "坐",
-  "week": 1,
+  "week": 3,
   "parts": "广+坐",
   "story": "屋里两人坐着。",
   "words": [
@@ -3600,9 +3635,9 @@
     "meaning": "来客"
    },
    {
-    "word": "上客",
-    "reading": "じょうきゃく",
-    "meaning": "贵客"
+    "word": "顧客満足度",
+    "reading": "こきゃくまんぞくど",
+    "meaning": "顾客满意度"
    }
   ],
   "level": 3
@@ -3612,24 +3647,24 @@
   "on": "テン",
   "kun": "ころ-ぶ",
   "meaning": "转；摔",
-  "week": 3,
+  "week": 6,
   "parts": "車+云",
   "story": "车轮转动。",
   "words": [
    {
-    "word": "転勤",
-    "reading": "てんきん",
-    "meaning": "调职（地点）"
+    "word": "運転免許証",
+    "reading": "うんてんめんきょしょう",
+    "meaning": "驾驶证"
    },
    {
-    "word": "転職",
-    "reading": "てんしょく",
-    "meaning": "跳槽"
+    "word": "転入届",
+    "reading": "てんにゅうとどけ",
+    "meaning": "迁入申报"
    },
    {
-    "word": "栄転",
-    "reading": "えいてん",
-    "meaning": "荣升调任"
+    "word": "転出届",
+    "reading": "てんしゅつとどけ",
+    "meaning": "迁出申报"
    }
   ],
   "level": 3
@@ -3661,7 +3696,7 @@
   "on": "キン",
   "kun": "ちか-い",
   "meaning": "近",
-  "week": 6,
+  "week": 2,
   "parts": "辶+斤",
   "story": "走几步就到。",
   "words": [
@@ -3688,7 +3723,7 @@
   "on": "エン",
   "kun": "とお-い",
   "meaning": "远",
-  "week": 6,
+  "week": 2,
   "parts": "辶+袁",
   "story": "要走很久的路。",
   "words": [
@@ -3715,7 +3750,7 @@
   "on": "カク",
   "kun": "かど",
   "meaning": "角",
-  "week": 6,
+  "week": 2,
   "parts": "象形",
   "story": "兽角的样子。",
   "words": [
@@ -3737,7 +3772,7 @@
   "on": "コウ",
   "kun": "む-く",
   "meaning": "朝向",
-  "week": 6,
+  "week": 2,
   "parts": "冂+口",
   "story": "墙上开的窗口朝向北。",
   "words": [
@@ -3764,19 +3799,24 @@
   "on": "シュウ",
   "kun": "まわ-り",
   "meaning": "周围",
-  "week": 7,
+  "week": 6,
   "parts": "冂+吉",
   "story": "围起来的一圈。",
   "words": [
    {
+    "word": "周知徹底",
+    "reading": "しゅうちてってい",
+    "meaning": "全面普及通知；彻底周知"
+   },
+   {
+    "word": "周知",
+    "reading": "しゅうち",
+    "meaning": "周知；广而告之"
+   },
+   {
     "word": "一周忌",
     "reading": "いっしゅうき",
     "meaning": "一周年忌"
-   },
-   {
-    "word": "周り",
-    "reading": "まわり",
-    "meaning": "周围"
    }
   ],
   "level": 3
@@ -3786,7 +3826,7 @@
   "on": "キョ",
   "kun": "-",
   "meaning": "距离",
-  "week": 7,
+  "week": 1,
   "parts": "足+巨",
   "story": "脚迈出很大一步。",
   "words": [
@@ -3808,7 +3848,7 @@
   "on": "ズ",
   "kun": "はか-る",
   "meaning": "图",
-  "week": 1,
+  "week": 3,
   "parts": "囗+図形",
   "story": "框里画的图。",
   "words": [
@@ -3823,9 +3863,9 @@
     "meaning": "图表"
    },
    {
-    "word": "案内図",
-    "reading": "あんないず",
-    "meaning": "指示图"
+    "word": "地図",
+    "reading": "ちず",
+    "meaning": "地图"
    }
   ],
   "level": 3
@@ -3835,7 +3875,7 @@
   "on": "クウ",
   "kun": "そら",
   "meaning": "天空；空",
-  "week": 6,
+  "week": 2,
   "parts": "穴+工",
   "story": "洞里空空的。",
   "words": [
@@ -3862,7 +3902,7 @@
   "on": "ヒ",
   "kun": "と-ぶ",
   "meaning": "飞",
-  "week": 4,
+  "week": 9,
   "parts": "象形",
   "story": "鸟展翅飞。",
   "words": [
@@ -3884,24 +3924,24 @@
   "on": "ベン",
   "kun": "たよ-り",
   "meaning": "方便；航班",
-  "week": 6,
+  "week": 4,
   "parts": "亻+更",
   "story": "人改一改就方便了。",
   "words": [
    {
-    "word": "郵便局",
-    "reading": "ゆうびんきょく",
-    "meaning": "邮局"
+    "word": "宅配便",
+    "reading": "たくはいびん",
+    "meaning": "快递"
    },
    {
-    "word": "便利",
-    "reading": "べんり",
-    "meaning": "方便"
+    "word": "宅急便",
+    "reading": "たっきゅうびん",
+    "meaning": "快递"
    },
    {
-    "word": "不便",
-    "reading": "ふべん",
-    "meaning": "不方便"
+    "word": "利便性",
+    "reading": "りべんせい",
+    "meaning": "便利性"
    }
   ],
   "level": 3
@@ -3911,19 +3951,19 @@
   "on": "ト",
   "kun": "わた-る",
   "meaning": "渡",
-  "week": 2,
+  "week": 6,
   "parts": "氵+度",
   "story": "测好深度过河。",
   "words": [
    {
+    "word": "渡す",
+    "reading": "わたす",
+    "meaning": "交给；递交"
+   },
+   {
     "word": "渡る",
     "reading": "わたる",
     "meaning": "过"
-   },
-   {
-    "word": "渡す",
-    "reading": "わたす",
-    "meaning": "递交"
    }
   ],
   "level": 3
@@ -3933,24 +3973,24 @@
   "on": "ツウ",
   "kun": "とお-る",
   "meaning": "通过",
-  "week": 5,
+  "week": 6,
   "parts": "辶+甬",
   "story": "走过通道。",
   "words": [
    {
-    "word": "お通し",
-    "reading": "おとおし",
-    "meaning": "下酒小菜（居酒屋）"
+    "word": "通数",
+    "reading": "つうすう",
+    "meaning": "份数（文件/证明）"
    },
    {
-    "word": "食通",
-    "reading": "しょくつう",
-    "meaning": "美食通"
+    "word": "一通",
+    "reading": "いっつう",
+    "meaning": "一份（文件）"
    },
    {
-    "word": "お通し代",
-    "reading": "おとおしだい",
-    "meaning": "小菜费"
+    "word": "二通",
+    "reading": "につう",
+    "meaning": "两份（文件）"
    }
   ],
   "level": 3
@@ -3960,7 +4000,7 @@
   "on": "カ",
   "kun": "す-ぎる",
   "meaning": "过",
-  "week": 2,
+  "week": 9,
   "parts": "辶+咼",
   "story": "走过了头。",
   "words": [
@@ -3987,7 +4027,7 @@
   "on": "シ",
   "kun": "と-まる",
   "meaning": "停止",
-  "week": 2,
+  "week": 9,
   "parts": "象形",
   "story": "脚停住的样子。",
   "words": [
@@ -4014,7 +4054,7 @@
   "on": "シン",
   "kun": "すす-む",
   "meaning": "前进",
-  "week": 1,
+  "week": 3,
   "parts": "辶+隹",
   "story": "鸟只会往前走。",
   "words": [
@@ -4041,7 +4081,7 @@
   "on": "キ",
   "kun": "よ-る",
   "meaning": "靠近；顺路",
-  "week": 6,
+  "week": 2,
   "parts": "宀+奇",
   "story": "在别人家里暂住。",
   "words": [
@@ -4095,7 +4135,7 @@
   "on": "セイ",
   "kun": "は-れる",
   "meaning": "晴",
-  "week": 5,
+  "week": 3,
   "parts": "日+青",
   "story": "太阳出来天青青。",
   "words": [
@@ -4117,7 +4157,7 @@
   "on": "ドン",
   "kun": "くも-る",
   "meaning": "阴",
-  "week": 8,
+  "week": 5,
   "parts": "日+雲",
   "story": "太阳被云遮住。",
   "words": [
@@ -4134,7 +4174,7 @@
   "on": "セツ",
   "kun": "ゆき",
   "meaning": "雪",
-  "week": 6,
+  "week": 2,
   "parts": "雨+彐",
   "story": "下雨般飘落、可以扫的东西。",
   "words": [
@@ -4161,7 +4201,7 @@
   "on": "ウン",
   "kun": "くも",
   "meaning": "云",
-  "week": 3,
+  "week": 6,
   "parts": "雨+云",
   "story": "天上带雨的云。",
   "words": [
@@ -4200,7 +4240,7 @@
   "on": "コウ",
   "kun": "ひかり",
   "meaning": "光",
-  "week": 7,
+  "week": 1,
   "parts": "火+儿",
   "story": "人头上举着火。",
   "words": [
@@ -4222,7 +4262,7 @@
   "on": "エイ",
   "kun": "かげ",
   "meaning": "影子",
-  "week": 7,
+  "week": 1,
   "parts": "景+彡",
   "story": "景物投下的纹影。",
   "words": [
@@ -4266,7 +4306,7 @@
   "on": "セツ",
   "kun": "ふし",
   "meaning": "节",
-  "week": 2,
+  "week": 9,
   "parts": "竹+即",
   "story": "竹子一节一节。",
   "words": [
@@ -4293,7 +4333,7 @@
   "on": "ショ",
   "kun": "あつ-い",
   "meaning": "热（天气）",
-  "week": 2,
+  "week": 5,
   "parts": "日+者",
   "story": "太阳下的人很热。",
   "words": [
@@ -4315,7 +4355,7 @@
   "on": "カン",
   "kun": "さむ-い",
   "meaning": "冷",
-  "week": 2,
+  "week": 9,
   "parts": "宀+⺼+冫",
   "story": "屋里铺草还是冻得结冰。",
   "words": [
@@ -4342,7 +4382,7 @@
   "on": "トウ",
   "kun": "しま",
   "meaning": "岛",
-  "week": 7,
+  "week": 3,
   "parts": "鳥+山",
   "story": "鸟落脚的海中山。",
   "words": [
@@ -4381,7 +4421,7 @@
   "on": "リン",
   "kun": "はやし",
   "meaning": "树林",
-  "week": 8,
+  "week": 6,
   "parts": "木+木",
   "story": "两棵树——树林。",
   "words": [
@@ -4420,7 +4460,7 @@
   "on": "ハ",
   "kun": "なみ",
   "meaning": "波浪",
-  "week": 3,
+  "week": 2,
   "parts": "氵+皮",
   "story": "水的表皮起伏。",
   "words": [
@@ -4437,7 +4477,7 @@
   "on": "ソウ",
   "kun": "くさ",
   "meaning": "草",
-  "week": 6,
+  "week": 2,
   "parts": "艹+早",
   "story": "早晨的草。",
   "words": [
@@ -4459,7 +4499,7 @@
   "on": "ヨウ",
   "kun": "は",
   "meaning": "叶",
-  "week": 6,
+  "week": 2,
   "parts": "艹+世+木",
   "story": "树上一代代的叶子。",
   "words": [
@@ -4508,7 +4548,7 @@
   "on": "シュ",
   "kun": "たね",
   "meaning": "种子；种类",
-  "week": 2,
+  "week": 9,
   "parts": "禾+重",
   "story": "重要的禾种。",
   "words": [
@@ -4530,7 +4570,7 @@
   "on": "チュウ",
   "kun": "むし",
   "meaning": "虫",
-  "week": 2,
+  "week": 9,
   "parts": "象形",
   "story": "蛇虫之形。",
   "words": [
@@ -4574,7 +4614,7 @@
   "on": "コウ",
   "kun": "ふ-る",
   "meaning": "降落",
-  "week": 6,
+  "week": 3,
   "parts": "阝+夅",
   "story": "从坡上走下来。",
   "words": [
@@ -4596,7 +4636,7 @@
   "on": "スイ",
   "kun": "ふ-く",
   "meaning": "吹",
-  "week": 2,
+  "week": 7,
   "parts": "口+欠",
   "story": "张口吹气。",
   "words": [
@@ -4613,7 +4653,7 @@
   "on": "チン",
   "kun": "しず-む",
   "meaning": "沉",
-  "week": 1,
+  "week": 2,
   "parts": "氵+冘",
   "story": "人沉入水中。",
   "words": [
@@ -4662,10 +4702,15 @@
   "on": "セキ",
   "kun": "つ-む",
   "meaning": "堆积",
-  "week": 3,
+  "week": 7,
   "parts": "禾+責",
   "story": "禾谷一捆捆堆起。",
   "words": [
+   {
+    "word": "見積書",
+    "reading": "みつもりしょ",
+    "meaning": "报价单"
+   },
    {
     "word": "見積もり",
     "reading": "みつもり",
@@ -4675,11 +4720,6 @@
     "word": "見積もる",
     "reading": "みつもる",
     "meaning": "估价"
-   },
-   {
-    "word": "修繕積立金",
-    "reading": "しゅうぜんつみたてきん",
-    "meaning": "维修基金"
    }
   ],
   "level": 3
@@ -4711,7 +4751,7 @@
   "on": "ショク",
   "kun": "う-える",
   "meaning": "种植",
-  "week": 2,
+  "week": 9,
   "parts": "木+直",
   "story": "把树直着种下。",
   "words": [
@@ -4733,7 +4773,7 @@
   "on": "シ",
   "kun": "か-う",
   "meaning": "饲养",
-  "week": 6,
+  "week": 2,
   "parts": "食+司",
   "story": "给动物喂食。",
   "words": [
@@ -4755,7 +4795,7 @@
   "on": "ヨウ",
   "kun": "ゆ-れる",
   "meaning": "摇",
-  "week": 3,
+  "week": 8,
   "parts": "扌+䍃",
   "story": "用手摇晃。",
   "words": [
@@ -4772,7 +4812,7 @@
   "on": "ゲキ",
   "kun": "はげ-しい",
   "meaning": "激烈",
-  "week": 1,
+  "week": 7,
   "parts": "氵+敫",
   "story": "水猛烈地拍打。",
   "words": [
@@ -4794,7 +4834,7 @@
   "on": "キ",
   "kun": "よろこ-ぶ",
   "meaning": "喜",
-  "week": 7,
+  "week": 1,
   "parts": "壴+口",
   "story": "敲鼓张口欢笑。",
   "words": [
@@ -4816,7 +4856,7 @@
   "on": "ヒ",
   "kun": "かな-しい",
   "meaning": "悲",
-  "week": 3,
+  "week": 5,
   "parts": "非+心",
   "story": "心里觉得\"不对\"——悲伤。",
   "words": [
@@ -4838,7 +4878,7 @@
   "on": "ド",
   "kun": "おこ-る",
   "meaning": "怒",
-  "week": 3,
+  "week": 7,
   "parts": "奴+心",
   "story": "被当奴隶，心里愤怒。",
   "words": [
@@ -4860,7 +4900,7 @@
   "on": "キョウ",
   "kun": "おどろ-く",
   "meaning": "惊",
-  "week": 3,
+  "week": 5,
   "parts": "敬+馬",
   "story": "马受惊。",
   "words": [
@@ -4877,7 +4917,7 @@
   "on": "キョウ",
   "kun": "おそ-れる",
   "meaning": "恐惧",
-  "week": 3,
+  "week": 7,
   "parts": "巩+心",
   "story": "心被抓住般害怕。",
   "words": [
@@ -4904,7 +4944,7 @@
   "on": "フ",
   "kun": "こわ-い",
   "meaning": "害怕",
-  "week": 7,
+  "week": 1,
   "parts": "忄+布",
   "story": "心里布满恐惧。",
   "words": [
@@ -4948,7 +4988,7 @@
   "on": "コウ",
   "kun": "-",
   "meaning": "兴趣；兴起",
-  "week": 1,
+  "week": 7,
   "parts": "舁+同",
   "story": "大家一起抬起来。",
   "words": [
@@ -4970,7 +5010,7 @@
   "on": "シュ",
   "kun": "おもむき",
   "meaning": "趣味",
-  "week": 1,
+  "week": 3,
   "parts": "走+取",
   "story": "跑去取喜欢的东西。",
   "words": [
@@ -5019,7 +5059,7 @@
   "on": "キュウ",
   "kun": "な-く",
   "meaning": "哭",
-  "week": 7,
+  "week": 1,
   "parts": "氵+立",
   "story": "站着流泪。",
   "words": [
@@ -5041,7 +5081,7 @@
   "on": "セイ",
   "kun": "-",
   "meaning": "性质",
-  "week": 2,
+  "week": 9,
   "parts": "忄+生",
   "story": "天生的心性。",
   "words": [
@@ -5068,7 +5108,7 @@
   "on": "カク",
   "kun": "-",
   "meaning": "格；规格",
-  "week": 1,
+  "week": 3,
   "parts": "木+各",
   "story": "各自的木格框。",
   "words": [
@@ -5095,7 +5135,7 @@
   "on": "ヘキ",
   "kun": "くせ",
   "meaning": "癖好",
-  "week": 7,
+  "week": 1,
   "parts": "疒+辟",
   "story": "像病一样改不掉。",
   "words": [
@@ -5112,7 +5152,7 @@
   "on": "ユウ",
   "kun": "いさ-む",
   "meaning": "勇",
-  "week": 8,
+  "week": 6,
   "parts": "甬+力",
   "story": "涌出力量。",
   "words": [
@@ -5146,7 +5186,7 @@
   "on": "ダン",
   "kun": "-",
   "meaning": "谈",
-  "week": 1,
+  "week": 3,
   "parts": "言+炎",
   "story": "围着火谈话。",
   "words": [
@@ -5173,7 +5213,7 @@
   "on": "キョ",
   "kun": "うそ",
   "meaning": "谎话",
-  "week": 1,
+  "week": 9,
   "parts": "口+虚",
   "story": "嘴里虚的东西。",
   "words": [
@@ -5190,7 +5230,7 @@
   "on": "ヒ",
   "kun": "ひ-める",
   "meaning": "秘密",
-  "week": 3,
+  "week": 7,
   "parts": "禾+必",
   "story": "必须藏起来的禾谷。",
   "words": [
@@ -5217,7 +5257,7 @@
   "on": "ミツ",
   "kun": "-",
   "meaning": "密",
-  "week": 2,
+  "week": 9,
   "parts": "宀+必+山",
   "story": "山中屋里必藏之物。",
   "words": [
@@ -5239,7 +5279,7 @@
   "on": "ク",
   "kun": "-",
   "meaning": "句",
-  "week": 6,
+  "week": 4,
   "parts": "勹+口",
   "story": "包起来的一段话。",
   "words": [
@@ -5261,7 +5301,7 @@
   "on": "アク",
   "kun": "わる-い",
   "meaning": "坏",
-  "week": 2,
+  "week": 9,
   "parts": "亜+心",
   "story": "心不正。",
   "words": [
@@ -5288,7 +5328,7 @@
   "on": "ケン",
   "kun": "-",
   "meaning": "喧哗",
-  "week": 7,
+  "week": 1,
   "parts": "口+宣",
   "story": "大声宣扬。",
   "words": [
@@ -5315,7 +5355,7 @@
   "on": "レン",
   "kun": "こい",
   "meaning": "恋爱",
-  "week": 4,
+  "week": 1,
   "parts": "亦+心",
   "story": "心一直挂念。",
   "words": [
@@ -5337,7 +5377,7 @@
   "on": "シツ",
   "kun": "しか-る",
   "meaning": "斥责",
-  "week": 1,
+  "week": 3,
   "parts": "口+七",
   "story": "张口训人。",
   "words": [
@@ -5359,7 +5399,7 @@
   "on": "ホウ",
   "kun": "ほ-める",
   "meaning": "夸奖",
-  "week": 1,
+  "week": 3,
   "parts": "衣+保",
   "story": "给人加衣保护——赞扬。",
   "words": [
@@ -5381,7 +5421,7 @@
   "on": "コン",
   "kun": "こま-る",
   "meaning": "困",
-  "week": 6,
+  "week": 2,
   "parts": "囗+木",
   "story": "树被围住长不了。",
   "words": [
@@ -5403,7 +5443,7 @@
   "on": "ノウ",
   "kun": "なや-む",
   "meaning": "烦恼",
-  "week": 2,
+  "week": 5,
   "parts": "忄+𡿺",
   "story": "头脑里乱成一团。",
   "words": [
@@ -5420,7 +5460,7 @@
   "on": "チ",
   "kun": "は-じる",
   "meaning": "耻",
-  "week": 6,
+  "week": 9,
   "parts": "耳+心",
   "story": "耳朵红到心里。",
   "words": [
@@ -5437,10 +5477,15 @@
   "on": "ホウ",
   "kun": "あ-きる",
   "meaning": "饱；腻",
-  "week": 6,
+  "week": 4,
   "parts": "食+包",
   "story": "吃得包不住了。",
   "words": [
+   {
+    "word": "飽和",
+    "reading": "ほうわ",
+    "meaning": "饱和"
+   },
    {
     "word": "飽きる",
     "reading": "あきる",
@@ -5454,7 +5499,7 @@
   "on": "テイ",
   "kun": "あきら-める",
   "meaning": "放弃",
-  "week": 7,
+  "week": 9,
   "parts": "言+帝",
   "story": "看清道理而放下。",
   "words": [
@@ -5471,7 +5516,7 @@
   "on": "チョウ",
   "kun": "は-る",
   "meaning": "张开",
-  "week": 1,
+  "week": 3,
   "parts": "弓+長",
   "story": "把弓拉长。",
   "words": [
@@ -5484,6 +5529,11 @@
     "word": "出張",
     "reading": "しゅっちょう",
     "meaning": "出差"
+   },
+   {
+    "word": "出張所",
+    "reading": "しゅっちょうじょ",
+    "meaning": "办事处；派出窗口"
    }
   ],
   "level": 3
@@ -5493,10 +5543,15 @@
   "on": "キン",
   "kun": "-",
   "meaning": "紧",
-  "week": 3,
+  "week": 6,
   "parts": "臤+糸",
   "story": "丝线拉紧。",
   "words": [
+   {
+    "word": "緊急連絡先",
+    "reading": "きんきゅうれんらくさき",
+    "meaning": "紧急联系人"
+   },
    {
     "word": "緊張",
     "reading": "きんちょう",
@@ -5510,7 +5565,7 @@
   "on": "ジャク",
   "kun": "さび-しい",
   "meaning": "寂寞",
-  "week": 7,
+  "week": 1,
   "parts": "宀+叔",
   "story": "屋里静悄悄。",
   "words": [
@@ -5527,7 +5582,7 @@
   "on": "ユウ",
   "kun": "やさ-しい",
   "meaning": "温柔；优秀",
-  "week": 7,
+  "week": 1,
   "parts": "亻+憂",
   "story": "为人担忧的人很温柔。",
   "words": [
@@ -5549,7 +5604,7 @@
   "on": "イ",
   "kun": "えら-い",
   "meaning": "伟大",
-  "week": 2,
+  "week": 7,
   "parts": "亻+韋",
   "story": "伟大的人。",
   "words": [
@@ -5566,7 +5621,7 @@
   "on": "セン",
   "kun": "うらや-む",
   "meaning": "羡慕",
-  "week": 1,
+  "week": 2,
   "parts": "𦍌+次",
   "story": "看着羊流口水。",
   "words": [
@@ -5605,7 +5660,7 @@
   "on": "シン",
   "kun": "おや",
   "meaning": "亲",
-  "week": 7,
+  "week": 1,
   "parts": "立+木+見",
   "story": "站在树上看孩子的父母。",
   "words": [
@@ -5632,7 +5687,7 @@
   "on": "チョク",
   "kun": "なお-す",
   "meaning": "直；修改",
-  "week": 1,
+  "week": 3,
   "parts": "十+目",
   "story": "十只眼睛看——正直。",
   "words": [
@@ -5659,7 +5714,7 @@
   "on": "ラン",
   "kun": "みだ-れる",
   "meaning": "乱",
-  "week": 2,
+  "week": 3,
   "parts": "舌+乚",
   "story": "乱了的线团。",
   "words": [
@@ -5681,7 +5736,7 @@
   "on": "ボウ",
   "kun": "あば-れる",
   "meaning": "暴",
-  "week": 7,
+  "week": 1,
   "parts": "日+共+水",
   "story": "太阳下晒东西被打翻。",
   "words": [
@@ -5703,7 +5758,7 @@
   "on": "コウ",
   "kun": "しあわ-せ",
   "meaning": "幸福",
-  "week": 1,
+  "week": 2,
   "parts": "象形",
   "story": "逃过刑具的幸运。",
   "words": [
@@ -5725,7 +5780,7 @@
   "on": "ム",
   "kun": "ゆめ",
   "meaning": "梦",
-  "week": 3,
+  "week": 4,
   "parts": "艹+罒+冖+夕",
   "story": "夜里闭眼看到的景象。",
   "words": [
@@ -5747,7 +5802,7 @@
   "on": "ヘン",
   "kun": "か-わる",
   "meaning": "变",
-  "week": 3,
+  "week": 7,
   "parts": "亦+夊",
   "story": "走着走着就变了。",
   "words": [
@@ -5759,7 +5814,7 @@
    {
     "word": "変わる",
     "reading": "かわる",
-    "meaning": "变化"
+    "meaning": "变化；变更"
    }
   ],
   "level": 3
@@ -5769,7 +5824,7 @@
   "on": "ケツ",
   "kun": "き-める",
   "meaning": "决定",
-  "week": 3,
+  "week": 7,
   "parts": "氵+夬",
   "story": "决开堤坝。",
   "words": [
@@ -5796,7 +5851,7 @@
   "on": "ゾウ",
   "kun": "ふ-える",
   "meaning": "增加",
-  "week": 8,
+  "week": 9,
   "parts": "土+曽",
   "story": "土越堆越多。",
   "words": [
@@ -5831,6 +5886,11 @@
     "word": "焼き加減",
     "reading": "やきかげん",
     "meaning": "烤的火候"
+   },
+   {
+    "word": "減免",
+    "reading": "げんめん",
+    "meaning": "减免"
    }
   ],
   "level": 3
@@ -5840,7 +5900,7 @@
   "on": "チョウ",
   "kun": "は-る",
   "meaning": "贴",
-  "week": 5,
+  "week": 2,
   "parts": "貝+占",
   "story": "把贝壳占位粘上。",
   "words": [
@@ -5857,7 +5917,7 @@
   "on": "カイ",
   "kun": "か-ける",
   "meaning": "挂",
-  "week": 4,
+  "week": 3,
   "parts": "扌+卦",
   "story": "用手挂起。",
   "words": [
@@ -5874,7 +5934,7 @@
   "on": "スウ",
   "kun": "かぞ-える",
   "meaning": "数",
-  "week": 1,
+  "week": 3,
   "parts": "米+女+攵",
   "story": "一粒粒米地数。",
   "words": [
@@ -5889,9 +5949,9 @@
     "meaning": "数学"
    },
    {
-    "word": "手数料",
-    "reading": "てすうりょう",
-    "meaning": "手续费"
+    "word": "通数",
+    "reading": "つうすう",
+    "meaning": "份数（文件/证明）"
    }
   ],
   "level": 3
@@ -5901,7 +5961,7 @@
   "on": "ヒ",
   "kun": "くら-べる",
   "meaning": "比较",
-  "week": 1,
+  "week": 3,
   "parts": "象形",
   "story": "两人并排比高低。",
   "words": [
@@ -5923,7 +5983,7 @@
   "on": "チョウ",
   "kun": "しら-べる",
   "meaning": "调查",
-  "week": 1,
+  "week": 3,
   "parts": "言+周",
   "story": "周全地问。",
   "words": [
@@ -5950,7 +6010,7 @@
   "on": "シャク",
   "kun": "か-りる",
   "meaning": "借",
-  "week": 6,
+  "week": 2,
   "parts": "亻+昔",
   "story": "向从前的人借。",
   "words": [
@@ -6004,7 +6064,7 @@
   "on": "ジュ",
   "kun": "う-ける",
   "meaning": "接受",
-  "week": 1,
+  "week": 3,
   "parts": "爫+冖+又",
   "story": "上面的手交，下面的手接。",
   "words": [
@@ -6031,7 +6091,7 @@
   "on": "ユウ",
   "kun": "さそ-う",
   "meaning": "邀请",
-  "week": 6,
+  "week": 2,
   "parts": "言+秀",
   "story": "用好话引诱。",
   "words": [
@@ -6053,7 +6113,7 @@
   "on": "ソク",
   "kun": "たば",
   "meaning": "束",
-  "week": 3,
+  "week": 7,
   "parts": "木+口",
   "story": "把木柴捆成一束。",
   "words": [
@@ -6075,7 +6135,7 @@
   "on": "セツ",
   "kun": "と-く",
   "meaning": "说明",
-  "week": 1,
+  "week": 3,
   "parts": "言+兑",
   "story": "用话解开。",
   "words": [
@@ -6102,7 +6162,7 @@
   "on": "ジン",
   "kun": "たず-ねる",
   "meaning": "询问",
-  "week": 4,
+  "week": 2,
   "parts": "彐+工+口+寸",
   "story": "伸手问询。",
   "words": [
@@ -6119,7 +6179,7 @@
   "on": "コ",
   "kun": "よ-ぶ",
   "meaning": "叫",
-  "week": 2,
+  "week": 9,
   "parts": "口+乎",
   "story": "张口呼喊。",
   "words": [
@@ -6134,9 +6194,9 @@
     "meaning": "呼吸"
    },
    {
-    "word": "呼び出し",
-    "reading": "よびだし",
-    "meaning": "广播寻人"
+    "word": "お呼び出し",
+    "reading": "およぶだし",
+    "meaning": "叫号；呼叫"
    }
   ],
   "level": 3
@@ -6146,7 +6206,7 @@
   "on": "タン",
   "kun": "さが-す",
   "meaning": "找",
-  "week": 1,
+  "week": 3,
   "parts": "扌+罙",
   "story": "手伸进深处找。",
   "words": [
@@ -6222,7 +6282,7 @@
   "on": "ダツ",
   "kun": "ぬ-ぐ",
   "meaning": "脱",
-  "week": 2,
+  "week": 9,
   "parts": "月+兑",
   "story": "从身体上脱下。",
   "words": [
@@ -6244,7 +6304,7 @@
   "on": "トウ",
   "kun": "あ-たる",
   "meaning": "中；当",
-  "week": 3,
+  "week": 7,
   "parts": "⺌+彐",
   "story": "正好对上。",
   "words": [
@@ -6271,19 +6331,24 @@
   "on": "オウ",
   "kun": "お-す",
   "meaning": "推",
-  "week": 7,
+  "week": 6,
   "parts": "扌+甲",
   "story": "用手按下。",
   "words": [
    {
+    "word": "押す",
+    "reading": "おす",
+    "meaning": "盖（章）；按"
+   },
+   {
+    "word": "押印",
+    "reading": "おういん",
+    "meaning": "盖章"
+   },
+   {
     "word": "押し入れ",
     "reading": "おしいれ",
     "meaning": "壁橱"
-   },
-   {
-    "word": "押し売り",
-    "reading": "おしうり",
-    "meaning": "强行推销"
    }
   ],
   "level": 3
@@ -6293,24 +6358,24 @@
   "on": "トウ",
   "kun": "な-げる",
   "meaning": "投",
-  "week": 2,
+  "week": 6,
   "parts": "扌+殳",
   "story": "用手扔出。",
   "words": [
    {
-    "word": "投薬",
-    "reading": "とうやく",
-    "meaning": "给药"
+    "word": "投票",
+    "reading": "とうひょう",
+    "meaning": "投票"
    },
    {
-    "word": "投与",
-    "reading": "とうよ",
-    "meaning": "投药；给药"
+    "word": "期日前投票",
+    "reading": "きじつぜんとうひょう",
+    "meaning": "提前投票"
    },
    {
-    "word": "不法投棄",
-    "reading": "ふほうとうき",
-    "meaning": "非法丢弃"
+    "word": "住民投票",
+    "reading": "じゅうみんとうひょう",
+    "meaning": "居民公投"
    }
   ],
   "level": 3
@@ -6342,7 +6407,7 @@
   "on": "イ",
   "kun": "-",
   "meaning": "以",
-  "week": 6,
+  "week": 2,
   "parts": "象形",
   "story": "以此为界。",
   "words": [
@@ -6364,7 +6429,7 @@
   "on": "ゼン",
   "kun": "まった-く",
   "meaning": "全",
-  "week": 2,
+  "week": 9,
   "parts": "人+王",
   "story": "人把玉护得完整。",
   "words": [
@@ -6391,7 +6456,7 @@
   "on": "ゼン",
   "kun": "-",
   "meaning": "然",
-  "week": 7,
+  "week": 3,
   "parts": "肰+灬",
   "story": "烤肉自然熟。",
   "words": [
@@ -6413,7 +6478,7 @@
   "on": "ヒツ",
   "kun": "かなら-ず",
   "meaning": "必定",
-  "week": 1,
+  "week": 3,
   "parts": "心+丿",
   "story": "心里刻下记号——一定。",
   "words": [
@@ -6421,6 +6486,11 @@
     "word": "必修",
     "reading": "ひっしゅう",
     "meaning": "必修"
+   },
+   {
+    "word": "必要",
+    "reading": "ひつよう",
+    "meaning": "必要"
    },
    {
     "word": "生活必需品",
@@ -6462,7 +6532,7 @@
   "on": "ジツ",
   "kun": "み",
   "meaning": "果实；实际",
-  "week": 7,
+  "week": 1,
   "parts": "宀+美形",
   "story": "屋里装满果实。",
   "words": [
@@ -6516,7 +6586,7 @@
   "on": "ゴ",
   "kun": "たが-い",
   "meaning": "互相",
-  "week": 6,
+  "week": 2,
   "parts": "象形",
   "story": "绞绳互相缠绕。",
   "words": [
@@ -6538,7 +6608,7 @@
   "on": "ジ",
   "kun": "つぎ",
   "meaning": "下一个",
-  "week": 3,
+  "week": 7,
   "parts": "冫+欠",
   "story": "一个接一个。",
   "words": [
@@ -6560,7 +6630,7 @@
   "on": "トツ",
   "kun": "つ-く",
   "meaning": "突然",
-  "week": 2,
+  "week": 6,
   "parts": "穴+犬",
   "story": "狗突然从洞里窜出。",
   "words": [
@@ -6577,10 +6647,15 @@
   "on": "グウ",
   "kun": "-",
   "meaning": "偶然；偶数",
-  "week": 7,
+  "week": 6,
   "parts": "亻+禺",
   "story": "人偶然相遇。",
   "words": [
+   {
+    "word": "配偶者",
+    "reading": "はいぐうしゃ",
+    "meaning": "配偶"
+   },
    {
     "word": "偶然",
     "reading": "ぐうぜん",
@@ -6594,7 +6669,7 @@
   "on": "ドウ",
   "kun": "おな-じ",
   "meaning": "相同",
-  "week": 7,
+  "week": 1,
   "parts": "冂+一+口",
   "story": "同一个口径。",
   "words": [
@@ -6621,19 +6696,24 @@
   "on": "レイ",
   "kun": "たと-える",
   "meaning": "例",
-  "week": 2,
+  "week": 6,
   "parts": "亻+列",
   "story": "列出来给人看的例子。",
   "words": [
    {
-    "word": "症例",
-    "reading": "しょうれい",
-    "meaning": "病例"
+    "word": "記入例",
+    "reading": "きにゅうれい",
+    "meaning": "填写范例"
    },
    {
-    "word": "恒例",
-    "reading": "こうれい",
-    "meaning": "惯例"
+    "word": "特例転出",
+    "reading": "とくれいてんしゅつ",
+    "meaning": "特例迁出（持个人编号卡免纸质证明）"
+   },
+   {
+    "word": "条例案",
+    "reading": "じょうれいあん",
+    "meaning": "条例草案"
    }
   ],
   "level": 3
@@ -6643,7 +6723,7 @@
   "on": "チョウ",
   "kun": "あさ",
   "meaning": "早上",
-  "week": 7,
+  "week": 1,
   "parts": "𠦝+月",
   "story": "月亮还在、太阳从草间升起。",
   "words": [
@@ -6653,14 +6733,14 @@
     "meaning": "每天早上"
    },
    {
-    "word": "朝食",
-    "reading": "ちょうしょく",
-    "meaning": "早饭"
+    "word": "朝寝坊",
+    "reading": "あさねぼう",
+    "meaning": "睡懒觉"
    },
    {
-    "word": "朝",
-    "reading": "あさ",
-    "meaning": "早上"
+    "word": "朝ごはん",
+    "reading": "あさごはん",
+    "meaning": "早饭"
    }
   ],
   "level": 3
@@ -6697,7 +6777,7 @@
   "on": "シュウ",
   "kun": "-",
   "meaning": "周",
-  "week": 3,
+  "week": 7,
   "parts": "辶+周",
   "story": "走一圈——一周。",
   "words": [
@@ -6719,24 +6799,24 @@
   "on": "マツ",
   "kun": "すえ",
   "meaning": "末",
-  "week": 1,
+  "week": 6,
   "parts": "木+一",
   "story": "树梢的末端。",
   "words": [
    {
-    "word": "期末",
-    "reading": "きまつ",
-    "meaning": "期末"
+    "word": "年末年始",
+    "reading": "ねんまつねんし",
+    "meaning": "岁末年初"
+   },
+   {
+    "word": "年末調整",
+    "reading": "ねんまつちょうせい",
+    "meaning": "年底税务结算（年末调整）"
    },
    {
     "word": "端末",
     "reading": "たんまつ",
     "meaning": "终端机"
-   },
-   {
-    "word": "末っ子",
-    "reading": "すえっこ",
-    "meaning": "老幺"
    }
   ],
   "level": 3
@@ -6746,7 +6826,7 @@
   "on": "セキ",
   "kun": "ゆう",
   "meaning": "傍晚",
-  "week": 7,
+  "week": 1,
   "parts": "象形",
   "story": "半个月亮。",
   "words": [
@@ -6768,7 +6848,7 @@
   "on": "チュウ",
   "kun": "ひる",
   "meaning": "白天；中午",
-  "week": 1,
+  "week": 3,
   "parts": "尺+旦",
   "story": "太阳当头。",
   "words": [
@@ -6776,6 +6856,11 @@
     "word": "昼ご飯",
     "reading": "ひるごはん",
     "meaning": "午饭"
+   },
+   {
+    "word": "昼休み",
+    "reading": "ひるやすみ",
+    "meaning": "午休"
    },
    {
     "word": "昼寝",
@@ -6790,7 +6875,7 @@
   "on": "コウ",
   "kun": "ひろ-い",
   "meaning": "宽",
-  "week": 6,
+  "week": 2,
   "parts": "广+厶",
   "story": "宽敞的屋子。",
   "words": [
@@ -6800,9 +6885,9 @@
     "meaning": "宽敞"
    },
    {
-    "word": "広告",
-    "reading": "こうこく",
-    "meaning": "广告"
+    "word": "広報誌",
+    "reading": "こうほうし",
+    "meaning": "政府宣传刊物；公报"
    }
   ],
   "level": 3
@@ -6856,7 +6941,7 @@
   "on": "タイ",
   "kun": "ふと-い",
   "meaning": "粗；胖",
-  "week": 2,
+  "week": 9,
   "parts": "大+丶",
   "story": "比大还多一点。",
   "words": [
@@ -6866,9 +6951,9 @@
     "meaning": "胖"
    },
    {
-    "word": "太い",
-    "reading": "ふとい",
-    "meaning": "粗"
+    "word": "太枠",
+    "reading": "ふとわく",
+    "meaning": "粗框（表格中的填写框）"
    }
   ],
   "level": 3
@@ -6888,9 +6973,9 @@
     "meaning": "零碎；零钱"
    },
    {
-    "word": "細い",
-    "reading": "ほそい",
-    "meaning": "细"
+    "word": "細則",
+    "reading": "さいそく",
+    "meaning": "细则"
    }
   ],
   "level": 3
@@ -6927,7 +7012,7 @@
   "on": "セン",
   "kun": "あさ-い",
   "meaning": "浅",
-  "week": 6,
+  "week": 2,
   "parts": "氵+戋",
   "story": "水少很浅。",
   "words": [
@@ -6954,6 +7039,11 @@
     "meaning": "浓厚"
    },
    {
+    "word": "厚生年金",
+    "reading": "こうせいねんきん",
+    "meaning": "厚生年金（职工养老保险）"
+   },
+   {
     "word": "ご厚意",
     "reading": "ごこうい",
     "meaning": "厚意"
@@ -6966,7 +7056,7 @@
   "on": "ガン",
   "kun": "まる-い",
   "meaning": "圆",
-  "week": 1,
+  "week": 3,
   "parts": "象形",
   "story": "弯曲成圆。",
   "words": [
@@ -7020,9 +7110,14 @@
     "meaning": "美食"
    },
    {
-    "word": "褒美",
-    "reading": "ほうび",
-    "meaning": "奖赏"
+    "word": "美食家",
+    "reading": "びしょくか",
+    "meaning": "美食家"
+   },
+   {
+    "word": "美術館",
+    "reading": "びじゅつかん",
+    "meaning": "美术馆"
    }
   ],
   "level": 3
@@ -7032,24 +7127,24 @@
   "on": "ヨウ",
   "kun": "い-る",
   "meaning": "要",
-  "week": 1,
+  "week": 6,
   "parts": "覀+女",
   "story": "女子叉腰——重要。",
   "words": [
    {
-    "word": "要約",
-    "reading": "ようやく",
-    "meaning": "概要；摘要"
+    "word": "必要",
+    "reading": "ひつよう",
+    "meaning": "必要"
    },
    {
-    "word": "紀要",
-    "reading": "きよう",
-    "meaning": "学报"
+    "word": "要介護認定",
+    "reading": "ようかいごにんてい",
+    "meaning": "护理需求认定"
    },
    {
-    "word": "需要",
-    "reading": "じゅよう",
-    "meaning": "需求"
+    "word": "要綱",
+    "reading": "ようこう",
+    "meaning": "纲要；要纲"
    }
   ],
   "level": 3
@@ -7059,7 +7154,7 @@
   "on": "フク",
   "kun": "-",
   "meaning": "复",
-  "week": 8,
+  "week": 7,
   "parts": "衤+复",
   "story": "衣服一层又一层。",
   "words": [
@@ -7076,7 +7171,7 @@
   "on": "ユウ",
   "kun": "あ-る",
   "meaning": "有",
-  "week": 3,
+  "week": 7,
   "parts": "𠂇+月",
   "story": "手里拿着肉。",
   "words": [
@@ -7086,14 +7181,14 @@
     "meaning": "带薪（假）"
    },
    {
+    "word": "有給休暇",
+    "reading": "ゆうきゅうきゅうか",
+    "meaning": "带薪休假"
+   },
+   {
     "word": "有名",
     "reading": "ゆうめい",
     "meaning": "有名"
-   },
-   {
-    "word": "有料",
-    "reading": "ゆうりょう",
-    "meaning": "收费"
    }
   ],
   "level": 3
@@ -7103,7 +7198,7 @@
   "on": "ハ",
   "kun": "-",
   "meaning": "派",
-  "week": 3,
+  "week": 7,
   "parts": "氵+𠂢",
   "story": "水的分支。",
   "words": [
@@ -7125,7 +7220,7 @@
   "on": "ソ",
   "kun": "-",
   "meaning": "素；朴素",
-  "week": 1,
+  "week": 3,
   "parts": "龶+糸",
   "story": "原色的丝。",
   "words": [
@@ -7138,6 +7233,11 @@
     "word": "素材",
     "reading": "そざい",
     "meaning": "材质"
+   },
+   {
+    "word": "簡素化",
+    "reading": "かんそか",
+    "meaning": "简化"
    }
   ],
   "level": 3
@@ -7147,7 +7247,7 @@
   "on": "テキ",
   "kun": "かたき",
   "meaning": "敌",
-  "week": 6,
+  "week": 9,
   "parts": "啇+攵",
   "story": "敌人。",
   "words": [
@@ -7169,7 +7269,7 @@
   "on": "ヨウ",
   "kun": "さま",
   "meaning": "样子",
-  "week": 3,
+  "week": 7,
   "parts": "木+羕",
   "story": "木的样式。",
   "words": [
@@ -7196,7 +7296,7 @@
   "on": "カ",
   "kun": "ひま",
   "meaning": "空闲",
-  "week": 3,
+  "week": 7,
   "parts": "日+叚",
   "story": "空出的日子。",
   "words": [
@@ -7211,9 +7311,9 @@
     "meaning": "休假"
    },
    {
-    "word": "育児休暇",
-    "reading": "いくじきゅうか",
-    "meaning": "育儿假"
+    "word": "有給休暇",
+    "reading": "ゆうきゅうきゅうか",
+    "meaning": "带薪休假"
    }
   ],
   "level": 3
@@ -7245,7 +7345,7 @@
   "on": "カン",
   "kun": "-",
   "meaning": "完",
-  "week": 2,
+  "week": 9,
   "parts": "宀+元",
   "story": "屋子造完。",
   "words": [
@@ -7258,6 +7358,11 @@
     "word": "完売",
     "reading": "かんばい",
     "meaning": "售罄"
+   },
+   {
+    "word": "完遂",
+    "reading": "かんすい",
+    "meaning": "彻底完成；贯彻到底"
    }
   ],
   "level": 3
@@ -7294,7 +7399,7 @@
   "on": "ボウ",
   "kun": "-",
   "meaning": "帽子",
-  "week": 7,
+  "week": 1,
   "parts": "巾+冒",
   "story": "盖在头上的巾。",
   "words": [
@@ -7311,19 +7416,24 @@
   "on": "ガン",
   "kun": "め",
   "meaning": "眼",
-  "week": 2,
+  "week": 8,
   "parts": "目+艮",
   "story": "眼睛。",
   "words": [
    {
-    "word": "眼科",
-    "reading": "がんか",
-    "meaning": "眼科"
-   },
-   {
     "word": "眼鏡",
     "reading": "めがね",
     "meaning": "眼镜"
+   },
+   {
+    "word": "眼識",
+    "reading": "がんしき",
+    "meaning": "眼力；鉴赏力"
+   },
+   {
+    "word": "審美眼",
+    "reading": "しんびがん",
+    "meaning": "审美眼光；鉴赏力"
    }
   ],
   "level": 3
@@ -7372,7 +7482,7 @@
   "on": "ヘイ",
   "kun": "がら",
   "meaning": "花纹；柄",
-  "week": 6,
+  "week": 2,
   "parts": "木+丙",
   "story": "木柄。",
   "words": [
@@ -7382,14 +7492,14 @@
     "meaning": "人品"
    },
    {
+    "word": "続柄",
+    "reading": "つづきがら",
+    "meaning": "与户主的关系（亲属关系）"
+   },
+   {
     "word": "柄",
     "reading": "がら",
     "meaning": "花纹"
-   },
-   {
-    "word": "家柄",
-    "reading": "いえがら",
-    "meaning": "门第"
    }
   ],
   "level": 3
@@ -7399,7 +7509,7 @@
   "on": "ケイ",
   "kun": "かたち",
   "meaning": "形状",
-  "week": 2,
+  "week": 9,
   "parts": "开+彡",
   "story": "有花纹的样子。",
   "words": [
@@ -7426,7 +7536,7 @@
   "on": "バイ",
   "kun": "-",
   "meaning": "倍",
-  "week": 1,
+  "week": 3,
   "parts": "亻+咅",
   "story": "人数翻倍。",
   "words": [
@@ -7448,7 +7558,7 @@
   "on": "ショ",
   "kun": "はじ-め",
   "meaning": "初",
-  "week": 2,
+  "week": 9,
   "parts": "衤+刀",
   "story": "用刀裁衣是第一步。",
   "words": [
@@ -7475,7 +7585,7 @@
   "on": "ヨウ",
   "kun": "-",
   "meaning": "容纳",
-  "week": 2,
+  "week": 9,
   "parts": "宀+谷",
   "story": "屋子像山谷般容纳。",
   "words": [
@@ -7529,7 +7639,7 @@
   "on": "カン",
   "kun": "な-れる",
   "meaning": "习惯",
-  "week": 7,
+  "week": 1,
   "parts": "忄+貫",
   "story": "心里贯通了。",
   "words": [
@@ -7573,19 +7683,24 @@
   "on": "ゲン",
   "kun": "あらわ-れる",
   "meaning": "现",
-  "week": 4,
+  "week": 6,
   "parts": "王+見",
   "story": "玉的光泽显现。",
   "words": [
    {
+    "word": "現住所",
+    "reading": "げんじゅうしょ",
+    "meaning": "现住址"
+   },
+   {
+    "word": "現金払い",
+    "reading": "げんきんばらい",
+    "meaning": "现金支付"
+   },
+   {
     "word": "現金",
     "reading": "げんきん",
     "meaning": "现金"
-   },
-   {
-    "word": "現在",
-    "reading": "げんざい",
-    "meaning": "现在"
    }
   ],
   "level": 3
@@ -7595,7 +7710,7 @@
   "on": "タン",
   "kun": "-",
   "meaning": "诞生",
-  "week": 7,
+  "week": 1,
   "parts": "言+延",
   "story": "延续的话——诞生。",
   "words": [
@@ -7612,7 +7727,7 @@
   "on": "カ",
   "kun": "うた",
   "meaning": "歌",
-  "week": 7,
+  "week": 1,
   "parts": "哥+欠",
   "story": "张口唱歌。",
   "words": [
@@ -7634,7 +7749,7 @@
   "on": "カイ",
   "kun": "え",
   "meaning": "画",
-  "week": 7,
+  "week": 1,
   "parts": "糸+会",
   "story": "丝线会合成的图。",
   "words": [
@@ -7651,7 +7766,7 @@
   "on": "ショウ",
   "kun": "か-つ",
   "meaning": "胜",
-  "week": 6,
+  "week": 1,
   "parts": "月+券+力",
   "story": "用力获胜。",
   "words": [
@@ -7673,7 +7788,7 @@
   "on": "フ",
   "kun": "ま-ける",
   "meaning": "输",
-  "week": 2,
+  "week": 9,
   "parts": "⺈+貝",
   "story": "背着债务——输。",
   "words": [
@@ -7705,14 +7820,14 @@
     "meaning": "找零"
    },
    {
+    "word": "釣り",
+    "reading": "つり",
+    "meaning": "找零"
+   },
+   {
     "word": "釣り銭",
     "reading": "つりせん",
     "meaning": "找零用钱"
-   },
-   {
-    "word": "釣り銭切れ",
-    "reading": "つりせんぎれ",
-    "meaning": "找零用尽"
    }
   ],
   "level": 3
@@ -7722,7 +7837,7 @@
   "on": "エイ",
   "kun": "およ-ぐ",
   "meaning": "游泳",
-  "week": 4,
+  "week": 1,
   "parts": "氵+永",
   "story": "在水里长久地游。",
   "words": [
@@ -7766,7 +7881,7 @@
   "on": "ユウ",
   "kun": "あそ-ぶ",
   "meaning": "玩",
-  "week": 6,
+  "week": 2,
   "parts": "辶+斿",
   "story": "到处走着玩。",
   "words": [
@@ -7788,7 +7903,7 @@
   "on": "ダン",
   "kun": "ひ-く",
   "meaning": "弹",
-  "week": 7,
+  "week": 2,
   "parts": "弓+単",
   "story": "拉弓弹出。",
   "words": [
@@ -7805,7 +7920,7 @@
   "on": "サツ",
   "kun": "と-る",
   "meaning": "拍摄",
-  "week": 7,
+  "week": 8,
   "parts": "扌+最",
   "story": "用手抓住最好的瞬间。",
   "words": [
@@ -7822,7 +7937,7 @@
   "on": "ケイ",
   "kun": "ちぎ-る",
   "meaning": "契约",
-  "week": 3,
+  "week": 7,
   "parts": "大+刀+丰",
   "story": "在大木牌上用刀刻下记号——就是“契约”。",
   "words": [
@@ -7835,6 +7950,11 @@
     "word": "契約書",
     "reading": "けいやくしょ",
     "meaning": "合同书"
+   },
+   {
+    "word": "随意契約",
+    "reading": "ずいいけいやく",
+    "meaning": "协议合同（非招标直接签约）"
    }
   ],
   "level": 2
@@ -7844,7 +7964,7 @@
   "on": "チン",
   "kun": "",
   "meaning": "租金；工钱",
-  "week": 6,
+  "week": 2,
   "parts": "任+貝",
   "story": "任用别人要付“贝”（钱）——工钱、租金。",
   "words": [
@@ -7866,19 +7986,24 @@
   "on": "カイ",
   "kun": "とど-く・とど-ける",
   "meaning": "送到；申报",
-  "week": 3,
+  "week": 6,
   "parts": "尸+由",
   "story": "东西从屋（尸）里出来送到——“届”。",
   "words": [
    {
-    "word": "届ける",
-    "reading": "とどける",
-    "meaning": "送到"
+    "word": "届出",
+    "reading": "とどけで",
+    "meaning": "申报；登记"
    },
    {
-    "word": "届く",
-    "reading": "とどく",
-    "meaning": "送达"
+    "word": "転入届",
+    "reading": "てんにゅうとどけ",
+    "meaning": "迁入申报"
+   },
+   {
+    "word": "転出届",
+    "reading": "てんしゅつとどけ",
+    "meaning": "迁出申报"
    }
   ],
   "level": 2
@@ -7888,7 +8013,7 @@
   "on": "リン",
   "kun": "となり",
   "meaning": "邻居",
-  "week": 6,
+  "week": 2,
   "parts": "阝+米+舛",
   "story": "村落（阝）里挨着的人家——邻居。",
   "words": [
@@ -7915,7 +8040,7 @@
   "on": "ソウ",
   "kun": "さわ-ぐ",
   "meaning": "吵闹",
-  "week": 6,
+  "week": 2,
   "parts": "馬+蚤",
   "story": "马被跳蚤咬了乱跳——吵闹。",
   "words": [
@@ -7925,14 +8050,14 @@
     "meaning": "噪音"
    },
    {
+    "word": "騒がしい",
+    "reading": "さわがしい",
+    "meaning": "吵闹；喧嚣"
+   },
+   {
     "word": "物騒",
     "reading": "ぶっそう",
     "meaning": "不太平"
-   },
-   {
-    "word": "騒ぐ",
-    "reading": "さわぐ",
-    "meaning": "吵闹"
    }
   ],
   "level": 2
@@ -7942,7 +8067,7 @@
   "on": "ヘン",
   "kun": "かた",
   "meaning": "一片；单方",
-  "week": 7,
+  "week": 1,
   "parts": "片",
   "story": "木头劈开的一半——“片”。",
   "words": [
@@ -7964,24 +8089,24 @@
   "on": "シュウ",
   "kun": "おさ-める",
   "meaning": "收",
-  "week": 3,
+  "week": 6,
   "parts": "丩+又",
   "story": "用手（又）收拢——收。",
   "words": [
    {
-    "word": "収益",
-    "reading": "しゅうえき",
-    "meaning": "收益"
+    "word": "領収",
+    "reading": "りょうしゅう",
+    "meaning": "收讫；收款"
    },
    {
-    "word": "買収",
-    "reading": "ばいしゅう",
-    "meaning": "收购"
+    "word": "ゴミ収集",
+    "reading": "ごみしゅうしゅう",
+    "meaning": "垃圾收运"
    },
    {
-    "word": "ご査収",
-    "reading": "ごさしゅう",
-    "meaning": "请查收"
+    "word": "特別徴収",
+    "reading": "とくべつちょうしゅう",
+    "meaning": "代扣代缴（公司从工资扣住民税）"
    }
   ],
   "level": 2
@@ -7991,24 +8116,24 @@
   "on": "ノウ・ナッ",
   "kun": "おさ-める",
   "meaning": "缴纳；收纳",
-  "week": 3,
+  "week": 6,
   "parts": "糸+内",
   "story": "把丝放进里面——收纳、缴纳。",
   "words": [
    {
-    "word": "納品",
-    "reading": "のうひん",
-    "meaning": "交货"
+    "word": "納税",
+    "reading": "のうぜい",
+    "meaning": "纳税"
    },
    {
-    "word": "納期",
-    "reading": "のうき",
-    "meaning": "交货期"
+    "word": "納税義務",
+    "reading": "のうぜいぎむ",
+    "meaning": "纳税义务"
    },
    {
-    "word": "収納",
-    "reading": "しゅうのう",
-    "meaning": "收纳"
+    "word": "納付書",
+    "reading": "のうふしょ",
+    "meaning": "缴款书"
    }
   ],
   "level": 2
@@ -8040,7 +8165,7 @@
   "on": "ホウ",
   "kun": "だ-く・かか-える",
   "meaning": "抱",
-  "week": 2,
+  "week": 3,
   "parts": "扌+包",
   "story": "用手包住——抱。",
   "words": [
@@ -8062,7 +8187,7 @@
   "on": "ボ",
   "kun": "く-れる・く-らす",
   "meaning": "日暮；生活",
-  "week": 6,
+  "week": 2,
   "parts": "莫+日",
   "story": "太阳落到草丛下——日暮。",
   "words": [
@@ -8111,7 +8236,7 @@
   "on": "ショク",
   "kun": "",
   "meaning": "职务",
-  "week": 3,
+  "week": 7,
   "parts": "耳+音+戈",
   "story": "耳听声音、手执戈守岗——职务。",
   "words": [
@@ -8138,7 +8263,7 @@
   "on": "サイ",
   "kun": "と-る",
   "meaning": "采；取",
-  "week": 3,
+  "week": 7,
   "parts": "扌+采",
   "story": "用手摘取——采用。",
   "words": [
@@ -8165,7 +8290,7 @@
   "on": "リョウ",
   "kun": "",
   "meaning": "同事",
-  "week": 3,
+  "week": 7,
   "parts": "亻+尞",
   "story": "一起做事的人——同僚。",
   "words": [
@@ -8187,7 +8312,7 @@
   "on": "キ",
   "kun": "くわだ-てる",
   "meaning": "企划",
-  "week": 3,
+  "week": 7,
   "parts": "人+止",
   "story": "人踮脚（止）眺望——企图、企划。",
   "words": [
@@ -8214,7 +8339,7 @@
   "on": "サン",
   "kun": "",
   "meaning": "计算",
-  "week": 3,
+  "week": 7,
   "parts": "竹+目+廾",
   "story": "用竹筹计数——计算。",
   "words": [
@@ -8241,7 +8366,7 @@
   "on": "テイ",
   "kun": "し-める",
   "meaning": "系紧；截止",
-  "week": 1,
+  "week": 3,
   "parts": "糸+帝",
   "story": "用丝系紧——截止。",
   "words": [
@@ -8268,7 +8393,7 @@
   "on": "セキ",
   "kun": "",
   "meaning": "功绩",
-  "week": 1,
+  "week": 3,
   "parts": "糸+責",
   "story": "纺丝要负责——成绩。",
   "words": [
@@ -8290,7 +8415,7 @@
   "on": "ム",
   "kun": "つと-める",
   "meaning": "事务",
-  "week": 3,
+  "week": 7,
   "parts": "矛+攵+力",
   "story": "拿矛出力做事——任务。",
   "words": [
@@ -8317,7 +8442,7 @@
   "on": "キン",
   "kun": "つと-める",
   "meaning": "勤务",
-  "week": 3,
+  "week": 7,
   "parts": "堇+力",
   "story": "出力工作——勤务。",
   "words": [
@@ -8344,7 +8469,7 @@
   "on": "ニン",
   "kun": "まか-せる",
   "meaning": "任",
-  "week": 3,
+  "week": 7,
   "parts": "亻+壬",
   "story": "把担子交给人——任务。",
   "words": [
@@ -8376,19 +8501,19 @@
   "story": "用手提起——提出。",
   "words": [
    {
-    "word": "提案",
-    "reading": "ていあん",
-    "meaning": "提案"
-   },
-   {
-    "word": "提携",
-    "reading": "ていけい",
-    "meaning": "合作"
-   },
-   {
     "word": "提出",
     "reading": "ていしゅつ",
     "meaning": "提交"
+   },
+   {
+    "word": "提出物",
+    "reading": "ていしゅつぶつ",
+    "meaning": "需要提交的作业/材料"
+   },
+   {
+    "word": "提出先",
+    "reading": "ていしゅつさき",
+    "meaning": "提交对象；提交单位"
    }
   ],
   "level": 2
@@ -8398,24 +8523,24 @@
   "on": "コウ",
   "kun": "き-く",
   "meaning": "效",
-  "week": 2,
+  "week": 6,
   "parts": "交+力",
   "story": "交出力量——有效。",
   "words": [
    {
-    "word": "効く",
-    "reading": "きく",
+    "word": "有効",
+    "reading": "ゆうこう",
     "meaning": "有效"
    },
    {
-    "word": "効果",
-    "reading": "こうか",
-    "meaning": "效果"
+    "word": "無効",
+    "reading": "むこう",
+    "meaning": "无效"
    },
    {
-    "word": "効率",
-    "reading": "こうりつ",
-    "meaning": "效率"
+    "word": "有効期限",
+    "reading": "ゆうこうきげん",
+    "meaning": "有效期"
    }
   ],
   "level": 2
@@ -8479,7 +8604,7 @@
   "on": "ヒ",
   "kun": "つい-やす",
   "meaning": "费用",
-  "week": 7,
+  "week": 1,
   "parts": "弗+貝",
   "story": "花出去的钱——费用。",
   "words": [
@@ -8533,7 +8658,7 @@
   "on": "エキ",
   "kun": "",
   "meaning": "利益",
-  "week": 3,
+  "week": 7,
   "parts": "八+一+皿",
   "story": "水从皿里满出来——利益。",
   "words": [
@@ -8546,6 +8671,11 @@
     "word": "収益",
     "reading": "しゅうえき",
     "meaning": "收益"
+   },
+   {
+    "word": "公益性",
+    "reading": "こうえきせい",
+    "meaning": "公益性"
    }
   ],
   "level": 2
@@ -8555,7 +8685,7 @@
   "on": "ソン",
   "kun": "そこ-なう",
   "meaning": "损失",
-  "week": 3,
+  "week": 7,
   "parts": "扌+員",
   "story": "手里的东西减少——损失。",
   "words": [
@@ -8631,24 +8761,24 @@
   "on": "シ",
   "kun": "ささ-える",
   "meaning": "支撑；支付",
-  "week": 3,
+  "week": 6,
   "parts": "十+又",
   "story": "手拿枝条——支撑。",
   "words": [
    {
+    "word": "支給",
+    "reading": "しきゅう",
+    "meaning": "发放；支付（津贴等）"
+   },
+   {
+    "word": "支所",
+    "reading": "ししょ",
+    "meaning": "分所；支所"
+   },
+   {
     "word": "支社",
     "reading": "ししゃ",
     "meaning": "分公司"
-   },
-   {
-    "word": "支払い",
-    "reading": "しはらい",
-    "meaning": "支付"
-   },
-   {
-    "word": "支える",
-    "reading": "ささえる",
-    "meaning": "支撑"
    }
   ],
   "level": 2
@@ -8658,7 +8788,7 @@
   "on": "セン",
   "kun": "",
   "meaning": "宣传",
-  "week": 4,
+  "week": 6,
   "parts": "宀+亘",
   "story": "在屋里大声宣告——宣传。",
   "words": [
@@ -8680,7 +8810,7 @@
   "on": "ヒョウ",
   "kun": "",
   "meaning": "评论",
-  "week": 1,
+  "week": 3,
   "parts": "言+平",
   "story": "用话公平地说——评论。",
   "words": [
@@ -8729,7 +8859,7 @@
   "on": "ショウ",
   "kun": "",
   "meaning": "症状",
-  "week": 2,
+  "week": 9,
   "parts": "疒+正",
   "story": "病（疒）表现出来的样子——症状。",
   "words": [
@@ -8756,7 +8886,7 @@
   "on": "シン",
   "kun": "み-る",
   "meaning": "诊",
-  "week": 2,
+  "week": 9,
   "parts": "言+㐱",
   "story": "医生边问边看——诊。",
   "words": [
@@ -8783,7 +8913,7 @@
   "on": "リョウ",
   "kun": "",
   "meaning": "治疗",
-  "week": 2,
+  "week": 9,
   "parts": "疒+尞",
   "story": "治疗疾病——疗。",
   "words": [
@@ -8793,14 +8923,14 @@
     "meaning": "治疗"
    },
    {
+    "word": "夜間診療",
+    "reading": "やかんしんりょう",
+    "meaning": "夜间门诊"
+   },
+   {
     "word": "診療",
     "reading": "しんりょう",
     "meaning": "诊疗"
-   },
-   {
-    "word": "療養",
-    "reading": "りょうよう",
-    "meaning": "疗养"
    }
   ],
   "level": 2
@@ -8810,7 +8940,7 @@
   "on": "カン",
   "kun": "わずら-う",
   "meaning": "患病",
-  "week": 2,
+  "week": 9,
   "parts": "串+心",
   "story": "心里像串着东西——忧患、患病。",
   "words": [
@@ -8837,7 +8967,7 @@
   "on": "ヒ",
   "kun": "つか-れる",
   "meaning": "疲劳",
-  "week": 3,
+  "week": 7,
   "parts": "疒+皮",
   "story": "皮肤都显出病态——疲劳。",
   "words": [
@@ -8859,7 +8989,7 @@
   "on": "ミン",
   "kun": "ねむ-る",
   "meaning": "睡眠",
-  "week": 2,
+  "week": 9,
   "parts": "目+民",
   "story": "闭上眼睛——睡眠。",
   "words": [
@@ -8881,7 +9011,7 @@
   "on": "ボウ",
   "kun": "ふせ-ぐ",
   "meaning": "防",
-  "week": 6,
+  "week": 2,
   "parts": "阝+方",
   "story": "用土堤（阝）挡住——防。",
   "words": [
@@ -8908,7 +9038,7 @@
   "on": "フク",
   "kun": "",
   "meaning": "恢复；往返",
-  "week": 1,
+  "week": 3,
   "parts": "彳+复",
   "story": "走回去——恢复。",
   "words": [
@@ -8930,7 +9060,7 @@
   "on": "ツウ",
   "kun": "いた-い",
   "meaning": "痛",
-  "week": 2,
+  "week": 9,
   "parts": "疒+甬",
   "story": "病痛通遍全身——痛。",
   "words": [
@@ -8957,7 +9087,7 @@
   "on": "エイ",
   "kun": "さか-える",
   "meaning": "繁荣；营养",
-  "week": 2,
+  "week": 9,
   "parts": "⺍+木",
   "story": "树上开满花——繁荣。",
   "words": [
@@ -8979,7 +9109,7 @@
   "on": "ヨウ",
   "kun": "やしな-う",
   "meaning": "养",
-  "week": 2,
+  "week": 9,
   "parts": "羊+食",
   "story": "吃羊肉滋养——养。",
   "words": [
@@ -9006,7 +9136,7 @@
   "on": "コウ",
   "kun": "",
   "meaning": "健康",
-  "week": 2,
+  "week": 9,
   "parts": "广+隶",
   "story": "屋里平安——康。",
   "words": [
@@ -9019,6 +9149,11 @@
     "word": "健康診断",
     "reading": "けんこうしんだん",
     "meaning": "体检"
+   },
+   {
+    "word": "国民健康保険",
+    "reading": "こくみんけんこうほけん",
+    "meaning": "国民健康保险"
    }
   ],
   "level": 2
@@ -9028,24 +9163,24 @@
   "on": "シン",
   "kun": "もう-す",
   "meaning": "申请；说（谦）",
-  "week": 1,
+  "week": 6,
   "parts": "申",
   "story": "闪电伸展——申述。",
   "words": [
    {
-    "word": "申し込む",
-    "reading": "もうしこむ",
-    "meaning": "申请；报名"
+    "word": "申請",
+    "reading": "しんせい",
+    "meaning": "申请"
    },
    {
-    "word": "内申書",
-    "reading": "ないしんしょ",
-    "meaning": "学校评语表"
+    "word": "申請書",
+    "reading": "しんせいしょ",
+    "meaning": "申请表"
    },
    {
-    "word": "申し訳ない",
-    "reading": "もうしわけない",
-    "meaning": "非常抱歉"
+    "word": "申込書",
+    "reading": "もうしこみしょ",
+    "meaning": "申请表；报名表"
    }
   ],
   "level": 2
@@ -9055,19 +9190,24 @@
   "on": "セイ",
   "kun": "こ-う・う-ける",
   "meaning": "请求",
-  "week": 3,
+  "week": 6,
   "parts": "言+青",
   "story": "用话请求——请。",
   "words": [
    {
-    "word": "請求書",
-    "reading": "せいきゅうしょ",
-    "meaning": "账单；请款单"
-   },
-   {
     "word": "申請",
     "reading": "しんせい",
     "meaning": "申请"
+   },
+   {
+    "word": "申請書",
+    "reading": "しんせいしょ",
+    "meaning": "申请表"
+   },
+   {
+    "word": "郵送申請",
+    "reading": "ゆうそうしんせい",
+    "meaning": "邮寄申请"
    }
   ],
   "level": 2
@@ -9077,7 +9217,7 @@
   "on": "ルイ",
   "kun": "",
   "meaning": "种类",
-  "week": 3,
+  "week": 7,
   "parts": "米+頁+犬",
   "story": "把相似的东西归在一起——类。",
   "words": [
@@ -9104,24 +9244,24 @@
   "on": "ショウ",
   "kun": "",
   "meaning": "证明",
-  "week": 1,
+  "week": 6,
   "parts": "言+正",
   "story": "说的话正确——证明。",
   "words": [
    {
-    "word": "学生証",
-    "reading": "がくせいしょう",
-    "meaning": "学生证"
+    "word": "印鑑証明",
+    "reading": "いんかんしょうめい",
+    "meaning": "印章证明"
    },
    {
-    "word": "検証",
-    "reading": "けんしょう",
-    "meaning": "验证"
+    "word": "運転免許証",
+    "reading": "うんてんめんきょしょう",
+    "meaning": "驾驶证"
    },
    {
-    "word": "考証",
-    "reading": "こうしょう",
-    "meaning": "考证"
+    "word": "証明書発行機",
+    "reading": "しょうめいしょはっこうき",
+    "meaning": "证明书自动发行机"
    }
   ],
   "level": 2
@@ -9131,7 +9271,7 @@
   "on": "セイ",
   "kun": "",
   "meaning": "制度",
-  "week": 1,
+  "week": 3,
   "parts": "未+刂",
   "story": "用刀修整树枝——制定。",
   "words": [
@@ -9180,24 +9320,24 @@
   "on": "ゼイ",
   "kun": "",
   "meaning": "税",
-  "week": 8,
+  "week": 6,
   "parts": "禾+兑",
   "story": "交出粮食（禾）——税。",
   "words": [
    {
-    "word": "税込",
-    "reading": "ぜいこみ",
-    "meaning": "含税"
+    "word": "税務課",
+    "reading": "ぜいむか",
+    "meaning": "税务科"
    },
    {
-    "word": "免税",
-    "reading": "めんぜい",
-    "meaning": "免税"
+    "word": "税金",
+    "reading": "ぜいきん",
+    "meaning": "税金"
    },
    {
-    "word": "消費税",
-    "reading": "しょうひぜい",
-    "meaning": "消费税"
+    "word": "納税",
+    "reading": "のうぜい",
+    "meaning": "纳税"
    }
   ],
   "level": 2
@@ -9207,19 +9347,24 @@
   "on": "フク",
   "kun": "",
   "meaning": "福",
-  "week": 8,
+  "week": 6,
   "parts": "礻+畐",
   "story": "神赐的满满福气。",
   "words": [
    {
-    "word": "福袋",
-    "reading": "ふくぶくろ",
-    "meaning": "福袋"
+    "word": "福祉課",
+    "reading": "ふくしか",
+    "meaning": "福利科"
+   },
+   {
+    "word": "福祉施設",
+    "reading": "ふくししせつ",
+    "meaning": "福利设施"
    },
    {
     "word": "福祉",
     "reading": "ふくし",
-    "meaning": "福利"
+    "meaning": "福利；社会保障"
    }
   ],
   "level": 2
@@ -9229,14 +9374,24 @@
   "on": "シ",
   "kun": "",
   "meaning": "福祉",
-  "week": 2,
+  "week": 6,
   "parts": "礻+止",
   "story": "神灵停留之处——福祉。",
   "words": [
    {
+    "word": "福祉課",
+    "reading": "ふくしか",
+    "meaning": "福利科"
+   },
+   {
+    "word": "福祉施設",
+    "reading": "ふくししせつ",
+    "meaning": "福利设施"
+   },
+   {
     "word": "福祉",
     "reading": "ふくし",
-    "meaning": "福利"
+    "meaning": "福利；社会保障"
    }
   ],
   "level": 2
@@ -9283,9 +9438,9 @@
     "meaning": "闲逛"
    },
    {
-    "word": "政策",
-    "reading": "せいさく",
-    "meaning": "政策"
+    "word": "災害対策",
+    "reading": "さいがいたいさく",
+    "meaning": "防灾对策"
    }
   ],
   "level": 2
@@ -9295,7 +9450,7 @@
   "on": "トウ",
   "kun": "う-つ",
   "meaning": "讨论；讨伐",
-  "week": 1,
+  "week": 3,
   "parts": "言+寸",
   "story": "用言语一寸寸讨论——讨。",
   "words": [
@@ -9317,24 +9472,24 @@
   "on": "ホウ",
   "kun": "むく-いる",
   "meaning": "报告；报道",
-  "week": 3,
+  "week": 6,
   "parts": "幸+卩+又",
   "story": "把消息告诉人——报。",
   "words": [
    {
-    "word": "報告",
-    "reading": "ほうこく",
-    "meaning": "报告"
+    "word": "広報誌",
+    "reading": "こうほうし",
+    "meaning": "政府宣传刊物；公报"
    },
    {
-    "word": "報告書",
-    "reading": "ほうこくしょ",
-    "meaning": "报告书"
+    "word": "情報漏洩",
+    "reading": "じょうほうろうえい",
+    "meaning": "信息泄露"
    },
    {
-    "word": "報連相",
-    "reading": "ほうれんそう",
-    "meaning": "报告联络商量"
+    "word": "個人情報保護",
+    "reading": "こじんじょうほうほご",
+    "meaning": "个人信息保护"
    }
   ],
   "level": 2
@@ -9344,7 +9499,7 @@
   "on": "ドウ",
   "kun": "みち",
   "meaning": "道路；方法",
-  "week": 6,
+  "week": 2,
   "parts": "辶+首",
   "story": "走路时头在前——道。",
   "words": [
@@ -9371,24 +9526,24 @@
   "on": "キ",
   "kun": "しる-す",
   "meaning": "记",
-  "week": 1,
+  "week": 6,
   "parts": "言+己",
   "story": "把话记下来——记。",
   "words": [
    {
-    "word": "筆記試験",
-    "reading": "ひっきしけん",
-    "meaning": "笔试"
+    "word": "記入",
+    "reading": "きにゅう",
+    "meaning": "填写"
    },
    {
-    "word": "暗記",
-    "reading": "あんき",
-    "meaning": "背诵"
+    "word": "記入例",
+    "reading": "きにゅうれい",
+    "meaning": "填写范例"
    },
    {
-    "word": "丸暗記",
-    "reading": "まるあんき",
-    "meaning": "死记硬背"
+    "word": "記入台",
+    "reading": "きにゅうだい",
+    "meaning": "填写台"
    }
   ],
   "level": 2
@@ -9425,7 +9580,7 @@
   "on": "ロン",
   "kun": "",
   "meaning": "论",
-  "week": 1,
+  "week": 3,
   "parts": "言+侖",
   "story": "有条理地说话——论。",
   "words": [
@@ -9452,24 +9607,24 @@
   "on": "サイ",
   "kun": "わざわ-い",
   "meaning": "灾",
-  "week": 4,
+  "week": 2,
   "parts": "巛+火",
   "story": "水灾火灾——灾。",
   "words": [
    {
-    "word": "災害",
-    "reading": "さいがい",
-    "meaning": "灾害"
-   },
-   {
-    "word": "災害協定",
-    "reading": "さいがいきょうてい",
-    "meaning": "灾害协定"
-   },
-   {
     "word": "防災",
     "reading": "ぼうさい",
     "meaning": "防灾"
+   },
+   {
+    "word": "防災無線",
+    "reading": "ぼうさいむせん",
+    "meaning": "防灾广播"
+   },
+   {
+    "word": "防災訓練",
+    "reading": "ぼうさいくんれん",
+    "meaning": "防灾演练"
    }
   ],
   "level": 2
@@ -9506,7 +9661,7 @@
   "on": "イン",
   "kun": "よ-る",
   "meaning": "原因",
-  "week": 1,
+  "week": 2,
   "parts": "囗+大",
   "story": "人在框里——原因所在。",
   "words": [
@@ -9528,7 +9683,7 @@
   "on": "ヒ",
   "kun": "",
   "meaning": "批评",
-  "week": 2,
+  "week": 1,
   "parts": "扌+比",
   "story": "用手比较对错——批评。",
   "words": [
@@ -9572,7 +9727,7 @@
   "on": "ジュツ",
   "kun": "の-べる",
   "meaning": "叙述",
-  "week": 1,
+  "week": 3,
   "parts": "辶+朮",
   "story": "按顺序说下去——述。",
   "words": [
@@ -9594,7 +9749,7 @@
   "on": "サイ",
   "kun": "の-せる",
   "meaning": "刊登；装载",
-  "week": 2,
+  "week": 6,
   "parts": "車+𢦏",
   "story": "装上车——刊登。",
   "words": [
@@ -9616,7 +9771,7 @@
   "on": "シュク",
   "kun": "やど",
   "meaning": "住宿",
-  "week": 1,
+  "week": 3,
   "parts": "宀+佰",
   "story": "屋下有百人过夜——宿。",
   "words": [
@@ -9638,7 +9793,7 @@
   "on": "ハク",
   "kun": "と-まる",
   "meaning": "住宿；停泊",
-  "week": 3,
+  "week": 5,
   "parts": "氵+白",
   "story": "船停在水边——泊。",
   "words": [
@@ -9660,7 +9815,7 @@
   "on": "カン",
   "kun": "み-る",
   "meaning": "观看",
-  "week": 1,
+  "week": 3,
   "parts": "雚+見",
   "story": "鹳鸟瞪大眼看——观。",
   "words": [
@@ -9687,7 +9842,7 @@
   "on": "キョウ",
   "kun": "さかい",
   "meaning": "边境；环境",
-  "week": 6,
+  "week": 2,
   "parts": "土+竟",
   "story": "土地的尽头——边境。",
   "words": [
@@ -9714,14 +9869,19 @@
   "story": "水的原点——源。",
   "words": [
    {
+    "word": "財源",
+    "reading": "ざいげん",
+    "meaning": "财源；资金来源"
+   },
+   {
+    "word": "源泉徴収票",
+    "reading": "げんせんちょうしゅうひょう",
+    "meaning": "预扣税证明（源泉征收票）"
+   },
+   {
     "word": "資源ゴミ",
     "reading": "しげんごみ",
     "meaning": "可回收垃圾"
-   },
-   {
-    "word": "資源",
-    "reading": "しげん",
-    "meaning": "资源"
    }
   ],
   "level": 2
@@ -9731,7 +9891,7 @@
   "on": "オ",
   "kun": "よご-す・きたな-い",
   "meaning": "脏",
-  "week": 7,
+  "week": 1,
   "parts": "氵+亏",
   "story": "水被弄坏——污。",
   "words": [
@@ -9753,7 +9913,7 @@
   "on": "コウ",
   "kun": "",
   "meaning": "气候；等候",
-  "week": 2,
+  "week": 4,
   "parts": "亻+矦",
   "story": "人在等待天时——候。",
   "words": [
@@ -9797,7 +9957,7 @@
   "on": "チョウ",
   "kun": "なが-める",
   "meaning": "眺望",
-  "week": 3,
+  "week": 4,
   "parts": "目+兆",
   "story": "眼睛望向远方——眺。",
   "words": [
@@ -9819,7 +9979,7 @@
   "on": "ホウ",
   "kun": "おとず-れる・たず-ねる",
   "meaning": "访问",
-  "week": 6,
+  "week": 2,
   "parts": "言+方",
   "story": "带着话去某方——访。",
   "words": [
@@ -9873,7 +10033,7 @@
   "on": "コウ",
   "kun": "",
   "meaning": "讲",
-  "week": 1,
+  "week": 3,
   "parts": "言+冓",
   "story": "把话构筑起来——讲。",
   "words": [
@@ -9900,7 +10060,7 @@
   "on": "キュウ",
   "kun": "きわ-める",
   "meaning": "研究",
-  "week": 1,
+  "week": 3,
   "parts": "穴+九",
   "story": "在洞穴里反复（九）探寻——究。",
   "words": [
@@ -9927,7 +10087,7 @@
   "on": "ケン",
   "kun": "",
   "meaning": "实验；考验",
-  "week": 1,
+  "week": 3,
   "parts": "馬+僉",
   "story": "检验马的好坏——验。",
   "words": [
@@ -9954,7 +10114,7 @@
   "on": "セキ",
   "kun": "",
   "meaning": "分析",
-  "week": 1,
+  "week": 8,
   "parts": "木+斤",
   "story": "用斧头劈开木头——分析。",
   "words": [
@@ -9976,7 +10136,7 @@
   "on": "セン",
   "kun": "もっぱ-ら",
   "meaning": "专",
-  "week": 1,
+  "week": 3,
   "parts": "専",
   "story": "专一纺线——专。",
   "words": [
@@ -9986,14 +10146,14 @@
     "meaning": "专业"
    },
    {
+    "word": "専攻",
+    "reading": "せんこう",
+    "meaning": "专业；主修"
+   },
+   {
     "word": "専門店",
     "reading": "せんもんてん",
     "meaning": "专卖店"
-   },
-   {
-    "word": "専業主婦",
-    "reading": "せんぎょうしゅふ",
-    "meaning": "全职主妇"
    }
   ],
   "level": 2
@@ -10003,7 +10163,7 @@
   "on": "ギ",
   "kun": "わざ",
   "meaning": "技术",
-  "week": 1,
+  "week": 8,
   "parts": "扌+支",
   "story": "手上的功夫——技。",
   "words": [
@@ -10025,7 +10185,7 @@
   "on": "ジュツ",
   "kun": "",
   "meaning": "技术；方法",
-  "week": 2,
+  "week": 9,
   "parts": "行+朮",
   "story": "走的路数——术。",
   "words": [
@@ -10035,9 +10195,14 @@
     "meaning": "手术"
    },
    {
-    "word": "技術",
-    "reading": "ぎじゅつ",
-    "meaning": "技术"
+    "word": "美術館",
+    "reading": "びじゅつかん",
+    "meaning": "美术馆"
+   },
+   {
+    "word": "学術",
+    "reading": "がくじゅつ",
+    "meaning": "学术"
    }
   ],
   "level": 2
@@ -10047,7 +10212,7 @@
   "on": "キョ・コ",
   "kun": "",
   "meaning": "根据",
-  "week": 1,
+  "week": 3,
   "parts": "扌+処",
   "story": "手抓住的地方——依据。",
   "words": [
@@ -10074,7 +10239,7 @@
   "on": "イク",
   "kun": "そだ-てる",
   "meaning": "养育",
-  "week": 7,
+  "week": 1,
   "parts": "云+月",
   "story": "养育孩子长出肉来——育。",
   "words": [
@@ -10101,7 +10266,7 @@
   "on": "ジュ",
   "kun": "さず-ける",
   "meaning": "授予",
-  "week": 1,
+  "week": 3,
   "parts": "扌+受",
   "story": "用手交给——授。",
   "words": [
@@ -10128,7 +10293,7 @@
   "on": "レイ",
   "kun": "",
   "meaning": "礼",
-  "week": 6,
+  "week": 2,
   "parts": "礻+乚",
   "story": "向神行礼——礼。",
   "words": [
@@ -10155,7 +10320,7 @@
   "on": "ギ",
   "kun": "",
   "meaning": "仪式",
-  "week": 7,
+  "week": 1,
   "parts": "亻+義",
   "story": "人合乎义的举止——仪。",
   "words": [
@@ -10177,7 +10342,7 @@
   "on": "デン",
   "kun": "つた-える",
   "meaning": "传",
-  "week": 3,
+  "week": 7,
   "parts": "亻+云",
   "story": "人把话传出去——传。",
   "words": [
@@ -10204,7 +10369,7 @@
   "on": "トウ",
   "kun": "す-べる",
   "meaning": "统",
-  "week": 1,
+  "week": 3,
   "parts": "糸+充",
   "story": "把丝统合起来——统。",
   "words": [
@@ -10226,7 +10391,7 @@
   "on": "ケイ",
   "kun": "うやま-う",
   "meaning": "尊敬",
-  "week": 1,
+  "week": 3,
   "parts": "苟+攵",
   "story": "恭敬谨慎——敬。",
   "words": [
@@ -10248,7 +10413,7 @@
   "on": "ショウ",
   "kun": "まね-く",
   "meaning": "招",
-  "week": 6,
+  "week": 2,
   "parts": "扌+召",
   "story": "用手招呼——招。",
   "words": [
@@ -10270,7 +10435,7 @@
   "on": "シャ",
   "kun": "あやま-る",
   "meaning": "感谢；道歉",
-  "week": 3,
+  "week": 7,
   "parts": "言+射",
   "story": "话像箭一样射出——致谢/道歉。",
   "words": [
@@ -10297,7 +10462,7 @@
   "on": "リョ",
   "kun": "",
   "meaning": "考虑",
-  "week": 6,
+  "week": 2,
   "parts": "虍+思",
   "story": "深思熟虑——虑。",
   "words": [
@@ -10319,7 +10484,7 @@
   "on": "ハイ",
   "kun": "おが-む",
   "meaning": "拜",
-  "week": 3,
+  "week": 7,
   "parts": "扌+手",
   "story": "两手合十——拜。",
   "words": [
@@ -10341,7 +10506,7 @@
   "on": "ショウ",
   "kun": "うけたまわ-る",
   "meaning": "承接",
-  "week": 3,
+  "week": 7,
   "parts": "承",
   "story": "双手捧着承接——承。",
   "words": [
@@ -10368,7 +10533,7 @@
   "on": "シ",
   "kun": "うかが-う",
   "meaning": "拜访；请教",
-  "week": 6,
+  "week": 2,
   "parts": "亻+司",
   "story": "下人去问候——伺。",
   "words": [
@@ -10385,7 +10550,7 @@
   "on": "ショウ",
   "kun": "め-す",
   "meaning": "召唤；（尊）吃穿",
-  "week": 5,
+  "week": 2,
   "parts": "刀+口",
   "story": "开口召唤——召。",
   "words": [
@@ -10402,7 +10567,7 @@
   "on": "ゲイ",
   "kun": "",
   "meaning": "艺",
-  "week": 1,
+  "week": 3,
   "parts": "艹+云",
   "story": "种植的技艺——艺。",
   "words": [
@@ -10446,7 +10611,7 @@
   "on": "ラン",
   "kun": "",
   "meaning": "观看",
-  "week": 6,
+  "week": 2,
   "parts": "臣+見",
   "story": "俯身细看——览。",
   "words": [
@@ -10459,6 +10624,11 @@
     "word": "回覧",
     "reading": "かいらん",
     "meaning": "传阅"
+   },
+   {
+    "word": "閲覧",
+    "reading": "えつらん",
+    "meaning": "查阅；浏览"
    }
   ],
   "level": 2
@@ -10468,19 +10638,19 @@
   "on": "ショウ・ゾウ",
   "kun": "",
   "meaning": "形象；大象",
-  "week": 2,
+  "week": 6,
   "parts": "象",
   "story": "大象的样子——象。",
   "words": [
    {
+    "word": "対象外",
+    "reading": "たいしょうがい",
+    "meaning": "非对象；不符合条件"
+   },
+   {
     "word": "印象",
     "reading": "いんしょう",
     "meaning": "印象"
-   },
-   {
-    "word": "抽象",
-    "reading": "ちゅうしょう",
-    "meaning": "抽象"
    }
   ],
   "level": 2
@@ -10490,24 +10660,24 @@
   "on": "カン",
   "kun": "",
   "meaning": "鉴赏",
-  "week": 8,
+  "week": 6,
   "parts": "金+監",
   "story": "用铜镜照看——鉴。",
   "words": [
    {
-    "word": "鑑定書",
-    "reading": "かんていしょ",
-    "meaning": "鉴定书"
+    "word": "印鑑証明",
+    "reading": "いんかんしょうめい",
+    "meaning": "印章证明"
    },
    {
-    "word": "鑑定",
-    "reading": "かんてい",
-    "meaning": "鉴定"
+    "word": "印鑑登録",
+    "reading": "いんかんとうろく",
+    "meaning": "印章登记"
    },
    {
-    "word": "印鑑",
-    "reading": "いんかん",
-    "meaning": "印章"
+    "word": "印鑑登録証明書",
+    "reading": "いんかんとうろくしょうめいしょ",
+    "meaning": "印章登记证明书"
    }
   ],
   "level": 2
@@ -10517,7 +10687,7 @@
   "on": "ドク",
   "kun": "ひと-り",
   "meaning": "独",
-  "week": 1,
+  "week": 3,
   "parts": "犭+虫",
   "story": "独来独往的兽——独。",
   "words": [
@@ -10544,7 +10714,7 @@
   "on": "ソウ",
   "kun": "つく-る",
   "meaning": "创造",
-  "week": 3,
+  "week": 7,
   "parts": "倉+刂",
   "story": "用刀开创——创。",
   "words": [
@@ -10610,7 +10780,7 @@
   "on": "ビョウ",
   "kun": "えが-く",
   "meaning": "描绘",
-  "week": 8,
+  "week": 1,
   "parts": "扌+苗",
   "story": "用手描出苗的形状——描。",
   "words": [
@@ -10632,7 +10802,7 @@
   "on": "イ",
   "kun": "こと-なる",
   "meaning": "不同",
-  "week": 3,
+  "week": 7,
   "parts": "田+共",
   "story": "与众不同——异。",
   "words": [
@@ -10669,14 +10839,14 @@
     "meaning": "快递"
    },
    {
+    "word": "宅急便",
+    "reading": "たっきゅうびん",
+    "meaning": "快递"
+   },
+   {
     "word": "帰宅困難者",
     "reading": "きたくこんなんしゃ",
     "meaning": "无法回家者"
-   },
-   {
-    "word": "宅配サービス",
-    "reading": "たくはいさーびす",
-    "meaning": "送货上门服务"
    }
   ],
   "level": 2
@@ -10686,7 +10856,7 @@
   "on": "キョ",
   "kun": "い-る",
   "meaning": "居住；在",
-  "week": 7,
+  "week": 1,
   "parts": "尸+古",
   "story": "人（尸）在古老的地方坐下——居住。",
   "words": [
@@ -10713,7 +10883,7 @@
   "on": "ショウ",
   "kun": "とこ・ゆか",
   "meaning": "地板；床",
-  "week": 7,
+  "week": 1,
   "parts": "广+木",
   "story": "屋檐（广）下铺木头——地板。",
   "words": [
@@ -10735,7 +10905,7 @@
   "on": "チュウ",
   "kun": "はしら",
   "meaning": "柱子",
-  "week": 7,
+  "week": 1,
   "parts": "木+主",
   "story": "木头里的“主”心骨——柱子。",
   "words": [
@@ -10757,7 +10927,7 @@
   "on": "ヘキ",
   "kun": "かべ",
   "meaning": "墙壁",
-  "week": 2,
+  "week": 6,
   "parts": "辟+土",
   "story": "用土（土）砌成隔开（辟）的东西——墙。",
   "words": [
@@ -10789,14 +10959,14 @@
     "meaning": "货架"
    },
    {
+    "word": "棚卸し",
+    "reading": "たなおろし",
+    "meaning": "盘点（库存）"
+   },
+   {
     "word": "陳列棚",
     "reading": "ちんれつだな",
     "meaning": "陈列架"
-   },
-   {
-    "word": "棚割り",
-    "reading": "たなわり",
-    "meaning": "货架布局"
    }
   ],
   "level": 2
@@ -10806,7 +10976,7 @@
   "on": "ソウ",
   "kun": "は-く",
   "meaning": "扫",
-  "week": 6,
+  "week": 2,
   "parts": "扌+帚",
   "story": "手（扌）拿扫帚（帚）——打扫。",
   "words": [
@@ -10833,7 +11003,7 @@
   "on": "タク",
   "kun": "",
   "meaning": "洗",
-  "week": 6,
+  "week": 2,
   "parts": "氵+翟",
   "story": "在水（氵）里像鸟扑翅膀一样搓洗。",
   "words": [
@@ -10860,7 +11030,7 @@
   "on": "シツ",
   "kun": "しめ-る",
   "meaning": "潮湿",
-  "week": 2,
+  "week": 9,
   "parts": "氵+显",
   "story": "水汽（氵）显现出来——潮湿。",
   "words": [
@@ -10904,7 +11074,7 @@
   "on": "ソウ",
   "kun": "",
   "meaning": "干燥",
-  "week": 6,
+  "week": 7,
   "parts": "火+喿",
   "story": "火（火）烤得树上的鸟都吵（喿）起来——干燥。",
   "words": [
@@ -10926,7 +11096,7 @@
   "on": "スイ",
   "kun": "た-く",
   "meaning": "煮饭",
-  "week": 7,
+  "week": 1,
   "parts": "火+欠",
   "story": "对着火（火）吹气（欠）——煮饭。",
   "words": [
@@ -10990,9 +11160,9 @@
     "meaning": "盘子"
    },
    {
-    "word": "皿洗い",
-    "reading": "さらあらい",
-    "meaning": "洗碗"
+    "word": "小皿",
+    "reading": "こざら",
+    "meaning": "小碟子"
    }
   ],
   "level": 2
@@ -11002,7 +11172,7 @@
   "on": "トウ",
   "kun": "ひ",
   "meaning": "灯",
-  "week": 6,
+  "week": 2,
   "parts": "火+丁",
   "story": "火（火）钉（丁）在一处——灯。",
   "words": [
@@ -11024,7 +11194,7 @@
   "on": "グウ",
   "kun": "すみ",
   "meaning": "角落",
-  "week": 6,
+  "week": 5,
   "parts": "阝+禺",
   "story": "山坡（阝）偏僻处——角落。",
   "words": [
@@ -11056,9 +11226,9 @@
     "meaning": "退款"
    },
    {
-    "word": "戻る",
-    "reading": "もどる",
-    "meaning": "返回"
+    "word": "差し戻し",
+    "reading": "さしもどし",
+    "meaning": "退回；驳回重审"
    }
   ],
   "level": 2
@@ -11068,7 +11238,7 @@
   "on": "リョウ",
   "kun": "すず-しい",
   "meaning": "凉爽",
-  "week": 5,
+  "week": 4,
   "parts": "氵+京",
   "story": "京城边的水（氵）——凉爽。",
   "words": [
@@ -11090,7 +11260,7 @@
   "on": "ジュウ",
   "kun": "しぶ-い",
   "meaning": "涩；堵塞",
-  "week": 4,
+  "week": 2,
   "parts": "氵+止+止",
   "story": "水（氵）流被一再止住——堵塞、涩。",
   "words": [
@@ -11112,7 +11282,7 @@
   "on": "ショ・チョ",
   "kun": "お",
   "meaning": "开端；一起",
-  "week": 3,
+  "week": 7,
   "parts": "糸+者",
   "story": "线（糸）的头——开端。",
   "words": [
@@ -11134,7 +11304,7 @@
   "on": "ショ",
   "kun": "",
   "meaning": "署；签名",
-  "week": 3,
+  "week": 7,
   "parts": "罒+者",
   "story": "网（罒）住各种人（者）的机关——署。",
   "words": [
@@ -11142,6 +11312,11 @@
     "word": "部署",
     "reading": "ぶしょ",
     "meaning": "部门"
+   },
+   {
+    "word": "署名欄",
+    "reading": "しょめいらん",
+    "meaning": "签名栏"
    },
    {
     "word": "署名",
@@ -11156,7 +11331,7 @@
   "on": "イ・エ",
   "kun": "",
   "meaning": "依靠",
-  "week": 3,
+  "week": 7,
   "parts": "亻+衣",
   "story": "人（亻）靠衣服（衣）——依靠。",
   "words": [
@@ -11178,7 +11353,7 @@
   "on": "ライ",
   "kun": "たよ-る・たの-む",
   "meaning": "依赖；请求",
-  "week": 3,
+  "week": 7,
   "parts": "束+頁",
   "story": "捆（束）好东西交给人（頁）——委托。",
   "words": [
@@ -11205,7 +11380,7 @@
   "on": "リン",
   "kun": "のぞ-む",
   "meaning": "面临；临时",
-  "week": 1,
+  "week": 2,
   "parts": "臣+人+品",
   "story": "大臣俯身看着物品——面临。",
   "words": [
@@ -11227,7 +11402,7 @@
   "on": "コ",
   "kun": "やと-う",
   "meaning": "雇用",
-  "week": 3,
+  "week": 7,
   "parts": "戸+隹",
   "story": "家门（戸）里养着的鸟（隹）——雇来的人。",
   "words": [
@@ -11249,7 +11424,7 @@
   "on": "キュウ",
   "kun": "",
   "meaning": "供给；工资",
-  "week": 3,
+  "week": 7,
   "parts": "糸+合",
   "story": "把线（糸）合（合）起来补给——供给。",
   "words": [
@@ -11264,9 +11439,9 @@
     "meaning": "带薪（假）"
    },
    {
-    "word": "供給",
-    "reading": "きょうきゅう",
-    "meaning": "供给"
+    "word": "有給休暇",
+    "reading": "ゆうきゅうきゅうか",
+    "meaning": "带薪休假"
    }
   ],
   "level": 2
@@ -11298,7 +11473,7 @@
   "on": "ショウ",
   "kun": "のぼ-る",
   "meaning": "上升",
-  "week": 3,
+  "week": 7,
   "parts": "日+升",
   "story": "太阳（日）升（升）起——上升。",
   "words": [
@@ -11320,7 +11495,7 @@
   "on": "タイ",
   "kun": "しりぞ-く",
   "meaning": "退",
-  "week": 1,
+  "week": 3,
   "parts": "辶+艮",
   "story": "停下（艮）往回走（辶）——退。",
   "words": [
@@ -11347,7 +11522,7 @@
   "on": "レキ",
   "kun": "",
   "meaning": "经历",
-  "week": 1,
+  "week": 3,
   "parts": "厂+林+止",
   "story": "在山崖下穿过树林一步步走来——经历。",
   "words": [
@@ -11374,7 +11549,7 @@
   "on": "リ",
   "kun": "は-く",
   "meaning": "穿（鞋）；履行",
-  "week": 1,
+  "week": 3,
   "parts": "尸+復",
   "story": "人（尸）反复（復）走路要穿鞋。",
   "words": [
@@ -11401,19 +11576,24 @@
   "on": "ケイ",
   "kun": "たずさ-わる",
   "meaning": "携带；参与",
-  "week": 3,
+  "week": 6,
   "parts": "扌+隽",
   "story": "手（扌）里带着鸟——携带。",
   "words": [
    {
+    "word": "携帯番号",
+    "reading": "けいたいばんごう",
+    "meaning": "手机号码"
+   },
+   {
+    "word": "官民連携",
+    "reading": "かんみんれんけい",
+    "meaning": "政企合作；官民协作"
+   },
+   {
     "word": "提携",
     "reading": "ていけい",
     "meaning": "合作"
-   },
-   {
-    "word": "提携カード",
-    "reading": "ていけいかーど",
-    "meaning": "联名卡"
    }
   ],
   "level": 2
@@ -11423,7 +11603,7 @@
   "on": "ショ",
   "kun": "",
   "meaning": "诸；各种",
-  "week": 1,
+  "week": 9,
   "parts": "言+者",
   "story": "许多人（者）的话（言）——诸多。",
   "words": [
@@ -11445,7 +11625,7 @@
   "on": "エイ",
   "kun": "いとな-む",
   "meaning": "经营",
-  "week": 3,
+  "week": 7,
   "parts": "⺍+冖+呂",
   "story": "屋顶下灯火通明地运作——经营。",
   "words": [
@@ -11472,7 +11652,7 @@
   "on": "サク",
   "kun": "けず-る",
   "meaning": "削减",
-  "week": 1,
+  "week": 3,
   "parts": "肖+刂",
   "story": "用刀（刂）削小（肖）——削。",
   "words": [
@@ -11494,19 +11674,19 @@
   "on": "リツ・ソツ",
   "kun": "ひき-いる",
   "meaning": "比率；率领",
-  "week": 4,
+  "week": 3,
   "parts": "象形",
   "story": "像网绳拉着众人——率领、比率。",
   "words": [
    {
-    "word": "回転率",
-    "reading": "かいてんりつ",
-    "meaning": "周转率"
+    "word": "出席率",
+    "reading": "しゅっせきりつ",
+    "meaning": "出勤率；出席率"
    },
    {
-    "word": "効率化",
-    "reading": "こうりつか",
-    "meaning": "效率化"
+    "word": "倍率",
+    "reading": "ばいりつ",
+    "meaning": "竞争率"
    },
    {
     "word": "効率",
@@ -11521,10 +11701,15 @@
   "on": "キ",
   "kun": "",
   "meaning": "规则",
-  "week": 1,
+  "week": 3,
   "parts": "夫+見",
   "story": "大人（夫）看着（見）的标准——规矩。",
   "words": [
+   {
+    "word": "定規",
+    "reading": "じょうぎ",
+    "meaning": "尺子"
+   },
    {
     "word": "規則",
     "reading": "きそく",
@@ -11534,11 +11719,6 @@
     "word": "規則正しい",
     "reading": "きそくただしい",
     "meaning": "有规律"
-   },
-   {
-    "word": "規約",
-    "reading": "きやく",
-    "meaning": "条款"
    }
   ],
   "level": 2
@@ -11548,7 +11728,7 @@
   "on": "ケツ",
   "kun": "か-ける",
   "meaning": "缺",
-  "week": 1,
+  "week": 3,
   "parts": "象形",
   "story": "人张大嘴打哈欠——缺。",
   "words": [
@@ -11575,7 +11755,7 @@
   "on": "チ",
   "kun": "おく-れる・おそ-い",
   "meaning": "迟",
-  "week": 3,
+  "week": 7,
   "parts": "辶+犀",
   "story": "犀牛（犀）走路（辶）——慢、迟。",
   "words": [
@@ -11651,7 +11831,7 @@
   "on": "ヘイ",
   "kun": "",
   "meaning": "货币",
-  "week": 4,
+  "week": 8,
   "parts": "敝+巾",
   "story": "一块布（巾）做的凭证——货币。",
   "words": [
@@ -11688,9 +11868,9 @@
     "meaning": "名牌"
    },
    {
-    "word": "値札",
-    "reading": "ねふだ",
-    "meaning": "价签"
+    "word": "番号札",
+    "reading": "ばんごうふだ",
+    "meaning": "号码牌"
    }
   ],
   "level": 2
@@ -11713,6 +11893,11 @@
     "word": "高額",
     "reading": "こうがく",
     "meaning": "高额"
+   },
+   {
+    "word": "減額",
+    "reading": "げんがく",
+    "meaning": "减额；减免"
    }
   ],
   "level": 2
@@ -11722,7 +11907,7 @@
   "on": "キン",
   "kun": "",
   "meaning": "平均",
-  "week": 1,
+  "week": 3,
   "parts": "土+匀",
   "story": "把土（土）匀（匀）开——均。",
   "words": [
@@ -11771,14 +11956,14 @@
   "on": "フ",
   "kun": "",
   "meaning": "符号；票",
-  "week": 7,
+  "week": 6,
   "parts": "竹+付",
   "story": "竹（竹）片交付（付）的凭证——符。",
   "words": [
    {
     "word": "切符",
     "reading": "きっぷ",
-    "meaning": "车票"
+    "meaning": "车票；票券"
    },
    {
     "word": "符号",
@@ -11820,24 +12005,24 @@
   "on": "ホウ",
   "kun": "つつ-む",
   "meaning": "包",
-  "week": 2,
+  "week": 8,
   "parts": "勹+己",
   "story": "外面包（勹）着里面——包。",
   "words": [
-   {
-    "word": "包帯",
-    "reading": "ほうたい",
-    "meaning": "绷带"
-   },
    {
     "word": "包む",
     "reading": "つつむ",
     "meaning": "包装"
    },
    {
-    "word": "包丁さばき",
-    "reading": "ほうちょうさばき",
-    "meaning": "刀工"
+    "word": "包装",
+    "reading": "ほうそう",
+    "meaning": "包装"
+   },
+   {
+    "word": "包帯",
+    "reading": "ほうたい",
+    "meaning": "绷带"
    }
   ],
   "level": 2
@@ -11862,9 +12047,9 @@
     "meaning": "食品造假"
    },
    {
-    "word": "装い",
-    "reading": "よそおい",
-    "meaning": "装扮"
+    "word": "包装",
+    "reading": "ほうそう",
+    "meaning": "包装"
    }
   ],
   "level": 2
@@ -11874,19 +12059,19 @@
   "on": "ハン",
   "kun": "",
   "meaning": "一般",
-  "week": 5,
+  "week": 6,
   "parts": "舟+殳",
   "story": "船（舟）随浪起伏——一般、普遍。",
   "words": [
    {
+    "word": "一般競争入札",
+    "reading": "いっぱんきょうそうにゅうさつ",
+    "meaning": "公开招标"
+   },
+   {
     "word": "一般",
     "reading": "いっぱん",
     "meaning": "一般"
-   },
-   {
-    "word": "全般",
-    "reading": "ぜんぱん",
-    "meaning": "全面"
    }
   ],
   "level": 2
@@ -11972,7 +12157,7 @@
   "on": "ユ",
   "kun": "",
   "meaning": "运输",
-  "week": 3,
+  "week": 7,
   "parts": "車+俞",
   "story": "用车（車）运过去——输送。",
   "words": [
@@ -12053,7 +12238,7 @@
   "on": "ゾウ",
   "kun": "",
   "meaning": "内脏",
-  "week": 2,
+  "week": 9,
   "parts": "月+蔵",
   "story": "身体（月）里藏（蔵）着的——内脏。",
   "words": [
@@ -12080,7 +12265,7 @@
   "on": "イ",
   "kun": "",
   "meaning": "胃",
-  "week": 2,
+  "week": 9,
   "parts": "田+月",
   "story": "身体（月）里像田一样装食物——胃。",
   "words": [
@@ -12102,7 +12287,7 @@
   "on": "チョウ",
   "kun": "",
   "meaning": "肠",
-  "week": 2,
+  "week": 9,
   "parts": "月+昜",
   "story": "身体（月）里长长的通道——肠。",
   "words": [
@@ -12124,7 +12309,7 @@
   "on": "ハイ",
   "kun": "",
   "meaning": "肺",
-  "week": 2,
+  "week": 9,
   "parts": "月+市",
   "story": "身体（月）里交换空气的“市场”——肺。",
   "words": [
@@ -12146,7 +12331,7 @@
   "on": "ノウ",
   "kun": "",
   "meaning": "脑",
-  "week": 4,
+  "week": 1,
   "parts": "月+⺍+凶",
   "story": "身体（月）顶上——脑。",
   "words": [
@@ -12168,7 +12353,7 @@
   "on": "コツ",
   "kun": "ほね",
   "meaning": "骨",
-  "week": 2,
+  "week": 9,
   "parts": "象形",
   "story": "像关节相连的骨头。",
   "words": [
@@ -12239,7 +12424,7 @@
   "on": "カン",
   "kun": "あせ",
   "meaning": "汗",
-  "week": 2,
+  "week": 9,
   "parts": "氵+干",
   "story": "身体的水（氵）出来就干了——汗。",
   "words": [
@@ -12261,7 +12446,7 @@
   "on": "ガイ",
   "kun": "せき",
   "meaning": "咳嗽",
-  "week": 2,
+  "week": 9,
   "parts": "口+亥",
   "story": "嘴（口）里发出“亥”的声音——咳嗽。",
   "words": [
@@ -12283,7 +12468,7 @@
   "on": "ビ",
   "kun": "はな",
   "meaning": "鼻子",
-  "week": 2,
+  "week": 9,
   "parts": "自+畀",
   "story": "“自”本是鼻子的象形——鼻。",
   "words": [
@@ -12305,7 +12490,7 @@
   "on": "コウ",
   "kun": "のど",
   "meaning": "喉咙",
-  "week": 2,
+  "week": 9,
   "parts": "口+侯",
   "story": "嘴（口）后面的关口——喉咙。",
   "words": [
@@ -12327,7 +12512,7 @@
   "on": "シ",
   "kun": "さ-す",
   "meaning": "刺",
-  "week": 3,
+  "week": 7,
   "parts": "朿+刂",
   "story": "有刺（朿）的刀（刂）——刺。",
   "words": [
@@ -12349,7 +12534,7 @@
   "on": "ショウ",
   "kun": "きず",
   "meaning": "伤",
-  "week": 2,
+  "week": 9,
   "parts": "亻+昜",
   "story": "人（亻）受了伤——伤。",
   "words": [
@@ -12371,7 +12556,7 @@
   "on": "ザイ",
   "kun": "",
   "meaning": "药剂",
-  "week": 2,
+  "week": 9,
   "parts": "斉+刂",
   "story": "切（刂）得整齐（斉）配好的药——剂。",
   "words": [
@@ -12398,7 +12583,7 @@
   "on": "キン",
   "kun": "",
   "meaning": "细菌",
-  "week": 5,
+  "week": 9,
   "parts": "艹+囷",
   "story": "草（艹）丛仓房里长的小东西——菌。",
   "words": [
@@ -12420,7 +12605,7 @@
   "on": "キュウ",
   "kun": "す-う",
   "meaning": "吸",
-  "week": 2,
+  "week": 9,
   "parts": "口+及",
   "story": "用嘴（口）把东西引到（及）身边——吸。",
   "words": [
@@ -12442,7 +12627,7 @@
   "on": "ト",
   "kun": "は-く",
   "meaning": "吐",
-  "week": 2,
+  "week": 9,
   "parts": "口+土",
   "story": "从嘴（口）里倒到地（土）上——吐。",
   "words": [
@@ -12496,7 +12681,7 @@
   "on": "カイ",
   "kun": "あや-しい",
   "meaning": "奇怪；受伤",
-  "week": 2,
+  "week": 9,
   "parts": "忄+圣",
   "story": "心里（忄）觉得不对——奇怪。",
   "words": [
@@ -12518,24 +12703,24 @@
   "on": "セキ",
   "kun": "",
   "meaning": "户籍",
-  "week": 1,
+  "week": 6,
   "parts": "竹+耤",
   "story": "竹（竹）简上登记的名册——籍。",
   "words": [
    {
-    "word": "在籍",
-    "reading": "ざいせき",
-    "meaning": "在籍"
+    "word": "本籍",
+    "reading": "ほんせき",
+    "meaning": "原籍；籍贯"
    },
    {
-    "word": "学籍",
-    "reading": "がくせき",
-    "meaning": "学籍"
+    "word": "国籍",
+    "reading": "こくせき",
+    "meaning": "国籍"
    },
    {
-    "word": "戸籍",
-    "reading": "こせき",
-    "meaning": "户籍"
+    "word": "戸籍謄本",
+    "reading": "こせきとうほん",
+    "meaning": "户籍誊本"
    }
   ],
   "level": 2
@@ -12545,19 +12730,24 @@
   "on": "チョウ",
   "kun": "",
   "meaning": "本子；帐",
-  "week": 2,
+  "week": 6,
   "parts": "巾+長",
   "story": "长（長）长的布（巾）——帐；本子。",
   "words": [
    {
-    "word": "お薬手帳",
-    "reading": "おくすりてちょう",
-    "meaning": "用药手册"
+    "word": "母子手帳",
+    "reading": "ぼしてちょう",
+    "meaning": "母子健康手册"
    },
    {
-    "word": "几帳面",
-    "reading": "きちょうめん",
-    "meaning": "一丝不苟"
+    "word": "障がい者手帳",
+    "reading": "しょうがいしゃてちょう",
+    "meaning": "残障人士手册"
+   },
+   {
+    "word": "住民基本台帳カード",
+    "reading": "じゅうみんきほんだいちょうかーど",
+    "meaning": "居民基本台账卡"
    }
   ],
   "level": 2
@@ -12567,19 +12757,24 @@
   "on": "イン",
   "kun": "しるし",
   "meaning": "印",
-  "week": 3,
+  "week": 6,
   "parts": "爪+卩",
   "story": "用手（爪）按住跪着的人（卩）——盖印。",
   "words": [
    {
-    "word": "印鑑",
-    "reading": "いんかん",
-    "meaning": "印章"
+    "word": "消印",
+    "reading": "けしいん",
+    "meaning": "邮戳"
    },
    {
-    "word": "印刷",
-    "reading": "いんさつ",
-    "meaning": "打印"
+    "word": "押印",
+    "reading": "おういん",
+    "meaning": "盖章"
+   },
+   {
+    "word": "印鑑証明",
+    "reading": "いんかんしょうめい",
+    "meaning": "印章证明"
    }
   ],
   "level": 2
@@ -12589,19 +12784,24 @@
   "on": "ロク",
   "kun": "",
   "meaning": "记录",
-  "week": 1,
+  "week": 6,
   "parts": "金+录",
   "story": "刻在金属（金）上——记录。",
   "words": [
    {
-    "word": "登録",
-    "reading": "とうろく",
-    "meaning": "登记；注册"
+    "word": "住民登録",
+    "reading": "じゅうみんとうろく",
+    "meaning": "居民登记"
    },
    {
-    "word": "議事録",
-    "reading": "ぎじろく",
-    "meaning": "会议记录"
+    "word": "印鑑登録",
+    "reading": "いんかんとうろく",
+    "meaning": "印章登记"
+   },
+   {
+    "word": "印鑑登録証明書",
+    "reading": "いんかんとうろくしょうめいしょ",
+    "meaning": "印章登记证明书"
    }
   ],
   "level": 2
@@ -12611,24 +12811,24 @@
   "on": "メン",
   "kun": "まぬか-れる",
   "meaning": "免除",
-  "week": 8,
+  "week": 9,
   "parts": "象形",
   "story": "人脱下帽子——免。",
   "words": [
    {
-    "word": "免税",
-    "reading": "めんぜい",
-    "meaning": "免税"
+    "word": "免疫",
+    "reading": "めんえき",
+    "meaning": "免疫"
    },
    {
-    "word": "免税店",
-    "reading": "めんぜいてん",
-    "meaning": "免税店"
+    "word": "免疫力",
+    "reading": "めんえきりょく",
+    "meaning": "免疫力"
    },
    {
-    "word": "免除",
-    "reading": "めんじょ",
-    "meaning": "免除"
+    "word": "運転免許証",
+    "reading": "うんてんめんきょしょう",
+    "meaning": "驾驶证"
    }
   ],
   "level": 2
@@ -12638,14 +12838,19 @@
   "on": "キョ",
   "kun": "ゆる-す",
   "meaning": "允许",
-  "week": 5,
+  "week": 6,
   "parts": "言+午",
   "story": "说（言）“好”——允许。",
   "words": [
    {
-    "word": "営業許可",
-    "reading": "えいぎょうきょか",
-    "meaning": "营业许可"
+    "word": "運転免許証",
+    "reading": "うんてんめんきょしょう",
+    "meaning": "驾驶证"
+   },
+   {
+    "word": "許認可",
+    "reading": "きょにんか",
+    "meaning": "许可与批准"
    },
    {
     "word": "許す",
@@ -12660,24 +12865,24 @@
   "on": "ケン",
   "kun": "けわ-しい",
   "meaning": "险",
-  "week": 2,
+  "week": 6,
   "parts": "阝+僉",
   "story": "山坡（阝）陡——险。",
   "words": [
    {
-    "word": "保険証",
-    "reading": "ほけんしょう",
-    "meaning": "保险证"
+    "word": "保険課",
+    "reading": "ほけんか",
+    "meaning": "保险科"
    },
    {
-    "word": "保険",
-    "reading": "ほけん",
-    "meaning": "保险"
+    "word": "介護保険",
+    "reading": "かいごほけん",
+    "meaning": "护理保险"
    },
    {
-    "word": "険悪",
-    "reading": "けんあく",
-    "meaning": "险恶；关系紧张"
+    "word": "国民健康保険",
+    "reading": "こくみんけんこうほけん",
+    "meaning": "国民健康保险"
    }
   ],
   "level": 2
@@ -12687,7 +12892,7 @@
   "on": "ショウ",
   "kun": "さわ-る",
   "meaning": "障碍",
-  "week": 6,
+  "week": 2,
   "parts": "阝+章",
   "story": "山坡（阝）挡着——障碍。",
   "words": [
@@ -12695,6 +12900,11 @@
     "word": "差し障り",
     "reading": "さしさわり",
     "meaning": "妨碍；不便"
+   },
+   {
+    "word": "障がい者手帳",
+    "reading": "しょうがいしゃてちょう",
+    "meaning": "残障人士手册"
    },
    {
     "word": "障子",
@@ -12709,19 +12919,19 @@
   "on": "エン",
   "kun": "",
   "meaning": "援助",
-  "week": 5,
+  "week": 6,
   "parts": "扌+爰",
   "story": "伸手（扌）拉人一把——援助。",
   "words": [
    {
+    "word": "義援金",
+    "reading": "ぎえんきん",
+    "meaning": "救灾捐款"
+   },
+   {
     "word": "支援",
     "reading": "しえん",
     "meaning": "支援"
-   },
-   {
-    "word": "応援",
-    "reading": "おうえん",
-    "meaning": "声援"
    }
   ],
   "level": 2
@@ -12731,7 +12941,7 @@
   "on": "ショ",
   "kun": "",
   "meaning": "处理",
-  "week": 2,
+  "week": 9,
   "parts": "夂+几",
   "story": "走到（夂）桌前（几）——处理。",
   "words": [
@@ -12758,7 +12968,7 @@
   "on": "ジョウ",
   "kun": "",
   "meaning": "状况；信",
-  "week": 2,
+  "week": 9,
   "parts": "爿+犬",
   "story": "狗（犬）的样子——状态。",
   "words": [
@@ -12785,7 +12995,7 @@
   "on": "チュウ",
   "kun": "",
   "meaning": "抽取",
-  "week": 1,
+  "week": 3,
   "parts": "扌+由",
   "story": "用手（扌）把东西抽出来（由）。",
   "words": [
@@ -12807,14 +13017,14 @@
   "on": "ガイ",
   "kun": "",
   "meaning": "该；相应",
-  "week": 3,
+  "week": 6,
   "parts": "言+亥",
   "story": "说（言）到正好的地方——该当。",
   "words": [
    {
     "word": "該当",
     "reading": "がいとう",
-    "meaning": "符合"
+    "meaning": "符合；属于"
    },
    {
     "word": "当該",
@@ -12829,19 +13039,24 @@
   "on": "ソウ",
   "kun": "まど",
   "meaning": "窗",
-  "week": 1,
+  "week": 6,
   "parts": "穴+心",
   "story": "墙上开的洞（穴）——窗。",
   "words": [
    {
-    "word": "同窓会",
-    "reading": "どうそうかい",
-    "meaning": "同学会"
+    "word": "窓口",
+    "reading": "まどぐち",
+    "meaning": "窗口"
    },
    {
-    "word": "窓",
-    "reading": "まど",
-    "meaning": "窗"
+    "word": "窓口案内",
+    "reading": "まどぐちあんない",
+    "meaning": "窗口导览"
+   },
+   {
+    "word": "窓口対応",
+    "reading": "まどぐちたいおう",
+    "meaning": "窗口接待"
    }
   ],
   "level": 2
@@ -12851,7 +13066,7 @@
   "on": "タイ",
   "kun": "か-す",
   "meaning": "借出",
-  "week": 1,
+  "week": 3,
   "parts": "代+貝",
   "story": "代（代）付钱（貝）——借出。",
   "words": [
@@ -12878,19 +13093,24 @@
   "on": "セイ・ショウ",
   "kun": "まつりごと",
   "meaning": "政治",
-  "week": 8,
+  "week": 6,
   "parts": "正+攵",
   "story": "使之正（正）——政治。",
   "words": [
    {
-    "word": "政治",
-    "reading": "せいじ",
-    "meaning": "政治"
+    "word": "行政",
+    "reading": "ぎょうせい",
+    "meaning": "行政"
    },
    {
-    "word": "政府",
-    "reading": "せいふ",
-    "meaning": "政府"
+    "word": "行政手続",
+    "reading": "ぎょうせいてつづき",
+    "meaning": "行政手续"
+   },
+   {
+    "word": "行政サービス",
+    "reading": "ぎょうせいさーびす",
+    "meaning": "行政服务"
    }
   ],
   "level": 2
@@ -12900,7 +13120,7 @@
   "on": "ジ・チ",
   "kun": "おさ-める・なお-る",
   "meaning": "治理；治愈",
-  "week": 2,
+  "week": 9,
   "parts": "氵+台",
   "story": "治水（氵）——治理。",
   "words": [
@@ -12927,7 +13147,7 @@
   "on": "ケン",
   "kun": "",
   "meaning": "权力；权利",
-  "week": 3,
+  "week": 7,
   "parts": "木+雚",
   "story": "秤（木）的秤砣——权。",
   "words": [
@@ -12940,6 +13160,11 @@
     "word": "親権",
     "reading": "しんけん",
     "meaning": "亲权；监护权"
+   },
+   {
+    "word": "職権",
+    "reading": "しょっけん",
+    "meaning": "职权"
    }
   ],
   "level": 2
@@ -12949,7 +13174,7 @@
   "on": "トウ",
   "kun": "",
   "meaning": "党",
-  "week": 3,
+  "week": 1,
   "parts": "⺍+冖+儿",
   "story": "聚在一起的人——党派。",
   "words": [
@@ -12971,7 +13196,7 @@
   "on": "セン",
   "kun": "えら-ぶ",
   "meaning": "选",
-  "week": 1,
+  "week": 3,
   "parts": "辶+巽",
   "story": "走（辶）过来挑——选。",
   "words": [
@@ -12998,7 +13223,7 @@
   "on": "キョ",
   "kun": "あ-げる",
   "meaning": "举",
-  "week": 2,
+  "week": 6,
   "parts": "⺍+一+手",
   "story": "用手（手）举起——举。",
   "words": [
@@ -13020,24 +13245,24 @@
   "on": "ヒョウ",
   "kun": "",
   "meaning": "票",
-  "week": 4,
+  "week": 6,
   "parts": "西+示",
   "story": "写好给人看（示）的纸——票。",
   "words": [
    {
-    "word": "伝票",
-    "reading": "でんぴょう",
-    "meaning": "单据；运单"
+    "word": "投票",
+    "reading": "とうひょう",
+    "meaning": "投票"
    },
    {
-    "word": "住民票の写し",
-    "reading": "じゅうみんひょうのうつし",
-    "meaning": "住民票副本"
+    "word": "期日前投票",
+    "reading": "きじつぜんとうひょう",
+    "meaning": "提前投票"
    },
    {
-    "word": "払込票",
-    "reading": "はらいこみひょう",
-    "meaning": "缴款单"
+    "word": "源泉徴収票",
+    "reading": "げんせんちょうしゅうひょう",
+    "meaning": "预扣税证明（源泉征收票）"
    }
   ],
   "level": 2
@@ -13047,7 +13272,7 @@
   "on": "ギ",
   "kun": "",
   "meaning": "议论",
-  "week": 3,
+  "week": 7,
   "parts": "言+義",
   "story": "说（言）道理（義）——议论。",
   "words": [
@@ -13074,7 +13299,7 @@
   "on": "ソウ",
   "kun": "",
   "meaning": "总",
-  "week": 2,
+  "week": 9,
   "parts": "糸+公+心",
   "story": "把线（糸）都收拢——总。",
   "words": [
@@ -13084,14 +13309,14 @@
     "meaning": "综合医院"
    },
    {
+    "word": "総合案内",
+    "reading": "そうごうあんない",
+    "meaning": "综合咨询台"
+   },
+   {
     "word": "総務",
     "reading": "そうむ",
     "meaning": "总务"
-   },
-   {
-    "word": "総出",
-    "reading": "そうで",
-    "meaning": "全体出动"
    }
   ],
   "level": 2
@@ -13101,7 +13326,7 @@
   "on": "サイ",
   "kun": "さば-く",
   "meaning": "裁决",
-  "week": 3,
+  "week": 7,
   "parts": "𢦏+衣",
   "story": "用刀裁衣（衣）——裁决。",
   "words": [
@@ -13150,7 +13375,7 @@
   "on": "ザイ",
   "kun": "つみ",
   "meaning": "罪",
-  "week": 3,
+  "week": 7,
   "parts": "罒+非",
   "story": "被网（罒）住的不对（非）的事——罪。",
   "words": [
@@ -13199,7 +13424,7 @@
   "on": "ヒ",
   "kun": "こうむ-る",
   "meaning": "被；遭受",
-  "week": 4,
+  "week": 5,
   "parts": "衤+皮",
   "story": "盖在身上的衣（衤）皮——遭受。",
   "words": [
@@ -13221,7 +13446,7 @@
   "on": "ホ",
   "kun": "つか-まえる・と-る",
   "meaning": "捕",
-  "week": 6,
+  "week": 5,
   "parts": "扌+甫",
   "story": "用手（扌）抓——捕。",
   "words": [
@@ -13265,7 +13490,7 @@
   "on": "サツ",
   "kun": "",
   "meaning": "观察",
-  "week": 2,
+  "week": 9,
   "parts": "宀+祭",
   "story": "在屋（宀）里祭祀时细看——察。",
   "words": [
@@ -13292,7 +13517,7 @@
   "on": "リツ・リチ",
   "kun": "",
   "meaning": "法律",
-  "week": 4,
+  "week": 7,
   "parts": "彳+聿",
   "story": "走路（彳）要按规定写（聿）的——律。",
   "words": [
@@ -13314,7 +13539,7 @@
   "on": "ケン",
   "kun": "",
   "meaning": "宪法",
-  "week": 3,
+  "week": 9,
   "parts": "宀+丰+罒+心",
   "story": "屋下众人用心遵守的根本——宪。",
   "words": [
@@ -13336,7 +13561,7 @@
   "on": "サイ",
   "kun": "きわ",
   "meaning": "边际；时候",
-  "week": 3,
+  "week": 7,
   "parts": "阝+祭",
   "story": "山坡（阝）祭祀的边界——际。",
   "words": [
@@ -13358,19 +13583,19 @@
   "on": "セン",
   "kun": "いずみ",
   "meaning": "泉",
-  "week": 2,
+  "week": 6,
   "parts": "白+水",
   "story": "白（白）色的水（水）涌出——泉。",
   "words": [
    {
+    "word": "源泉徴収票",
+    "reading": "げんせんちょうしゅうひょう",
+    "meaning": "预扣税证明（源泉征收票）"
+   },
+   {
     "word": "温泉",
     "reading": "おんせん",
     "meaning": "温泉"
-   },
-   {
-    "word": "泉",
-    "reading": "いずみ",
-    "meaning": "泉水"
    }
   ],
   "level": 2
@@ -13380,7 +13605,7 @@
   "on": "ヨク",
   "kun": "あ-びる",
   "meaning": "沐浴",
-  "week": 7,
+  "week": 1,
   "parts": "氵+谷",
   "story": "山谷（谷）里的水（氵）——洗浴。",
   "words": [
@@ -13402,7 +13627,7 @@
   "on": "ガン",
   "kun": "きし",
   "meaning": "岸",
-  "week": 1,
+  "week": 4,
   "parts": "山+厂+干",
   "story": "山（山）崖（厂）边——岸。",
   "words": [
@@ -13424,7 +13649,7 @@
   "on": "ワン",
   "kun": "",
   "meaning": "湾",
-  "week": 7,
+  "week": 9,
   "parts": "氵+弯",
   "story": "水（氵）弯（弯）进陆地——湾。",
   "words": [
@@ -13446,7 +13671,7 @@
   "on": "",
   "kun": "",
   "meaning": "山口",
-  "week": 1,
+  "week": 8,
   "parts": "山+上+下",
   "story": "山（山）路上（上）下（下）的分界——山口。",
   "words": [
@@ -13468,7 +13693,7 @@
   "on": "コク",
   "kun": "たに",
   "meaning": "山谷",
-  "week": 8,
+  "week": 4,
   "parts": "象形",
   "story": "水从山口流出的样子——谷。",
   "words": [
@@ -13490,7 +13715,7 @@
   "on": "",
   "kun": "たき",
   "meaning": "瀑布",
-  "week": 6,
+  "week": 5,
   "parts": "氵+竜",
   "story": "水（氵）像龙（竜）一样落下——瀑布。",
   "words": [
@@ -13512,7 +13737,7 @@
   "on": "ショウ",
   "kun": "ぬま",
   "meaning": "沼泽",
-  "week": 5,
+  "week": 9,
   "parts": "氵+召",
   "story": "招（召）来的积水（氵）——沼。",
   "words": [
@@ -13534,7 +13759,7 @@
   "on": "ガン",
   "kun": "いわ",
   "meaning": "岩石",
-  "week": 2,
+  "week": 7,
   "parts": "山+石",
   "story": "山（山）上的石（石）——岩。",
   "words": [
@@ -13578,7 +13803,7 @@
   "on": "ヒン",
   "kun": "はま",
   "meaning": "海滨",
-  "week": 5,
+  "week": 7,
   "parts": "氵+兵",
   "story": "水（氵）边——海滨。",
   "words": [
@@ -13600,7 +13825,7 @@
   "on": "ハン",
   "kun": "さか",
   "meaning": "坡",
-  "week": 6,
+  "week": 2,
   "parts": "土+反",
   "story": "土（土）地翻（反）起来——坡。",
   "words": [
@@ -13622,7 +13847,7 @@
   "on": "コ",
   "kun": "みずうみ",
   "meaning": "湖",
-  "week": 7,
+  "week": 5,
   "parts": "氵+胡",
   "story": "大片的水（氵）——湖。",
   "words": [
@@ -13666,7 +13891,7 @@
   "on": "コ",
   "kun": "か-れる",
   "meaning": "枯",
-  "week": 6,
+  "week": 2,
   "parts": "木+古",
   "story": "木（木）老（古）了——枯。",
   "words": [
@@ -13688,7 +13913,7 @@
   "on": "ム",
   "kun": "きり",
   "meaning": "雾",
-  "week": 8,
+  "week": 5,
   "parts": "雨+務",
   "story": "雨（雨）汽弥漫——雾。",
   "words": [
@@ -13710,7 +13935,7 @@
   "on": "ライ",
   "kun": "かみなり",
   "meaning": "雷",
-  "week": 8,
+  "week": 2,
   "parts": "雨+田",
   "story": "雨（雨）中田野上的轰鸣——雷。",
   "words": [
@@ -13732,7 +13957,7 @@
   "on": "",
   "kun": "あらし",
   "meaning": "暴风雨",
-  "week": 1,
+  "week": 3,
   "parts": "山+風",
   "story": "山（山）间刮大风（風）——暴风雨。",
   "words": [
@@ -13754,7 +13979,7 @@
   "on": "リョ",
   "kun": "たび",
   "meaning": "旅行",
-  "week": 7,
+  "week": 1,
   "parts": "方+𠂉+氏",
   "story": "旗下（方）人们结队出行——旅。",
   "words": [
@@ -13781,7 +14006,7 @@
   "on": "ハク・バク",
   "kun": "",
   "meaning": "博；广",
-  "week": 1,
+  "week": 3,
   "parts": "十+尃",
   "story": "四面八方（十）展开——广博。",
   "words": [
@@ -13794,6 +14019,11 @@
     "word": "博識",
     "reading": "はくしき",
     "meaning": "博学"
+   },
+   {
+    "word": "博学",
+    "reading": "はくがく",
+    "meaning": "博学"
    }
   ],
   "level": 2
@@ -13803,7 +14033,7 @@
   "on": "ソツ",
   "kun": "",
   "meaning": "毕业；结束",
-  "week": 1,
+  "week": 3,
   "parts": "亠+人+人+十",
   "story": "一群人到头了——结束。",
   "words": [
@@ -13818,9 +14048,9 @@
     "meaning": "毕业典礼"
    },
    {
-    "word": "卒業生",
-    "reading": "そつぎょうせい",
-    "meaning": "毕业生"
+    "word": "卒業証書",
+    "reading": "そつぎょうしょうしょ",
+    "meaning": "毕业证书"
    }
   ],
   "level": 2
@@ -13830,7 +14060,7 @@
   "on": "ヒツ",
   "kun": "ふで",
   "meaning": "笔",
-  "week": 1,
+  "week": 3,
   "parts": "竹+聿",
   "story": "竹（竹）杆做的笔（聿）。",
   "words": [
@@ -13840,14 +14070,14 @@
     "meaning": "铅笔"
    },
    {
-    "word": "筆記試験",
-    "reading": "ひっきしけん",
-    "meaning": "笔试"
+    "word": "筆箱",
+    "reading": "ふでばこ",
+    "meaning": "铅笔盒；文具盒"
    },
    {
-    "word": "筆者",
-    "reading": "ひっしゃ",
-    "meaning": "作者"
+    "word": "万年筆",
+    "reading": "まんねんひつ",
+    "meaning": "钢笔"
    }
   ],
   "level": 2
@@ -13857,7 +14087,7 @@
   "on": "ショウ",
   "kun": "",
   "meaning": "章",
-  "week": 1,
+  "week": 2,
   "parts": "立+早",
   "story": "音乐的一段——章。",
   "words": [
@@ -13879,7 +14109,7 @@
   "on": "サツ",
   "kun": "",
   "meaning": "册",
-  "week": 3,
+  "week": 4,
   "parts": "象形",
   "story": "用绳穿起的竹简——册。",
   "words": [
@@ -13901,7 +14131,7 @@
   "on": "ハン",
   "kun": "",
   "meaning": "版",
-  "week": 1,
+  "week": 7,
   "parts": "片+反",
   "story": "木片（片）翻（反）过来印——版。",
   "words": [
@@ -13933,9 +14163,9 @@
     "meaning": "打印"
    },
    {
-    "word": "刷る",
-    "reading": "する",
-    "meaning": "印"
+    "word": "刷新",
+    "reading": "さっしん",
+    "meaning": "革新；全面更新"
    }
   ],
   "level": 2
@@ -13945,7 +14175,7 @@
   "on": "ジュン",
   "kun": "",
   "meaning": "纯",
-  "week": 5,
+  "week": 8,
   "parts": "糸+屯",
   "story": "没有杂色的丝（糸）——纯。",
   "words": [
@@ -13967,7 +14197,7 @@
   "on": "ゴ",
   "kun": "あやま-る",
   "meaning": "错误",
-  "week": 2,
+  "week": 9,
   "parts": "言+呉",
   "story": "说（言）错——误。",
   "words": [
@@ -13994,7 +14224,7 @@
   "on": "テイ",
   "kun": "",
   "meaning": "订正",
-  "week": 1,
+  "week": 3,
   "parts": "言+丁",
   "story": "把话（言）钉（丁）准——订正。",
   "words": [
@@ -14016,7 +14246,7 @@
   "on": "サク",
   "kun": "",
   "meaning": "搜索",
-  "week": 6,
+  "week": 2,
   "parts": "十+冖+糸",
   "story": "顺着绳（糸）找——索。",
   "words": [
@@ -14038,7 +14268,7 @@
   "on": "シャク",
   "kun": "",
   "meaning": "解释",
-  "week": 3,
+  "week": 7,
   "parts": "釆+尺",
   "story": "分辨（釆）着量（尺）——解释。",
   "words": [
@@ -14060,7 +14290,7 @@
   "on": "ガイ",
   "kun": "",
   "meaning": "大概",
-  "week": 1,
+  "week": 3,
   "parts": "木+既",
   "story": "用木（木）刮平——大概。",
   "words": [
@@ -14082,7 +14312,7 @@
   "on": "ケイ",
   "kun": "かか-げる",
   "meaning": "揭示；刊登",
-  "week": 1,
+  "week": 3,
   "parts": "扌+曷",
   "story": "用手（扌）举起来——揭示。",
   "words": [
@@ -14104,7 +14334,7 @@
   "on": "キュウ",
   "kun": "およ-ぶ",
   "meaning": "达到",
-  "week": 1,
+  "week": 3,
   "parts": "象形",
   "story": "手从后面抓到人——达到。",
   "words": [
@@ -14114,9 +14344,9 @@
     "meaning": "及格"
    },
    {
-    "word": "普及",
-    "reading": "ふきゅう",
-    "meaning": "普及"
+    "word": "遡及",
+    "reading": "そきゅう",
+    "meaning": "追溯；溯及既往"
    }
   ],
   "level": 2
@@ -14126,7 +14356,7 @@
   "on": "カ・ケ",
   "kun": "かり",
   "meaning": "暂时；假",
-  "week": 1,
+  "week": 3,
   "parts": "亻+反",
   "story": "人（亻）反（反）过来扮演——假。",
   "words": [
@@ -14148,7 +14378,7 @@
   "on": "シキ",
   "kun": "",
   "meaning": "知识",
-  "week": 1,
+  "week": 3,
   "parts": "言+戠",
   "story": "说（言）出来能辨认——识。",
   "words": [
@@ -14175,19 +14405,19 @@
   "on": "カン",
   "kun": "",
   "meaning": "简单",
-  "week": 2,
+  "week": 4,
   "parts": "竹+間",
   "story": "竹（竹）片之间（間）写字——简。",
   "words": [
    {
-    "word": "簡単",
-    "reading": "かんたん",
-    "meaning": "简单"
+    "word": "簡便",
+    "reading": "かんべん",
+    "meaning": "简便；便捷"
    },
    {
-    "word": "簡潔",
-    "reading": "かんけつ",
-    "meaning": "简洁"
+    "word": "簡素化",
+    "reading": "かんそか",
+    "meaning": "简化"
    }
   ],
   "level": 2
@@ -14219,7 +14449,7 @@
   "on": "ブツ",
   "kun": "ほとけ",
   "meaning": "佛",
-  "week": 7,
+  "week": 1,
   "parts": "亻+厶",
   "story": "一个（亻）觉悟的人——佛。",
   "words": [
@@ -14241,7 +14471,7 @@
   "on": "シン・ジン",
   "kun": "かみ",
   "meaning": "神",
-  "week": 2,
+  "week": 9,
   "parts": "礻+申",
   "story": "祭坛（礻）前的神灵。",
   "words": [
@@ -14268,7 +14498,7 @@
   "on": "キュウ・グウ",
   "kun": "みや",
   "meaning": "宫",
-  "week": 7,
+  "week": 1,
   "parts": "宀+呂",
   "story": "屋（宀）里一间间房——宫。",
   "words": [
@@ -14290,7 +14520,7 @@
   "on": "キ",
   "kun": "いの-る",
   "meaning": "祈祷",
-  "week": 1,
+  "week": 8,
   "parts": "礻+斤",
   "story": "在祭坛（礻）前祈求——祈。",
   "words": [
@@ -14312,7 +14542,7 @@
   "on": "シュク",
   "kun": "いわ-う",
   "meaning": "祝贺",
-  "week": 7,
+  "week": 1,
   "parts": "礻+兄",
   "story": "兄（兄）长在神前（礻）祝福——祝。",
   "words": [
@@ -14322,14 +14552,14 @@
     "meaning": "庆祝"
    },
    {
+    "word": "祝日",
+    "reading": "しゅくじつ",
+    "meaning": "法定节假日"
+   },
+   {
     "word": "引っ越し祝い",
     "reading": "ひっこしいわい",
     "meaning": "乔迁礼"
-   },
-   {
-    "word": "内祝い",
-    "reading": "うちいわい",
-    "meaning": "回礼（喜事）"
    }
   ],
   "level": 2
@@ -14388,7 +14618,7 @@
   "on": "ボン",
   "kun": "",
   "meaning": "盆；盂兰盆节",
-  "week": 7,
+  "week": 1,
   "parts": "分+皿",
   "story": "分（分）开放的器皿（皿）——盆。",
   "words": [
@@ -14415,7 +14645,7 @@
   "on": "スイ",
   "kun": "いき",
   "meaning": "精华；时髦",
-  "week": 4,
+  "week": 6,
   "parts": "米+卒",
   "story": "米（米）精选到最后（卒）——精粹。",
   "words": [
@@ -14459,7 +14689,7 @@
   "on": "ケン",
   "kun": "",
   "meaning": "谦虚",
-  "week": 2,
+  "week": 6,
   "parts": "言+兼",
   "story": "说话（言）兼顾别人——谦。",
   "words": [
@@ -14481,7 +14711,7 @@
   "on": "オン",
   "kun": "",
   "meaning": "恩",
-  "week": 1,
+  "week": 3,
   "parts": "因+心",
   "story": "心（心）里记着的缘由（因）——恩。",
   "words": [
@@ -14503,7 +14733,7 @@
   "on": "ケイ・エ",
   "kun": "めぐ-む",
   "meaning": "恩惠",
-  "week": 6,
+  "week": 7,
   "parts": "叀+心",
   "story": "用心（心）给予——惠。",
   "words": [
@@ -14525,7 +14755,7 @@
   "on": "セイ",
   "kun": "まこと",
   "meaning": "诚",
-  "week": 1,
+  "week": 2,
   "parts": "言+成",
   "story": "说（言）到做成（成）——诚。",
   "words": [
@@ -14581,7 +14811,7 @@
    {
     "word": "安寧",
     "reading": "あんねい",
-    "meaning": "安宁"
+    "meaning": "安宁；太平"
    }
   ],
   "level": 2
@@ -14591,7 +14821,7 @@
   "on": "シン",
   "kun": "つつし-む",
   "meaning": "谨慎",
-  "week": 7,
+  "week": 8,
   "parts": "忄+真",
   "story": "心（忄）真诚——谨慎。",
   "words": [
@@ -14613,7 +14843,7 @@
   "on": "チョウ",
   "kun": "ほ-る",
   "meaning": "雕刻",
-  "week": 4,
+  "week": 2,
   "parts": "周+彡",
   "story": "周（周）身刻上纹路（彡）——雕。",
   "words": [
@@ -14635,7 +14865,7 @@
   "on": "コク",
   "kun": "きざ-む",
   "meaning": "刻",
-  "week": 1,
+  "week": 3,
   "parts": "亥+刂",
   "story": "用刀（刂）刻——刻。",
   "words": [
@@ -14657,7 +14887,7 @@
   "on": "サイ",
   "kun": "いろど-る",
   "meaning": "彩",
-  "week": 2,
+  "week": 9,
   "parts": "采+彡",
   "story": "采集（采）各种色彩（彡）——彩。",
   "words": [
@@ -14679,7 +14909,7 @@
   "on": "ボク",
   "kun": "すみ",
   "meaning": "墨",
-  "week": 1,
+  "week": 8,
   "parts": "黒+土",
   "story": "黑（黒）色的土（土）——墨。",
   "words": [
@@ -14701,7 +14931,7 @@
   "on": "ソウ",
   "kun": "かな-でる",
   "meaning": "演奏",
-  "week": 8,
+  "week": 4,
   "parts": "𡗗+天",
   "story": "双手捧着乐器向天——奏。",
   "words": [
@@ -14723,7 +14953,7 @@
   "on": "ゲキ",
   "kun": "",
   "meaning": "剧",
-  "week": 8,
+  "week": 5,
   "parts": "豦+刂",
   "story": "激烈的打斗——戏剧。",
   "words": [
@@ -14745,7 +14975,7 @@
   "on": "エン",
   "kun": "",
   "meaning": "演",
-  "week": 1,
+  "week": 3,
   "parts": "氵+寅",
   "story": "像水（氵）一样展开——演。",
   "words": [
@@ -14767,7 +14997,7 @@
   "on": "ブ",
   "kun": "ま-う",
   "meaning": "舞",
-  "week": 2,
+  "week": 9,
   "parts": "無+舛",
   "story": "双脚（舛）跳动——舞。",
   "words": [
@@ -14794,7 +15024,7 @@
   "on": "シ",
   "kun": "",
   "meaning": "诗",
-  "week": 2,
+  "week": 1,
   "parts": "言+寺",
   "story": "有规矩（寺）的语言（言）——诗。",
   "words": [
@@ -14909,7 +15139,7 @@
   "on": "ビ",
   "kun": "",
   "meaning": "微",
-  "week": 7,
+  "week": 6,
   "parts": "彳+山+一+几+攵",
   "story": "悄悄走路（彳）——微。",
   "words": [
@@ -14953,7 +15183,7 @@
   "on": "エイ",
   "kun": "うつ-る",
   "meaning": "映",
-  "week": 1,
+  "week": 9,
   "parts": "日+央",
   "story": "太阳（日）照在正中（央）——映。",
   "words": [
@@ -14975,7 +15205,7 @@
   "on": "キ",
   "kun": "とうと-い",
   "meaning": "贵重",
-  "week": 3,
+  "week": 7,
   "parts": "中+一+貝",
   "story": "很多钱（貝）——贵。",
   "words": [
@@ -14997,7 +15227,7 @@
   "on": "ホウ",
   "kun": "たから",
   "meaning": "宝",
-  "week": 7,
+  "week": 1,
   "parts": "宀+玉",
   "story": "屋里（宀）的玉（玉）——宝。",
   "words": [
@@ -15019,7 +15249,7 @@
   "on": "サイ",
   "kun": "まつ-り",
   "meaning": "祭",
-  "week": 1,
+  "week": 3,
   "parts": "月+又+示",
   "story": "手（又）拿肉（月）供在神前（示）——祭。",
   "words": [
@@ -15046,7 +15276,7 @@
   "on": "ヨウ",
   "kun": "おど-る",
   "meaning": "跳舞",
-  "week": 6,
+  "week": 2,
   "parts": "足+甬",
   "story": "脚（足）跳起来——舞。",
   "words": [
@@ -15073,14 +15303,14 @@
   "story": "手持槌敲鼓——鼓。",
   "words": [
    {
+    "word": "舌鼓",
+    "reading": "したつづみ",
+    "meaning": "啧啧称赞；大饱口福"
+   },
+   {
     "word": "舌鼓を打つ",
     "reading": "したつづみをうつ",
     "meaning": "品尝咂嘴；吃得津津有味"
-   },
-   {
-    "word": "太鼓",
-    "reading": "たいこ",
-    "meaning": "太鼓"
    }
   ],
   "level": 2
@@ -15090,7 +15320,7 @@
   "on": "テキ",
   "kun": "ふえ",
   "meaning": "笛",
-  "week": 4,
+  "week": 7,
   "parts": "竹+由",
   "story": "竹（竹）管吹出声——笛。",
   "words": [
@@ -15139,7 +15369,7 @@
   "on": "キョウ",
   "kun": "ひび-く",
   "meaning": "回响",
-  "week": 6,
+  "week": 2,
   "parts": "郷+音",
   "story": "声音（音）在乡（郷）间回荡——响。",
   "words": [
@@ -15161,7 +15391,7 @@
   "on": "グン",
   "kun": "む-れ",
   "meaning": "群",
-  "week": 5,
+  "week": 7,
   "parts": "君+羊",
   "story": "一群羊（羊）——群。",
   "words": [
@@ -15183,7 +15413,7 @@
   "on": "シュウ",
   "kun": "",
   "meaning": "众",
-  "week": 7,
+  "week": 3,
   "parts": "血+众",
   "story": "许多人——众。",
   "words": [
@@ -15254,7 +15484,7 @@
   "on": "ハク",
   "kun": "",
   "meaning": "拍",
-  "week": 6,
+  "week": 4,
   "parts": "扌+白",
   "story": "手（扌）拍——拍。",
   "words": [
@@ -15276,7 +15506,7 @@
   "on": "タン",
   "kun": "かつ-ぐ・にな-う",
   "meaning": "担",
-  "week": 3,
+  "week": 7,
   "parts": "扌+旦",
   "story": "用手（扌）扛——担。",
   "words": [
@@ -15325,24 +15555,24 @@
   "on": "リン",
   "kun": "わ",
   "meaning": "轮；圈",
-  "week": 1,
+  "week": 2,
   "parts": "車+侖",
   "story": "车（車）的轮子——轮。",
   "words": [
    {
-    "word": "輪読",
-    "reading": "りんどく",
-    "meaning": "轮读"
-   },
-   {
-    "word": "指輪",
-    "reading": "ゆびわ",
-    "meaning": "戒指"
+    "word": "駐輪場",
+    "reading": "ちゅうりんじょう",
+    "meaning": "自行车停放处"
    },
    {
     "word": "輪番制",
     "reading": "りんばんせい",
     "meaning": "轮值制"
+   },
+   {
+    "word": "駐輪",
+    "reading": "ちゅうりん",
+    "meaning": "停放自行车"
    }
   ],
   "level": 2
@@ -15352,7 +15582,7 @@
   "on": "イ",
   "kun": "かこ-む",
   "meaning": "围",
-  "week": 1,
+  "week": 3,
   "parts": "囗+井",
   "story": "四面围（囗）住——围。",
   "words": [
@@ -15441,6 +15671,11 @@
     "word": "混雑",
     "reading": "こんざつ",
     "meaning": "拥挤"
+   },
+   {
+    "word": "煩雑",
+    "reading": "はんざつ",
+    "meaning": "繁杂；繁琐"
    }
   ],
   "level": 2
@@ -15450,7 +15685,7 @@
   "on": "カ",
   "kun": "はな",
   "meaning": "花",
-  "week": 2,
+  "week": 9,
   "parts": "艹+化",
   "story": "草（艹）变化（化）出来的——花。",
   "words": [
@@ -15504,7 +15739,7 @@
   "on": "リ",
   "kun": "はな-れる",
   "meaning": "离开",
-  "week": 7,
+  "week": 1,
   "parts": "离+隹",
   "story": "鸟（隹）飞离——离。",
   "words": [
@@ -15531,7 +15766,7 @@
   "on": "セキ",
   "kun": "お-しい",
   "meaning": "可惜",
-  "week": 6,
+  "week": 2,
   "parts": "忄+昔",
   "story": "心（忄）念过去（昔）——惜。",
   "words": [
@@ -15575,7 +15810,7 @@
   "on": "ルイ",
   "kun": "なみだ",
   "meaning": "泪",
-  "week": 2,
+  "week": 5,
   "parts": "氵+戻",
   "story": "返回（戻）眼里的水（氵）——泪。",
   "words": [
@@ -15597,7 +15832,7 @@
   "on": "セイ",
   "kun": "ちか-う",
   "meaning": "发誓",
-  "week": 4,
+  "week": 7,
   "parts": "折+言",
   "story": "折（折）断箭说（言）——誓。",
   "words": [
@@ -15619,7 +15854,7 @@
   "on": "ガン",
   "kun": "ねが-う",
   "meaning": "愿望",
-  "week": 1,
+  "week": 4,
   "parts": "原+頁",
   "story": "头（頁）里的本原（原）想法——愿。",
   "words": [
@@ -15641,7 +15876,7 @@
   "on": "オク",
   "kun": "",
   "meaning": "记忆",
-  "week": 7,
+  "week": 4,
   "parts": "忄+意",
   "story": "心（忄）里的意（意）念——忆。",
   "words": [
@@ -15663,7 +15898,7 @@
   "on": "トウ",
   "kun": "",
   "meaning": "搭乘",
-  "week": 6,
+  "week": 5,
   "parts": "扌+荅",
   "story": "用手（扌）搭上——搭。",
   "words": [
@@ -15685,7 +15920,7 @@
   "on": "ジョウ",
   "kun": "の-る",
   "meaning": "乘",
-  "week": 3,
+  "week": 7,
   "parts": "象形",
   "story": "人站在树上——乘。",
   "words": [
@@ -15707,19 +15942,24 @@
   "on": "タイ",
   "kun": "とどこお-る",
   "meaning": "停滞",
-  "week": 8,
+  "week": 6,
   "parts": "氵+帯",
   "story": "水（氵）被带（帯）子拦住——滞。",
   "words": [
    {
+    "word": "延滞",
+    "reading": "えんたい",
+    "meaning": "逾期；拖欠"
+   },
+   {
+    "word": "滞納",
+    "reading": "たいのう",
+    "meaning": "拖欠"
+   },
+   {
     "word": "滞在時間",
     "reading": "たいざいじかん",
     "meaning": "停留时间"
-   },
-   {
-    "word": "滞在",
-    "reading": "たいざい",
-    "meaning": "逗留"
    }
   ],
   "level": 2
@@ -15788,14 +16028,19 @@
   "story": "边陲（垂）城邑（阝）的传递——邮。",
   "words": [
    {
-    "word": "郵便局",
-    "reading": "ゆうびんきょく",
-    "meaning": "邮局"
+    "word": "郵便ポスト",
+    "reading": "ゆうびんぽすと",
+    "meaning": "邮筒"
    },
    {
-    "word": "郵便受け",
-    "reading": "ゆうびんうけ",
-    "meaning": "信箱"
+    "word": "郵送",
+    "reading": "ゆうそう",
+    "meaning": "邮寄"
+   },
+   {
+    "word": "郵便物",
+    "reading": "ゆうびんぶつ",
+    "meaning": "邮件；信件"
    }
   ],
   "level": 2
@@ -15818,6 +16063,11 @@
     "word": "未開封",
     "reading": "みかいふう",
     "meaning": "未开封"
+   },
+   {
+    "word": "封筒",
+    "reading": "ふうとう",
+    "meaning": "信封"
    }
   ],
   "level": 2
@@ -15827,7 +16077,7 @@
   "on": "エツ",
   "kun": "こ-える",
   "meaning": "越过",
-  "week": 6,
+  "week": 2,
   "parts": "走+戉",
   "story": "走（走）过去——越。",
   "words": [
@@ -15876,7 +16126,7 @@
   "on": "ト",
   "kun": "",
   "meaning": "途中",
-  "week": 5,
+  "week": 3,
   "parts": "辶+余",
   "story": "走（辶）在路上——途。",
   "words": [
@@ -15898,7 +16148,7 @@
   "on": "スイ",
   "kun": "と-げる",
   "meaning": "完成",
-  "week": 3,
+  "week": 7,
   "parts": "辶+㒸",
   "story": "走（辶）到最后——遂。",
   "words": [
@@ -15908,9 +16158,9 @@
     "meaning": "执行；完成"
    },
    {
-    "word": "遂げる",
-    "reading": "とげる",
-    "meaning": "完成"
+    "word": "完遂",
+    "reading": "かんすい",
+    "meaning": "彻底完成；贯彻到底"
    }
   ],
   "level": 2
@@ -15920,7 +16170,7 @@
   "on": "エイ",
   "kun": "なが-い",
   "meaning": "永",
-  "week": 1,
+  "week": 3,
   "parts": "象形",
   "story": "水流长长不断——永。",
   "words": [
@@ -15942,7 +16192,7 @@
   "on": "コウ",
   "kun": "みなと",
   "meaning": "港",
-  "week": 8,
+  "week": 2,
   "parts": "氵+巷",
   "story": "水（氵）边的巷（巷）口——港。",
   "words": [

@@ -4,13 +4,14 @@ import SwiftUI
 
 extension NavItem {
     /// 手机底部标签栏直接放的几页，其余收进“更多”
-    static let tabs: [NavItem] = [.home, .map, .yokai, .mock]
+    static let tabs: [NavItem] = [.home, .map, .yokai, .grammar]
     var shortLabel: String {
         switch self {
         case .home: return "今日"
         case .map: return "地图"
         case .cast: return "邻里"
         case .yokai: return "错题"
+        case .grammar: return "语法"
         case .mock: return "模考"
         default: return label
         }
@@ -33,36 +34,42 @@ struct GameTile: View {
     }
 }
 
-/// 手机底部导航：浅色浮动底栏，「今日」是中间放大的圆形主按钮
+/// 手机底部导航：一体式玻璃底栏，无文字标签，选中图标灵动跳动
 struct GameTabBar: View {
     let badge: (NavItem) -> Int
     @ObservedObject private var router = Router.shared
     @State private var showMore = false
-    @State private var pulse = false
+    @State private var activeBounce = false
     @Namespace private var ns
     static let dock = GameColors.panel
     static let slot = GameColors.tile
 
     var body: some View {
-        let inMore = ![NavItem.home, .map, .yokai, .mock].contains(router.nav)
-        HStack(alignment: .bottom, spacing: 0) {
+        let inMore = ![NavItem.home, .map, .yokai, .grammar].contains(router.nav)
+        HStack(alignment: .center, spacing: 2) {
             tab(.map)
             tab(.yokai)
-            homeButton
-            tab(.mock)
-            side(glyph: inMore ? .nav(router.nav) : .bag, label: inMore ? router.nav.shortLabel : "背包",
-                 color: inMore ? router.nav.color : Theme.gold, selected: inMore, badge: 0) { showMore = true }
+            tab(.home, isHome: true)
+            tab(.grammar)
+            side(glyph: inMore ? .nav(router.nav) : .bag, label: inMore ? router.nav.shortLabel : "更多",
+                 color: inMore ? router.nav.color : Theme.gold, selected: inMore, badge: 0, isHome: false) { showMore = true }
         }
-        .padding(.horizontal, 8).padding(.top, 6).padding(.bottom, 4)
+        .padding(.horizontal, 10).padding(.vertical, 6)
         .background {
-            GlassShape(shape: RoundedRectangle(cornerRadius: 26, style: .continuous), tint: 0.45)
+            GlassShape(shape: Capsule(), tint: 0.45)
         }
-        .padding(.horizontal, 12).padding(.bottom, 4)
+        .padding(.horizontal, 14).padding(.bottom, 6)
         .background(GameColors.bg.opacity(0.001))
+        .onAppear {
+            withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) {
+                activeBounce = true
+            }
+        }
         .sheet(isPresented: $showMore) {
             MoreMenu(badge: badge) { item in showMore = false; go(item) }
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
+                .presentationBackground(.clear)
         }
     }
 
@@ -75,95 +82,50 @@ struct GameTabBar: View {
         withAnimation(.spring(response: 0.35, dampingFraction: 0.62)) { router.nav = item }
     }
 
-    func tab(_ item: NavItem) -> some View {
-        side(glyph: .nav(item), label: item.shortLabel, color: item.color, selected: router.nav == item, badge: badge(item)) { go(item) }
+    func tab(_ item: NavItem, isHome: Bool = false) -> some View {
+        side(glyph: .nav(item), label: item.shortLabel, color: item.color, selected: router.nav == item, badge: badge(item), isHome: isHome) { go(item) }
     }
 
-    /// 两侧的小按钮：平时只有图标，选中时图标跳起来、下面出现彩色名牌
-    func side(glyph: NavGlyph, label: String, color: Color, selected: Bool, badge: Int, action: @escaping () -> Void) -> some View {
+    /// 一体化图标按钮：去掉底部文字，选中时图标弹跳呼吸 + 柔和色底胶囊
+    func side(glyph: NavGlyph, label: String, color: Color, selected: Bool, badge: Int, isHome: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VStack(spacing: 3) {
-                NavIcon(glyph: glyph, size: 26)
-                    .scaleEffect(selected ? 1.12 : 1)
-                    .saturation(selected ? 1 : 0.8)
-                    .offset(y: selected ? -3 : 0)
-                    .rotationEffect(.degrees(selected ? -6 : 0))
+            ZStack {
+                if selected {
+                    Capsule()
+                        .fill(color.opacity(0.22))
+                        .overlay(Capsule().strokeBorder(color.opacity(0.45), lineWidth: 1.2))
+                        .frame(width: isHome ? 54 : 48, height: 40)
+                        .matchedGeometryEffect(id: "tabSel", in: ns)
+                }
+                NavIcon(glyph: glyph, size: isHome ? 30 : 26)
+                    .scaleEffect(selected ? (activeBounce ? 1.18 : 1.08) : 0.96)
+                    .saturation(selected ? 1.05 : 0.82)
+                    .offset(y: selected ? (activeBounce ? -3.5 : -1) : 0)
+                    .rotationEffect(.degrees(selected ? (activeBounce ? 6 : -6) : 0))
+                    .shadow(color: selected ? color.opacity(0.45) : .clear, radius: selected ? 6 : 0, y: 2)
                     .overlay(alignment: .topTrailing) {
                         if badge > 0 {
                             Text("\(min(badge, 99))")
                                 .font(.system(size: 10, weight: .heavy, design: .rounded)).monospacedDigit()
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 5).padding(.vertical, 1)
-                                .background(Capsule().fill(Theme.accent))
+                                .background(Capsule().fill(isHome ? Theme.gold : Theme.accent))
                                 .overlay(Capsule().strokeBorder(.white, lineWidth: 1.5))
-                                .offset(x: 10, y: -4)
+                                .offset(x: 11, y: -5)
                         }
                     }
-                    .frame(height: 32)
-                ZStack {
-                    if selected {
-                        Capsule().fill(color).matchedGeometryEffect(id: "tag", in: ns)
-                    }
-                    Text(label)
-                        .font(.system(size: 11, weight: .heavy, design: .rounded))
-                        .foregroundStyle(selected ? AnyShapeStyle(Color.white) : AnyShapeStyle(GameColors.ink.opacity(0.45)))
-                        .lineLimit(1).minimumScaleFactor(0.8)
-                        .padding(.horizontal, 8).padding(.vertical, 2)
-                }
-                .fixedSize()
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 6)
+            .frame(height: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.gamePlain)
         .accessibilityLabel(label)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
-
-    /// 中间的「今日」：放大的圆形按钮，顶出底栏；还有没过的关卡时轻轻呼吸
-    var homeButton: some View {
-        let selected = router.nav == .home
-        let b = badge(.home)
-        return Button { go(.home) } label: {
-            VStack(spacing: 2) {
-                ZStack {
-                    Circle().fill(Theme.accent).overlay(Circle().fill(.black.opacity(0.25))).offset(y: 4)
-                    Circle().fill(selected ? Theme.accent : Theme.accent.opacity(0.85))
-                    Circle().strokeBorder(.white, lineWidth: 4)
-                    NavIcon(glyph: .nav(.home), size: 36, tint: Color(platform: Color.hex(0xFFC845))).offset(y: -1)
-                }
-                .frame(width: 64, height: 64)
-                .scaleEffect(pulse && b > 0 && !selected ? 1.06 : 1)
-                .overlay(alignment: .topTrailing) {
-                    if b > 0 {
-                        Text("\(min(b, 99))")
-                            .font(.system(size: 11, weight: .heavy, design: .rounded)).monospacedDigit()
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 6).padding(.vertical, 2)
-                            .background(Capsule().fill(Theme.gold))
-                            .overlay(Capsule().strokeBorder(.white, lineWidth: 2))
-                            .offset(x: 2, y: -2)
-                    }
-                }
-                .offset(y: -22)
-                .padding(.bottom, -22)
-                Text("今日")
-                    .font(.system(size: 12, weight: .heavy, design: .rounded))
-                    .foregroundStyle(selected ? Theme.accent : GameColors.ink.opacity(0.55))
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.bottom, 6)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.gamePlain)
-        .accessibilityLabel("今日")
-        .accessibilityAddTraits(selected ? .isSelected : [])
-        .onAppear { withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { pulse = true } }
-    }
 }
 
-/// “更多”：全部页面按分组排成网格
+/// “更多”：玻璃质感底部弹出框，全部页面按分组排成网格
 struct MoreMenu: View {
     let badge: (NavItem) -> Int
     let pick: (NavItem) -> Void
@@ -175,8 +137,8 @@ struct MoreMenu: View {
                 ForEach(NavItem.sections, id: \.0) { sec in
                     HStack(spacing: 6) {
                         Text("✦").foregroundStyle(Theme.gold)
-                        Text(sec.0).foregroundStyle(GameColors.ink.opacity(0.5))
-                        Rectangle().fill(GameColors.rim).frame(height: 1)
+                        Text(sec.0).foregroundStyle(GameColors.ink.opacity(0.65)).readableShadow()
+                        Rectangle().fill(GameColors.rim.opacity(0.6)).frame(height: 1)
                     }
                     .font(.system(size: 12, weight: .heavy, design: .rounded))
                     .padding(.top, 10)
@@ -186,7 +148,13 @@ struct MoreMenu: View {
                                 VStack(spacing: 5) {
                                     NavIcon(item, size: 30)
                                         .frame(width: 54, height: 50)
-                                        .background { GameTile(color: router.nav == item ? item.color : GameColors.panel, radius: 13, lip: 4, light: router.nav != item) }
+                                        .background {
+                                            if router.nav == item {
+                                                GameTile(color: item.color, radius: 13, lip: 4, light: false)
+                                            } else {
+                                                GlassShape(shape: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                                            }
+                                        }
                                         .overlay(alignment: .topTrailing) {
                                             if badge(item) > 0 {
                                                 Text("\(min(badge(item), 99))")
@@ -199,7 +167,8 @@ struct MoreMenu: View {
                                         }
                                     Text(item.label)
                                         .font(.system(size: 11, weight: .bold, design: .rounded))
-                                        .foregroundStyle(GameColors.ink.opacity(0.85))
+                                        .foregroundStyle(GameColors.ink.opacity(0.92))
+                                        .readableShadow()
                                         .lineLimit(1).minimumScaleFactor(0.8)
                                 }
                                 .frame(maxWidth: .infinity)
@@ -212,7 +181,7 @@ struct MoreMenu: View {
             }
             .padding(.horizontal, 18).padding(.vertical, 16)
         }
-        .background(GameColors.bg.ignoresSafeArea())
+        .background(GlassShape(shape: RoundedRectangle(cornerRadius: 28, style: .continuous)).ignoresSafeArea())
         .fontDesign(.rounded)
     }
 }
@@ -792,7 +761,7 @@ struct PageTitle: View {
     var body: some View {
         HStack(spacing: 10) {
             NavIcon(item, size: 40)
-            Text(text).font(.largeTitle.weight(.heavy))
+            Text(text).font(.largeTitle.weight(.heavy)).readableShadow()
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)

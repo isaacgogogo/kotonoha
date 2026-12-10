@@ -17,6 +17,11 @@ def err(msg):
 def files(sub, pat):
     return sorted(glob.glob(os.path.join(SRC, sub, pat)), key=lambda p: (len(p), p))
 
+# 源文件编号(1学校 2医院 3公司 4便利店 5餐厅 6邻居 7家庭 8商场 9役所) -> 新场景顺序(1家庭 2邻居 3学校 4便利店 5餐厅 6役所 7公司 8商场 9医院)
+NEW_WEEK = {7: 1, 6: 2, 1: 3, 4: 4, 5: 5, 9: 6, 3: 7, 8: 8, 2: 9}
+def map_week(sc):
+    return NEW_WEEK.get(int(sc), int(sc))
+
 def scene_of(path):
     m = re.search(r'(\d+)\.(txt|tsv)$', path)
     return int(m.group(1)) if m else 0
@@ -40,9 +45,10 @@ for p in files('vocab', '*.tsv'):
         if word in seen_words:
             # 同一个词只保留第一次出现的场景
             continue
-        seen_words[word] = sc
+        wk = map_week(sc)
+        seen_words[word] = wk
         scene_n[sc] = n = scene_n.get(sc, 0) + 1
-        vocab.append(dict(id=f's{sc}-{n:04d}', word=word, reading=reading, meaning=zh, week=sc, pos=pos,
+        vocab.append(dict(id=f's{sc}-{n:04d}', word=word, reading=reading, meaning=zh, week=wk, pos=pos,
                           exJa=exja, exZh=exzh, level=int(lv)))
 
 
@@ -98,7 +104,7 @@ for p in files('grammar', 'reuse*.txt'):
             err(f'{p}:{ln} 重复 {gid}'); continue
         used.add(gid)
         g = dict(base_g[gid])
-        g['week'] = int(sc)
+        g['week'] = map_week(int(sc))
         exs = [parse_ex(e1, f'{p}:{ln}'), parse_ex(e2, f'{p}:{ln}')]
         g['examples'] = [e for e in exs if e]
         grammar.append(g)
@@ -118,7 +124,7 @@ for p in files('grammar', 'new*.txt'):
             lv, pat, zh, conn, nuance, group = c
             newn[lv] += 1
             cur = dict(id=f'n{lv}-{sc}{newn[lv]:03d}', pattern=pat, meaning=zh, connection=conn, nuance=nuance,
-                       week=sc, group=group, examples=[], mistake=None, level=int(lv))
+                       week=map_week(sc), group=group, examples=[], mistake=None, level=int(lv))
             grammar.append(cur)
         elif line.startswith('!'):
             if cur is None: continue
@@ -153,7 +159,7 @@ for f, lv in [('kanji_n3.json', 3), ('kanji_n2.json', 2)]:
             if len(words) < 2:
                 words += [w for w in k['words'] if w['word'] not in [x['word'] for x in words]][:2 - len(words)]
         else:
-            sc = (abs(hash(k['char'])) % 8) + 1 if False else (ord(k['char']) % 8) + 1
+            sc = (abs(hash(k['char'])) % 8) + 1 if False else (ord(k['char']) % 9) + 1
             words = k['words']
         k = dict(k); k['week'] = sc; k['words'] = words; k['level'] = lv
         kanji.append(k)
@@ -179,7 +185,7 @@ for p in files('reading', '*.txt'):
             if len(c) != 4:
                 err(f'{p}:{ln} 阅读头段数'); cur = None; continue
             n += 1
-            cur = dict(id=f'r{sc}-{n:03d}', title=c[1], week=sc, kind=c[2], text='', questions=[], summaryHint=c[3],
+            cur = dict(id=f'r{sc}-{n:03d}', title=c[1], week=map_week(sc), kind=c[2], text='', questions=[], summaryHint=c[3],
                        level=int(c[0]), _lines=[])
         elif line.startswith('? '):
             if cur is None: continue
@@ -213,7 +219,7 @@ for p in files('listening', '*.txt'):
             if len(c) != 3:
                 err(f'{p}:{ln} 听力头段数'); cur = None; continue
             n += 1
-            cur = dict(id=f'l{sc}-{n:03d}', title=c[1], week=sc, kind=c[2], lines=[], question='', choices=[],
+            cur = dict(id=f'l{sc}-{n:03d}', title=c[1], week=map_week(sc), kind=c[2], lines=[], question='', choices=[],
                        answer=0, explain='', translation='', level=int(c[0]))
             listening.append(cur)
         elif cur is None:
@@ -335,16 +341,17 @@ for r in readings:
     for i, q in enumerate(r['questions']):
         if (r['id'], i) in EVIDENCE_FIX: q['evidence'] = EVIDENCE_FIX[(r['id'], i)]
 
-# ---------------- 场景 ----------------
+# ---------------- 场景（1 家庭 2 邻居 3 学校 4 便利店 5 餐厅 6 役所 7 公司 8 商场 9 医院）----------------
 areas = [
- dict(week=1, name='学校', nameJa='言の葉学園', emoji='🏫', theme='上课、考试、社团、升学与留学生活', npc='白石先生（班主任）', boss='期末テスト', chatScenario='你是日本语学校的留学生，向班主任白石老师说明下周想请假去参加大学的说明会，并询问作业怎么补交。', essayTopic='日本の学校と自分の国の学校の違い'),
- dict(week=2, name='医院', nameJa='ひだまり病院', emoji='🏥', theme='挂号、问诊、服药、住院与健康管理', npc='雫（护士）', boss='健康診断', chatScenario='你从昨天开始发烧咳嗽，在医院挂号处向护士雫说明症状，并询问药的吃法和能不能去上班。', essayTopic='健康のために心がけていること'),
- dict(week=3, name='公司', nameJa='さくら商事', emoji='🏢', theme='会议、邮件、报联商、商务敬语与客户', npc='権田部長（部长）', boss='取引先との商談', chatScenario='你是新员工，向权田部长报告和客户的会谈结果，并请示下周去大阪出差的安排。', essayTopic='理想の職場とはどんなところか'),
+ dict(week=1, name='家庭', nameJa='コトネの家', emoji='🏠', theme='家务、家人、育儿、护理与家庭活动', npc='コトネ（寄宿家庭的姐姐）', boss='家族会議', chatScenario='你住在寄宿家庭，向琴音商量周末想请朋友来家里吃饭，并询问需要帮忙准备什么。', essayTopic='家族と過ごす時間の大切さ'),
+ dict(week=2, name='邻居', nameJa='ひだまり町内', emoji='🏘️', theme='搬家问候、垃圾分类、噪音、社区与防灾', npc='千代さん（隔壁奶奶）', boss='町内会の集まり', chatScenario='你刚搬进公寓，向隔壁的千代奶奶打招呼，询问垃圾分类规则和社区防灾演练的时间。', essayTopic='近所付き合いは必要か'),
+ dict(week=3, name='学校', nameJa='言の葉学園', emoji='🏫', theme='上课、考试、社团、升学与留学生活', npc='白石先生（班主任）', boss='期末テスト', chatScenario='你是日本语学校的留学生，向班主任白石老师说明下周想请假去参加大学的说明会，并询问作业怎么补交。', essayTopic='日本の学校と自分の国の学校の違い'),
  dict(week=4, name='便利店', nameJa='コトノハマート', emoji='🏪', theme='买东西、快递、缴费、打工与夜班', npc='ハル（便利店店员）', boss='深夜のレジ', chatScenario='你在便利店想寄快递到大阪并缴电费，向店员阿晴询问手续、费用和到达时间。', essayTopic='コンビニは私たちの生活をどう変えたか'),
  dict(week=5, name='餐厅', nameJa='定食屋 源', emoji='🍱', theme='订位、点餐、过敏、结账与日本饮食文化', npc='源さん（定食屋大将）', boss='満席のランチタイム', chatScenario='你在定食屋点餐，告诉源老板你对虾过敏，请他推荐不含虾的菜，并询问能否用卡结账。', essayTopic='忘れられない食事の思い出'),
- dict(week=6, name='邻居', nameJa='ひだまり町内', emoji='🏘️', theme='搬家问候、垃圾分类、噪音、社区与防灾', npc='千代さん（隔壁奶奶）', boss='町内会の集まり', chatScenario='你刚搬进公寓，向隔壁的千代奶奶打招呼，询问垃圾分类规则和社区防灾演练的时间。', essayTopic='近所付き合いは必要か'),
- dict(week=7, name='家庭', nameJa='コトネの家', emoji='🏠', theme='家务、家人、育儿、护理与家庭活动', npc='コトネ（寄宿家庭的姐姐）', boss='家族会議', chatScenario='你住在寄宿家庭，向琴音商量周末想请朋友来家里吃饭，并询问需要帮忙准备什么。', essayTopic='家族と過ごす時間の大切さ'),
+ dict(week=6, name='役所', nameJa='言の葉市役所', emoji='🏛️', theme='住民票、迁入迁出、医保、年金与税金手续', npc='桜井さん（市民课窗口职员）', boss='転入届と保険手続き', chatScenario='你刚搬到言之叶市，在市役所市民课窗口向樱井小姐办理迁入申报、国民健康保险，并询问如何开具住民票。', essayTopic='行政手続きのオンライン化についてどう思うか'),
+ dict(week=7, name='公司', nameJa='さくら商事', emoji='🏢', theme='会议、邮件、报联商、商务敬语与客户', npc='権田部長（部长）', boss='取引先との商談', chatScenario='你是新员工，向权田部长报告和客户的会谈结果，并请示下周去大阪出差的安排。', essayTopic='理想の職場とはどんなところか'),
  dict(week=8, name='商场', nameJa='コトノハモール', emoji='🛍️', theme='试穿、退换、打折、礼品与消费生活', npc='ミナミ（服装店店员）', boss='年末大セール', chatScenario='你在商场的服装店想给母亲买生日礼物，请店员美波推荐并帮忙包装，还想确认能不能退换。', essayTopic='ネットショッピングと店での買い物、どちらがいいか'),
+ dict(week=9, name='医院', nameJa='ひだまり病院', emoji='🏥', theme='挂号、问诊、服药、住院与健康管理', npc='雫（护士）', boss='健康診断', chatScenario='你从昨天开始发烧咳嗽，在医院挂号处向护士雫说明症状，并询问药的吃法和能不能去上班。', essayTopic='健康のために心がけていること'),
 ]
 
 # ---------------- 唯一性检查：App 里用 id 当字典键，重复会崩溃 ----------------

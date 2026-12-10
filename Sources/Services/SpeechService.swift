@@ -2,7 +2,7 @@ import Foundation
 import AVFoundation
 import CryptoKit
 
-/// 语音：优先使用 Azure 神经网络语音（真人感），其次是系统 Premium/Enhanced 日语语音。
+/// 语音：优先使用 App 内置语音，未内置的内容使用系统日语语音兜底。
 @MainActor
 final class SpeechService: NSObject, ObservableObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate {
     static let shared = SpeechService()
@@ -28,8 +28,6 @@ final class SpeechService: NSObject, ObservableObject, AVAudioPlayerDelegate, AV
             Task { @MainActor in self?.objectWillChange.send() }
         }
     }
-
-    var azureConfigured: Bool { !UserStore.shared.azureKey.isEmpty }
 
     /// 语音的自然程度：神经网络语音（Siri 同款）> Premium > Enhanced > 普通
     static func naturalness(_ v: AVSpeechSynthesisVoice) -> Int {
@@ -104,29 +102,14 @@ final class SpeechService: NSObject, ObservableObject, AVAudioPlayerDelegate, AV
     /// 主界面语音总开关
     var voiceOn: Bool { UserStore.shared.state.settings.voiceOn }
 
-    /// 是否有可用的自然语音来源（不考虑总语音开关）
+    /// 是否有可用的语音来源（内置语音或系统日语语音，不考虑总语音开关）
     var hasVoiceSource: Bool {
-        Self.hasBundledSpeech || azureConfigured || (UserStore.shared.state.settings.allowSystemVoice && !bestSystemVoices.isEmpty)
+        Self.hasBundledSpeech || (UserStore.shared.state.settings.allowSystemVoice && !japaneseVoices.isEmpty)
     }
 
-    /// 是否具备“自然”的语音来源且语音开关已开启（听力功能开关）
+    /// 是否具备可用语音来源且语音开关已开启（听力功能开关）
     var naturalAvailable: Bool {
         voiceOn && hasVoiceSource
-    }
-
-    // MARK: 声音分配
-
-    static let femaleVoices = ["ja-JP-NanamiNeural", "ja-JP-ShioriNeural", "ja-JP-MayuNeural"]
-    static let maleVoices = ["ja-JP-KeitaNeural", "ja-JP-DaichiNeural", "ja-JP-NaokiNeural"]
-    static let narrator = "ja-JP-AoiNeural"
-
-    func azureVoice(for speaker: String, seed: String) -> String {
-        let h = seed.unicodeScalars.reduce(0) { ($0 &+ Int($1.value)) % 997 }
-        switch speaker {
-        case "M": return Self.maleVoices[h % Self.maleVoices.count]
-        case "F": return Self.femaleVoices[h % Self.femaleVoices.count]
-        default: return Self.narrator
-        }
     }
 
     // MARK: 播放
@@ -210,19 +193,10 @@ final class SpeechService: NSObject, ObservableObject, AVAudioPlayerDelegate, AV
     }()
 
     private func playLine(_ l: ListeningLine, seed: String, slow: Bool) async {
-        // 优先用 App 内置的录音（已用 Azure 神经语音录好，离线可用）；没有内置的才现场合成
+        // 优先用 App 内置的离线录音；未内置的内容使用系统日语语音兜底
         if let u = Self.bundledURL(l) {
             await playFile(u, rate: slow ? 0.78 : 1)
             return
-        }
-        if azureConfigured {
-            do {
-                let url = try await azureAudio(text: l.text, voice: azureVoice(for: l.speaker, seed: seed), slow: slow)
-                await playFile(url)
-                return
-            } catch {
-                lastError = "神经语音合成失败：\(error.localizedDescription)"
-            }
         }
         await speakSystem(l, slow: slow)
     }
@@ -293,42 +267,5 @@ final class SpeechService: NSObject, ObservableObject, AVAudioPlayerDelegate, AV
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
         let id = ObjectIdentifier(utterance)
         Task { @MainActor in self.resume(for: id) }
-    }
-
-    // MARK: Azure TTS（带本地缓存）
-
-    func azureAudio(text: String, voice: String, slow: Bool) async throws -> URL {
-        let id = SHA256.hash(data: Data("\(voice)|\(slow)|\(text)".utf8)).map { String(format: "%02x", $0) }.joined()
-        let file = Persistence.audioCache.appendingPathComponent("\(id).mp3")
-        if FileManager.default.fileExists(atPath: file.path) { return file }
-
-        let region = UserStore.shared.state.settings.azureRegion.trimmingCharacters(in: .whitespaces)
-        var req = URLRequest(url: URL(string: "https://\(region).tts.speech.microsoft.com/cognitiveservices/v1")!)
-        req.httpMethod = "POST"
-        req.setValue(UserStore.shared.azureKey, forHTTPHeaderField: "Ocp-Apim-Subscription-Key")
-        req.setValue("application/ssml+xml", forHTTPHeaderField: "Content-Type")
-        req.setValue("audio-24khz-48kbitrate-mono-mp3", forHTTPHeaderField: "X-Microsoft-OutputFormat")
-        req.setValue("Kotonoha", forHTTPHeaderField: "User-Agent")
-        let esc = text.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;").replacingOccurrences(of: ">", with: "&gt;")
-        let ssml = "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='ja-JP'><voice name='\(voice)'><prosody rate='\(slow ? "-20%" : "0%")'>\(esc)</prosody></voice></speak>"
-        req.httpBody = Data(ssml.utf8)
-        let (data, resp) = try await URLSession.shared.data(for: req)
-        let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
-        guard code == 200, data.count > 100 else {
-            throw NSError(domain: "Azure", code: code, userInfo: [NSLocalizedDescriptionKey: "HTTP \(code)"])
-        }
-        try data.write(to: file)
-        return file
-    }
-
-    func cacheSizeText() -> String {
-        let files = (try? FileManager.default.contentsOfDirectory(at: Persistence.audioCache, includingPropertiesForKeys: [.fileSizeKey])) ?? []
-        let total = files.reduce(0) { $0 + ((try? $1.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) }
-        return ByteCountFormatter.string(fromByteCount: Int64(total), countStyle: .file)
-    }
-
-    func clearCache() {
-        try? FileManager.default.removeItem(at: Persistence.audioCache)
-        try? FileManager.default.createDirectory(at: Persistence.audioCache, withIntermediateDirectories: true)
     }
 }
