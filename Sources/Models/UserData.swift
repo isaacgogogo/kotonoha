@@ -223,7 +223,18 @@ struct AppSettings: Codable, Equatable {
     var sceneOrderVersion: Int = 0      // 场景顺序版本（1 = 9 场景新顺序）
     var sceneAutoDefault: Bool = true   // 已应用“默认自动轮换”（旧存档读取时会把场景重置为自动一次）
     var startLevel: Int = 0             // 学习起点级别 5–1（N5…N1）；比它简单的级别不再安排新学。0 = 从 N5 开始
-    var voiceOn: Bool = true            // 主界面语音总开关：关闭时不发声、不出听力和口语题
+    var voiceOn: Bool = true            // 主界面语音总开关：关闭时不发声、不出听力和口语题（仅本机生效，不同步）
+
+    /// 剥离仅限本机生效的开关与音色，避免切换静音时刷新云端 settings 时间戳
+    var syncableSettings: AppSettings {
+        var copy = self
+        copy.voiceFemale = ""
+        copy.voiceMale = ""
+        copy.voiceNarrator = ""
+        copy.voiceOn = true
+        copy.soundOn = true
+        return copy
+    }
 }
 
 struct UserState: Codable {
@@ -240,6 +251,7 @@ struct UserState: Codable {
     var bossCleared: [Int] = []
     var storyUnlocked: Int = 0
     var storyProgress: [String: Int] = [:]   // 各场景已解锁剧情话数（场景 week 字符串 → 0...10）
+    var storyChoices: [String: Int] = [:]    // 剧情里“私”选过的选项（"week-ep-sceneIndex" → 选项序号），回看时锁定
     var storySeenToday: String = ""
     var xp: Int = 0
     var coins: Int = 0
@@ -268,6 +280,10 @@ struct UserState: Codable {
     var monthBadges: [String] = []           // 获得的月度挑战徽章（yyyy-MM）
     var affinity: [String: Int] = [:]        // 和各角色的羁绊值
     var errorLog: [ErrorEntry] = []          // 错因记录（新在后，最多 800 条）
+    var tickets: [String: Date] = [:]        // 言の葉手账：已收集的票根/印章 id → 解锁时间
+    var bulletinReadDay: String = ""         // 最近一次已盖「回覧済」的日期
+    var cameoDay: String = ""                // 串门彩蛋计数的日期
+    var cameoCount: Int = 0                  // 当天已触发的串门彩蛋次数
 
     var syncedAPIKeys: [String: String] = [:] // 随 iCloud 同步的 API Key（各 AI 服务商）
 
@@ -350,6 +366,10 @@ extension UserState {
         monthBadges = (try? c.decodeIfPresent([String].self, forKey: .monthBadges)) ?? d.monthBadges
         affinity = (try? c.decodeIfPresent([String: Int].self, forKey: .affinity)) ?? d.affinity
         errorLog = (try? c.decodeIfPresent([ErrorEntry].self, forKey: .errorLog)) ?? d.errorLog
+        tickets = (try? c.decodeIfPresent([String: Date].self, forKey: .tickets)) ?? d.tickets
+        bulletinReadDay = (try? c.decodeIfPresent(String.self, forKey: .bulletinReadDay)) ?? d.bulletinReadDay
+        cameoDay = (try? c.decodeIfPresent(String.self, forKey: .cameoDay)) ?? d.cameoDay
+        cameoCount = (try? c.decodeIfPresent(Int.self, forKey: .cameoCount)) ?? d.cameoCount
         syncedAPIKeys = (try? c.decodeIfPresent([String: String].self, forKey: .syncedAPIKeys)) ?? d.syncedAPIKeys
         modified = (try? c.decodeIfPresent(Date.self, forKey: .modified)) ?? d.modified
         resetAt = (try? c.decodeIfPresent(Date.self, forKey: .resetAt)) ?? d.resetAt
@@ -363,6 +383,7 @@ extension UserState {
         bossCleared = try c.decodeIfPresent([Int].self, forKey: .bossCleared) ?? d.bossCleared
         storyUnlocked = try c.decodeIfPresent(Int.self, forKey: .storyUnlocked) ?? d.storyUnlocked
         storyProgress = (try? c.decodeIfPresent([String: Int].self, forKey: .storyProgress)) ?? d.storyProgress
+        storyChoices = (try? c.decodeIfPresent([String: Int].self, forKey: .storyChoices)) ?? d.storyChoices
         storySeenToday = try c.decodeIfPresent(String.self, forKey: .storySeenToday) ?? d.storySeenToday
         xp = try c.decodeIfPresent(Int.self, forKey: .xp) ?? d.xp
         coins = try c.decodeIfPresent(Int.self, forKey: .coins) ?? d.coins
@@ -392,7 +413,7 @@ final class UserStore: ObservableObject {
             // 记下“以最后修改为准”的字段何时改过（同步时按这个时间取舍）
             if !applyingRemote {
                 let now = Date()
-                if oldValue.settings != state.settings { state.stamps["settings"] = now }
+                if oldValue.settings.syncableSettings != state.settings.syncableSettings { state.stamps["settings"] = now }
                 if oldValue.placementDone != state.placementDone || oldValue.placementScore != state.placementScore { state.stamps["placement"] = now }
                 if oldValue.tadokuLevel != state.tadokuLevel { state.stamps["tadoku"] = now }
             }
@@ -495,6 +516,7 @@ final class UserStore: ObservableObject {
         state.listeningDone = []
         state.storyUnlocked = 0
         state.storyProgress = [:]
+        state.storyChoices = [:]
         state.settings.contentVersion = Self.contentVersion
         save()
     }
@@ -740,26 +762,27 @@ extension JSONEncoder {
     static let iso: JSONEncoder = { let e = JSONEncoder(); e.dateEncodingStrategy = .iso8601; return e }()
 }
 
-// MARK: - 妖怪命名
+// MARK: - 错题显示名
 
 enum YokaiNamer {
-    static let emojis = ["👻", "👺", "👹", "🦊", "🐉", "🦝", "🐍", "🕷️", "🦇", "🐸", "🌀", "🔥", "🌫️", "🎭", "🪆", "🐙"]
-    static let suffix = ["坊主", "小僧", "入道", "童子", "ノ怪", "天狗", "河童", "狐", "狸", "ろくろ首"]
-
     static func make(for key: String) -> (String, String) {
         let lib = ContentLibrary.shared
         var core = String(key.split(separator: ":").last ?? "")
+        var icon = "📝"
         if let g = lib.grammarItem(key) {
             core = g.pattern.replacingOccurrences(of: "～", with: "").replacingOccurrences(of: "〜", with: "")
-            core = String(core.prefix(5))
+            core = String(core.prefix(8))
+            icon = "📌"
         } else if let v = lib.vocabItem(key) {
             core = v.word
+            icon = "📝"
         } else if let k = lib.kanjiItem(key) {
             core = k.char
+            icon = "✍️"
         } else if key.hasPrefix("s:") {
             core = "摘句"
+            icon = "🔖"
         }
-        let h = key.unicodeScalars.reduce(7) { ($0 &* 31 &+ Int($1.value)) & 0x7fffffff }
-        return (core + suffix[h % suffix.count], emojis[(h / 7) % emojis.count])
+        return (core.isEmpty ? "重点错题" : core, icon)
     }
 }

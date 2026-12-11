@@ -250,6 +250,7 @@ struct GamePanelBackground: View {
 
 private struct GlassOpacityKey: EnvironmentKey { static let defaultValue: Double = 0.5 }
 private struct SceneAccentKey: EnvironmentKey { static let defaultValue: Color? = nil }
+private struct SceneErrorAccentKey: EnvironmentKey { static let defaultValue: Color? = nil }
 
 extension EnvironmentValues {
     var glassOpacity: Double {
@@ -259,6 +260,10 @@ extension EnvironmentValues {
     var sceneAccent: Color? {
         get { self[SceneAccentKey.self] }
         set { self[SceneAccentKey.self] = newValue }
+    }
+    var sceneErrorAccent: Color? {
+        get { self[SceneErrorAccentKey.self] }
+        set { self[SceneErrorAccentKey.self] = newValue }
     }
 }
 
@@ -461,8 +466,9 @@ struct RibbonTitle: View {
     let text: String
     var color: Color? = nil
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.sceneAccent) private var envAccent
     var body: some View {
-        let c = color ?? Theme.accent
+        let c = color ?? envAccent ?? Theme.accent
         Text(text)
             .font(.custom(Theme.jpFont, size: 16).weight(.heavy))
             .foregroundStyle(scheme == .dark ? Color.white : c)
@@ -680,7 +686,7 @@ struct RPGDialog: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(t.name)
                     .font(.custom(Theme.jpFont, size: 13).weight(.heavy))
-                    .foregroundStyle(t.look.outfit)
+                    .foregroundStyle(t.nameColor)
                 Text(text)
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(GameColors.ink)
@@ -790,12 +796,12 @@ struct CloudWipe: View {
 }
 
 
-/// 宝箱：拟真木纹 + 金属包边铆钉 + 锁扣高光；未通关时偶尔晃一下，通关后打开金光四射
+/// 宝箱：未通关时显示木纹宝箱；通关打开后隐藏箱子，只保留奖杯与金光
 struct TreasureChest: View {
     let open: Bool
     var size: CGFloat = 60
     @State private var wobble = false
-    @State private var lid = false
+    @State private var shown = false
     @State private var spin = false
 
     private var goldMetal: LinearGradient {
@@ -809,119 +815,123 @@ struct TreasureChest: View {
 
     var body: some View {
         ZStack {
-            Ellipse()
-                .fill(.black.opacity(0.26))
-                .frame(width: size * 0.92, height: size * 0.16)
-                .blur(radius: 2)
-                .offset(y: size * 0.45)
+            if open {
+                Ellipse()
+                    .fill(.black.opacity(0.20))
+                    .frame(width: size * 0.58, height: size * 0.13)
+                    .blur(radius: 2)
+                    .offset(y: size * 0.36)
 
-            if lid {
                 ForEach(0..<10, id: \.self) { i in
-                    Capsule().fill(LinearGradient(colors: [Theme.gold.opacity(0.82), Theme.gold.opacity(0)], startPoint: .bottom, endPoint: .top))
-                        .frame(width: size * 0.12, height: size * 0.92)
-                        .offset(y: -size * 0.44)
+                    Capsule().fill(LinearGradient(colors: [Theme.gold.opacity(0.65), Theme.gold.opacity(0)], startPoint: .bottom, endPoint: .top))
+                        .frame(width: size * 0.10, height: size * 0.78)
+                        .offset(y: -size * 0.36)
                         .rotationEffect(.degrees(Double(i) * 36))
                 }
                 .rotationEffect(.degrees(spin ? 36 : 0))
                 .animation(.easeOut(duration: 1.4), value: spin)
-                .offset(y: -size * 0.06)
-                Text("🏆").font(.system(size: size * 0.48))
-                    .shadow(color: Theme.gold.opacity(0.8), radius: 6)
-                    .offset(y: -size * 0.42)
-                    .transition(.offset(y: size * 0.4).combined(with: .opacity))
-            }
+                .opacity(shown ? 1 : 0)
 
-            ZStack {
-                RoundedRectangle(cornerRadius: size * 0.09, style: .continuous)
-                    .fill(Color(platform: Color.hex(0x3D200C)))
-                    .offset(y: size * 0.04)
-                RoundedRectangle(cornerRadius: size * 0.09, style: .continuous)
-                    .fill(LinearGradient(colors: [
-                        Color(platform: Color.hex(0xA8602D)),
-                        Color(platform: Color.hex(0x7B421B)),
-                        Color(platform: Color.hex(0x522A10))
-                    ], startPoint: .top, endPoint: .bottom))
-                VStack(spacing: size * 0.13) {
-                    Rectangle().fill(.black.opacity(0.24)).frame(height: 1)
-                    Rectangle().fill(.black.opacity(0.24)).frame(height: 1)
-                }
-                HStack {
-                    Rectangle().fill(goldMetal).frame(width: size * 0.10)
-                    Spacer()
-                    Rectangle().fill(goldMetal).frame(width: size * 0.10)
-                }
-                .padding(.horizontal, size * 0.12)
-                VStack {
-                    HStack {
-                        Circle().fill(Color(platform: Color.hex(0xFFF4C8))).frame(width: size * 0.05)
-                        Spacer()
-                        Circle().fill(Color(platform: Color.hex(0xFFF4C8))).frame(width: size * 0.05)
-                    }
-                    Spacer()
-                    HStack {
-                        Circle().fill(Color(platform: Color.hex(0xFFF4C8))).frame(width: size * 0.05)
-                        Spacer()
-                        Circle().fill(Color(platform: Color.hex(0xFFF4C8))).frame(width: size * 0.05)
-                    }
-                }
-                .padding(.horizontal, size * 0.145)
-                .padding(.vertical, size * 0.07)
-                RoundedRectangle(cornerRadius: size * 0.09, style: .continuous)
-                    .strokeBorder(goldMetal, lineWidth: size * 0.055)
-                VStack {
-                    Rectangle().fill(.black.opacity(0.35)).frame(height: size * 0.05)
-                    Spacer()
-                }
+                Text("🏆")
+                    .font(.system(size: size * 0.68))
+                    .shadow(color: Theme.gold.opacity(0.75), radius: 8)
+                    .scaleEffect(shown ? 1 : 0.65)
+                    .opacity(shown ? 1 : 0)
+            } else {
+                Ellipse()
+                    .fill(.black.opacity(0.26))
+                    .frame(width: size * 0.92, height: size * 0.16)
+                    .blur(radius: 2)
+                    .offset(y: size * 0.45)
+
                 ZStack {
-                    RoundedRectangle(cornerRadius: size * 0.05, style: .continuous)
-                        .fill(Color(platform: Color.hex(0x7A4E0D)))
-                        .offset(y: size * 0.025)
-                    RoundedRectangle(cornerRadius: size * 0.05, style: .continuous)
-                        .fill(goldMetal)
-                        .overlay(RoundedRectangle(cornerRadius: size * 0.05, style: .continuous).strokeBorder(.white.opacity(0.55), lineWidth: 0.8))
-                    VStack(spacing: 0) {
-                        Circle().fill(Color(platform: Color.hex(0x3B1F0B))).frame(width: size * 0.065)
-                        Rectangle().fill(Color(platform: Color.hex(0x3B1F0B))).frame(width: size * 0.032, height: size * 0.06).offset(y: -1)
+                    RoundedRectangle(cornerRadius: size * 0.09, style: .continuous)
+                        .fill(Color(platform: Color.hex(0x3D200C)))
+                        .offset(y: size * 0.04)
+                    RoundedRectangle(cornerRadius: size * 0.09, style: .continuous)
+                        .fill(LinearGradient(colors: [
+                            Color(platform: Color.hex(0xA8602D)),
+                            Color(platform: Color.hex(0x7B421B)),
+                            Color(platform: Color.hex(0x522A10))
+                        ], startPoint: .top, endPoint: .bottom))
+                    VStack(spacing: size * 0.13) {
+                        Rectangle().fill(.black.opacity(0.24)).frame(height: 1)
+                        Rectangle().fill(.black.opacity(0.24)).frame(height: 1)
                     }
+                    HStack {
+                        Rectangle().fill(goldMetal).frame(width: size * 0.10)
+                        Spacer()
+                        Rectangle().fill(goldMetal).frame(width: size * 0.10)
+                    }
+                    .padding(.horizontal, size * 0.12)
+                    VStack {
+                        HStack {
+                            Circle().fill(Color(platform: Color.hex(0xFFF4C8))).frame(width: size * 0.05)
+                            Spacer()
+                            Circle().fill(Color(platform: Color.hex(0xFFF4C8))).frame(width: size * 0.05)
+                        }
+                        Spacer()
+                        HStack {
+                            Circle().fill(Color(platform: Color.hex(0xFFF4C8))).frame(width: size * 0.05)
+                            Spacer()
+                            Circle().fill(Color(platform: Color.hex(0xFFF4C8))).frame(width: size * 0.05)
+                        }
+                    }
+                    .padding(.horizontal, size * 0.145)
+                    .padding(.vertical, size * 0.07)
+                    RoundedRectangle(cornerRadius: size * 0.09, style: .continuous)
+                        .strokeBorder(goldMetal, lineWidth: size * 0.055)
+                    VStack {
+                        Rectangle().fill(.black.opacity(0.35)).frame(height: size * 0.05)
+                        Spacer()
+                    }
+                    ZStack {
+                        RoundedRectangle(cornerRadius: size * 0.05, style: .continuous)
+                            .fill(Color(platform: Color.hex(0x7A4E0D)))
+                            .offset(y: size * 0.025)
+                        RoundedRectangle(cornerRadius: size * 0.05, style: .continuous)
+                            .fill(goldMetal)
+                            .overlay(RoundedRectangle(cornerRadius: size * 0.05, style: .continuous).strokeBorder(.white.opacity(0.55), lineWidth: 0.8))
+                        VStack(spacing: 0) {
+                            Circle().fill(Color(platform: Color.hex(0x3B1F0B))).frame(width: size * 0.065)
+                            Rectangle().fill(Color(platform: Color.hex(0x3B1F0B))).frame(width: size * 0.032, height: size * 0.06).offset(y: -1)
+                        }
+                    }
+                    .frame(width: size * 0.20, height: size * 0.24)
+                    .offset(y: -size * 0.13)
                 }
-                .frame(width: size * 0.20, height: size * 0.24)
-                .offset(y: -size * 0.13)
-            }
-            .frame(width: size * 0.90, height: size * 0.50)
-            .offset(y: size * 0.20)
+                .frame(width: size * 0.90, height: size * 0.50)
+                .offset(y: size * 0.20)
 
-            ZStack {
-                let lidShape = UnevenRoundedRectangle(topLeadingRadius: size * 0.24, bottomLeadingRadius: 2, bottomTrailingRadius: 2, topTrailingRadius: size * 0.24)
-                lidShape.fill(LinearGradient(colors: [
-                    Color(platform: Color.hex(0xD99252)),
-                    Color(platform: Color.hex(0xA65F2A)),
-                    Color(platform: Color.hex(0x6D3916))
-                ], startPoint: .top, endPoint: .bottom))
-                Capsule()
-                    .fill(.white.opacity(0.24))
-                    .frame(width: size * 0.72, height: size * 0.05)
-                    .offset(y: -size * 0.08)
-                HStack {
-                    Rectangle().fill(goldMetal).frame(width: size * 0.10)
-                    Spacer()
-                    Rectangle().fill(goldMetal).frame(width: size * 0.10)
+                ZStack {
+                    let lidShape = UnevenRoundedRectangle(topLeadingRadius: size * 0.24, bottomLeadingRadius: 2, bottomTrailingRadius: 2, topTrailingRadius: size * 0.24)
+                    lidShape.fill(LinearGradient(colors: [
+                        Color(platform: Color.hex(0xD99252)),
+                        Color(platform: Color.hex(0xA65F2A)),
+                        Color(platform: Color.hex(0x6D3916))
+                    ], startPoint: .top, endPoint: .bottom))
+                    Capsule()
+                        .fill(.white.opacity(0.24))
+                        .frame(width: size * 0.72, height: size * 0.05)
+                        .offset(y: -size * 0.08)
+                    HStack {
+                        Rectangle().fill(goldMetal).frame(width: size * 0.10)
+                        Spacer()
+                        Rectangle().fill(goldMetal).frame(width: size * 0.10)
+                    }
+                    .padding(.horizontal, size * 0.12)
+                    lidShape.strokeBorder(goldMetal, lineWidth: size * 0.055)
                 }
-                .padding(.horizontal, size * 0.12)
-                lidShape.strokeBorder(goldMetal, lineWidth: size * 0.055)
+                .frame(width: size * 0.94, height: size * 0.30)
+                .offset(y: -size * 0.15)
             }
-            .frame(width: size * 0.94, height: size * 0.30)
-            .offset(y: -size * 0.15)
-            .rotation3DEffect(.degrees(lid ? 72 : 0), axis: (x: 1, y: 0, z: 0), anchor: .top, perspective: 0.6)
-            .offset(y: lid ? -size * 0.12 : 0)
         }
         .frame(width: size, height: size)
         .rotationEffect(.degrees(wobble ? 6 : 0), anchor: .bottom)
         .onAppear {
             if open {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-                    withAnimation(.spring(response: 0.5, dampingFraction: 0.55)) { lid = true }
-                    spin = true
-                }
+                withAnimation(.spring(response: 0.48, dampingFraction: 0.62)) { shown = true }
+                spin = true
             }
         }
     }
@@ -984,9 +994,11 @@ struct GameTextFieldStyle: TextFieldStyle {
 private struct GameFieldBody<F: View>: View {
     let field: F
     @FocusState private var focused: Bool
+    @Environment(\.sceneAccent) private var envAccent
     @ObservedObject private var store = UserStore.shared
     var body: some View {
         let _ = store.state.settings.scene
+        let accent = envAccent ?? Theme.accent
         field
             .textFieldStyle(.plain)
             .focused($focused)
@@ -994,7 +1006,7 @@ private struct GameFieldBody<F: View>: View {
             .background {
                 RoundedRectangle(cornerRadius: 12, style: .continuous).fill(GameColors.tile)
             }
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(focused ? Theme.accent : GameColors.rim, lineWidth: focused ? 2.5 : 2))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(focused ? accent : GameColors.rim, lineWidth: focused ? 2.5 : 2))
             .animation(.easeOut(duration: 0.15), value: focused)
     }
 }

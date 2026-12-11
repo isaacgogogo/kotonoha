@@ -29,13 +29,15 @@ enum StateMerge {
         m.stamps = local.stamps.merging(remote.stamps) { max($0, $1) }
         m.tombstones = local.tombstones.merging(remote.tombstones) { max($0, $1) }
 
-        // 以最后修改为准的字段
+        // 以最后修改为准的字段（语音音色与静音开关仅保留本机状态，不跨设备同步）
         if newer("settings", remote, than: local) {
             m.settings = remote.settings
             m.settings.focusMode = false
             m.settings.voiceFemale = local.settings.voiceFemale
             m.settings.voiceMale = local.settings.voiceMale
             m.settings.voiceNarrator = local.settings.voiceNarrator
+            m.settings.voiceOn = local.settings.voiceOn
+            m.settings.soundOn = local.settings.soundOn
         }
         // API Key 同步：以较新的为准，但保留另一侧不为空且本侧为空的 Key
         if newer("apiKeys", remote, than: local) {
@@ -112,10 +114,19 @@ enum StateMerge {
         m.bestStreak = max(local.bestStreak, remote.bestStreak)
         m.bestCombo = max(local.bestCombo, remote.bestCombo)
         m.storyProgress = maxMerge(local.storyProgress, remote.storyProgress)
+        m.storyChoices = local.storyChoices.merging(remote.storyChoices) { a, _ in a }
         m.storyUnlocked = max(local.storyUnlocked, remote.storyUnlocked, m.totalStoriesUnlocked)
         m.storySeenToday = max(local.storySeenToday, remote.storySeenToday)
         m.minutesAskedDay = max(local.minutesAskedDay, remote.minutesAskedDay)
         m.boostUntil = maxDate(local.boostUntil, remote.boostUntil)
+        m.tickets = local.tickets.merging(remote.tickets) { min($0, $1) }
+        m.bulletinReadDay = max(local.bulletinReadDay, remote.bulletinReadDay)
+        if remote.cameoDay > local.cameoDay {
+            m.cameoDay = remote.cameoDay
+            m.cameoCount = remote.cameoCount
+        } else if remote.cameoDay == local.cameoDay {
+            m.cameoCount = max(local.cameoCount, remote.cameoCount)
+        }
 
         // 连胜：取最近一次学习的那台设备；同一天取连胜更长的
         let useRemoteStreak = remote.lastStudyDay > local.lastStudyDay
@@ -162,6 +173,8 @@ enum StateMerge {
         s.settings.voiceFemale = local.settings.voiceFemale
         s.settings.voiceMale = local.settings.voiceMale
         s.settings.voiceNarrator = local.settings.voiceNarrator
+        s.settings.voiceOn = local.settings.voiceOn
+        s.settings.soundOn = local.settings.soundOn
         return s
     }
 

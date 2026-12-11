@@ -13,6 +13,7 @@ extension NavItem {
         case .yokai: return "错题"
         case .grammar: return "语法"
         case .mock: return "模考"
+        case .notebook: return "手账"
         default: return label
         }
     }
@@ -284,6 +285,7 @@ enum NavGlyph: Equatable {
             case .particles: v = 0xF29A38
             case .listening: v = 0x5C7CFA
             case .translate: v = 0xE8554E
+            case .notebook: v = 0xD98236
             case .stats: v = 0x4A8FE0
             case .settings: v = 0x8A8FA8
             }
@@ -460,7 +462,7 @@ private struct NavIconPainter {
             case .home: home()
             case .map: map()
             case .cast: people()
-            case .yokai: ghost()
+            case .yokai: mistakeBook()
             case .mock: trophy()
             case .vocab: book()
             case .grammar: scroll()
@@ -471,6 +473,7 @@ private struct NavIconPainter {
             case .particles: keycap(3, 3, 18, main, "は", .white)
             case .listening: headphones()
             case .translate: translate()
+            case .notebook: notebook()
             case .stats: chart()
             case .settings: gear()
             }
@@ -564,29 +567,35 @@ private struct NavIconPainter {
         person(9.2, 10.2, 3.7, 22, 6.4, Self.hex(0x4A8FE0), eyes: true)
     }
 
-    // 错题本：小幽灵
-    func ghost() {
-        let body = Path { q in
-            q.move(to: p(5.2, 20.8))
-            q.addLine(to: p(5.2, 10.8))
-            q.addArc(center: p(12, 10.8), radius: 6.8, startAngle: .degrees(180), endAngle: .degrees(0), clockwise: false)
-            q.addLine(to: p(18.8, 20.8))
-            q.addQuadCurve(to: p(15.4, 20.8), control: p(17.1, 18.2))
-            q.addQuadCurve(to: p(12, 20.8), control: p(13.7, 18.2))
-            q.addQuadCurve(to: p(8.6, 20.8), control: p(10.3, 18.2))
-            q.addQuadCurve(to: p(5.2, 20.8), control: p(6.9, 18.2))
-            q.closeSubpath()
+    // 错题本：温润便签夹 + 红色重点标记
+    func mistakeBook() {
+        let board = rr(4.2, 4.0, 15.6, 17.6, 2.0)
+        glossy(board, main, gloss: 0.25)
+        let sheet = rr(6.0, 6.2, 12.0, 13.6, 1.0)
+        paper(sheet, warm: 1)
+        metal(rr(8.8, 2.4, 6.4, 3.0, 1.0), .silver)
+        for y in [9.4, 12.2, 15.0] as [CGFloat] {
+            line(seg((8.0, y), (15.6, y)), Self.hex(0x7A748A).opacity(0.65), 0.65)
         }
-        let r = body.boundingRect
-        c.fill(body, with: vgrad(r, [(.white, 0), (main.mix(.white, 0.82), 0.55), (main.mix(.white, 0.5), 1)]))
-        innerShade(body, 0.12); innerLight(body, 0.9); gloss(body, 0.55)
-        rim(body, main.mix(.black, 0.25), 0.6)
-        eye(9.5, 11.6, 1.35); eye(14.5, 11.6, 1.35)
-        c.fill(oval(6.9, 13.4, 2.4, 1.3), with: .color(Color.pink.opacity(0.5)))
-        c.fill(oval(14.7, 13.4, 2.4, 1.3), with: .color(Color.pink.opacity(0.5)))
-        let mouth = Path { q in q.addArc(center: p(12, 14), radius: 1.3, startAngle: .degrees(0), endAngle: .degrees(180), clockwise: false); q.closeSubpath() }
-        c.fill(mouth, with: .color(Self.hex(0x5A2A3A)))
-        var g = c; g.clip(to: mouth); g.fill(circle(12, 15.4, 0.9), with: .color(Self.hex(0xF47C8E)))
+        // 右下角朱红圆章
+        glossy(circle(15.6, 16.4, 2.5), red, gloss: 0.35)
+        line(Path { q in q.move(to: p(14.5, 16.5)); q.addLine(to: p(15.3, 17.3)); q.addLine(to: p(16.9, 15.4)) }, .white, 0.9)
+    }
+
+    // 言の葉手账：奶油色和风印章手账本 + 红色书签带
+    func notebook() {
+        let cover = rr(4.6, 3.0, 14.8, 17.8, 2.0)
+        glossy(cover, main, gloss: 0.28)
+        let spine = rr(4.6, 3.0, 2.8, 17.8, 1.4)
+        glossy(spine, main.mix(.black, 0.24), gloss: 0.18)
+        let label = rr(9.2, 5.8, 7.6, 5.2, 0.9)
+        paper(label, warm: 2)
+        line(seg((10.6, 7.6), (15.4, 7.6)), wood.opacity(0.65), 0.55)
+        line(seg((11.0, 9.2), (15.0, 9.2)), wood.opacity(0.55), 0.55)
+        // 印章小圆章
+        glossy(circle(14.8, 15.4, 2.2), red, gloss: 0.2)
+        // 红色书签带
+        glossy(poly([(13.8, 20.2), (15.8, 20.2), (15.8, 23.2), (14.8, 22.3), (13.8, 23.2)]), red, gloss: 0.25)
     }
 
     // 模考：奖杯

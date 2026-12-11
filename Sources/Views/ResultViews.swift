@@ -18,10 +18,12 @@ struct LessonResultView: View {
     var host: Townie = Cast.kotone
     var affinityUp: Int? = nil
     var loot: [String] = []
+    var cameo: CameoEvent? = nil
     let close: () -> Void
     let startNext: (Lesson) -> Void
 
     @EnvironmentObject var store: UserStore
+    @Environment(\.sceneAccent) private var envAccent
     @State private var shownStars = 0
     @State private var shownXP = 0
     @State private var bounce = false
@@ -105,7 +107,7 @@ struct LessonResultView: View {
             }
             if !loot.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("🎁 本关战利品").font(.headline.weight(.heavy))
+                    Text("🎁 本关收获").font(.headline.weight(.heavy))
                     ForEach(Array(loot.enumerated()), id: \.offset) { _, l in
                         Text(l).font(.callout.weight(.semibold))
                     }
@@ -113,6 +115,9 @@ struct LessonResultView: View {
                 .padding(14)
                 .frame(maxWidth: 460, alignment: .leading)
                 .background(GamePanelBackground(radius: 16, fill: GameColors.tile))
+            }
+            if let cameo {
+                CameoCard(event: cameo)
             }
 
             // 所有卡片一开始就参与布局（先透明占位），窗口高度一次到位；之后只做淡入动画，不再撑高窗口
@@ -218,7 +223,7 @@ struct LessonResultView: View {
                     }
                 } else {
                     Button { close() } label: { Text("回到首页 ⏎").frame(width: 160) }
-                        .buttonStyle(ChunkyButtonStyle(color: Theme.accent))
+                        .buttonStyle(ChunkyButtonStyle(color: envAccent ?? Theme.accent))
                         .keyboardShortcut(.defaultAction)
                 }
     }

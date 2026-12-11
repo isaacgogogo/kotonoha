@@ -20,6 +20,10 @@ struct QuestionView: View {
     @State private var hostLine: Line?
     @State private var skippedAudio = false
     @Environment(\.host) private var envHost
+    @Environment(\.sceneAccent) private var envAccent
+    @Environment(\.sceneErrorAccent) private var envErrorAccent
+    private var accent: Color { envAccent ?? Theme.accent }
+    private var errorAccent: Color { envErrorAccent ?? Theme.sceneErrorColor(for: q.sceneWeek ?? Planner.currentWeek) }
     @State private var lockedHost: Townie?
     /// 本题的主持角色：锁定在本题出现时的主持角色，切题动画期间不跳变
     var host: Townie { lockedHost ?? envHost ?? Cast.host(for: q) }
@@ -112,7 +116,7 @@ struct QuestionView: View {
                         Button { playAudio() } label: {
                             Label(speech.isPlaying ? "播放中…" : (played == 0 ? "播放" : "再听一遍"), systemImage: "play.circle.fill")
                                 .font(.title3)
-                        }.buttonStyle(.game).tint(Theme.accent).keyboardShortcut("p", modifiers: .command)
+                        }.buttonStyle(.game).tint(accent).keyboardShortcut("p", modifiers: .command)
                         Button { playAudio(slow: true) } label: { Label("慢速", systemImage: "tortoise.fill") }
                         if speech.isPlaying { Button("停止") { speech.stop() } }
                     }
@@ -223,7 +227,7 @@ struct QuestionView: View {
                             .font(.caption).foregroundStyle(.secondary)
                         Spacer()
                         if verdict == nil {
-                            Button("提交") { submit(input) }.buttonStyle(.game).tint(Theme.accent)
+                            Button("提交") { submit(input) }.buttonStyle(.game).tint(accent)
                                 .disabled(input.trimmingCharacters(in: .whitespaces).isEmpty)
                         }
                     }
@@ -251,7 +255,7 @@ struct QuestionView: View {
                     .onSubmit { if verdict == nil { submit(input) } }
                     .disabled(verdict != nil)
                 if verdict == nil {
-                    Button("提交") { submit(input) }.buttonStyle(.game).tint(Theme.accent)
+                    Button("提交") { submit(input) }.buttonStyle(.game).tint(accent)
                         .disabled(input.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
@@ -263,7 +267,7 @@ struct QuestionView: View {
         VStack(alignment: .leading, spacing: 16) {
             // 答案行：像多邻国一样在横线上拼出答案
             VStack(spacing: 0) {
-                FlowRow(items: picked.map { ($0, b.all[$0]) }, color: verdict == nil ? Theme.accent : verdict!.ok ? .green : .red) { idx in
+                FlowRow(items: picked.map { ($0, b.all[$0]) }, color: verdict == nil ? accent : verdict!.ok ? .green : .red) { idx in
                     if verdict == nil, let i = picked.firstIndex(of: idx) {
                         withAnimation(.spring(response: 0.25)) { _ = picked.remove(at: i) }
                         SFX.play(.tap)
@@ -301,7 +305,7 @@ struct QuestionView: View {
                         .disabled(picked.isEmpty)
                     Spacer()
                     Button { submit(picked.map { b.all[$0] }.joined()) } label: { Text("检查 ⏎").frame(minWidth: 90) }
-                        .buttonStyle(ChunkyButtonStyle(color: picked.isEmpty ? .gray : Theme.accent))
+                        .buttonStyle(ChunkyButtonStyle(color: picked.isEmpty ? .gray : accent))
                         .disabled(picked.isEmpty)
                         .keyboardShortcut(.defaultAction)
                 }
@@ -331,7 +335,7 @@ struct QuestionView: View {
     var reorderArea: some View {
         VStack(alignment: .leading, spacing: 14) {
             // 答案行
-            FlowRow(items: picked.map { ($0, q.chunks[$0]) }, color: Theme.accent) { idx in
+            FlowRow(items: picked.map { ($0, q.chunks[$0]) }, color: accent) { idx in
                 if verdict == nil, let i = picked.firstIndex(of: idx) { picked.remove(at: i) }
             }
             .frame(minHeight: 46)
@@ -346,7 +350,7 @@ struct QuestionView: View {
                 Spacer()
                 if verdict == nil {
                     Button("提交") { submit(picked.map { q.chunks[$0] }.joined()) }
-                        .buttonStyle(.game).tint(Theme.accent)
+                        .buttonStyle(.game).tint(accent)
                         .disabled(picked.count != q.chunks.count)
                         .keyboardShortcut(.defaultAction)
                 }
@@ -378,9 +382,9 @@ struct QuestionView: View {
                             .frame(maxWidth: .infinity, minHeight: Self.matchTileHeight, maxHeight: Self.matchTileHeight)
                             .contentShape(Rectangle())
                     }.buttonStyle(TileButtonStyle(
-                        fill: matched.contains(p.left) ? Color.green.opacity(0.2) : selLeft == p.left ? Theme.accent.opacity(0.2) : GameColors.tile,
-                        edge: matched.contains(p.left) ? .green.opacity(0.6) : selLeft == p.left ? Theme.accent.opacity(0.7) : GameColors.edge,
-                        stroke: matched.contains(p.left) ? .green.opacity(0.6) : selLeft == p.left ? Theme.accent.opacity(0.7) : GameColors.rim))
+                        fill: matched.contains(p.left) ? Color.green.opacity(0.2) : selLeft == p.left ? accent.opacity(0.2) : GameColors.tile,
+                        edge: matched.contains(p.left) ? .green.opacity(0.6) : selLeft == p.left ? accent.opacity(0.7) : GameColors.edge,
+                        stroke: matched.contains(p.left) ? .green.opacity(0.6) : selLeft == p.left ? accent.opacity(0.7) : GameColors.rim))
                     .opacity(matched.contains(p.left) ? 0.6 : 1).disabled(matched.contains(p.left) || verdict != nil)
                 }
             }
@@ -481,7 +485,7 @@ struct QuestionView: View {
                     .frame(maxWidth: compact ? .infinity : 300, alignment: .leading)
             } else if compact {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(host.name).font(.caption.bold()).foregroundStyle(host.look.outfit)
+                    Text(host.name).font(.caption.bold()).foregroundStyle(host.nameColor)
                     Text(host.role).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 0)
@@ -515,14 +519,15 @@ struct QuestionView: View {
     // MARK: 反馈
 
     func feedback(_ v: Verdict) -> some View {
-        let tint: Color = skippedAudio ? .secondary : v.ok ? .green : (revealed ? .orange : .red)
+        let panelTint: Color = skippedAudio ? .secondary : v.ok ? accent : (revealed ? .orange : errorAccent)
+        let textAccent: Color = skippedAudio ? .secondary : v.ok ? host.nameColor : (revealed ? .orange : errorAccent)
         let showAnswer = !v.ok && !revealed && !q.answerText.isEmpty && !v.feedback.contains(q.answerText)
         return VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 12) {
                     ZStack(alignment: .bottomTrailing) {
                         TownieAvatar(t: host, expr: hostExpr, size: 64)
                         ZStack {
-                            Circle().fill(tint).frame(width: 24, height: 24)
+                            Circle().fill(panelTint).frame(width: 24, height: 24)
                             Image(systemName: v.ok ? "checkmark" : revealed ? "eye.fill" : "xmark")
                                 .font(.caption.weight(.heavy)).foregroundStyle(.white)
                         }
@@ -530,7 +535,7 @@ struct QuestionView: View {
                     }
                     VStack(alignment: .leading, spacing: 3) {
                         let line = revealed ? Line("答えはこちら", "答案在这里，记住它") : (hostLine ?? Line(praise, ""))
-                        Text(line.ja).font(.custom(Theme.jpFont, size: 22).bold()).foregroundStyle(tint)
+                        Text(line.ja).font(.custom(Theme.jpFont, size: 22).bold()).foregroundStyle(textAccent)
                             .fixedSize(horizontal: false, vertical: true)
                         if !line.zh.isEmpty { Text("\(host.name)：\(line.zh)").font(.caption).foregroundStyle(.secondary) }
                         if showAnswer {
@@ -540,13 +545,13 @@ struct QuestionView: View {
                             }
                         }
                     }
-                    if let s = v.score { Pill(text: "\(s) 分", color: s >= 75 ? .green : .orange) }
+                    if let s = v.score { Pill(text: "\(s) 分", color: v.ok ? host.nameColor : (revealed ? .orange : errorAccent)) }
                     Spacer()
                 }
                 // 手机：继续按钮紧跟在结果下面，不用滚到底部
                 if compact {
                     Button { onFinish(v, input) } label: { Text(v.ok ? "继续" : "知道了").frame(maxWidth: .infinity) }
-                        .buttonStyle(ChunkyButtonStyle(color: tint))
+                        .buttonStyle(ChunkyButtonStyle(color: panelTint))
                         .keyboardShortcut(.defaultAction)
                         .controlSize(.large)
                 }
@@ -572,15 +577,15 @@ struct QuestionView: View {
                     Spacer()
                     if !compact {
                         Button { onFinish(v, input) } label: { Text(v.ok ? "继续 ⏎" : "知道了 ⏎").frame(minWidth: 110) }
-                            .buttonStyle(ChunkyButtonStyle(color: tint))
+                            .buttonStyle(ChunkyButtonStyle(color: panelTint))
                             .keyboardShortcut(.defaultAction)
                     }
                 }
                 .controlSize(.large)
         }
         .padding(18)
-        .background(RoundedRectangle(cornerRadius: 16).fill(tint.opacity(0.12)))
-        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(tint.opacity(0.4), lineWidth: 2))
+        .background(RoundedRectangle(cornerRadius: 16).fill(panelTint.opacity(0.12)))
+        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(panelTint.opacity(0.4), lineWidth: 2))
         .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 
@@ -658,6 +663,8 @@ struct SpeakAnswerView: View {
     @StateObject private var coach = SpeakingCoach()
     @EnvironmentObject var speech: SpeechService
     @Environment(\.isCompact) private var compact
+    @Environment(\.sceneAccent) private var envAccent
+    private var accent: Color { envAccent ?? Theme.accent }
     @State private var result: Assessment?
     @State private var tries = 0
 
@@ -727,8 +734,8 @@ struct SpeakAnswerView: View {
         let rec = coach.phase == .recording
         return Button { toggle() } label: {
             ZStack {
-                Circle().fill(rec ? Color.red : Theme.accent).frame(width: 72, height: 72)
-                    .shadow(color: (rec ? Color.red : Theme.accent).opacity(0.5), radius: rec ? 14 * coach.level + 4 : 4)
+                Circle().fill(rec ? Color.red : accent).frame(width: 72, height: 72)
+                    .shadow(color: (rec ? Color.red : accent).opacity(0.5), radius: rec ? 14 * coach.level + 4 : 4)
                 Circle().stroke(Color.red.opacity(0.35), lineWidth: 6).frame(width: 72, height: 72)
                     .scaleEffect(rec ? 1 + coach.level * 0.45 : 1).opacity(rec ? 1 : 0)
                 Image(systemName: rec ? "stop.fill" : "mic.fill").font(.system(size: 30, weight: .bold)).foregroundStyle(.white)

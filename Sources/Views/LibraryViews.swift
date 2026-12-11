@@ -1,5 +1,60 @@
 import SwiftUI
 
+// MARK: - 通用分页栏
+
+private struct PaginationBar: View {
+    @Binding var page: Int
+    let totalPages: Int
+    let totalItems: Int
+    let unit: String
+    var compactLayout: Bool = false
+
+    var body: some View {
+        let cur = min(max(1, page), max(1, totalPages))
+        HStack(spacing: compactLayout ? 6 : 10) {
+            if !compactLayout {
+                Text("共 \(totalItems) \(unit)")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .readableShadow()
+            }
+            Spacer(minLength: 0)
+            Button {
+                if cur > 1 { page = cur - 1 }
+            } label: {
+                Label(compactLayout ? "上页" : "上一页", systemImage: "chevron.left")
+                    .font(.caption.weight(.bold))
+            }
+            .buttonStyle(.gameSecondary)
+            .controlSize(.small)
+            .disabled(cur <= 1)
+
+            Text("\(cur) / \(max(1, totalPages))")
+                .font(.caption.weight(.heavy).monospacedDigit())
+                .foregroundStyle(GameColors.ink)
+                .readableShadow()
+                .frame(minWidth: compactLayout ? 48 : 58)
+
+            Button {
+                if cur < totalPages { page = cur + 1 }
+            } label: {
+                HStack(spacing: 4) {
+                    Text(compactLayout ? "下页" : "下一页")
+                    Image(systemName: "chevron.right")
+                }
+                .font(.caption.weight(.bold))
+            }
+            .buttonStyle(.gameSecondary)
+            .controlSize(.small)
+            .disabled(cur >= totalPages)
+            if compactLayout {
+                Spacer(minLength: 0)
+            }
+        }
+        .padding(.top, 2)
+    }
+}
+
 // MARK: - 词汇本
 
 struct VocabLibraryView: View {
@@ -9,7 +64,10 @@ struct VocabLibraryView: View {
     @State private var week = 0
     @State private var filter = 0   // 0 全部 1 未学 2 学习中 3 已掌握
     @State private var lv = 0
+    @State private var page = 1
     @Environment(\.isCompact) private var compact
+
+    private let pageSize = 50
 
     var all: [VocabItem] { ContentLibrary.shared.vocab.level(lv) }
 
@@ -30,19 +88,26 @@ struct VocabLibraryView: View {
     }
 
     var body: some View {
+        let filtered = items
+        let totalPages = max(1, (filtered.count + pageSize - 1) / pageSize)
+        let curPage = min(max(1, page), totalPages)
+        let startIdx = (curPage - 1) * pageSize
+        let endIdx = min(startIdx + pageSize, filtered.count)
+        let pageItems = startIdx < endIdx ? Array(filtered[startIdx..<endIdx]) : []
+
         VStack(alignment: .leading, spacing: 12) {
             AdaptiveRow {
                 PageTitle(.vocab, "词汇本")
-                Text("\(all.count) 词").foregroundStyle(.secondary).readableShadow()
+                Text("\(filtered.count) 词").foregroundStyle(.secondary).readableShadow()
                 Spacer()
                 Button("练习当前列表") {
                     router.start(.practice("vocab"), "词汇练习") {
-                        let qs = items.shuffled().prefix(20).map { v in
+                        let qs = filtered.shuffled().prefix(20).map { v in
                         QuestionFactory.vocab(v, mastery: store.state.cards[v.key]?.mastery ?? 0, listeningOK: SpeechService.shared.naturalAvailable)
                     }
                         return qs.map { .question($0) }
                     }
-                }.disabled(items.isEmpty)
+                }.disabled(filtered.isEmpty)
             }
             AdaptiveRow {
                 TextField("搜索 単語 / よみ / 中文", text: $search).textFieldStyle(GameTextFieldStyle()).adaptiveWidth(240)
@@ -55,7 +120,7 @@ struct VocabLibraryView: View {
                     .adaptiveWidth(290)
             }
             if compact {
-                List(items) { v in
+                List(pageItems) { v in
                     HStack(alignment: .top, spacing: 10) {
                         VStack(alignment: .leading, spacing: 3) {
                             HStack(spacing: 6) {
@@ -74,24 +139,31 @@ struct VocabLibraryView: View {
                     }
                     .padding(.vertical, 2)
                 }
+                .id(curPage)
                 .listStyle(.plain)
                 .gamePanelList()
             } else {
-            Table(items) {
-                TableColumn("単語") { v in Text(v.word).font(.custom(Theme.jpFont, size: 16)) }.width(min: 80, ideal: 110)
-                TableColumn("読み") { v in Text(v.reading) }.width(min: 80, ideal: 120)
-                TableColumn("中文") { v in Text(v.meaning) }.width(min: 100, ideal: 160)
-                TableColumn("例句") { v in Text(v.exJa).font(.custom(Theme.jpFont, size: 13)).help(v.exZh) }
-                TableColumn("级别") { v in LevelPill(level: v.jlpt) }.width(40)
-                TableColumn("场景") { v in Text(ContentLibrary.shared.sceneLabel(v.week)) }.width(70)
-                TableColumn("熟练度") { v in masteryView(store.state.cards[v.key]) }.width(90)
-                TableColumn("") { v in SpeakButton(text: v.word) }.width(30)
+                Table(pageItems) {
+                    TableColumn("単語") { v in Text(v.word).font(.custom(Theme.jpFont, size: 16)) }.width(min: 80, ideal: 110)
+                    TableColumn("読み") { v in Text(v.reading) }.width(min: 80, ideal: 120)
+                    TableColumn("中文") { v in Text(v.meaning) }.width(min: 100, ideal: 160)
+                    TableColumn("例句") { v in Text(v.exJa).font(.custom(Theme.jpFont, size: 13)).help(v.exZh) }
+                    TableColumn("级别") { v in LevelPill(level: v.jlpt) }.width(40)
+                    TableColumn("场景") { v in Text(ContentLibrary.shared.sceneLabel(v.week)) }.width(70)
+                    TableColumn("熟练度") { v in masteryView(store.state.cards[v.key]) }.width(90)
+                    TableColumn("") { v in SpeakButton(text: v.word) }.width(30)
+                }
+                .id(curPage)
+                .plainTableRows()
+                .gamePanelList()
             }
-            .plainTableRows()
-            .gamePanelList()
-            }
+            PaginationBar(page: $page, totalPages: totalPages, totalItems: filtered.count, unit: "词", compactLayout: compact)
         }
         .pagePadding()
+        .onChange(of: search) { _, _ in page = 1 }
+        .onChange(of: week) { _, _ in page = 1 }
+        .onChange(of: filter) { _, _ in page = 1 }
+        .onChange(of: lv) { _, _ in page = 1 }
     }
 }
 
@@ -117,17 +189,30 @@ struct GrammarDictView: View {
     @State private var search = ""
     @State private var sel: GrammarItem.ID?
     @State private var lv = 0
+    @State private var page = 1
     @State private var sheetItem: GrammarItem?
     @Environment(\.isCompact) private var compact
 
+    private let pageSize = 30
+
     var all: [GrammarItem] { ContentLibrary.shared.grammar.level(lv) }
 
-    var groups: [(String, [GrammarItem])] {
-        let items = all.filter {
+    var filteredSorted: [GrammarItem] {
+        all.filter {
             search.isEmpty || $0.pattern.contains(search) || $0.meaning.contains(search)
         }
-        let d = Dictionary(grouping: items, by: { "N\($0.jlpt) · \($0.group)" })
-        return d.keys.sorted { (-d[$0]!.first!.jlpt, d[$0]!.first!.week, $0) < (-d[$1]!.first!.jlpt, d[$1]!.first!.week, $1) }.map { ($0, d[$0]!.sorted { $0.id < $1.id }) }
+        .sorted { (-$0.jlpt, $0.week, $0.group, $0.id) < (-$1.jlpt, $1.week, $1.group, $1.id) }
+    }
+
+    func grouped(_ slice: [GrammarItem]) -> [(String, [GrammarItem])] {
+        var order: [String] = []
+        var map: [String: [GrammarItem]] = [:]
+        for item in slice {
+            let key = "N\(item.jlpt) · \(item.group)"
+            if map[key] == nil { order.append(key) }
+            map[key, default: []].append(item)
+        }
+        return order.map { ($0, map[$0] ?? []) }
     }
 
     var body: some View {
@@ -168,11 +253,18 @@ struct GrammarDictView: View {
     }
 
     var listPane: some View {
-        VStack(alignment: .leading) {
+        let filtered = filteredSorted
+        let totalPages = max(1, (filtered.count + pageSize - 1) / pageSize)
+        let curPage = min(max(1, page), totalPages)
+        let startIdx = (curPage - 1) * pageSize
+        let endIdx = min(startIdx + pageSize, filtered.count)
+        let pageGroups = grouped(startIdx < endIdx ? Array(filtered[startIdx..<endIdx]) : [])
+
+        return VStack(alignment: .leading) {
             TextField("搜索语法", text: $search).textFieldStyle(GameTextFieldStyle())
             LevelFilter(level: $lv)
             List(selection: $sel) {
-                ForEach(groups, id: \.0) { g in
+                ForEach(pageGroups, id: \.0) { g in
                     Section(g.0) {
                         ForEach(g.1) { item in
                             if compact {
@@ -185,9 +277,13 @@ struct GrammarDictView: View {
                     }
                 }
             }
+            .id(curPage)
             .gamePanelList()
-            Text("共 \(all.count) 项").font(.caption).foregroundStyle(.secondary).readableShadow()
+            PaginationBar(page: $page, totalPages: totalPages, totalItems: filtered.count, unit: "项", compactLayout: true)
+            Text("共 \(filtered.count) 项").font(.caption).foregroundStyle(.secondary).readableShadow()
         }
+        .onChange(of: search) { _, _ in page = 1 }
+        .onChange(of: lv) { _, _ in page = 1 }
     }
 
     func detail(_ g: GrammarItem) -> some View {

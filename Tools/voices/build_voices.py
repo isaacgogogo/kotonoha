@@ -9,7 +9,7 @@
 
 Azure Key 从钥匙串读取（service app.kotonoha.n2 / account azure，App 设置里填的那个），区域默认 japaneast。
 已是 Azure 录音的文件（Speech/.azure 清单里记着）会跳过，可以反复运行。
-用法：python3 Tools/voices/build_voices.py [--limit N] [--workers N]
+用法：python3 Tools/voices/build_voices.py [--limit N] [--workers N] [--clean-only]
 """
 import csv, hashlib, http.client, json, os, re, subprocess, sys, tempfile, threading, time, urllib.request, urllib.error
 from concurrent.futures import ThreadPoolExecutor
@@ -97,13 +97,15 @@ def speech_jobs():
     for k in json.load(open(os.path.join(CONTENT, "kanji.json"), encoding="utf-8")):
         for w in k.get("words", []):
             add("F", w["word"])
-    # 故事里不是 NPC 的配角（和 SessionView.gender 一致）
+    # 故事里不是 NPC 的配角（和 SessionView.gender 一致；主角「私」无语音，跳过）
     cast = set(re.findall(r'name: "([^"]+)"', open(os.path.join(ROOT, "Sources", "Engine", "Cast.swift"), encoding="utf-8").read()))
     for ep in json.load(open(os.path.join(CONTENT, "story.json"), encoding="utf-8")):
         for sc in ep["scenes"]:
-            if sc["speaker"] not in cast:
-                m = any(x in sc["speaker"] for x in ["部長", "課長", "店長", "先輩", "大家さん", "医者", "記者", "教授", "館長", "主人"])
-                add("M" if m else "F", sc["text"])
+            sp = sc["speaker"]
+            if sp in cast or sp in ("私", "わたし"):
+                continue
+            m = any(x in sp for x in ["部長", "課長", "店長", "先輩", "大家さん", "医者", "記者", "教授", "館長", "主人"])
+            add("M" if m else "F", sc["text"])
     # 题目生成器改写出来的题干（填空句、假名标注句等），由 App 的 -auditSpeech 列出
     extra = os.path.join(os.path.dirname(os.path.abspath(__file__)), "extra_lines.txt")
     if os.path.exists(extra):
@@ -112,10 +114,75 @@ def speech_jobs():
     return jobs
 
 
+def townlife_npc_jobs():
+    """从 Sources/Engine/TownLife.swift 提取所有会播放的 NPC 台词：
+    1) TownSchedule 时段作息台词（CastView 点击头像）
+    2) TownLife.cameos 跨场景串门彩蛋（CameoCard）
+    3) TownLife.bulletins 每日町内回览板（DailyBulletinCard）
+    4) StoryChoices 剧情互动选项的 NPC 差异化回应（StoryView）
+    """
+    path = os.path.join(ROOT, "Sources", "Engine", "TownLife.swift")
+    if not os.path.exists(path):
+        return []
+    src = open(path, encoding="utf-8").read()
+    pairs = []
+
+    # 1) TownSchedule: "nid": [ ... Line("ja", ...) ... ]
+    sched_m = re.search(r"let table: \[String: \[DayPhase: NPCPhaseStatus\]\] = \[(.*?)if let hit = table", src, re.S)
+    if sched_m:
+        for bm in re.finditer(r'"(\w+)":\s*\[(.*?)\n\s*\],', sched_m.group(1), re.S):
+            nid = bm.group(1)
+            if nid not in NPC_SPECS:
+                continue
+            for ja in re.findall(r'Line\("([^"]+)"', bm.group(2)):
+                pairs.append((nid, ja))
+
+    # 2) TownLife.cameos: CameoLine(speakerId: "nid", ja: "...")
+    for nid, ja in re.findall(r'CameoLine\(speakerId:\s*"(\w+)",\s*ja:\s*"([^"]+)"', src):
+        if nid in NPC_SPECS:
+            pairs.append((nid, ja))
+
+    # 3) TownLife.bulletins: TownBulletin(... senderId: "nid" ... ja: "...")
+    for bm in re.finditer(r'TownBulletin\((.*?)\)', src, re.S):
+        body = bm.group(1)
+        sm = re.search(r'senderId:\s*"(\w+)"', body)
+        jm = re.search(r'\bja:\s*"([^"]+)"', body)
+        if sm and jm and sm.group(1) in NPC_SPECS:
+            pairs.append((sm.group(1), jm.group(1)))
+
+    # 4a) StoryChoices.canonicalReplies: case "nid": return [ ("ja", "zh"), ... ]
+    canon_m = re.search(r"private static func canonicalReplies\(.*?\n    \}", src, re.S)
+    if canon_m:
+        for bm in re.finditer(r'case "(\w+)":(.*?)(?=case "|default:|\n        \})', canon_m.group(0), re.S):
+            nid = bm.group(1)
+            if nid not in NPC_SPECS:
+                continue
+            for ja in re.findall(r'\("([^"]+)",\s*"[^"]+"\)', bm.group(2)):
+                pairs.append((nid, ja))
+
+    # 4b) StoryChoices.alternativePairs: case "nid": ... reply: "ja"
+    alt_m = re.search(r"private static func alternativePairs\(.*?\n    \}", src, re.S)
+    if alt_m:
+        for bm in re.finditer(r'case "(\w+)":(.*?)(?=case "|default:|\n        \})', alt_m.group(0), re.S):
+            nid = bm.group(1)
+            if nid not in NPC_SPECS:
+                continue
+            for ja in re.findall(r'reply:\s*"([^"]+)"', bm.group(2)):
+                pairs.append((nid, ja))
+
+    return pairs
+
+
 def npc_jobs():
     src = open(os.path.join(ROOT, "Sources", "Engine", "Cast.swift"), encoding="utf-8").read()
     jobs = {}
     names = {}
+
+    def add_npc(nid, ja):
+        c = npc_clean(ja)
+        if nid in NPC_SPECS and c:
+            jobs.setdefault(f"v_{nid}_{sha16(nid + '|' + c)}", (nid, c))
+
     for block in re.split(r"static let \w+ = Townie\(", src)[1:]:
         m = re.search(r'id: "(\w+)", name: "([^"]+)"', block)
         if not m:
@@ -123,16 +190,18 @@ def npc_jobs():
         nid, name = m.group(1), m.group(2)
         names[name] = nid
         for ja in re.findall(r'Line\("([^"]+)"', block):
-            jobs.setdefault(f"v_{nid}_{sha16(nid + '|' + npc_clean(ja))}", (nid, npc_clean(ja)))
+            add_npc(nid, ja)
     for ep in json.load(open(os.path.join(CONTENT, "story.json"), encoding="utf-8")):
         for sc in ep["scenes"]:
             nid = names.get(sc["speaker"])
             if nid:
-                jobs.setdefault(f"v_{nid}_{sha16(nid + '|' + npc_clean(sc['text']))}", (nid, npc_clean(sc["text"])))
+                add_npc(nid, sc["text"])
+    for nid, ja in townlife_npc_jobs():
+        add_npc(nid, ja)
     # 通用 NPC 台词（例如 QuestionView 跳过口语题时的回应）
     for nid in NPC_SPECS:
         for ja in ["了解！また今度な"]:
-            jobs.setdefault(f"v_{nid}_{sha16(nid + '|' + npc_clean(ja))}", (nid, npc_clean(ja)))
+            add_npc(nid, ja)
     return jobs
 
 
@@ -205,6 +274,7 @@ def save_manifest(m):
 
 def main():
     global KEY
+    clean_only = "--clean-only" in sys.argv
     limit = int(sys.argv[sys.argv.index("--limit") + 1]) if "--limit" in sys.argv else None
     workers = int(sys.argv[sys.argv.index("--workers") + 1]) if "--workers" in sys.argv else 6
     os.makedirs(OUT, exist_ok=True)
@@ -216,16 +286,21 @@ def main():
     for k, (cls, text) in speech_jobs().items():
         work.append((k, CLASS_SPEC[cls], text))
     wanted = {w[0] + ".m4a" for w in work}
+    removed = 0
     for f in os.listdir(OUT):
         if (f.endswith(".m4a") and f not in wanted) or f.endswith(".part"):
             os.remove(os.path.join(OUT, f))
-    manifest = {k: v for k, v in load_manifest().items() if k + ".m4a" in wanted}
+            removed += 1
+    old_manifest = load_manifest()
+    manifest = {k: v for k, v in old_manifest.items() if k + ".m4a" in wanted}
+    if removed > 0 or len(manifest) != len(old_manifest):
+        save_manifest(manifest)
     sig = lambda spec: "|".join(x or "" for x in spec)
     todo = [w for w in work if manifest.get(w[0]) != sig(w[1]) or not os.path.exists(os.path.join(OUT, w[0] + ".m4a"))]
     if limit:
         todo = todo[:limit]
-    print(f"total {len(work)} clips, {len(todo)} to render, {sum(len(w[2]) for w in todo)} chars", flush=True)
-    if not todo:
+    print(f"removed {removed} unused, total {len(work)} clips, {len(todo)} to render, {sum(len(w[2]) for w in todo)} chars", flush=True)
+    if clean_only or not todo:
         return
     KEY = azure_key()
     done, failed = 0, []

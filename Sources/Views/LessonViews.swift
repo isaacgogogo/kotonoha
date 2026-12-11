@@ -174,10 +174,11 @@ struct WaveBannerInfo: Equatable {
 /// 波次切换时从中间弹出的大横幅（不挡操作，自动消失）
 struct WaveBanner: View {
     let info: WaveBannerInfo
+    @Environment(\.sceneAccent) private var envAccent
     @State private var shown = false
     var body: some View {
         VStack(spacing: 8) {
-            RibbonTitle(text: info.title, color: info.color ?? Theme.accent)
+            RibbonTitle(text: info.title, color: info.color ?? envAccent ?? Theme.accent)
                 .scaleEffect(1.6)
                 .padding(.vertical, 10)
             if !info.sub.isEmpty {
@@ -221,12 +222,12 @@ struct GuardianBar: View {
                 .colorMultiply(flash ? .red : .white)
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
-                    Text("守关妖怪").font(.caption2.weight(.heavy))
+                    Text("难点检验").font(.caption2.weight(.heavy))
                         .padding(.horizontal, 6).padding(.vertical, 2)
                         .background(Capsule().fill(Color.red.opacity(0.85))).foregroundStyle(.white)
                     Text(name).font(.custom(Theme.jpFont, size: 15).weight(.heavy))
                     Spacer()
-                    Text(fled ? "逃走了…" : hp == 0 ? "討伐！" : "HP \(hp)/\(maxHP)")
+                    Text(fled ? "下次再战…" : hp == 0 ? "攻克！" : "剩余 \(hp)/\(maxHP)")
                         .font(.caption.weight(.heavy).monospacedDigit())
                         .foregroundStyle(hp == 0 ? Theme.matcha : .secondary)
                 }
@@ -241,7 +242,7 @@ struct GuardianBar: View {
                 }
             }
             .font(.title3)
-            .help("答错会被妖怪反击，红心用完它就会逃走（拿不到讨伐奖励）")
+            .help("答错会扣除红心，红心用完本次难点检验结束")
         }
         .padding(.horizontal, 14).padding(.vertical, 10)
         .background(GamePanelBackground(radius: 16, fill: Color.red.opacity(0.08)))

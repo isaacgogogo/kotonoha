@@ -17,6 +17,8 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 16) {
                 heroBanner(week: week, area: area, today: today, rep: rep)
 
+                DailyBulletinCard()
+
                 AdaptiveStack {
                     // 今日任务：闯关路线
                     CardBox(padding: compact ? 16 : 20) { todayQuest(today: today, goal: goal) }
@@ -43,7 +45,7 @@ struct HomeView: View {
             .frame(maxWidth: 1100)
             .frame(maxWidth: .infinity)
         }
-        .onAppear { plan.ensure(); StudyLoad.computeFrequencyIfNeeded() }
+        .onAppear { plan.ensure(); StudyLoad.computeFrequencyIfNeeded(); TownLife.syncTickets() }
         .onChange(of: router.session == nil) { _, idle in if idle { plan.ensure() } }
         .onChange(of: store.state.settings.dailyMinutes) { _, _ in plan.invalidate(); plan.ensure() }
         .onChange(of: store.state.settings.startLevel) { _, _ in Planner.resetVocabOrder(); plan.invalidate(); plan.rebuildNow() }
@@ -156,8 +158,8 @@ struct HomeView: View {
         }
         if store.activeYokai.count >= 10 { return "你攒了 \(store.activeYokai.count) 道错题，今天复习时先把它们拿出来，咱们一起解决掉吧！" }
         let h = Planner.sceneHost
-        let day = Calendar.current.ordinality(of: .day, in: .year, for: Date()) ?? 0
-        return h.greet[day % max(1, h.greet.count)].ja + "（" + h.greet[day % max(1, h.greet.count)].zh + "）"
+        let sched = TownSchedule.status(for: h)
+        return sched.line.ja + "（" + sched.line.zh + "）"
     }
 
     func row(_ e: String, _ t: String, _ v: String) -> some View {
@@ -185,6 +187,8 @@ struct HomeView: View {
     /// 顶部横幅：玻璃质感 + 场景微着色 + 问候 + RPG 对话 + 红色闯关按钮
     func heroBanner(week: Int, area: TownArea?, today: DayLog, rep: ReadinessReport) -> some View {
         let c = Color(platform: Color.hex(Self.areaPalette(week)[0]))
+        let sched = TownSchedule.status(for: Planner.sceneHost)
+        let ticketsGot = TownLife.unlockedCount()
         return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .center, spacing: 14) {
                 Text(area?.emoji ?? "🏮").font(.system(size: compact ? 34 : 44))
@@ -192,13 +196,29 @@ struct HomeView: View {
                     .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(c.opacity(0.22)))
                     .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(c.opacity(0.45), lineWidth: 1.5))
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("SCENE \(week) · \(Planner.sceneHost.name)").font(.system(size: 11, weight: .heavy, design: .rounded)).tracking(2).foregroundStyle(c).readableShadow()
+                    HStack(spacing: 6) {
+                        Text("SCENE \(week) · \(Planner.sceneHost.name)").font(.system(size: 11, weight: .heavy, design: .rounded)).tracking(1.5).foregroundStyle(c).readableShadow()
+                        Text(sched.badge)
+                            .font(.system(size: 10, weight: .heavy, design: .rounded))
+                            .foregroundStyle(c)
+                            .padding(.horizontal, 7).padding(.vertical, 2)
+                            .background(Capsule().fill(c.opacity(0.16)))
+                    }
                     Text(area?.nameJa ?? "言の葉町").font(.custom(Theme.jpFont, size: compact ? 24 : 30).weight(.heavy)).foregroundStyle(GameColors.ink)
                         .lineLimit(1).minimumScaleFactor(0.7)
                         .readableShadow()
                     Text("\(area?.name ?? "") · \(greeting)").font(.callout.weight(.bold)).foregroundStyle(GameColors.ink.opacity(0.8)).readableShadow()
                 }
-                Spacer()
+                Spacer(minLength: 4)
+                Button { router.nav = .notebook } label: {
+                    HUDChip {
+                        Text("🎫")
+                        Text(compact ? "\(ticketsGot)/\(TownLife.tickets.count)" : "手账 \(ticketsGot)/\(TownLife.tickets.count)")
+                            .foregroundStyle(c)
+                    }
+                }
+                .buttonStyle(.gamePlain)
+                .help("查看言の葉手账票根收集")
             }
             RPGDialog(t: Planner.sceneHost, expr: today.completedSession ? .excited : .happy, text: kotoneLine(today: today, rep: rep))
             // 开始按钮放在首屏：红色主按钮，打开 App 不用滚动就能点
@@ -218,8 +238,8 @@ struct HomeView: View {
             [0x6DBE2E, 0x82CC45, 0xC4EDA0],   // 2 邻居：青柠
             [0x18B26B, 0x22C77C, 0x7EE0AE],   // 3 学校：薄荷绿
             [0x00B3A4, 0x14C7B8, 0x86E8DF],   // 4 便利店：青绿
-            [0xFF6B3D, 0xFF8257, 0xFFC1A8],   // 5 餐厅：橘红
-            [0x2E6DA4, 0x4286C2, 0x99C4E8],   // 6 役所：市厅蓝
+            [0xD99A00, 0xE8AE20, 0xF8DD84],   // 5 餐厅：暖金黄
+            [0xFF6B3D, 0xFF8257, 0xFFC1A8],   // 6 役所：橘红
             [0x5B5FEF, 0x7275F5, 0xB3B5FF],   // 7 公司：电光紫
             [0xA94DFF, 0xB86BFF, 0xDDB8FF],   // 8 商场：葡萄紫
             [0x2D9CFF, 0x4DAEFF, 0x9FD3FF],   // 9 医院：天蓝
@@ -240,7 +260,7 @@ struct HomeView: View {
 
     var mistakeCard: some View {
         EventTile(emoji: "📝", title: "错题本", color: Theme.indigo,
-                  text: "待消灭 \(store.activeYokai.count) 道 · 已掌握 \(store.state.yokai.values.filter(\.sealed).count) 道",
+                  text: "待复习 \(store.activeYokai.count) 道 · 已掌握 \(store.state.yokai.values.filter(\.sealed).count) 道",
                   button: "重练错题", enabled: !store.activeYokai.isEmpty) {
             router.start(.practice("yokai"), "错题重练") {
                 let qs = store.activeYokai.prefix(20).compactMap { Planner.question(for: $0.key) }
@@ -305,14 +325,34 @@ struct TownMapView: View {
     @EnvironmentObject var router: Router
     @State private var replay: StoryEpisode?
     @State private var selected: Int?
-    @State private var bob = false
+    @State private var hovered: Int?
     @Environment(\.isCompact) private var compact
+    @Environment(\.colorScheme) private var scheme
 
-    /// 9 个场景在地图上的位置（3×3 优雅 S 形路线，横竖屏均对称舒展）
-    static let spots: [CGPoint] = [
-        CGPoint(x: 0.16, y: 0.16), CGPoint(x: 0.50, y: 0.12), CGPoint(x: 0.84, y: 0.18),
-        CGPoint(x: 0.84, y: 0.50), CGPoint(x: 0.50, y: 0.48), CGPoint(x: 0.16, y: 0.52),
-        CGPoint(x: 0.16, y: 0.84), CGPoint(x: 0.50, y: 0.88), CGPoint(x: 0.84, y: 0.82),
+    /// 横屏手绘水彩地图（town_map_h，16:9）中 9 栋真实建筑的归一化坐标（week 1...9）
+    static let spotsH: [CGPoint] = [
+        CGPoint(x: 0.35, y: 0.81), // 1 家庭：左下暖红瓦庭院住宅
+        CGPoint(x: 0.15, y: 0.45), // 2 邻居：左岸传统日式邻里街区
+        CGPoint(x: 0.66, y: 0.30), // 3 学校：上方带椭圆操场的校园
+        CGPoint(x: 0.65, y: 0.54), // 4 便利店：中央街角彩条招牌便利店
+        CGPoint(x: 0.50, y: 0.53), // 5 餐厅：樱花河畔商店街定食屋
+        CGPoint(x: 0.86, y: 0.51), // 6 役所：右侧浅米色市役所与旗杆广场
+        CGPoint(x: 0.44, y: 0.38), // 7 公司：中上四层米色办公楼
+        CGPoint(x: 0.58, y: 0.64), // 8 商场：临桥街角商业楼
+        CGPoint(x: 0.29, y: 0.26), // 9 医院：左上安静河畔浅顶建筑群
+    ]
+
+    /// 竖屏手绘水彩地图（town_map_v，9:16）中 9 栋真实建筑的归一化坐标（week 1...9）
+    static let spotsV: [CGPoint] = [
+        CGPoint(x: 0.26, y: 0.89), // 1 家庭
+        CGPoint(x: 0.16, y: 0.59), // 2 邻居
+        CGPoint(x: 0.65, y: 0.31), // 3 学校
+        CGPoint(x: 0.41, y: 0.52), // 4 便利店
+        CGPoint(x: 0.29, y: 0.50), // 5 餐厅
+        CGPoint(x: 0.83, y: 0.57), // 6 役所
+        CGPoint(x: 0.75, y: 0.40), // 7 公司
+        CGPoint(x: 0.51, y: 0.50), // 8 商场
+        CGPoint(x: 0.81, y: 0.77), // 9 医院
     ]
 
     var body: some View {
@@ -333,30 +373,60 @@ struct TownMapView: View {
                 let sceneEps = lib.stories(week: selWeek)
                 let unlocked = store.state.unlockedStoryCount(for: selWeek)
                 let areaName = lib.area(week: selWeek)?.name ?? ""
-                RibbonTitle(text: "📜 \(areaName)剧情（\(unlocked)/\(sceneEps.count)）").padding(.top, 6)
-                ForEach(sceneEps.filter { $0.ep <= unlocked }) { ep in
-                    Button { replay = ep } label: {
-                        HStack {
-                            Text("第 \(ep.ep) 話").font(.caption.weight(.heavy)).foregroundStyle(.white)
-                                .padding(.horizontal, 8).padding(.vertical, 3)
-                                .background(Capsule().fill(Theme.accent))
-                            Text(ep.title).font(.custom(Theme.jpFont, size: 15).weight(.bold))
-                            Spacer()
-                            Image(systemName: "play.circle.fill").font(.title3).foregroundStyle(Theme.accent)
+                let selTint = Color(platform: Color.hex(HomeView.areaPalette(selWeek)[0]))
+                CardBox(padding: compact ? 14 : 18) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        RibbonTitle(text: "📜 \(areaName)剧情（\(unlocked)/\(sceneEps.count)）", color: selTint)
+                        ForEach(sceneEps.filter { $0.ep <= unlocked }) { ep in
+                            Button { replay = ep } label: {
+                                HStack {
+                                    Text("第 \(ep.ep) 話").font(.caption.weight(.heavy)).foregroundStyle(.white)
+                                        .padding(.horizontal, 8).padding(.vertical, 3)
+                                        .background(Capsule().fill(selTint))
+                                    Text(ep.title).font(.custom(Theme.jpFont, size: 15).weight(.bold))
+                                        .foregroundStyle(GameColors.ink)
+                                    Spacer()
+                                    Image(systemName: "play.circle.fill").font(.title3).foregroundStyle(selTint)
+                                }
+                                .padding(.horizontal, 14).padding(.vertical, 10)
+                                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(GameColors.tile))
+                                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(GameColors.rim, lineWidth: 1.5))
+                            }.buttonStyle(.gamePlain)
                         }
-                        .padding(.horizontal, 14).padding(.vertical, 10)
-                        .background(GamePanelBackground(radius: 14, depth: 3))
-                        .padding(.bottom, 3)
-                    }.buttonStyle(.gamePlain)
+                        if unlocked == 0 {
+                            Text("在「\(areaName)」学习后解锁第 1 话。")
+                                .font(.callout)
+                                .foregroundStyle(GameColors.ink.opacity(0.75))
+                                .padding(.top, 2)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                if unlocked == 0 { Text("在「\(areaName)」学习后解锁第 1 话。").foregroundStyle(.secondary).readableShadow() }
             }
             .pagePadding()
         }
-        .onAppear { bob = true }
         .onChange(of: cur) { _, _ in selected = nil }
         .sheet(item: $replay) { ep in
-            ScrollView { StoryView(episode: ep) { replay = nil }.pagePadding() }.sheetFrame(width: 700, height: 560)
+            let epAccent = Theme.sceneColor(for: ep.week)
+            let dark = scheme == .dark
+            ScrollView {
+                StoryView(episode: ep, onClose: { replay = nil }) { replay = nil }
+                    .pagePadding()
+            }
+            .sheetFrame(width: 700, height: 560)
+            .background(
+                LinearGradient(
+                    colors: dark
+                        ? [epAccent.opacity(0.28), epAccent.opacity(0.12), GameColors.bg.opacity(0.95)]
+                        : [epAccent.opacity(0.18), epAccent.opacity(0.08), Color.white.opacity(0.92)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                .ignoresSafeArea()
+            )
+            .tint(epAccent)
+            .environment(\.sceneAccent, epAccent)
+            .environment(\.sceneErrorAccent, Theme.sceneErrorColor(for: ep.week))
         }
     }
 
@@ -365,23 +435,48 @@ struct TownMapView: View {
     func mapBoard(lib: ContentLibrary, cur: Int) -> some View {
         GeometryReader { geo in
             let size = geo.size
-            // 手机竖屏：把横向的 S 形小路转成竖向
-            let raw = Self.spots.map { compact ? CGPoint(x: $0.y, y: $0.x) : $0 }
-            // 竖向留出空间：最上面的节点头顶要站「現在地」的角色，最下面的节点下面有名牌，都不能被地图边缘裁掉
-            let lo = raw.map(\.y).min() ?? 0, hi = raw.map(\.y).max() ?? 1
-            let top: CGFloat = 122, bottom: CGFloat = 56
-            let pts = raw.map { CGPoint(x: $0.x * size.width,
-                                        y: top + ($0.y - lo) / max(hi - lo, 0.01) * max(size.height - top - bottom, 1)) }
-            let n = min(lib.areas.count, pts.count)
+            let spots = compact ? Self.spotsV : Self.spotsH
+            let n = min(lib.areas.count, spots.count)
+            let areas = Array(lib.areas.prefix(n))
             ZStack {
-                MapGround(points: Array(pts.prefix(n)), reached: min(n, max(1, cur)))
-                ForEach(Array(lib.areas.prefix(n).enumerated()), id: \.element.id) { i, a in
-                    node(a, cur: cur)
-                        .position(pts[i])
+                MapGround()
+
+                // 9 个真实建筑地标（含建筑焦点光环 + 游戏风看板标签）
+                ForEach(Array(areas.enumerated()), id: \.element.id) { i, a in
+                    let norm = spots[i]
+                    let pt = CGPoint(x: norm.x * size.width, y: norm.y * size.height)
+                    let isHov = hovered == a.week
+                    let isSel = (selected ?? cur) == a.week
+                    let isHere = a.week == cur
+                    let dimmed = hovered != nil && !isHov
+                    buildingPin(a, cur: cur, isHovered: isHov, isSelected: isSel, isHere: isHere)
+                        .opacity(dimmed ? 0.68 : 1.0)
+                        .zIndex(isHov ? 30 : (isSel ? 20 : (isHere ? 15 : 10)))
+                        .position(pt)
+                }
+
+                // 鼠标悬停时的游戏风建筑预览浮卡（独立顶层，不遮挡鼠标命中且自动避开边缘裁切）
+                if let hw = hovered,
+                   let idx = areas.firstIndex(where: { $0.week == hw }) {
+                    let a = areas[idx]
+                    let norm = spots[idx]
+                    let px = norm.x * size.width
+                    let py = norm.y * size.height
+                    let cardW: CGFloat = 224
+                    let clampedX = min(max(px, cardW / 2 + 12), max(cardW / 2 + 12, size.width - cardW / 2 - 12))
+                    let showBelow = norm.y < 0.34
+                    let cardY = showBelow ? min(size.height - 58, py + 64) : max(58, py - 86)
+                    hoverPreviewCard(a, cur: cur, lib: lib)
+                        .frame(width: cardW)
+                        .position(x: clampedX, y: cardY)
+                        .zIndex(50)
+                        .allowsHitTesting(false)
+                        .transition(.opacity.combined(with: .scale(scale: 0.94)))
                 }
             }
+            .animation(.spring(response: 0.24, dampingFraction: 0.78), value: hovered)
         }
-        .aspectRatio(compact ? 0.62 : 1.75, contentMode: .fit)
+        .aspectRatio(compact ? 9.0 / 16.0 : 16.0 / 9.0, contentMode: .fit)
         .frame(maxWidth: .infinity)
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         .background(GamePanelBackground(radius: 22, depth: 6))
@@ -389,53 +484,182 @@ struct TownMapView: View {
         .padding(.bottom, 6)
     }
 
-    func node(_ a: TownArea, cur: Int) -> some View {
-        let unlocked = true
+    func buildingPin(_ a: TownArea, cur: Int, isHovered: Bool, isSelected: Bool, isHere: Bool) -> some View {
         let cleared = store.state.bossCleared.contains(a.week)
-        let here = a.week == cur
-        let isSel = (selected ?? cur) == a.week
         let tint = Color(platform: Color.hex(HomeView.areaPalette(a.week)[0]))
+        let focused = isHovered || isSelected
+        let ringW: CGFloat = isHovered ? 78 : (isSelected ? 64 : 30)
+        let ringH: CGFloat = isHovered ? 44 : (isSelected ? 36 : 18)
+
         return Button {
             SFX.play(.tap)
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) { selected = a.week }
+            withAnimation(.spring(response: 0.32, dampingFraction: 0.72)) { selected = a.week }
         } label: {
-            VStack(spacing: 4) {
-                ZStack {
-                    Circle().fill(tint.opacity(0.55)).offset(y: 4)
-                    Circle().fill(unlocked ? AnyShapeStyle(LinearGradient(colors: [.white, GameColors.cream], startPoint: .top, endPoint: .bottom))
-                                           : AnyShapeStyle(Color.gray.opacity(0.5)))
-                    Circle().strokeBorder(unlocked ? tint : Color.gray, lineWidth: 4)
-                    Text(a.emoji).font(.system(size: 32)).grayscale(unlocked ? 0 : 1).opacity(unlocked ? 1 : 0.5)
-                    if !unlocked { FogPuff().frame(width: 92, height: 70) }
-                    if cleared {
-                        Text("🚩").font(.system(size: 24)).offset(x: 26, y: -26)
-                    }
+            ZStack {
+                // 建筑底座透视焦点光环（直接落在实际屋顶/院落上）
+                Ellipse()
+                    .fill(
+                        RadialGradient(
+                            colors: [
+                                tint.opacity(isHovered ? 0.45 : (isSelected ? 0.30 : 0.22)),
+                                tint.opacity(0.0)
+                            ],
+                            center: .center,
+                            startRadius: 2,
+                            endRadius: ringW * 0.55
+                        )
+                    )
+                    .frame(width: ringW, height: ringH)
+
+                Ellipse()
+                    .strokeBorder(
+                        isHovered ? Color.white.opacity(0.95) : tint.opacity(isSelected ? 0.9 : 0.65),
+                        lineWidth: isHovered ? 2.8 : (isSelected ? 2.2 : 1.5)
+                    )
+                    .frame(width: ringW * 0.82, height: ringH * 0.82)
+                    .shadow(color: tint.opacity(focused ? 0.85 : 0.35), radius: isHovered ? 10 : 5)
+
+                if focused {
+                    Ellipse()
+                        .strokeBorder(tint, lineWidth: 2)
+                        .frame(width: ringW * 0.96, height: ringH * 0.96)
+                        .opacity(isHovered ? 0.95 : 0.6)
                 }
-                .frame(width: 66, height: 66)
-                .scaleEffect(isSel ? 1.12 : 1)
-                .shadow(color: isSel ? tint.opacity(0.8) : .clear, radius: 10)
-                Text(unlocked ? a.nameJa : "？？？")
-                    .font(.custom(Theme.jpFont, size: 12).weight(.heavy))
-                    .foregroundStyle(GameColors.ink)
-                    .lineLimit(1).fixedSize()
-                    .padding(.horizontal, 9).padding(.vertical, 3)
-                    .background(GamePanelBackground(radius: 10, depth: 2))
-            }
-            .overlay(alignment: .top) {
-                if here {
-                    VStack(spacing: 0) {
-                        Text("現在地").font(.system(size: 10, weight: .heavy)).foregroundStyle(.white)
-                            .padding(.horizontal, 6).padding(.vertical, 2)
-                            .background(Capsule().fill(Theme.accent))
-                        TownieAvatar(t: Cast.host(scene: a.week), expr: .happy, size: 40)
+
+                // 中心锚点圆珠
+                Circle()
+                    .fill(focused ? tint : Color.white)
+                    .frame(width: focused ? 10 : 7, height: focused ? 10 : 7)
+                    .overlay(Circle().strokeBorder(focused ? Color.white : tint, lineWidth: 2))
+                    .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
+
+                // 建筑上方悬浮的游戏风看板
+                VStack(spacing: 0) {
+                    if isHere && !isHovered {
+                        HStack(spacing: 3) {
+                            TownieAvatar(t: Cast.host(scene: a.week), expr: .happy, size: 22, animated: false)
+                            Text("現在地")
+                                .font(.system(size: 9.5, weight: .heavy, design: .rounded))
+                                .foregroundStyle(.white)
+                        }
+                        .padding(.leading, 3).padding(.trailing, 7).padding(.vertical, 2)
+                        .background(Capsule().fill(Theme.accent))
+                        .overlay(Capsule().strokeBorder(.white.opacity(0.85), lineWidth: 1.2))
+                        .shadow(color: .black.opacity(0.28), radius: 4, y: 2)
+                        .padding(.bottom, 3)
                     }
-                    .offset(y: bob ? -64 : -58)
-                    .animation(.easeInOut(duration: 0.55).repeatCount(3, autoreverses: true), value: bob)
+
+                    HStack(spacing: 5) {
+                        Text(a.emoji)
+                            .font(.system(size: compact ? 13 : 15))
+                            .fixedSize()
+                        Text(a.nameJa)
+                            .font(.custom(Theme.jpFont, size: compact ? 11 : 12.5).weight(.heavy))
+                            .foregroundStyle(isHovered ? .white : GameColors.ink)
+                            .lineLimit(1)
+                            .fixedSize()
+                        if cleared {
+                            Text("🚩")
+                                .font(.system(size: 11))
+                                .fixedSize()
+                        }
+                    }
+                    .fixedSize()
+                    .padding(.horizontal, compact ? 8 : 10)
+                    .padding(.vertical, compact ? 4 : 5)
+                    .background(
+                        RoundedRectangle(cornerRadius: 11, style: .continuous)
+                            .fill(isHovered ? tint : GameColors.tile.opacity(0.96))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 11, style: .continuous)
+                            .strokeBorder(isHovered ? Color.white : tint, lineWidth: focused ? 2.4 : 1.8)
+                    )
+                    .shadow(color: (isHovered ? tint : Color.black).opacity(isHovered ? 0.55 : 0.28), radius: isHovered ? 10 : 4, y: isHovered ? 4 : 2)
+
+                    // 指向建筑本体的下三角箭头
+                    MapPinPointer()
+                        .fill(isHovered ? tint : tint.opacity(0.92))
+                        .frame(width: 10, height: 6)
+                }
+                .fixedSize()
+                .scaleEffect(isHovered ? 1.12 : (isSelected ? 1.05 : 1.0))
+                .offset(y: isHovered ? -30 : (isHere ? -34 : -24))
+            }
+            .frame(minWidth: 96, minHeight: 84)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.gamePlain)
+        .onHover { inside in
+            withAnimation(.spring(response: 0.22, dampingFraction: 0.76)) {
+                if inside {
+                    hovered = a.week
+                } else if hovered == a.week {
+                    hovered = nil
                 }
             }
         }
-        .buttonStyle(.gamePlain)
-        .help("\(a.name) · \(Cast.host(scene: a.week).name)")
+    }
+
+    func hoverPreviewCard(_ a: TownArea, cur: Int, lib: ContentLibrary) -> some View {
+        let host = Cast.host(scene: a.week)
+        let tint = Color(platform: Color.hex(HomeView.areaPalette(a.week)[0]))
+        let cleared = store.state.bossCleared.contains(a.week)
+        let gk = lib.grammar.filter { $0.week == a.week }.map(\.key)
+        let vk = lib.vocab.filter { $0.week == a.week }.map(\.key)
+        let total = max(1, gk.count + vk.count)
+        let learned = (gk + vk).filter { store.state.cards[$0] != nil }.count
+        let pct = Double(learned) / Double(total)
+
+        return VStack(alignment: .leading, spacing: 7) {
+            HStack(spacing: 9) {
+                TownieAvatar(t: host, expr: .happy, size: 38, animated: false)
+                    .background(Circle().fill(tint.opacity(0.16)))
+                    .overlay(Circle().strokeBorder(tint.opacity(0.6), lineWidth: 1.5))
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 5) {
+                        Text(a.name)
+                            .font(.system(size: 13.5, weight: .heavy, design: .rounded))
+                            .foregroundStyle(GameColors.ink)
+                        if cleared {
+                            Text("結業済")
+                                .font(.system(size: 9.5, weight: .heavy))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 5).padding(.vertical, 1.5)
+                                .background(Capsule().fill(Color.green))
+                        } else if a.week == cur {
+                            Text("現在地")
+                                .font(.system(size: 9.5, weight: .heavy))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 5).padding(.vertical, 1.5)
+                                .background(Capsule().fill(Theme.accent))
+                        }
+                    }
+                    Text("\(host.name) · \(host.role)")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }
+            HStack(spacing: 6) {
+                GameBar(value: pct, height: 6).tint(tint)
+                Text("\(learned)/\(total)")
+                    .font(.system(size: 10.5, weight: .bold).monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(.horizontal, 11)
+        .padding(.vertical, 9)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(GameColors.tile.opacity(0.97))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(tint, lineWidth: 2)
+        )
+        .shadow(color: .black.opacity(0.28), radius: 12, y: 5)
     }
 
     func areaInfo(_ a: TownArea, cur: Int) -> some View {
@@ -494,61 +718,70 @@ struct TownMapView: View {
     }
 }
 
-/// 地图底图：草地、河、树、连接各区域的小路（已走过的一段是金色）
+/// 建筑看板底部指向屋顶的小三角
+struct MapPinPointer: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: rect.minX, y: rect.minY))
+        p.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+        p.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// 地图底图：使用手绘水彩俯视地图（Assets 里的 town_map_h / town_map_v），保留原画街道与河道，仅叠加柔和暗色夜幕与边缘暗角
 struct MapGround: View {
-    let points: [CGPoint]
-    let reached: Int
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let dark = scheme == .dark
-        Canvas { ctx, size in
-            let w = size.width, h = size.height
-            ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(
-                Gradient(colors: dark ? [GameBackdrop.c(0x24365A), GameBackdrop.c(0x1C2A47)] : [GameBackdrop.c(0xCDE8B0), GameBackdrop.c(0xA9D68E)]),
-                startPoint: .zero, endPoint: CGPoint(x: w, y: h)))
-            // 草丛斑点
-            var rng = SplitMix(seed: 3)
-            for _ in 0..<60 {
-                let x = rng.next() * w, y = rng.next() * h, r = 20 + rng.next() * 50
-                ctx.fill(Path(ellipseIn: CGRect(x: x, y: y, width: r * 1.6, height: r)), with: .color((dark ? Color.white : Color(platform: Color.hex(0x7FB86A))).opacity(dark ? 0.03 : 0.25)))
-            }
-            // 河
-            var river = Path()
-            river.move(to: CGPoint(x: w * 0.62, y: -10))
-            river.addCurve(to: CGPoint(x: w * 0.52, y: h * 0.66), control1: CGPoint(x: w * 0.5, y: h * 0.25), control2: CGPoint(x: w * 0.7, y: h * 0.45))
-            river.addCurve(to: CGPoint(x: w * 0.72, y: h + 10), control1: CGPoint(x: w * 0.38, y: h * 0.82), control2: CGPoint(x: w * 0.6, y: h * 0.9))
-            ctx.stroke(river, with: .color(dark ? GameBackdrop.c(0x2F4F86) : GameBackdrop.c(0x8CC9E8)), style: StrokeStyle(lineWidth: 26, lineCap: .round))
-            ctx.stroke(river, with: .color(.white.opacity(dark ? 0.08 : 0.35)), style: StrokeStyle(lineWidth: 4, lineCap: .round, dash: [14, 22]))
-            // 树
-            for _ in 0..<34 {
-                let x = rng.next() * w, y = rng.next() * h
-                if points.contains(where: { hypot($0.x - x, $0.y - y) < 70 }) { continue }
-                let r = 10 + rng.next() * 9
-                ctx.fill(Path(CGRect(x: x - 2, y: y + r * 0.6, width: 4, height: r * 0.7)), with: .color(GameBackdrop.c(dark ? 0x3A2E3E : 0x8A5A34)))
-                ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r * 0.6, width: r * 2, height: r * 1.8)), with: .color(GameBackdrop.c(dark ? 0x2E5A55 : 0x5FA052)))
-                ctx.fill(Path(ellipseIn: CGRect(x: x - r * 0.6, y: y - r * 0.5, width: r * 0.8, height: r * 0.6)), with: .color(.white.opacity(dark ? 0.05 : 0.25)))
-            }
-            // 小路
-            guard points.count > 1 else { return }
-            func road(_ pts: ArraySlice<CGPoint>) -> Path {
-                var p = Path()
-                guard let f = pts.first else { return p }
-                p.move(to: f)
-                var prev = f
-                for q in pts.dropFirst() {
-                    let mid = CGPoint(x: (prev.x + q.x) / 2, y: (prev.y + q.y) / 2)
-                    p.addQuadCurve(to: mid, control: CGPoint(x: prev.x, y: mid.y))
-                    p.addQuadCurve(to: q, control: CGPoint(x: q.x, y: mid.y))
-                    prev = q
+        GeometryReader { g in
+            let portrait = g.size.height > g.size.width
+            ZStack {
+                if let name = Self.art(portrait: portrait) {
+                    Image(name)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: g.size.width, height: g.size.height)
+                        .clipped()
+                        .overlay(
+                            dark
+                                ? Color(platform: Color.hex(0x0E162B)).opacity(0.42)
+                                : Color.clear
+                        )
+                        .overlay(
+                            RadialGradient(
+                                colors: [.clear, .black.opacity(dark ? 0.34 : 0.14)],
+                                center: .center,
+                                startRadius: min(g.size.width, g.size.height) * 0.36,
+                                endRadius: max(g.size.width, g.size.height) * 0.72
+                            )
+                        )
+                } else {
+                    LinearGradient(
+                        colors: dark
+                            ? [GameBackdrop.c(0x24365A), GameBackdrop.c(0x1C2A47)]
+                            : [GameBackdrop.c(0xCDE8B0), GameBackdrop.c(0xA9D68E)],
+                        startPoint: .topLeading, endPoint: .bottomTrailing
+                    )
                 }
-                return p
             }
-            let all = road(points[...])
-            ctx.stroke(all, with: .color(GameBackdrop.c(dark ? 0x141C33 : 0xB98F5E).opacity(0.6)), style: StrokeStyle(lineWidth: 20, lineCap: .round, lineJoin: .round))
-            ctx.stroke(all, with: .color(GameBackdrop.c(dark ? 0x3A4570 : 0xEFD9AE)), style: StrokeStyle(lineWidth: 14, lineCap: .round, lineJoin: .round))
-            let done = road(points[..<max(1, reached)])
-            ctx.stroke(done, with: .color(Theme.gold.opacity(0.9)), style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round, dash: [2, 10]))
+        }
+        .allowsHitTesting(false)
+    }
+
+    /// 地图插画：竖屏优先 town_map_v，横屏优先 town_map_h；尚未放入时回退到首页小镇插画
+    static func art(portrait: Bool) -> String? {
+        let order = portrait
+            ? ["town_map_v", "town_map_h", "home_v", "home_h"]
+            : ["town_map_h", "town_map_v", "home_h", "home_v"]
+        return order.first { name in
+            #if os(macOS)
+            NSImage(named: name) != nil
+            #else
+            UIImage(named: name) != nil
+            #endif
         }
     }
 }
@@ -587,7 +820,7 @@ struct YokaiView: View {
                 PageTitle(.yokai, "错题本")
                 Spacer()
                 GameSegmented(selection: $tab, options: [
-                    ("待消灭 \(store.activeYokai.count)", 0),
+                    ("待复习 \(store.activeYokai.count)", 0),
                     ("已掌握 \(store.state.yokai.values.filter(\.sealed).count)", 1),
                     ("答错记录 \(store.state.mistakes.count)", 2),
                 ])
@@ -718,7 +951,7 @@ struct YokaiView: View {
         }
         .confirmationDialog("清空全部 \(all.count) 条错题记录？", isPresented: $confirmClear) {
             Button("清空", role: .destructive) { store.deleteMistakes(Set(all.map(\.id))); selected = [] }
-        } message: { Text("删除后无法恢复。待消灭的错题不受影响。") }
+        } message: { Text("删除后无法恢复。待复习的错题不受影响。") }
     }
 
     func mistakeRow(_ m: MistakeRecord) -> some View {

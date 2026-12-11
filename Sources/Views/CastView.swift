@@ -31,6 +31,7 @@ struct CastView: View {
         let p = poke[t.id]
         let cur = Planner.currentWeek == w
         let pal = HomeView.areaPalette(w).map { Color(platform: Color.hex($0)) }
+        let sched = TownSchedule.status(for: t)
         return CardBox(padding: 16) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 6) {
@@ -63,6 +64,11 @@ struct CastView: View {
                         }
                         Text(t.role).font(.caption.weight(.semibold)).foregroundStyle(pal[0])
                             .fixedSize(horizontal: false, vertical: true)
+                        Text(sched.badge)
+                            .font(.caption2.weight(.heavy))
+                            .foregroundStyle(pal[0])
+                            .padding(.horizontal, 7).padding(.vertical, 2)
+                            .background(Capsule().fill(pal[0].opacity(0.14)))
                     }
                 }
 
@@ -93,7 +99,8 @@ struct CastView: View {
 
     func tap(_ t: Townie) {
         SFX.play(.tap)
-        let pool: [(Expr, [Line])] = [(.happy, t.greet), (.excited, t.combo), (.happy, t.intro), (.happy, t.correct)].filter { !$0.1.isEmpty }
+        let sched = TownSchedule.status(for: t)
+        let pool: [(Expr, [Line])] = [(.happy, [sched.line]), (.happy, t.greet), (.excited, t.combo), (.happy, t.intro), (.happy, t.correct)].filter { !$0.1.isEmpty }
         guard let pick = pool.randomElement(), let l = pick.1.randomElement() else { return }
         withAnimation { poke[t.id] = (pick.0, l) }
         TownieVoice.shared.say(t, l)

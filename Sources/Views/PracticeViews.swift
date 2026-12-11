@@ -650,10 +650,15 @@ struct SettingsView: View {
 
 struct QuickReviewView: View {
     @EnvironmentObject var store: UserStore
+    @Environment(\.colorScheme) private var scheme
     @State private var q: Question?
     @State private var count = 0
 
     var body: some View {
+        let week = q?.sceneWeek ?? Planner.currentWeek
+        let accent = Theme.sceneColor(for: week)
+        let host = Cast.host(scene: week)
+        let dark = scheme == .dark
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("言の葉町 · 快速复习").font(.headline)
@@ -661,27 +666,48 @@ struct QuickReviewView: View {
                 Text("🔥\(store.state.streak)  到期 \(Planner.dueKeys().count)").font(.caption).foregroundStyle(.secondary)
             }
             ProgressView(value: Double(min(store.today.seconds, store.state.settings.dailyMinutes * 60)), total: Double(store.state.settings.dailyMinutes * 60))
-                .tint(Theme.accent)
-            if let q {
-                QuestionView(q: q) { v, ans in
-                    if let key = q.itemKey {
-                        if !StudyLoad.apply(q, v, answer: ans) { var d = store.today; d.reviews += 1; store.today = d }
-                        if v.ok { store.hitYokai(key) } else { store.spawnYokai(for: key, wrongAnswer: ans) }
-                    }
-                    store.record(skill: q.skill, ok: v.ok)
-                    store.gainXP(v.ok ? q.xp : 2)
-                    store.addTime(15)
-                    store.markStudied()
-                    count += 1
-                    nextQ()
-                }.id(q.id)
-            } else {
-                Text("没有到期的复习了 🎉").foregroundStyle(.secondary)
+                .tint(accent)
+            ScrollView {
+                if let q {
+                    QuestionView(q: q) { v, ans in
+                        if let key = q.itemKey {
+                            if !StudyLoad.apply(q, v, answer: ans) { var d = store.today; d.reviews += 1; store.today = d }
+                            if v.ok { store.hitYokai(key) } else { store.spawnYokai(for: key, wrongAnswer: ans) }
+                        }
+                        store.record(skill: q.skill, ok: v.ok)
+                        store.gainXP(v.ok ? q.xp : 2)
+                        store.addTime(15)
+                        store.markStudied()
+                        count += 1
+                        nextQ()
+                    }.id(q.id)
+                } else {
+                    Text("没有到期的复习了 🎉").foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, 20)
+                }
             }
+            .scrollIndicators(.never)
             Text("本次已复习 \(count) 题").font(.caption).foregroundStyle(.secondary)
         }
         .padding(16)
-        .frame(width: 420)
+        .frame(width: 440, height: 600)
+        .background(
+            LinearGradient(
+                colors: dark
+                    ? [accent.opacity(0.24), accent.opacity(0.10), GameColors.bg.opacity(0.92)]
+                    : [accent.opacity(0.16), accent.opacity(0.07), Color.white.opacity(0.65)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            .ignoresSafeArea()
+        )
+        .tint(accent)
+        .environment(\.isCompact, true)
+        .environment(\.sceneAccent, accent)
+        .environment(\.sceneErrorAccent, Theme.sceneErrorColor(for: week))
+        .environment(\.host, host)
+        .animation(.easeInOut(duration: 0.3), value: week)
         .onAppear { if q == nil { nextQ() } }
     }
 

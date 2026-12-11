@@ -816,16 +816,55 @@ struct AvatarPainter {
     }
 
     func glasses(_ c: inout GraphicsContext) {
-        let col = L.glasses == .round ? Color(red: 0.55, green: 0.35, blue: 0.2) : ink
-        for x in [eyeL, eyeR] {
-            let r = CGRect(x: x - 7.5, y: eyeY - 6.5, width: 15, height: 13)
-            fill(&c, L.glasses == .round ? Path(ellipseIn: r) : Path(roundedRect: r, cornerRadius: 3), .white.opacity(0.12))
-            stroke(&c, L.glasses == .round ? Path(ellipseIn: r) : Path(roundedRect: r, cornerRadius: 3), col, 1.4)
+        switch L.glasses {
+        case .none:
+            return
+        case .round:
+            // 樱井：温润茶色细圆框
+            let col = Color(red: 0.55, green: 0.35, blue: 0.2)
+            for x in [eyeL, eyeR] {
+                let r = CGRect(x: x - 7.5, y: eyeY - 6.5, width: 15, height: 13)
+                fill(&c, Path(ellipseIn: r), .white.opacity(0.12))
+                stroke(&c, Path(ellipseIn: r), col, 1.4)
+            }
+            stroke(&c, Path { $0.move(to: pt(eyeL + 7.5, eyeY - 1)); $0.addQuadCurve(to: pt(eyeR - 7.5, eyeY - 1), control: pt(50, eyeY - 3)) }, col, 1.4)
+            stroke(&c, line((eyeL - 7.5, eyeY - 2), (26, eyeY - 3)), col, 1.2)
+            stroke(&c, line((eyeR + 7.5, eyeY - 2), (74, eyeY - 3)), col, 1.2)
+        case .halfRim:
+            // 白石老师：斯文银灰细金属半框（下缘无框 + 镜片微反光）
+            let col = Color(red: 0.36, green: 0.42, blue: 0.48)
+            for x in [eyeL, eyeR] {
+                let r = CGRect(x: x - 7.2, y: eyeY - 5.2, width: 14.4, height: 10.6)
+                fill(&c, Path(roundedRect: r, cornerRadius: 2.2), .white.opacity(0.16))
+                // 镜片斜向高光
+                stroke(&c, line((r.minX + 2.4, r.maxY - 2.4), (r.minX + 5.6, r.minY + 2.2)), .white.opacity(0.35), 1.0)
+                // 上框与左右上半侧边（下框留白）
+                var rim = Path()
+                rim.move(to: pt(r.minX, r.minY + 5.0))
+                rim.addLine(to: pt(r.minX, r.minY + 1.6))
+                rim.addQuadCurve(to: pt(r.minX + 1.8, r.minY), control: pt(r.minX, r.minY))
+                rim.addLine(to: pt(r.maxX - 1.8, r.minY))
+                rim.addQuadCurve(to: pt(r.maxX, r.minY + 1.6), control: pt(r.maxX, r.minY))
+                rim.addLine(to: pt(r.maxX, r.minY + 5.0))
+                stroke(&c, rim, col, 1.55)
+            }
+            stroke(&c, Path { $0.move(to: pt(eyeL + 7.2, eyeY - 3.0)); $0.addQuadCurve(to: pt(eyeR - 7.2, eyeY - 3.0), control: pt(50, eyeY - 4.4)) }, col, 1.3)
+            stroke(&c, line((eyeL - 7.2, eyeY - 3.2), (26, eyeY - 4.0)), col, 1.1)
+            stroke(&c, line((eyeR + 7.2, eyeY - 3.2), (74, eyeY - 4.0)), col, 1.1)
+        case .square:
+            // 权田部长：沉稳粗黑全框 + 加粗上眉梁
+            let col = Color(red: 0.14, green: 0.15, blue: 0.19)
+            for x in [eyeL, eyeR] {
+                let r = CGRect(x: x - 7.8, y: eyeY - 6.4, width: 15.6, height: 12.6)
+                fill(&c, Path(roundedRect: r, cornerRadius: 2.2), .white.opacity(0.10))
+                stroke(&c, Path(roundedRect: r, cornerRadius: 2.2), col, 2.0)
+                // 加粗上框眉梁，强化威严感
+                stroke(&c, line((r.minX + 0.6, r.minY + 0.4), (r.maxX - 0.6, r.minY + 0.4)), col, 2.8)
+            }
+            stroke(&c, line((eyeL + 7.8, eyeY - 2.6), (eyeR - 7.8, eyeY - 2.6)), col, 2.1)
+            stroke(&c, line((eyeL - 7.8, eyeY - 3.2), (25.5, eyeY - 4.0)), col, 1.8)
+            stroke(&c, line((eyeR + 7.8, eyeY - 3.2), (74.5, eyeY - 4.0)), col, 1.8)
         }
-        stroke(&c, Path { $0.move(to: pt(eyeL + 7.5, eyeY - 1)); $0.addQuadCurve(to: pt(eyeR - 7.5, eyeY - 1), control: pt(50, eyeY - 3)) }, col, 1.4)
-
-        stroke(&c, line((eyeL - 7.5, eyeY - 2), (26, eyeY - 3)), col, 1.2)
-        stroke(&c, line((eyeR + 7.5, eyeY - 2), (74, eyeY - 3)), col, 1.2)
     }
 
     func nose(_ c: inout GraphicsContext) {
@@ -922,7 +961,7 @@ struct TownieSays: View {
         HStack(alignment: .center, spacing: 4) {
             if showAvatar { TownieAvatar(t: t, expr: expr, size: size) }
             VStack(alignment: .leading, spacing: 3) {
-                if showName { Text(t.name).font(.caption.weight(.heavy)).foregroundStyle(t.look.outfit) }
+                if showName { Text(t.name).font(.caption.weight(.heavy)).foregroundStyle(t.nameColor) }
                 Text(line.ja).font(.custom(Theme.jpFont, size: size >= 60 ? 18 : 16).bold())
                     .foregroundStyle(GameColors.ink)
                     .fixedSize(horizontal: false, vertical: true)

@@ -97,7 +97,7 @@ enum StudyLoad {
         cached("fc\(excludingLearnedToday)") {
             let now = Date(), start = Calendar.current.startOfDay(for: now)
             var secs = [Double](repeating: 0, count: horizon), counts = [Int](repeating: 0, count: horizon)
-            for (k, c) in store.state.cards where !c.retired {
+            for (k, c) in store.state.cards where !c.retired && Planner.reviewLevelOK(k) {
                 if excludingLearnedToday && learnedToday(c) { continue }
                 simulate(c, key: k, now: now, start: start, days: horizon, into: &secs, counts: &counts)
             }
@@ -236,7 +236,7 @@ enum StudyLoad {
         let start = Calendar.current.startOfDay(for: now)
         let yokai = Set(store.activeYokai.map(\.key))
         var keys = store.state.cards.filter { k, c in
-            guard !c.retired else { return false }
+            guard !c.retired && Planner.reviewLevelOK(k) else { return false }
             if (c.lastReview ?? .distantPast) >= start && c.due > now { return false }
             return c.due <= now || yokai.contains(k)
         }
@@ -263,7 +263,7 @@ enum StudyLoad {
     /// 到期但今天排不下、顺延到之后的数量
     static var deferredCount: Int {
         let now = Date()
-        let due = store.state.cards.filter { !$0.value.retired && $0.value.due <= now }.count
+        let due = store.state.cards.filter { !$0.value.retired && $0.value.due <= now && Planner.reviewLevelOK($0.key) }.count
         return max(0, due - reviewQueue().count)
     }
 
@@ -342,7 +342,7 @@ enum StudyLoad {
             let now = Date()
             let queue = reviewQueue()
             var s = Snapshot()
-            s.dueToday = cards.filter { !$0.retired && $0.due <= now }.count
+            s.dueToday = store.state.cards.filter { !$0.value.retired && $0.value.due <= now && Planner.reviewLevelOK($0.key) }.count
             s.inBudget = queue.count
             s.deferred = max(0, s.dueToday - queue.filter { store.state.cards[$0]?.due ?? now <= now }.count)
             s.stable = cards.filter(\.isStable).count

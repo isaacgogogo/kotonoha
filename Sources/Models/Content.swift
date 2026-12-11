@@ -114,10 +114,18 @@ struct KeigoItem: Codable, Hashable, Identifiable {
     var id: String { plain + target }
 }
 
+struct StoryChoice: Codable, Hashable {
+    let text: String
+    let zh: String
+    let reply: String
+    let replyZh: String
+}
+
 struct StoryScene: Codable, Hashable {
     let speaker: String
     let text: String
     let zh: String
+    var choices: [StoryChoice]? = nil
 }
 
 struct StoryEpisode: Codable, Hashable, Identifiable {

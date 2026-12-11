@@ -56,6 +56,7 @@ struct SessionView: View {
     @State private var guardianFled = false
     @State private var banner: WaveBannerInfo?
     @State private var loot: [String] = []
+    @State private var cameo: CameoEvent? = nil
     @State private var lightning: [VocabItem] = []
     @State private var inLightning = false
     @State private var lightningDone = false
@@ -76,6 +77,8 @@ struct SessionView: View {
     /// 这一关的主持角色：闯关按关卡类型，其他练习按第一道题的技能
     /// 主持角色跟着当前题目所在的场景走：学校的题由白石老师出，便利店的题由ハル出……
     var host: Townie { Cast.host(scene: currentScene) }
+    /// 答题窗口的动态主题色：随当前题目所属场景的 NPC 实时切换
+    var sessionAccent: Color { Theme.sceneColor(for: currentScene) }
 
     /// 当前这一步属于哪个场景；本步看不出来（如摘句、故事）就沿用前面最近一题的场景，再不行用当前学习场景
     var currentScene: Int {
@@ -132,7 +135,7 @@ struct SessionView: View {
                                          next: nextLesson, dayDone: dayDone,
                                          streakExtended: streakExtended, milestone: milestone,
                                          rankBefore: rankBefore, rankAfter: rankAfter, events: events,
-                                         host: host, affinityUp: affinityUp, loot: loot,
+                                         host: host, affinityUp: affinityUp, loot: loot, cameo: cameo,
                                          close: { router.session = nil },
                                          startNext: { l in
                                              router.session = ActiveSession(mode: .lesson(l.kind), title: l.title, steps: l.steps)
@@ -234,17 +237,14 @@ struct SessionView: View {
             }
         }
         .overlay {
-            // 连对反馈：窗口四周发光 + 里程碑时中央爆出连击数
-            if combo >= 3 && !finished && !store.state.settings.focusMode {
-                ComboGlow(combo: combo).padding(2).transition(.opacity)
-            }
-        }
-        .overlay {
             if let b = burst, !store.state.settings.focusMode {
                 ComboBurst(combo: b.combo).id(b.id).transition(.opacity)
             }
         }
-        .animation(.easeInOut(duration: 0.3), value: combo >= 3)
+        .tint(sessionAccent)
+        .environment(\.sceneAccent, sessionAccent)
+        .environment(\.sceneErrorAccent, Theme.sceneErrorColor(for: currentScene))
+        .animation(.easeInOut(duration: 0.35), value: currentScene)
         .onReceive(timer) { _ in tick() }
         .onDisappear { tick(); speech.stop(); TownieVoice.shared.stop() }
         .confirmationDialog("确定退出吗？已完成的部分会保存。", isPresented: $confirmQuit) {
@@ -265,7 +265,7 @@ struct SessionView: View {
             }
             if isBoss && !finished {
                 HStack(spacing: 4) {
-                    Text(store.state.settings.focusMode ? "" : "👹")
+                    Text(store.state.settings.focusMode ? "" : "🎓")
                     ProgressView(value: Double(bossHP), total: Double(max(1, questionCount))).tint(.red).frame(width: 120)
                     Text("❤️ \(playerHP)").monospacedDigit()
                 }
@@ -279,7 +279,7 @@ struct SessionView: View {
                         .font(.caption.weight(.heavy).monospacedDigit())
                         .foregroundStyle(.white)
                         .padding(.horizontal, 8).padding(.vertical, 3)
-                        .background(Capsule().fill(inGuardianWave ? Color.red : Theme.accent))
+                        .background(Capsule().fill(inGuardianWave ? Color.red : sessionAccent))
                 }
             }
             if combo >= 3 && !store.state.settings.focusMode {
@@ -293,7 +293,7 @@ struct SessionView: View {
                 .background(
                     Capsule().fill(
                         LinearGradient(
-                            colors: combo >= 10 ? [.red, .orange] : [Theme.accent, .orange],
+                            colors: combo >= 10 ? [.red, .orange] : [sessionAccent, .orange],
                             startPoint: .leading, endPoint: .trailing
                         )
                     )
@@ -444,7 +444,7 @@ struct SessionView: View {
         let g = YokaiNamer.make(for: key)
         guardian = (g.0, g.1)
         guardianHP = last.count; guardianMax = last.count
-        showBanner(WaveBannerInfo(title: "WAVE 1", next: "共 \(waveCount) 波 · 最后一波有守关妖怪"), after: 0.4)
+        showBanner(WaveBannerInfo(title: "WAVE 1", next: "共 \(waveCount) 波 · 最后一波有难点检验"), after: 0.4)
     }
 
     func showBanner(_ b: WaveBannerInfo, after: Double = 0, hold: Double = 2.0) {
@@ -464,11 +464,11 @@ struct SessionView: View {
         SFX.play(.coin)
         let lastNext = w + 1 == waveCount
         showBanner(WaveBannerInfo(title: "WAVE \(w) CLEAR!", sub: "🎁 \(l.emoji) \(l.text)",
-                                  next: lastNext ? "⚠️ 守关妖怪 \(guardian?.emoji ?? "👹")「\(guardian?.name ?? "")」出现！" : "WAVE \(w + 1) START",
-                                  color: lastNext ? .red : Theme.accent), hold: 2.2)
+                                  next: lastNext ? "📌 难点检验「\(guardian?.name ?? "")」开始！" : "WAVE \(w + 1) START",
+                                  color: lastNext ? .red : sessionAccent), hold: 2.2)
     }
 
-    /// 守关妖怪：答对砍一刀，答错被反击掉一颗心
+    /// 难点检验：答对推进，答错扣一颗红心
     func guardianHit(_ ok: Bool) {
         guard inGuardianWave, !guardianFled, guardianHP > 0, let g = guardian else { return }
         if ok {
@@ -477,15 +477,15 @@ struct SessionView: View {
             if guardianHP == 0 {
                 let got = store.gainXP(30)
                 xpGained += got
-                loot.append("\(g.emoji) 讨伐「\(g.name)」 · +\(got) XP")
+                loot.append("\(g.emoji) 攻克「\(g.name)」 · +\(got) XP")
                 SFX.play(.victory)
-                showBanner(WaveBannerInfo(title: "討伐成功！", sub: "\(g.emoji) \(g.name) · +\(got) XP", color: Theme.gold), hold: 1.8)
+                showBanner(WaveBannerInfo(title: "攻克成功！", sub: "\(g.emoji) \(g.name) · +\(got) XP", color: Theme.gold), hold: 1.8)
             }
         } else {
             hearts -= 1
             if hearts <= 0 {
                 guardianFled = true
-                showBanner(WaveBannerInfo(title: "妖怪逃走了…", sub: "红心用完了，下次再讨伐它", color: .gray), hold: 1.8)
+                showBanner(WaveBannerInfo(title: "难点暂未攻克", sub: "红心用完了，下次再来挑战", color: .gray), hold: 1.8)
             }
         }
     }
@@ -691,13 +691,24 @@ struct SessionView: View {
             // 连胜：本次学习让连胜 +1
             streakExtended = streakBefore != store.state.streak && store.state.lastStudyDay == UserStore.todayKey
             if streakExtended { milestone = StreakInfo.reward(streak: store.state.streak) }
+            // 言の葉手账票根解锁 + 跨场景串门彩蛋
+            for t in TownLife.syncTickets() {
+                loot.append("🎫 手账新收录：\(t.emoji) \(t.titleZh)")
+            }
+            cameo = TownLife.pickCameo(scene: currentScene)
             SFX.play(dayDone ? .victory : .levelup)
         case .daily:
             var d = store.today; d.completedSession = true; d.readinessAfter = Readiness.report().overall; store.today = d
             store.gainXP(50)
+            TownLife.syncTickets()
             SFX.play(.victory)
         case .boss(let w):
-            if bossWon { store.update { if !$0.bossCleared.contains(w) { $0.bossCleared.append(w) } }; xpGained += store.gainXP(200); SFX.fanfare() }
+            if bossWon {
+                store.update { if !$0.bossCleared.contains(w) { $0.bossCleared.append(w) } }
+                TownLife.syncTickets()
+                xpGained += store.gainXP(200)
+                SFX.fanfare()
+            }
         default: break
         }
     }
@@ -708,6 +719,7 @@ struct SessionView: View {
 struct SectionIntro: View {
     let title: String, emoji: String, detail: String
     let go: () -> Void
+    @Environment(\.sceneAccent) private var envAccent
     var body: some View {
         VStack(spacing: 20) {
             Spacer(minLength: 60)
@@ -715,7 +727,7 @@ struct SectionIntro: View {
             Text(title).font(.custom(Theme.jpFont, size: 36).bold())
             Text(detail).font(.title3).foregroundStyle(.secondary).multilineTextAlignment(.center)
             Button { go() } label: { Text("开始 ⏎").frame(width: 140) }
-                .buttonStyle(.game).tint(Theme.accent).controlSize(.large)
+                .buttonStyle(.game).tint(envAccent ?? Theme.accent).controlSize(.large)
                 .keyboardShortcut(.defaultAction)
         }
         .frame(maxWidth: .infinity)
@@ -729,6 +741,7 @@ struct StudyCardView: View {
     let done: () -> Void
     @EnvironmentObject var speech: SpeechService
     @Environment(\.isCompact) private var compact
+    @Environment(\.sceneAccent) private var envAccent
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -741,7 +754,7 @@ struct StudyCardView: View {
             HStack {
                 Spacer()
                 Button { done() } label: { Text("记住了 ⏎").frame(width: 120) }
-                    .buttonStyle(.game).tint(Theme.accent).controlSize(.large)
+                    .buttonStyle(.game).tint(envAccent ?? Theme.accent).controlSize(.large)
                     .keyboardShortcut(.defaultAction)
             }
         }
@@ -889,10 +902,11 @@ struct StudyCardView: View {
 struct HighlightText: View {
     let text: String, hit: String
     var size: CGFloat = 19
+    @Environment(\.sceneAccent) private var envAccent
     var body: some View {
         if let r = text.range(of: hit), !hit.isEmpty {
             (Text(String(text[..<r.lowerBound]))
-             + Text(String(text[r])).foregroundColor(Theme.accent).bold()
+             + Text(String(text[r])).foregroundColor(envAccent ?? Theme.accent).bold()
              + Text(String(text[r.upperBound...])))
                 .font(.custom(Theme.jpFont, size: size)).textSelection(.enabled)
         } else {
@@ -905,9 +919,66 @@ struct HighlightText: View {
 
 struct StoryView: View {
     let episode: StoryEpisode
+    var onClose: (() -> Void)? = nil
     let done: () -> Void
+    @ObservedObject private var store = UserStore.shared
+    @Environment(\.sceneAccent) private var envAccent
     @State private var shown = 1
     @State private var showZh = false
+    @State private var pickedChoices: [Int: StoryChoice] = [:]
+
+    private var accent: Color { envAccent ?? Theme.sceneColor(for: episode.week) }
+
+    private func choiceKey(for idx: Int) -> String {
+        "\(episode.week)-\(episode.ep)-\(idx)"
+    }
+
+    private func resolvedChoice(for idx: Int, scene: StoryScene, responder npc: Townie) -> StoryChoice? {
+        if let picked = pickedChoices[idx] { return picked }
+        if let savedIdx = store.state.storyChoices[choiceKey(for: idx)] {
+            let options = StoryChoices.options(for: scene, episode: episode, sceneIndex: idx, responder: npc)
+            return options[safe: savedIdx] ?? options.first
+        }
+        return nil
+    }
+
+    private var waitingForChoice: Bool {
+        let idx = shown - 1
+        guard episode.scenes.indices.contains(idx) else { return false }
+        let s = episode.scenes[idx]
+        guard isPlayer(s.speaker) else { return false }
+        return resolvedChoice(for: idx, scene: s, responder: responder(for: idx)) == nil
+    }
+
+    private func speakScene(at idx: Int, delay: TimeInterval = 0) {
+        guard store.state.settings.voiceOn, episode.scenes.indices.contains(idx) else { return }
+        let s = episode.scenes[idx]
+        if isPlayer(s.speaker) {
+            let npc = responder(for: idx)
+            if let chosen = resolvedChoice(for: idx, scene: s, responder: npc) {
+                TownieVoice.shared.sayAfter(max(delay, 0.18), npc, Line(chosen.reply, chosen.replyZh))
+            }
+            return
+        }
+        if let t = Cast.byName(s.speaker) {
+            if delay > 0 {
+                TownieVoice.shared.sayAfter(delay, t, Line(s.text, s.zh))
+            } else {
+                TownieVoice.shared.say(t, Line(s.text, s.zh))
+            }
+        } else {
+            let text = s.text
+            let sp = gender(s.speaker)
+            if delay > 0 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                    guard UserStore.shared.state.settings.voiceOn else { return }
+                    SpeechService.shared.speak(text, speaker: sp, seed: text)
+                }
+            } else {
+                SpeechService.shared.speak(text, speaker: sp, seed: text)
+            }
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -927,12 +998,12 @@ struct StoryView: View {
                         Text("日")
                             .font(.caption.weight(.heavy))
                             .padding(.horizontal, 8).padding(.vertical, 5)
-                            .background(Capsule().fill(!showZh ? Theme.accent : Color.clear))
+                            .background(Capsule().fill(!showZh ? accent : Color.clear))
                             .foregroundStyle(!showZh ? .white : .secondary)
                         Text("中")
                             .font(.caption.weight(.heavy))
                             .padding(.horizontal, 8).padding(.vertical, 5)
-                            .background(Capsule().fill(showZh ? Theme.accent : Color.clear))
+                            .background(Capsule().fill(showZh ? accent : Color.clear))
                             .foregroundStyle(showZh ? .white : .secondary)
                     }
                     .padding(3)
@@ -941,51 +1012,194 @@ struct StoryView: View {
                 }
                 .buttonStyle(.plain)
                 .help(showZh ? "隐藏中文翻译" : "显示中文翻译")
-            }
-            ForEach(Array(episode.scenes.prefix(shown).enumerated()), id: \.offset) { _, s in
-                HStack(alignment: .top, spacing: 12) {
-                    if let t = Cast.byName(s.speaker) {
-                        TownieAvatar(t: t, expr: .happy, size: 48)
-                    } else {
-                        Text(avatar(s.speaker)).font(.system(size: 36))
+                if let onClose {
+                    Button { onClose() } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 12, weight: .black))
                     }
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(s.speaker).font(.caption.bold()).foregroundStyle(.secondary)
-                        HStack(alignment: .top) {
-                            JPText(text: s.text, size: 19)
-                            if let t = Cast.byName(s.speaker) {
-                                if UserStore.shared.state.settings.voiceOn {
-                                    Button { TownieVoice.shared.say(t, Line(s.text, s.zh)) } label: { Image(systemName: "speaker.wave.2.fill") }
-                                        .buttonStyle(.gameLink).help("\(t.name)的语音")
+                    .buttonStyle(.gameSecondary)
+                    .controlSize(.small)
+                    .keyboardShortcut(.escape, modifiers: [])
+                    .help("关闭")
+                }
+            }
+            ForEach(Array(episode.scenes.prefix(shown).enumerated()), id: \.offset) { idx, s in
+                if isPlayer(s.speaker) {
+                    let npc = responder(for: idx)
+                    if let chosen = resolvedChoice(for: idx, scene: s, responder: npc) {
+                        // 玩家已选的回答（已锁定不可重选，无语音按钮，无性别标识头像）
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack(alignment: .top, spacing: 12) {
+                                playerAvatar
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(s.speaker).font(.caption.bold()).foregroundStyle(accent)
+                                    JPText(text: chosen.text, size: 19)
+                                    if showZh { Text(chosen.zh).font(.callout).foregroundStyle(.secondary) }
                                 }
-                            } else {
-                                SpeakButton(text: s.text, speaker: gender(s.speaker))
+                                .padding(12)
+                                .background(RoundedRectangle(cornerRadius: 12).fill(accent.opacity(0.11)))
+                                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(accent.opacity(0.28), lineWidth: 1))
+                            }
+                            // NPC 根据所选选项给出的差异化回应
+                            HStack(alignment: .center, spacing: 12) {
+                                TownieAvatar(t: npc, expr: .happy, size: 62, fullBody: true)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(npc.name).font(.caption.bold()).foregroundStyle(npc.nameColor)
+                                    HStack(alignment: .top) {
+                                        JPText(text: chosen.reply, size: 19)
+                                        if store.state.settings.voiceOn {
+                                            Button { TownieVoice.shared.say(npc, Line(chosen.reply, chosen.replyZh)) } label: {
+                                                Image(systemName: "speaker.wave.2.fill")
+                                            }
+                                            .buttonStyle(.gameLink).help("\(npc.name)的语音")
+                                        }
+                                    }
+                                    if showZh { Text(chosen.replyZh).font(.callout).foregroundStyle(.secondary) }
+                                }
+                                .padding(12)
+                                .background(RoundedRectangle(cornerRadius: 12).fill(GameColors.panel.opacity(0.86)))
+                                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(accent.opacity(0.16), lineWidth: 1))
                             }
                         }
-                        if showZh { Text(s.zh).font(.callout).foregroundStyle(.secondary) }
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                    } else {
+                        // 尚未选择：展示 3 个可选回答卡片
+                        let options = StoryChoices.options(for: s, episode: episode, sceneIndex: idx, responder: npc)
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack(spacing: 8) {
+                                playerAvatar
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("💬 轮到你回答了").font(.callout.weight(.heavy)).foregroundStyle(accent)
+                                    Text("选一句回复 \(npc.name)（不同选项会有不同回应）").font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
+                            ForEach(Array(options.enumerated()), id: \.offset) { optIdx, opt in
+                                Button {
+                                    SFX.play(.tap)
+                                    withAnimation(.spring(response: 0.32, dampingFraction: 0.78)) {
+                                        pickedChoices[idx] = opt
+                                    }
+                                    let k = choiceKey(for: idx)
+                                    store.update { $0.storyChoices[k] = optIdx }
+                                    if store.state.settings.voiceOn {
+                                        TownieVoice.shared.sayAfter(0.18, npc, Line(opt.reply, opt.replyZh))
+                                    }
+                                } label: {
+                                    HStack(alignment: .top, spacing: 10) {
+                                        Text("\(optIdx + 1)")
+                                            .font(.caption.weight(.heavy))
+                                            .foregroundStyle(.white)
+                                            .frame(width: 22, height: 22)
+                                            .background(Circle().fill(accent))
+                                        VStack(alignment: .leading, spacing: 3) {
+                                            Text(opt.text)
+                                                .font(.custom(Theme.jpFont, size: 17))
+                                                .foregroundStyle(GameColors.ink)
+                                                .multilineTextAlignment(.leading)
+                                            if showZh {
+                                                Text(opt.zh)
+                                                    .font(.caption)
+                                                    .foregroundStyle(.secondary)
+                                                    .multilineTextAlignment(.leading)
+                                            }
+                                        }
+                                        Spacer(minLength: 0)
+                                    }
+                                    .padding(12)
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(TileButtonStyle(fill: GameColors.tile, edge: accent.opacity(0.32), stroke: accent.opacity(0.45), radius: 12, depth: 3))
+                                .keyboardShortcut(KeyEquivalent(Character("\(optIdx + 1)")), modifiers: [])
+                            }
+                        }
+                        .padding(14)
+                        .background(RoundedRectangle(cornerRadius: 16).fill(accent.opacity(0.07)))
+                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(accent.opacity(0.24), lineWidth: 1.5))
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
-                    .padding(12)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Color.secondary.opacity(0.08)))
+                } else {
+                    HStack(alignment: .center, spacing: 12) {
+                        if let t = Cast.byName(s.speaker) {
+                            TownieAvatar(t: t, expr: .happy, size: 62, fullBody: true)
+                        } else {
+                            Text(avatar(s.speaker)).font(.system(size: 36))
+                        }
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(s.speaker).font(.caption.bold())
+                                .foregroundStyle(Cast.byName(s.speaker)?.nameColor ?? .secondary)
+                            HStack(alignment: .top) {
+                                JPText(text: s.text, size: 19)
+                                if let t = Cast.byName(s.speaker) {
+                                    if store.state.settings.voiceOn {
+                                        Button { TownieVoice.shared.say(t, Line(s.text, s.zh)) } label: { Image(systemName: "speaker.wave.2.fill") }
+                                            .buttonStyle(.gameLink).help("\(t.name)的语音")
+                                    }
+                                } else {
+                                    SpeakButton(text: s.text, speaker: gender(s.speaker))
+                                }
+                            }
+                            if showZh { Text(s.zh).font(.callout).foregroundStyle(.secondary) }
+                        }
+                        .padding(12)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(GameColors.panel.opacity(0.86)))
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(accent.opacity(0.16), lineWidth: 1))
+                    }
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
-                .transition(.move(edge: .bottom).combined(with: .opacity))
             }
             HStack {
                 Spacer()
-                if shown < episode.scenes.count {
+                if waitingForChoice {
+                    Text("请先选择一句回答")
+                        .font(.callout.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                } else if shown < episode.scenes.count {
                     Button("下一句 ⏎") { withAnimation { shown += 1 } }
-                        .buttonStyle(.game).tint(Theme.accent).keyboardShortcut(.defaultAction)
+                        .buttonStyle(.game).tint(accent).keyboardShortcut(.defaultAction)
                 } else {
-                    Button("（明日へ続く）完成今日学习 ⏎") { done() }
-                        .buttonStyle(.game).tint(Theme.accent).keyboardShortcut(.defaultAction)
+                    Button(onClose != nil ? "关闭 ⏎" : "（明日へ続く）完成今日学习 ⏎") { done() }
+                        .buttonStyle(.game).tint(accent).keyboardShortcut(.defaultAction)
                 }
             }
         }
+        .onAppear { speakScene(at: 0, delay: 0.15) }
+        .onChange(of: shown) { _, newVal in speakScene(at: newVal - 1) }
+        .onDisappear {
+            TownieVoice.shared.stop()
+            SpeechService.shared.stop()
+        }
+    }
+
+    /// 无性别标识的玩家圆形徽章头像
+    private var playerAvatar: some View {
+        ZStack {
+            Circle().fill(accent.opacity(0.18))
+            Circle().strokeBorder(accent.opacity(0.55), lineWidth: 2)
+            Text("私")
+                .font(.custom(Theme.jpFont, size: 20).weight(.heavy))
+                .foregroundStyle(accent)
+        }
+        .frame(width: 48, height: 48)
+    }
+
+    private func isPlayer(_ speaker: String) -> Bool {
+        speaker == "私" || speaker == "わたし"
+    }
+
+    /// 找到当前对话对象 NPC（优先取最近一位已登场的居民，否则取本场景主持 NPC）
+    private func responder(for idx: Int) -> Townie {
+        for j in stride(from: idx - 1, through: 0, by: -1) {
+            if let t = Cast.byName(episode.scenes[j].speaker) { return t }
+        }
+        for j in (idx + 1)..<episode.scenes.count {
+            if let t = Cast.byName(episode.scenes[j].speaker) { return t }
+        }
+        return Cast.host(scene: episode.week)
     }
 
     func avatar(_ s: String) -> String {
         switch s {
         case "コトネ": return "👧"
-        case "私", "わたし": return "🧑‍💼"
         default:
             let list = ["👩‍🦰", "👨‍🦳", "👩‍💼", "👨‍🍳", "👩‍⚕️", "🧓", "👮", "👩‍🏫", "🧑‍🎨", "👨‍💼"]
             return list[s.unicodeScalars.reduce(0) { $0 + Int($1.value) } % list.count]
@@ -1008,6 +1222,7 @@ struct SessionResultView: View {
     var placementStoppedLevel: Int? = nil
     let close: () -> Void
     @EnvironmentObject var store: UserStore
+    @Environment(\.sceneAccent) private var envAccent
     @State private var shownScore: Double = 0
 
     var body: some View {
@@ -1078,7 +1293,7 @@ struct SessionResultView: View {
                 }
             }
             Button { close() } label: { Text("回到小镇 ⏎").frame(width: 160) }
-                .buttonStyle(.game).tint(Theme.accent).controlSize(.large)
+                .buttonStyle(.game).tint(envAccent ?? Theme.accent).controlSize(.large)
                 .keyboardShortcut(.defaultAction)
         }
     }
@@ -1097,6 +1312,7 @@ struct SessionResultView: View {
 struct FatProgressBar: View {
     let value: Double
     var onFire = false
+    @Environment(\.sceneAccent) private var envAccent
     var body: some View {
         GeometryReader { geo in
             let w = max(16, geo.size.width * min(1, max(0, value)))
@@ -1105,7 +1321,7 @@ struct FatProgressBar: View {
                 Capsule()
                     .fill(onFire
                           ? AnyShapeStyle(LinearGradient(colors: [.orange, .red], startPoint: .leading, endPoint: .trailing))
-                          : AnyShapeStyle(Theme.accent))
+                          : AnyShapeStyle(envAccent ?? Theme.accent))
                     .frame(width: w)
                     .overlay(alignment: .top) {
                         Capsule().fill(.white.opacity(0.35)).frame(height: 4).padding(.horizontal, 8).padding(.top, 3)

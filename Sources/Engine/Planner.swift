@@ -228,9 +228,15 @@ enum Planner {
     /// 当前场景的 NPC
     static var sceneHost: Townie { Cast.host(scene: currentWeek) }
 
-    /// 所有到期的（不含已毕业的）。今天实际要做的见 StudyLoad.reviewQueue()
+    /// 复习卡片是否仍在允许的最低难度内（比当前等级简单超过 1 级的旧卡不再出现在日常复习中）
+    static func reviewLevelOK(_ key: String) -> Bool {
+        guard let lv = itemLevel(key) else { return true }
+        return lv <= easiestAllowed
+    }
+
+    /// 所有到期的（不含已毕业的，且过滤掉比当前等级简单超过 1 级的旧卡）。今天实际要做的见 StudyLoad.reviewQueue()
     static func dueKeys(now: Date = Date()) -> [String] {
-        store.state.cards.filter { $0.value.due <= now && !$0.value.retired }.sorted { $0.value.due < $1.value.due }.map(\.key)
+        store.state.cards.filter { $0.value.due <= now && !$0.value.retired && reviewLevelOK($0.key) }.sorted { $0.value.due < $1.value.due }.map(\.key)
     }
 
     static func question(for key: String) -> Question? {
@@ -342,9 +348,9 @@ enum Planner {
             steps += ls.map { .question(QuestionFactory.listening($0)) }
         }
 
-        // ⑥ 翻译工坊：用已学语法
+        // ⑥ 翻译工坊：用已学语法（同样限制在当前等级 ±1 级以内）
         let learnedG = store.state.cards.keys.filter { $0.hasPrefix("g:") }.compactMap { lib.grammarItem($0) }
-            .filter { autoScene || $0.week == currentWeek }
+            .filter { levelOK($0.jlpt) && (autoScene || $0.week == currentWeek) }
         let pool = (learnedG + ng).shuffled()
         // 直接用固定题型出题（以前随机出题后再过滤，常常只剩一两题），题量按用时：至少一关，时间多的人多几关
         var trans: [Question] = []
@@ -483,7 +489,8 @@ enum Planner {
         let auto = autoScene
         let inScene = xs.filter { auto || week($0) == cur }
         let fit = inScene.filter { levelOK(jlpt($0)) }
-        let base = fit.isEmpty ? inScene : fit
+        let notTooEasy = inScene.filter { jlpt($0) <= easiestAllowed }
+        let base = !fit.isEmpty ? fit : (!notTooEasy.isEmpty ? notTooEasy : inScene)
         var pos: [String: Int] = [:]
         let tagged = base.map { x -> (T, Int) in
             let g = "\(week(x))|\(jlpt(x))"; let p = pos[g, default: 0]; pos[g] = p + 1; return (x, p)
@@ -526,17 +533,21 @@ enum Planner {
 
     static func bossQuestions(week: Int) -> [SessionStep] {
         let cards = store.state.cards
-        func learnedFirst<T>(_ xs: [T], _ key: (T) -> String) -> [T] {
-            xs.shuffled().sorted { (cards[key($0)] != nil ? 0 : 1) < (cards[key($1)] != nil ? 0 : 1) }
+        func learnedFirst<T>(_ xs: [T], _ key: (T) -> String, jlpt: (T) -> Int) -> [T] {
+            let fit = xs.filter { levelOK(jlpt($0)) }
+            let base = fit.isEmpty ? xs : fit
+            return base.shuffled().sorted { (cards[key($0)] != nil ? 0 : 1) < (cards[key($1)] != nil ? 0 : 1) }
         }
-        let vk = learnedFirst(lib.vocab.filter { $0.week == week }, \.key).prefix(8)
-        let gk = learnedFirst(lib.grammar.filter { $0.week == week }, \.key).prefix(7)
-        let kk = learnedFirst(lib.kanji.filter { $0.week == week }, \.key).prefix(3)
+        let vk = learnedFirst(lib.vocab.filter { $0.week == week }, \.key, jlpt: \.jlpt).prefix(8)
+        let gk = learnedFirst(lib.grammar.filter { $0.week == week }, \.key, jlpt: \.jlpt).prefix(7)
+        let kk = learnedFirst(lib.kanji.filter { $0.week == week }, \.key, jlpt: \.jlpt).prefix(3)
         var qs: [Question] = vk.map { QuestionFactory.vocab($0, mastery: 2, listeningOK: SpeechService.shared.naturalAvailable) }
         qs += gk.map { QuestionFactory.grammar($0, mastery: 2) }
         qs += kk.map { QuestionFactory.kanji($0, mastery: 2) }
         if let k = keigoPool(forWeek: week).randomElement() { qs.append(QuestionFactory.keigo(k)) }
-        if SpeechService.shared.naturalAvailable, let l = lib.listening.filter({ $0.week == week }).randomElement() {
+        let listenInScene = lib.listening.filter { $0.week == week }
+        let listenFit = listenInScene.filter { levelOK($0.jlpt) }
+        if SpeechService.shared.naturalAvailable, let l = (listenFit.isEmpty ? listenInScene : listenFit).randomElement() {
             qs.append(QuestionFactory.listening(l))
         }
         return qs.shuffled().map { .question($0) }
@@ -706,9 +717,10 @@ enum Planner {
         return 1
     }
 
-    /// 诊断结果：定下起点级别；答对的题直接进复习；起点以下各级抽 25% 的词进复习，用来确认真的会
+    /// 诊断结果：定下起点级别；答对的题（限起点 ±1 级以内）进复习；仅从比起点低 1 级的词抽 25% 进复习，避免跨 2 级出题
     static func applyPlacement(results: [(key: String?, level: Int?, kind: QKind, ok: Bool)]) {
         let level = placementLevel(results: results)
+        let easiest = min(5, level + 1)
         let totalW = results.reduce(0.0) { $0 + placementWeight(for: $1.kind) }
         let rightW = results.filter(\.ok).reduce(0.0) { $0 + placementWeight(for: $1.kind) }
         store.update { st in
@@ -717,13 +729,14 @@ enum Planner {
             st.settings.startLevel = level
             for r in results where r.ok {
                 guard let k = r.key else { continue }
+                if let lv = r.level ?? itemLevel(k), lv > easiest { continue }
                 var c = SRSCard(); c.stability = 8; c.difficulty = 4; c.reps = 1
                 c.lastReview = Date(); c.due = Date().addingTimeInterval(5 * 86400)
                 st.cards[k] = c
             }
             if level < 5 {
-                let easier = lib.vocab.filter { $0.jlpt > level && st.cards[$0.key] == nil }
-                for v in easier.shuffled().prefix(easier.count / 4) {
+                let oneLevelEasier = lib.vocab.filter { $0.jlpt == level + 1 && st.cards[$0.key] == nil }
+                for v in oneLevelEasier.shuffled().prefix(oneLevelEasier.count / 4) {
                     var c = SRSCard(); c.stability = 10; c.difficulty = 4; c.reps = 1; c.lastReview = Date()
                     c.due = Date().addingTimeInterval(Double.random(in: 2...30) * 86400)
                     st.cards[v.key] = c

@@ -98,11 +98,28 @@ enum Theme {
             (0x559E1F, 0x82CC45),   // 2 邻居：青柠
             (0x129B5C, 0x2AD184),   // 3 学校：薄荷绿
             (0x00998C, 0x1FD4C5),   // 4 便利店：青绿
-            (0xE85A2A, 0xFF8257),   // 5 餐厅：橘红
-            (0x256199, 0x4C9AE0),   // 6 役所：市厅蓝
+            (0xC98A00, 0xF2BE38),   // 5 餐厅：暖金黄
+            (0xE85A2A, 0xFF8257),   // 6 役所：橘红
             (0x5256E6, 0x7A7EFF),   // 7 公司：电光紫
             (0x933CEB, 0xBE7AFF),   // 8 商场：葡萄紫
             (0x1D8AE8, 0x52B2FF),   // 9 医院：天蓝
+        ]
+        let pair = pairs[(max(1, week) - 1) % pairs.count]
+        return Color.dyn(Color.hex(pair.0), Color.hex(pair.1))
+    }
+
+    /// 9 个场景主题色对应的专属错误色（用于答错按钮和反馈背景，既醒目又不与场景主题色撞色）
+    static func sceneErrorColor(for week: Int) -> Color {
+        let pairs: [(UInt32, UInt32)] = [
+            (0xB8222B, 0xFF5C66),   // 1 家庭（玫红）→ 深绛红
+            (0xD63038, 0xFF646B),   // 2 邻居（青柠）→ 绯红
+            (0xD93848, 0xFF6B78),   // 3 学校（薄荷绿）→ 朱红
+            (0xDC3E3E, 0xFF6F6F),   // 4 便利店（青绿）→ 珊瑚红
+            (0xC9342B, 0xF5655C),   // 5 餐厅（暖金黄）→ 焦砖红
+            (0xB81D4E, 0xF55884),   // 6 役所（橘红）→ 梅子红
+            (0xD92E54, 0xFF6285),   // 7 公司（电光紫）→ 玫赤红
+            (0xD42A42, 0xFF5E75),   // 8 商场（葡萄紫）→ 猩红
+            (0xD9323B, 0xFF646C),   // 9 医院（天蓝）→ 警示红
         ]
         let pair = pairs[(max(1, week) - 1) % pairs.count]
         return Color.dyn(Color.hex(pair.0), Color.hex(pair.1))
@@ -135,8 +152,9 @@ struct CardBox<Content: View>: View {
 struct Pill: View {
     let text: String
     var color: Color? = nil
+    @Environment(\.sceneAccent) private var envAccent
     var body: some View {
-        let c = color ?? Theme.accent
+        let c = color ?? envAccent ?? Theme.accent
         Text(text).font(.caption.weight(.heavy))
             .padding(.horizontal, 9).padding(.vertical, 3)
             .background(Capsule().fill(c.opacity(0.14)))
@@ -195,9 +213,10 @@ struct RingView: View {
     let value: Double
     var lineWidth: CGFloat = 12
     var color: Color? = nil
+    @Environment(\.sceneAccent) private var envAccent
     @State private var animated: Double = 0
     var body: some View {
-        let c = color ?? Theme.accent
+        let c = color ?? envAccent ?? Theme.accent
         let shown = max(0.001, min(1, animated))
         ZStack {
             Circle().stroke(GameColors.track, lineWidth: lineWidth)

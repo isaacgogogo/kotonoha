@@ -9,7 +9,7 @@ struct Line: Hashable {
 }
 
 enum HairStyle { case cat, spiky, buzz, long, combover, slickback, bob, bun, twintails, ponytail }
-enum Glasses { case none, round, square }
+enum Glasses { case none, round, square, halfRim }
 
 struct Look {
     var skin: Color
@@ -37,6 +37,32 @@ struct Townie: Identifiable {
     let greet: [Line]       // 首页打招呼
     let taunt: [Line]       // 联赛里在你前面时
     let stories: [Line]     // 羁绊 Lv2〜6 解锁
+
+    /// 对话气泡与反馈区里的高对比文字色（保留白色制服外观，同时确保浅色/深色模式下都清晰可读）
+    var nameColor: Color {
+        switch id {
+        case "shizuku":   // 医院护士：制服为白色，文字改用高对比医疗天蓝
+            return Color.dyn(Color.hex(0x1470C8), Color.hex(0x63BAFF))
+        case "kotone":
+            return Color.dyn(Color.hex(0x1D4294), Color.hex(0x6CA4FF))
+        case "chiyo":
+            return Color.dyn(Color.hex(0x7A2E6F), Color.hex(0xE084D0))
+        case "shiraishi":
+            return Color.dyn(Color.hex(0x236B42), Color.hex(0x5BD98F))
+        case "haru":
+            return Color.dyn(Color.hex(0x157855), Color.hex(0x4AD4A2))
+        case "gen":
+            return Color.dyn(Color.hex(0x2F4378), Color.hex(0x88A4F0))
+        case "sakurai":
+            return Color.dyn(Color.hex(0x1E568A), Color.hex(0x6EB8FF))
+        case "gonda":
+            return Color.dyn(Color.hex(0x36426B), Color.hex(0x94A6E8))
+        case "minami":
+            return Color.dyn(Color.hex(0x6A34B5), Color.hex(0xC294FF))
+        default:
+            return look.outfit
+        }
+    }
 }
 
 enum Cast {
@@ -45,7 +71,7 @@ enum Cast {
         id: "shiraishi", name: "白石先生", zhName: "白石老师", role: "言の葉学園 · 日语班班主任",
         bio: "认真又有点唠叨的日语老师，板书工整，最爱说「もう一度」。上课、考试、社团活动、留学手续，有不懂的都可以去问他。",
         teaches: "学校 · 授業と手続き",
-        look: Look(skin: Color(red: 0.97, green: 0.85, blue: 0.74), hair: Color(red: 0.20, green: 0.20, blue: 0.24), style: .combover, outfit: Color(red: 0.32, green: 0.46, blue: 0.36), glasses: .square, accent: Color(red: 0.95, green: 0.95, blue: 0.9)),
+        look: Look(skin: Color(red: 0.97, green: 0.85, blue: 0.74), hair: Color(red: 0.20, green: 0.20, blue: 0.24), style: .combover, outfit: Color(red: 0.32, green: 0.46, blue: 0.36), glasses: .halfRim, accent: Color(red: 0.95, green: 0.95, blue: 0.9)),
         intro: [Line("では、授業を始めます", "那么，开始上课"), Line("教科書を開いてください", "请打开课本"), Line("よく聞いて、よく考えて", "好好听，好好想")],
         correct: [Line("はい、正解です", "好，正确"), Line("よくできました", "做得很好"), Line("その通りです", "正是如此")],
         wrong: [Line("もう一度考えてみましょう", "再想一想吧"), Line("惜しい。ここがポイントですよ", "可惜，这里是重点"), Line("間違いは学びのチャンスです", "错误是学习的机会")],

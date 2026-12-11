@@ -25,7 +25,7 @@ struct QuestStatus: Identifiable {
         case .combo: return "达成 \(spec.target) 连击"
         case .correct: return "答对 \(spec.target) 题"
         case .newItems: return "新学 \(spec.target) 个知识点"
-        case .yokai: return "封印 \(spec.target) 只妖怪"
+        case .yokai: return "掌握 \(spec.target) 道错题"
         case .minutes: return "学习 \(spec.target) 分钟"
         }
     }
@@ -37,7 +37,7 @@ struct QuestStatus: Identifiable {
         case .combo: return "🔥"
         case .correct: return "✅"
         case .newItems: return "📚"
-        case .yokai: return "🧿"
+        case .yokai: return "📝"
         case .minutes: return "⏱"
         }
     }
@@ -172,7 +172,7 @@ enum Achievements {
         .init(id: "grammar", name: "文法道场主", emoji: "🥋", unit: "个语法", thresholds: [10, 40, 80, 140, 200]) { s in s.cards.keys.filter { $0.hasPrefix("g:") }.count },
         .init(id: "perfect", name: "完美主义者", emoji: "🌟", unit: "次三星通关", thresholds: [5, 20, 50, 100, 250]) { s in Achievements.allLessons(s).filter { $0.stars == 3 }.count },
         .init(id: "lessons", name: "闯关王", emoji: "🎯", unit: "关", thresholds: [10, 50, 150, 400, 1000]) { s in Achievements.allLessons(s).count },
-        .init(id: "yokai", name: "妖怪猎人", emoji: "🧿", unit: "只妖怪封印", thresholds: [5, 20, 50, 100, 200]) { s in s.yokai.values.filter(\.sealed).count },
+        .init(id: "yokai", name: "错题克星", emoji: "📝", unit: "道错题已掌握", thresholds: [5, 20, 50, 100, 200]) { s in s.yokai.values.filter(\.sealed).count },
         .init(id: "quests", name: "任务达人", emoji: "📜", unit: "个每日任务", thresholds: [10, 50, 150, 300, 600]) { $0.questTotal },
         .init(id: "league", name: "联赛新星", emoji: "🏆", unit: "段位", thresholds: [1, 3, 5, 7, 9]) { $0.league.maxTier },
         .init(id: "champion", name: "周冠军", emoji: "👑", unit: "次联赛第一", thresholds: [1, 3, 10, 25]) { s in s.league.history.filter { $0.rank == 1 }.count },

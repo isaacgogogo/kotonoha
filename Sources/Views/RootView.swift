@@ -2,7 +2,7 @@ import SwiftUI
 import UserNotifications
 
 enum NavItem: String, CaseIterable, Identifiable, Hashable {
-    case home, map, cast, mock, yokai, vocab, grammar, readingLib, tadoku, wordDrill, sentenceDrill, particles, listening, translate, stats, settings
+    case home, map, cast, mock, yokai, vocab, grammar, readingLib, tadoku, wordDrill, sentenceDrill, particles, listening, translate, notebook, stats, settings
     var id: String { rawValue }
     var label: String {
         switch self {
@@ -20,6 +20,7 @@ enum NavItem: String, CaseIterable, Identifiable, Hashable {
         case .listening: return "听力训练"
         case .translate: return "翻译工坊"
         case .mock: return "JLPT 模考"
+        case .notebook: return "言の葉手账"
         case .stats: return "学习统计"
         case .settings: return "设置"
         }
@@ -40,6 +41,7 @@ enum NavItem: String, CaseIterable, Identifiable, Hashable {
         case .listening: return "headphones"
         case .translate: return "character.bubble.fill"
         case .mock: return "graduationcap.fill"
+        case .notebook: return "book.pages.fill"
         case .stats: return "chart.xyaxis.line"
         case .settings: return "gearshape.fill"
         }
@@ -49,7 +51,7 @@ enum NavItem: String, CaseIterable, Identifiable, Hashable {
         ("模拟考试", [.mock]),
         ("资料库", [.vocab, .grammar]),
         ("专项训练", [.wordDrill, .sentenceDrill, .particles, .readingLib, .tadoku, .listening, .translate]),
-        ("我的", [.stats, .settings]),
+        ("我的", [.notebook, .stats, .settings]),
     ]
 }
 
@@ -209,14 +211,14 @@ struct RootView: View {
         #if DEBUG
         .sheet(isPresented: $lightningDemo) {
             VStack(spacing: 16) {
-                GuardianBar(name: "契約入道", emoji: "👺", hp: 3, maxHP: 5, hearts: 2, fled: false)
+                GuardianBar(name: "重点难点", emoji: "📌", hp: 3, maxHP: 5, hearts: 2, fled: false)
                 LightningRound(pool: Array(ContentLibrary.shared.vocab.prefix(30))) { _, _, _ in lightningDemo = false }
                     .padding(26).background(GamePanelBackground(radius: 24))
             }
             .padding(28)
             .sheetFrame(width: 760, height: 640)
             .background(GameBackdrop())
-            .overlay { WaveBanner(info: WaveBannerInfo(title: "WAVE 2 CLEAR!", sub: "🎁 💰 +25 XP", next: "⚠️ 守关妖怪 👺「契約入道」出现！", color: .red)) }
+            .overlay { WaveBanner(info: WaveBannerInfo(title: "WAVE 2 CLEAR!", sub: "🎁 💰 +25 XP", next: "📌 难点检验「重点难点」开始！", color: .red)) }
             .fontDesign(.rounded).tint(Theme.accent).buttonStyle(.gameSecondary)
         }
         #endif
@@ -279,6 +281,7 @@ struct RootView: View {
                 case .listening: ListeningCenterView()
                 case .translate: TranslateWorkshopView()
                 case .mock: MockExamView()
+                case .notebook: NotebookView()
                 case .stats: StatsView()
                 case .settings: SettingsView().gamePanelList().pagePadding(20)
                 }
@@ -508,6 +511,7 @@ struct GameHUD: View {
                             .font(.system(size: 12, weight: .heavy, design: .rounded))
                             .foregroundStyle(GameColors.ink)
                             .lineLimit(1)
+                        if compact { levelButton }
                         Spacer(minLength: 2)
                         Text(compact ? "\(xp.cur)/\(xp.need)" : "\(xp.cur)/\(xp.need) XP")
                             .font(.system(size: 10, weight: .bold, design: .rounded).monospacedDigit())
@@ -546,12 +550,9 @@ struct GameHUD: View {
             }
 
             if compact {
-                // iOS 窄屏：右侧 4 项分为两行，避免挤在一行被截断
+                // iOS 窄屏：当前等级已移到经验条上方，右侧保留场景、连胜与语音按钮
                 VStack(alignment: .trailing, spacing: 5) {
-                    HStack(spacing: 5) {
-                        levelButton
-                        sceneButton
-                    }
+                    sceneButton
                     HStack(spacing: 5) {
                         streakChip
                         voiceButton
