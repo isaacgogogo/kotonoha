@@ -108,8 +108,8 @@ struct ConfettiView: View {
 }
 
 enum Praise {
-    static let correct = ["素晴らしい！", "正解！", "その通り！", "完璧！", "いいね！", "さすが！", "お見事！"]
-    static let wrong = ["惜しい！", "ドンマイ！", "もう一息！", "次は大丈夫！"]
+    static let correct = ["素晴らしい！", L10n.tr("gameFX.c545086e", "正解！"), "その通り！", "完璧！", "いいね！", "さすが！", "お見事！"]
+    static let wrong = ["惜しい！", "ドンマイ！", "もう一息！", L10n.tr("gameFX.315e57b0", "次は大丈夫！")]
 }
 
 // MARK: - 连对反馈
@@ -153,7 +153,7 @@ struct ComboBurst: View {
                 Text("\(combo)").font(.system(size: combo >= 10 ? 96 : 80, weight: .black, design: .rounded))
                     .foregroundStyle(LinearGradient(colors: [Theme.gold, color], startPoint: .top, endPoint: .bottom))
                     .shadow(color: color.opacity(0.8), radius: 14)
-                Text(combo >= 10 ? "連続正解！本気モード XP×1.5" : "連続正解！")
+                Text(combo >= 10 ? L10n.tr("gameFX.569db31c", "連続正解！本気モード XP×1.5") : L10n.tr("gameFX.cedb5269", "連続正解！"))
                     .font(.custom(Theme.jpFont, size: 24).bold())
                     .foregroundStyle(color)
                     .padding(.horizontal, 14).padding(.vertical, 4)
@@ -249,6 +249,7 @@ struct GamePanelBackground: View {
 }
 
 private struct GlassOpacityKey: EnvironmentKey { static let defaultValue: Double = 0.5 }
+private struct LowPowerAppearanceKey: EnvironmentKey { static let defaultValue: Bool = false }
 private struct SceneAccentKey: EnvironmentKey { static let defaultValue: Color? = nil }
 private struct SceneErrorAccentKey: EnvironmentKey { static let defaultValue: Color? = nil }
 
@@ -256,6 +257,10 @@ extension EnvironmentValues {
     var glassOpacity: Double {
         get { self[GlassOpacityKey.self] }
         set { self[GlassOpacityKey.self] = newValue }
+    }
+    var lowPowerAppearance: Bool {
+        get { self[LowPowerAppearanceKey.self] }
+        set { self[LowPowerAppearanceKey.self] = newValue }
     }
     var sceneAccent: Color? {
         get { self[SceneAccentKey.self] }
@@ -267,18 +272,34 @@ extension EnvironmentValues {
     }
 }
 
-/// 玻璃质感：通过 Environment 响应玻璃透明度与场景色，不再直接订阅整个 UserStore
+/// 玻璃质感：通过 Environment 响应玻璃透明度、省电外观与场景色，不再直接订阅整个 UserStore
 struct GlassShape<S: InsettableShape>: View {
     let shape: S
     var tint: Double = 0.42
     /// 带颜色的玻璃（例如选中项）；nil 是无色玻璃
     var color: Color? = nil
     @Environment(\.glassOpacity) private var glassOpacity
+    @Environment(\.lowPowerAppearance) private var lowPowerAppearance
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.sceneAccent) private var envAccent
     var body: some View {
         let op = max(0.08, min(0.96, glassOpacity))
         let sceneAccent = envAccent ?? Theme.accent
-        if #available(iOS 26, macOS 26, *) {
+        let simplified = lowPowerAppearance || reduceTransparency || ProcessInfo.processInfo.isLowPowerModeEnabled
+        if simplified {
+            ZStack {
+                shape.fill(GameColors.panel.opacity(max(0.84, min(0.96, 0.72 + op * 0.24))))
+                if let color {
+                    shape.fill(color.opacity(0.14 + op * 0.12))
+                } else {
+                    shape.fill(sceneAccent.opacity(0.045))
+                }
+                shape.strokeBorder(
+                    (color ?? sceneAccent).opacity(color == nil ? 0.22 : 0.35),
+                    lineWidth: 0.9
+                )
+            }
+        } else if #available(iOS 26, macOS 26, *) {
             ZStack {
                 Color.clear
                     .glassEffect(color.map { Glass.regular.tint($0.opacity(0.26)) } ?? Glass.regular.tint(sceneAccent.opacity(0.08)), in: shape)
@@ -1039,6 +1060,497 @@ struct GameToggleStyle: ToggleStyle {
         }
     }
 }
+
+// MARK: - 连胜火焰弹框（点击提示 / 连胜增长炫酷庆祝动画）
+
+struct StreakModalView: View {
+    let fromStreak: Int
+    let toStreak: Int
+    let celebrating: Bool
+    let close: () -> Void
+    var goStudy: (() -> Void)? = nil
+
+    @EnvironmentObject var store: UserStore
+    @Environment(\.isCompact) private var compact
+
+    @State private var cardIn = false
+    @State private var shownStreak: Int = 0
+    @State private var ignited = false
+    @State private var shockwave = false
+    @State private var numberPop = false
+    @State private var deltaShown = false
+    @State private var raySpin = false
+    @State private var pulse = false
+    @State private var emberStart = Date()
+    @State private var embersDone = false
+    @State private var embers: [Ember] = []
+
+    private struct Ember {
+        let angle: Double
+        let speed: CGFloat
+        let lift: CGFloat
+        let size: CGFloat
+        let color: Color
+        let delay: Double
+        let diamond: Bool
+    }
+
+    private var studied: Bool { celebrating || store.state.lastStudyDay == UserStore.todayKey }
+    private var delta: Int { max(1, toStreak - fromStreak) }
+    private var isMilestone: Bool { celebrating && StreakInfo.milestones.contains(toStreak) }
+
+    private var nextMilestone: (prev: Int, target: Int)? {
+        let cur = max(toStreak, store.state.streak)
+        guard let target = StreakInfo.milestones.first(where: { $0 > cur }) else { return nil }
+        let prev = StreakInfo.milestones.last(where: { $0 <= cur }) ?? 0
+        return (prev, target)
+    }
+
+    private var fireGradient: LinearGradient {
+        LinearGradient(
+            colors: studied
+                ? [Color(platform: Color.hex(0xFFE066)), Color(platform: Color.hex(0xFF8C1A)), Color(platform: Color.hex(0xFF3B30))]
+                : [Color.secondary.opacity(0.85), Color.secondary.opacity(0.6)],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+    }
+
+    var body: some View {
+        ZStack {
+            // 深色背景幕布 + 暖色环境光
+            Color.black.opacity(cardIn ? 0.62 : 0)
+                .ignoresSafeArea()
+                .onTapGesture { dismiss() }
+
+            if studied {
+                RadialGradient(
+                    colors: [
+                        Color.orange.opacity(ignited ? 0.42 : 0.16),
+                        Color.red.opacity(ignited ? 0.18 : 0.04),
+                        Color.clear
+                    ],
+                    center: .center,
+                    startRadius: 20,
+                    endRadius: compact ? 260 : 340
+                )
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+                .scaleEffect(ignited ? 1.15 : 0.75)
+            }
+
+            // 里程碑全屏彩带
+            if isMilestone && ignited {
+                ConfettiView(duration: 3.0)
+                    .ignoresSafeArea()
+            }
+
+            // 主弹框卡片
+            VStack(spacing: 14) {
+                // 顶部状态徽章 + 关闭按钮
+                HStack {
+                    HStack(spacing: 5) {
+                        Text(celebrating ? "⚡" : (studied ? "🔥" : "⏳"))
+                            .font(.caption)
+                        Text(statusBadgeText)
+                            .font(.system(size: 12, weight: .heavy, design: .rounded))
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 11).padding(.vertical, 5)
+                    .background(
+                        Capsule().fill(
+                            celebrating
+                                ? LinearGradient(colors: [.orange, .red], startPoint: .leading, endPoint: .trailing)
+                                : studied
+                                    ? LinearGradient(colors: [Theme.gold, .orange], startPoint: .leading, endPoint: .trailing)
+                                    : LinearGradient(colors: [Color.orange.opacity(0.85), Color(platform: Color.hex(0xD9534F))], startPoint: .leading, endPoint: .trailing)
+                        )
+                    )
+                    .shadow(color: Color.orange.opacity(0.45), radius: 6, y: 2)
+
+                    Spacer()
+
+                    Button { dismiss() } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 11, weight: .black))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 28, height: 28)
+                            .background(Circle().fill(GameColors.tile))
+                    }
+                    .buttonStyle(.gamePlain)
+                    .keyboardShortcut(.escape, modifiers: [])
+                }
+
+                // 火焰核心舞台（光束 + 冲击波 + 火星粒子 + 大火焰）
+                ZStack {
+                    if studied {
+                        // 12 道旋转光芒
+                        ZStack {
+                            ForEach(0..<12, id: \.self) { i in
+                                Capsule()
+                                    .fill(
+                                        LinearGradient(
+                                            colors: [Theme.gold.opacity(ignited ? 0.65 : 0.25), Color.orange.opacity(0)],
+                                            startPoint: .bottom,
+                                            endPoint: .top
+                                        )
+                                    )
+                                    .frame(width: celebrating ? 9 : 7, height: celebrating ? 78 : 58)
+                                    .offset(y: celebrating ? -54 : -42)
+                                    .rotationEffect(.degrees(Double(i) * 30))
+                            }
+                        }
+                        .rotationEffect(.degrees(raySpin ? 360 : 0))
+                        .scaleEffect(ignited ? 1.08 : 0.65)
+                        .opacity(ignited ? 1 : 0.45)
+
+                        // 双层扩散冲击波（增长点燃瞬间爆发）
+                        if celebrating {
+                            Circle()
+                                .stroke(
+                                    LinearGradient(colors: [Theme.gold, .orange, .red], startPoint: .top, endPoint: .bottom),
+                                    lineWidth: shockwave ? 1.5 : 8
+                                )
+                                .frame(width: 96, height: 96)
+                                .scaleEffect(shockwave ? 2.5 : 0.35)
+                                .opacity(shockwave ? 0 : 0.95)
+
+                            Circle()
+                                .stroke(Theme.gold.opacity(0.8), lineWidth: shockwave ? 1 : 5)
+                                .frame(width: 78, height: 78)
+                                .scaleEffect(shockwave ? 2.1 : 0.45)
+                                .opacity(shockwave ? 0 : 0.85)
+                        }
+
+                        // 火焰核心辉光
+                        Circle()
+                            .fill(
+                                RadialGradient(
+                                    colors: [Theme.gold.opacity(0.55), Color.orange.opacity(0.28), Color.clear],
+                                    center: .center,
+                                    startRadius: 8,
+                                    endRadius: 68
+                                )
+                            )
+                            .frame(width: 136, height: 136)
+                            .scaleEffect(pulse ? 1.12 : 0.94)
+                    }
+
+                    // 飞溅的火星 / 粒子动画（结束后自动暂停，零后台空转）
+                    if celebrating && !embers.isEmpty {
+                        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: embersDone)) { tl in
+                            Canvas { ctx, size in
+                                let elapsed = tl.date.timeIntervalSince(emberStart)
+                                guard elapsed < 2.6 else { return }
+                                let c = CGPoint(x: size.width / 2, y: size.height / 2 + 8)
+                                for e in embers {
+                                    let t = elapsed - e.delay
+                                    guard t > 0, t < 1.9 else { continue }
+                                    let p = t / 1.9
+                                    let dist = e.speed * CGFloat(t) * (1.25 - 0.38 * CGFloat(p))
+                                    let x = c.x + cos(e.angle) * dist
+                                    let y = c.y + sin(e.angle) * dist - e.lift * CGFloat(t * t)
+                                    let s = e.size * CGFloat(max(0.2, 1 - p * 0.75))
+                                    var g = ctx
+                                    g.opacity = max(0, (1 - p) * (p < 0.12 ? p / 0.12 : 1))
+                                    if e.diamond {
+                                        g.translateBy(x: x, y: y)
+                                        g.rotate(by: .degrees(45 + t * 180))
+                                        g.fill(Path(CGRect(x: -s / 2, y: -s / 2, width: s, height: s)), with: .color(e.color))
+                                    } else {
+                                        g.fill(Path(ellipseIn: CGRect(x: x - s / 2, y: y - s / 2, width: s, height: s)), with: .color(e.color))
+                                    }
+                                }
+                            }
+                        }
+                        .frame(width: 300, height: 210)
+                        .allowsHitTesting(false)
+                    }
+
+                    // 巨大火焰本体
+                    Text("🔥")
+                        .font(.system(size: celebrating ? 82 : 70))
+                        .grayscale(studied ? 0 : 0.92)
+                        .opacity(studied ? 1 : 0.72)
+                        .scaleEffect(flameScale, anchor: .bottom)
+                        .rotationEffect(.degrees(pulse && studied ? 3 : -2), anchor: .bottom)
+                        .shadow(color: studied ? Color.orange.opacity(ignited ? 0.95 : 0.5) : .clear, radius: ignited ? 22 : 10, y: 2)
+                        .shadow(color: studied && ignited ? Color.red.opacity(0.65) : .clear, radius: 10, y: 4)
+                }
+                .frame(height: celebrating ? 132 : 112)
+
+                // 大号连胜天数 + 增长 +1 浮标
+                VStack(spacing: 4) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text("\(shownStreak)")
+                            .font(.system(size: celebrating ? 62 : 52, weight: .black, design: .rounded).monospacedDigit())
+                            .foregroundStyle(fireGradient)
+                            .contentTransition(.numericText(countsDown: false))
+                            .scaleEffect(numberPop ? 1.28 : 1.0)
+                            .shadow(color: studied ? Color.orange.opacity(numberPop ? 0.75 : 0.28) : .clear, radius: numberPop ? 14 : 4, y: 2)
+                        Text(L10n.tr("streak.daysUnit", "天连胜"))
+                            .font(.system(size: 18, weight: .heavy, design: .rounded))
+                            .foregroundStyle(studied ? Color.orange : .secondary)
+                    }
+                    .overlay(alignment: .topTrailing) {
+                        if celebrating && deltaShown {
+                            Text("+\(delta)")
+                                .font(.system(size: 14, weight: .black, design: .rounded))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 8).padding(.vertical, 3)
+                                .background(Capsule().fill(LinearGradient(colors: [Theme.gold, .orange, .red], startPoint: .topLeading, endPoint: .bottomTrailing)))
+                                .shadow(color: .orange.opacity(0.6), radius: 6, y: 2)
+                                .offset(x: 22, y: -10)
+                                .transition(.asymmetric(
+                                    insertion: .scale(scale: 0.2).combined(with: .offset(y: 18)).combined(with: .opacity),
+                                    removal: .opacity
+                                ))
+                        }
+                    }
+
+                    Text(headlineText)
+                        .font(.custom(Theme.jpFont, size: 17).weight(.heavy))
+                        .foregroundStyle(GameColors.ink)
+                        .multilineTextAlignment(.center)
+
+                    Text(detailText)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                // 里程碑奖励横幅
+                if isMilestone {
+                    HStack(spacing: 8) {
+                        Text("🧿").font(.title3)
+                        Text(L10n.tr("streak.milestoneReward", "达成 {0} 天里程碑！额外获得 1 个断签御守", toStreak))
+                            .font(.caption.weight(.heavy))
+                            .foregroundStyle(Color(platform: Color.hex(0x9E5A00)))
+                    }
+                    .padding(.horizontal, 14).padding(.vertical, 8)
+                    .frame(maxWidth: .infinity)
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.gold.opacity(0.24)))
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.gold.opacity(0.7), lineWidth: 1.5))
+                }
+
+                // 本周 7 天打卡点
+                WeekDots()
+                    .padding(.vertical, 6)
+                    .padding(.horizontal, 12)
+                    .frame(maxWidth: .infinity)
+                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(GameColors.tile))
+
+                // 历史最长 + 断签御守
+                HStack(spacing: 10) {
+                    streakStatTile(
+                        icon: "🏆",
+                        title: L10n.tr("streak.best", "历史最长"),
+                        value: L10n.tr("streak.daysCount", "{0} 天", max(store.state.bestStreak, toStreak)),
+                        sub: nil
+                    )
+                    streakStatTile(
+                        icon: "🧿",
+                        title: L10n.tr("streak.omamori", "断签御守"),
+                        value: L10n.tr("streak.omamoriCount", "{0} 个", store.state.omamori),
+                        sub: L10n.tr("streak.omamoriNote", "漏签 1 天自动守护")
+                    )
+                }
+
+                // 下一个里程碑进度条
+                if let m = nextMilestone {
+                    let cur = max(toStreak, store.state.streak)
+                    let progress = Double(max(0, cur - m.prev)) / Double(max(1, m.target - m.prev))
+                    VStack(alignment: .leading, spacing: 5) {
+                        HStack {
+                            Text(L10n.tr("streak.nextMilestone", "距离 {0} 天里程碑", m.target))
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(.secondary)
+                            Spacer()
+                            Text(L10n.tr("streak.daysLeft", "还差 {0} 天", max(0, m.target - cur)))
+                                .font(.caption.weight(.heavy).monospacedDigit())
+                                .foregroundStyle(.orange)
+                        }
+                        GameBar(value: progress, height: 9).tint(.orange)
+                    }
+                }
+
+                // 主操作按钮
+                Button {
+                    if !studied, let goStudy {
+                        dismiss()
+                        goStudy()
+                    } else {
+                        dismiss()
+                    }
+                } label: {
+                    Text(buttonTitle)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(ChunkyButtonStyle(color: studied ? .orange : Theme.accent))
+                .keyboardShortcut(.defaultAction)
+                .padding(.top, 2)
+            }
+            .padding(compact ? 18 : 22)
+            .frame(maxWidth: 380)
+            .background(GamePanelBackground(radius: 26))
+            .overlay(
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: studied
+                                ? [Theme.gold.opacity(ignited ? 0.9 : 0.5), Color.orange.opacity(0.65), Color.red.opacity(0.35)]
+                                : [GameColors.rim, GameColors.rim.opacity(0.4)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: celebrating ? 2.4 : 1.5
+                    )
+            )
+            .shadow(color: (studied ? Color.orange : Color.black).opacity(ignited ? 0.42 : 0.28), radius: ignited ? 26 : 18, y: 10)
+            .padding(.horizontal, 20)
+            .scaleEffect(cardIn ? 1 : 0.84)
+            .opacity(cardIn ? 1 : 0)
+        }
+        .onAppear(perform: startAnimation)
+    }
+
+    private var flameScale: CGFloat {
+        if celebrating {
+            if numberPop { return 1.38 }
+            return ignited ? 1.06 : 0.72
+        }
+        return pulse && studied ? 1.06 : 1.0
+    }
+
+    private var statusBadgeText: String {
+        if celebrating {
+            return fromStreak == 0
+                ? L10n.tr("streak.badgeStarted", "连胜开启！")
+                : L10n.tr("streak.badgeUp", "连胜 +{0}！火焰升级", delta)
+        }
+        return studied
+            ? L10n.tr("streak.badgeDone", "今日已打卡")
+            : L10n.tr("streak.badgePending", "今日尚未打卡")
+    }
+
+    private var headlineText: String {
+        if celebrating {
+            if isMilestone { return L10n.tr("streak.headlineMilestone", "🔥 达成 {0} 天连胜里程碑！", toStreak) }
+            return fromStreak == 0
+                ? L10n.tr("streak.headlineFirst", "第一团学习之火已点燃！")
+                : L10n.tr("streak.headlineUp", "连胜增长到 {0} 天，势不可挡！", toStreak)
+        }
+        return L10n.tr("streak.title", "连续学习天数")
+    }
+
+    private var detailText: String {
+        if celebrating {
+            return StreakInfo.message(toStreak)
+        }
+        if studied {
+            return toStreak > 0
+                ? StreakInfo.message(toStreak)
+                : L10n.tr("streak.todayDoneNote", "今天已完成学习打卡，明天继续保持就能延续连胜！")
+        }
+        return toStreak > 0
+            ? L10n.tr("streak.pendingKeep", "已连续学习 {0} 天！今天完成任意练习就能点亮火焰、继续连胜。", toStreak)
+            : L10n.tr("streak.pendingStart", "每天完成任意一次练习就会点亮火焰，开始记录你的连续学习天数。")
+    }
+
+    private var buttonTitle: String {
+        if celebrating { return L10n.tr("streak.btnCelebrate", "太棒了，继续加油！🔥") }
+        return studied ? L10n.tr("streak.btnKeep", "继续保持 🔥") : L10n.tr("streak.btnGo", "去点亮火焰 🔥")
+    }
+
+    private func streakStatTile(icon: String, title: String, value: String, sub: String?) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 4) {
+                Text(icon).font(.caption)
+                Text(title).font(.caption.weight(.bold)).foregroundStyle(.secondary)
+            }
+            Text(value)
+                .font(.system(size: 16, weight: .black, design: .rounded).monospacedDigit())
+                .foregroundStyle(GameColors.ink)
+            if let sub {
+                Text(sub).font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+            }
+        }
+        .padding(.horizontal, 12).padding(.vertical, 9)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(GameColors.tile))
+    }
+
+    private func startAnimation() {
+        shownStreak = celebrating ? fromStreak : toStreak
+        withAnimation(.spring(response: 0.38, dampingFraction: 0.78)) {
+            cardIn = true
+        }
+        if studied {
+            withAnimation(.linear(duration: 14).repeatForever(autoreverses: false)) {
+                raySpin = true
+            }
+            withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) {
+                pulse = true
+            }
+        }
+        if celebrating {
+            let colors: [Color] = [Theme.gold, .orange, .red, .yellow, Color(platform: Color.hex(0xFF6B35)), .white]
+            embers = (0..<72).map { _ in
+                Ember(
+                    angle: Double.random(in: 0..<(2 * .pi)),
+                    speed: CGFloat.random(in: 75...210),
+                    lift: CGFloat.random(in: 24...85),
+                    size: CGFloat.random(in: 4...10),
+                    color: colors.randomElement()!,
+                    delay: Double.random(in: 0...0.22),
+                    diamond: Bool.random()
+                )
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.42) {
+                emberStart = Date()
+                embersDone = false
+                SFX.play(isMilestone ? .victory : .combo)
+                #if os(iOS)
+                let gen = UINotificationFeedbackGenerator()
+                gen.notificationOccurred(.success)
+                #endif
+                withAnimation(.spring(response: 0.42, dampingFraction: 0.52)) {
+                    ignited = true
+                    numberPop = true
+                    shownStreak = toStreak
+                }
+                withAnimation(.easeOut(duration: 0.85)) {
+                    shockwave = true
+                }
+                withAnimation(.spring(response: 0.45, dampingFraction: 0.62).delay(0.1)) {
+                    deltaShown = true
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.34) {
+                    withAnimation(.spring(response: 0.38, dampingFraction: 0.65)) {
+                        numberPop = false
+                    }
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.7) {
+                    embersDone = true
+                }
+            }
+        } else if studied {
+            ignited = true
+        }
+    }
+
+    private func dismiss() {
+        SFX.play(.tap)
+        withAnimation(.easeOut(duration: 0.18)) {
+            cardIn = false
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
+            close()
+        }
+    }
+}
+
 
 
 

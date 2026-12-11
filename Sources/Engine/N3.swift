@@ -23,44 +23,44 @@ enum N3Type: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .kanjiYomi: return "問題1　漢字読み"
-        case .hyouki: return "問題2　表記"
-        case .bunmyaku: return "問題3　文脈規定"
+        case .hyouki: return L10n.tr("jLPTQuestions.fd855523", "問題2　表記")
+        case .bunmyaku: return L10n.tr("n3.bdb36071", "問題3　文脈規定")
         case .iikae: return "問題4　言い換え類義"
-        case .youhou: return "問題5　用法"
+        case .youhou: return L10n.tr("n3.e08871e2", "問題5　用法")
         case .bunpou: return "問題1　文法形式の判断"
         case .star: return "問題2　文の組み立て"
         case .bunshou: return "問題3　文章の文法"
-        case .tanbun: return "問題4　内容理解（短文）"
-        case .chuubun: return "問題5　内容理解（中文）"
-        case .choubun: return "問題6　内容理解（長文）"
-        case .jouhou: return "問題7　情報検索"
-        case .kadai: return "問題1　課題理解"
-        case .point: return "問題2　ポイント理解"
-        case .gaiyou: return "問題3　概要理解"
-        case .hatsuwa: return "問題4　発話表現"
-        case .sokuji: return "問題5　即時応答"
+        case .tanbun: return L10n.tr("n3.99529383", "問題4　内容理解（短文）")
+        case .chuubun: return L10n.tr("n3.9db17de8", "問題5　内容理解（中文）")
+        case .choubun: return L10n.tr("n3.1b42397e", "問題6　内容理解（長文）")
+        case .jouhou: return L10n.tr("n3.469d0311", "問題7　情報検索")
+        case .kadai: return L10n.tr("n3.a3b5932f", "問題1　課題理解")
+        case .point: return L10n.tr("n3.50e68100", "問題2　ポイント理解")
+        case .gaiyou: return L10n.tr("n3.ea25e396", "問題3　概要理解")
+        case .hatsuwa: return L10n.tr("n3.3ffdecaa", "問題4　発話表現")
+        case .sokuji: return L10n.tr("n3.08ee5bc8", "問題5　即時応答")
         }
     }
 
     var detail: String {
         switch self {
-        case .kanjiYomi: return "看汉字词，选出读音"
-        case .hyouki: return "看假名，选出汉字写法"
-        case .bunmyaku: return "选出填入空格的词"
-        case .iikae: return "选出意思最接近的说法"
-        case .youhou: return "选出用法正确的句子"
-        case .bunpou: return "选出填入空格的语法"
-        case .star: return "排序后选出 ★ 处的词"
-        case .bunshou: return "短文里 5 个空，按上下文选"
-        case .tanbun: return "约 150–200 字的短文"
-        case .chuubun: return "约 350 字，因果与观点"
-        case .choubun: return "约 550 字，把握主旨"
-        case .jouhou: return "从通知、广告中找信息"
-        case .kadai: return "听完说出接下来要做什么"
-        case .point: return "抓住理由、原因等要点"
-        case .gaiyou: return "听整体，理解说话人的意思"
-        case .hatsuwa: return "这种场合应该说什么"
-        case .sokuji: return "听一句话，选出合适的回答"
+        case .kanjiYomi: return L10n.tr("n3.19fd702a", "看汉字词，选出读音")
+        case .hyouki: return L10n.tr("n3.8703b0e4", "看假名，选出汉字写法")
+        case .bunmyaku: return L10n.tr("n3.7183e11e", "选出填入空格的词")
+        case .iikae: return L10n.tr("n3.bb1ad89d", "选出意思最接近的说法")
+        case .youhou: return L10n.tr("n3.2fd6ee3b", "选出用法正确的句子")
+        case .bunpou: return L10n.tr("n3.fb97f8cc", "选出填入空格的语法")
+        case .star: return L10n.tr("n3.23452ae1", "排序后选出 ★ 处的词")
+        case .bunshou: return L10n.tr("n3.1d917ac7", "短文里 5 个空，按上下文选")
+        case .tanbun: return L10n.tr("n3.8cf8859a", "约 150–200 字的短文")
+        case .chuubun: return L10n.tr("n3.77958ca2", "约 350 字，因果与观点")
+        case .choubun: return L10n.tr("n3.a0e95b65", "约 550 字，把握主旨")
+        case .jouhou: return L10n.tr("n3.73509e51", "从通知、广告中找信息")
+        case .kadai: return L10n.tr("n3.d1fb58cb", "听完说出接下来要做什么")
+        case .point: return L10n.tr("n3.ab237cb3", "抓住理由、原因等要点")
+        case .gaiyou: return L10n.tr("n3.6386c744", "听整体，理解说话人的意思")
+        case .hatsuwa: return L10n.tr("n3.cb35f84c", "这种场合应该说什么")
+        case .sokuji: return L10n.tr("n3.ae4eafab", "听一句话，选出合适的回答")
         }
     }
 
@@ -74,7 +74,7 @@ enum N3Type: String, CaseIterable, Identifiable {
         case .kadai: return "課題理解"
         case .point: return "ポイント理解"
         case .gaiyou: return "概要理解"
-        case .hatsuwa: return "発話表現"
+        case .hatsuwa: return L10n.tr("n3.766b668f", "発話表現")
         case .sokuji: return "即時応答"
         default: return nil
         }
@@ -112,7 +112,7 @@ enum N3 {
         let gs = pack.orderedGrammarKeys.filter { st.cards[$0] == nil }.prefix(ng).compactMap { lib.grammarItem($0) }
         var steps: [SessionStep] = []
         if !vs.isEmpty {
-            steps.append(.section(title: "N3 の言葉", emoji: "📗", detail: "N3 新词 \(vs.count) 个"))
+            steps.append(.section(title: "N3 の言葉", emoji: "📗", detail: L10n.tr("n3.969252e1", "N3 新词 {0} 个", vs.count)))
             for group in vs.chunked(5) {
                 steps += group.map { .card(.vocab($0)) }
                 steps += group.map { .question(QuestionFactory.vocab($0, mastery: 0, listeningOK: false)) }
@@ -124,7 +124,7 @@ enum N3 {
             for k in ks { steps.append(.card(.kanji(k))); steps.append(.question(QuestionFactory.kanji(k, mastery: 0))) }
         }
         if !gs.isEmpty {
-            steps.append(.section(title: "N3 文法", emoji: "🥋", detail: gs.map(\.pattern).joined(separator: "、")))
+            steps.append(.section(title: L10n.tr("n3.9a680433", "N3 文法"), emoji: "🥋", detail: gs.map(\.pattern).joined(separator: "、")))
             for g in gs {
                 steps.append(.card(.grammar(g)))
                 steps.append(.question(QuestionFactory.grammar(g, mastery: 0)))
@@ -158,7 +158,7 @@ enum N3 {
             let text = b.text.replacingOccurrences(of: mark, with: "【\(mark)】")
             let right = bl.choices[bl.answer]
             return Question(kind: .choice, skill: .grammar, title: N3Type.bunshou.title,
-                            prompt: text, subPrompt: "「\(b.title)」\(mark)に入れるのに最もよいものを選びなさい。",
+                            prompt: text, subPrompt: L10n.tr("n3.58b0bcad", "「{0}」{1}に入れるのに最もよいものを選びなさい。", b.title, mark),
                             choices: bl.choices.shuffled(), answers: [right],
                             explanation: "\(mark) \(right)\n\(bl.explain)", xp: 14, level: 3)
         }
@@ -274,6 +274,6 @@ enum N3Mock {
         for it in items {
             if case .reading(let p) = it.step { counts[1] += p.questions.count } else { counts[it.section] += 1 }
         }
-        return MockRunner.Exam(items: items, counts: counts, title: "N3 仿真试卷 第\(n)回", paper: n, level: 3)
+        return MockRunner.Exam(items: items, counts: counts, title: L10n.tr("n3.01e3326a", "N3 仿真试卷 第{0}回", n), paper: n, level: 3)
     }
 }

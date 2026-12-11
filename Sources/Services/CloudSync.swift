@@ -283,16 +283,16 @@ final class CloudSync: ObservableObject {
 
     var statusText: String {
         switch status {
-        case .off: return "已关闭"
-        case .waitingForWiFi: return "等待连接 Wi-Fi 后同步"
-        case .connecting: return "正在连接 iCloud…"
-        case .unavailable: return "不可用：请在系统设置里登录 iCloud 并打开 iCloud 云盘（自行编译的版本还需要配置签名团队）"
+        case .off: return L10n.tr("cloudSync.f628761b", "已关闭")
+        case .waitingForWiFi: return L10n.tr("cloudSync.5596e92c", "等待连接 Wi-Fi 后同步")
+        case .connecting: return L10n.tr("cloudSync.39a98507", "正在连接 iCloud…")
+        case .unavailable: return L10n.tr("cloudSync.4311c3f6", "不可用：请在系统设置里登录 iCloud 并打开 iCloud 云盘（自行编译的版本还需要配置签名团队）")
         case .ready:
-            let prefix = mode == .wifiOnly ? "已开启（仅 Wi-Fi）" : "已开启"
-            let others = peers == 0 ? "还没有发现其它设备" : "已连接 \(peers) 台其它设备"
+            let prefix = mode == .wifiOnly ? L10n.tr("cloudSync.dd69fe80", "已开启（仅 Wi-Fi）") : L10n.tr("cloudSync.d78cde07", "已开启")
+            let others = peers == 0 ? L10n.tr("cloudSync.73f22c13", "还没有发现其它设备") : L10n.tr("cloudSync.9213a2a5", "已连接 {0} 台其它设备", peers)
             if let t = lastSync {
                 let f = DateFormatter(); f.dateFormat = "HH:mm:ss"
-                return "\(prefix) · \(others) · 上次同步 \(f.string(from: t))"
+                return L10n.tr("cloudSync.70326c7e", "{0} · {1} · 上次同步 {2}", prefix, others, f.string(from: t))
             }
             return "\(prefix) · \(others)"
         }

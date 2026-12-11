@@ -76,7 +76,7 @@ struct QuestionView: View {
                 if !examMode, q.kind != .listen, q.kind != .dictation, q.kind != .speak, let l = hostLine { TownieVoice.shared.say(host, l, owner: q.id) }
             }
             if q.kind == .listen || q.kind == .dictation { playAudio() }
-            if q.kind == .speak && !examMode { speech.speak(q.prompt, seed: q.prompt) }   // 先听一遍标准发音
+            if q.kind == .speak && !examMode { speech.speak(q.prompt, speaker: host.voiceSpeaker, voice: host.id, seed: q.prompt) }   // 先听一遍标准发音
             focusInput()
         }
         .onDisappear { speech.stop(owner: q.id); TownieVoice.shared.stop(owner: q.id) }
@@ -95,15 +95,25 @@ struct QuestionView: View {
     // MARK: 题干
 
     /// 题干是中文（释义、中文例句、操作说明）：不标假名、不给朗读按钮
-    /// 题干能不能朗读：挖了空的汉字（□）、语法条目名（～）、单个字都不读
+    /// 题干能不能朗读：挖了空的汉字（□）、填空括号（（　）/( )）、下划线、语法条目名（～）、单个字都不读
     static func speakable(_ t: String) -> Bool {
-        (JapaneseText.containsKanji(t) || JapaneseText.isKana(t)) && !t.contains("□") && !t.hasPrefix("～") && !t.hasPrefix("〜") && t.count > 1
+        guard (JapaneseText.containsKanji(t) || JapaneseText.isKana(t)),
+              !t.contains("□"),
+              !t.contains("＿"),
+              !t.contains("__"),
+              !t.hasPrefix("～"),
+              !t.hasPrefix("〜"),
+              t.count > 1 else { return false }
+        if t.range(of: #"[（(\[［【〔]\s*[）)\]］】〕]"#, options: .regularExpression) != nil {
+            return false
+        }
+        return true
     }
 
     var promptIsChinese: Bool {
         if [.match, .translateZhJa].contains(q.kind) { return true }
-        if q.kind == .reorder && q.title != "假名拼词" { return true }
-        if ["说日语", "选出对应的日语", "选出日语句子", "例句重组", "部件拼字"].contains(q.title) { return true }
+        if q.kind == .reorder && q.title != L10n.tr("moreQuestions.31b10efc", "假名拼词") { return true }
+        if [L10n.tr("questions.b62a88ac", "说日语"), L10n.tr("questions.910ad1af", "选出对应的日语"), L10n.tr("moreQuestions.ae1e64a3", "选出日语句子"), L10n.tr("moreQuestions.06d2e548", "例句重组"), L10n.tr("moreQuestions.f56febe0", "部件拼字")].contains(q.title) { return true }
         return JapaneseText.looksChinese(q.prompt)
     }
 
@@ -114,24 +124,24 @@ struct QuestionView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 12) {
                         Button { playAudio() } label: {
-                            Label(speech.isPlaying ? "播放中…" : (played == 0 ? "播放" : "再听一遍"), systemImage: "play.circle.fill")
+                            Label(speech.isPlaying ? L10n.tr("question.bc79f19c", "播放中…") : (played == 0 ? L10n.tr("question.21925350", "播放") : L10n.tr("question.75b5f4d9", "再听一遍")), systemImage: "play.circle.fill")
                                 .font(.title3)
                         }.buttonStyle(.game).tint(accent).keyboardShortcut("p", modifiers: .command)
-                        Button { playAudio(slow: true) } label: { Label("慢速", systemImage: "tortoise.fill") }
-                        if speech.isPlaying { Button("停止") { speech.stop() } }
+                        Button { playAudio(slow: true) } label: { Label(L10n.tr("question.a4187e69", "慢速"), systemImage: "tortoise.fill") }
+                        if speech.isPlaying { Button(L10n.tr("question.a17f70a8", "停止")) { speech.stop() } }
                     }
                     HStack(spacing: 12) {
-                        Text("已播放 \(played) 次").font(.caption).foregroundStyle(.secondary)
+                        Text(L10n.tr("question.e1f6399b", "已播放 {0} 次", played)).font(.caption).foregroundStyle(.secondary)
                         if !examMode && verdict == nil {
                             Spacer()
-                            Button("现在不方便听语音") { skipListening() }
+                            Button(L10n.tr("question.f42232d4", "现在不方便听语音")) { skipListening() }
                                 .buttonStyle(.gameLink)
                                 .foregroundStyle(.secondary)
                         }
                     }
                 }
                 if q.kind == .listen {
-                    if q.prompt.trimmingCharacters(in: .whitespacesAndNewlines) == "最も適切な返事を選んでください。" {
+                    if q.prompt.trimmingCharacters(in: .whitespacesAndNewlines) == L10n.tr("question.a3d5f307", "最も適切な返事を選んでください。") {
                         Text(q.prompt)
                             .font(.custom(Theme.jpFont, size: 14))
                             .foregroundStyle(.secondary)
@@ -144,15 +154,17 @@ struct QuestionView: View {
             case .translateZhJa:
                 Text(q.prompt).font(.title2).textSelection(.enabled)
             default:
-                HStack(alignment: .firstTextBaseline) {
+                HStack(alignment: .center, spacing: 4) {
                     // 考读音的题、模考：不标注音假名、不提供朗读，避免泄露答案
-                    let revealsAnswer = examMode || q.title.hasPrefix("問題1") || ["假名拼词","读音输入", "汉字词读音", "读音判断", "选出对应的日语", "汉字书写", "形近字找茬"].contains(q.title)
+                    let revealsAnswer = examMode || q.title.hasPrefix("問題1") || [L10n.tr("moreQuestions.31b10efc", "假名拼词"),L10n.tr("questions.03a1876b", "读音输入"), L10n.tr("questions.8ceb2290", "汉字词读音"), L10n.tr("questions.38dddcde", "读音判断"), L10n.tr("questions.910ad1af", "选出对应的日语"), L10n.tr("questions.cc0229e2", "汉字书写"), L10n.tr("questions.c838d10b", "形近字找茬")].contains(q.title)
                     if promptIsChinese {
                         Text(q.prompt).font(.system(size: q.prompt.count <= 8 ? 34 : 22, weight: .medium)).textSelection(.enabled)
                     } else {
-                        JPText(text: q.prompt, size: q.prompt.count <= 8 ? 40 : 24, furigana: !revealsAnswer)
+                        JPText(text: q.prompt, size: q.prompt.count <= 8 ? 40 : (compact ? 22 : 24), furigana: !revealsAnswer)
+                            .layoutPriority(1)
                         if !revealsAnswer, Self.speakable(q.prompt) {
-                            SpeakButton(text: q.prompt)
+                            SpeakButton(text: q.prompt, speaker: host.voiceSpeaker, voice: host.id)
+                                .font(.footnote)
                         }
                     }
                 }
@@ -174,7 +186,7 @@ struct QuestionView: View {
             } skip: {
                 Speaking.snooze()
                 skippedAudio = true
-                finishVerdict(Verdict(ok: true, feedback: "已跳过。1 小时内不会再出口语题"))
+                finishVerdict(Verdict(ok: true, feedback: L10n.tr("question.de7977bf", "已跳过。1 小时内不会再出口语题")))
             }
         case .choice, .listen:
             VStack(spacing: 10) {
@@ -205,7 +217,7 @@ struct QuestionView: View {
                 keyboardArea
             }
             if !examMode && bankTiles != nil && verdict == nil {
-                Button(useWordBank ? "⌨️ 改用键盘输入" : "🧩 改用单词库") {
+                Button(useWordBank ? L10n.tr("question.fe4cea26", "⌨️ 改用键盘输入") : L10n.tr("question.7b4f3d90", "🧩 改用单词库")) {
                     useWordBank.toggle(); picked = []; input = ""
                     if !useWordBank { focusInput() }
                 }
@@ -223,18 +235,18 @@ struct QuestionView: View {
                         .onSubmit { if verdict == nil { submit(input) } }
                         .disabled(verdict != nil)
                     HStack {
-                        Text("与参考答案对比评分")
+                        Text(L10n.tr("question.6dfb6842", "与参考答案对比评分"))
                             .font(.caption).foregroundStyle(.secondary)
                         Spacer()
                         if verdict == nil {
-                            Button("提交") { submit(input) }.buttonStyle(.game).tint(accent)
+                            Button(L10n.tr("question.09cbc97a", "提交")) { submit(input) }.buttonStyle(.game).tint(accent)
                                 .disabled(input.trimmingCharacters(in: .whitespaces).isEmpty)
                         }
                     }
                 }
             }
             if !examMode && bankTiles != nil && verdict == nil {
-                Button(useWordBank ? "⌨️ 改用键盘输入" : "🧩 改用单词库") {
+                Button(useWordBank ? L10n.tr("question.fe4cea26", "⌨️ 改用键盘输入") : L10n.tr("question.7b4f3d90", "🧩 改用单词库")) {
                     useWordBank.toggle(); picked = []; input = ""
                     if !useWordBank { focusInput() }
                 }
@@ -255,7 +267,7 @@ struct QuestionView: View {
                     .onSubmit { if verdict == nil { submit(input) } }
                     .disabled(verdict != nil)
                 if verdict == nil {
-                    Button("提交") { submit(input) }.buttonStyle(.game).tint(accent)
+                    Button(L10n.tr("question.09cbc97a", "提交")) { submit(input) }.buttonStyle(.game).tint(accent)
                         .disabled(input.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
@@ -266,14 +278,14 @@ struct QuestionView: View {
     func wordBankArea(_ b: (answer: [String], all: [String])) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             // 答案行：像多邻国一样在横线上拼出答案
-            VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
                 FlowRow(items: picked.map { ($0, b.all[$0]) }, color: verdict == nil ? accent : verdict!.ok ? .green : .red) { idx in
                     if verdict == nil, let i = picked.firstIndex(of: idx) {
                         withAnimation(.spring(response: 0.25)) { _ = picked.remove(at: i) }
                         SFX.play(.tap)
                     }
                 }
-                .frame(minHeight: 50, alignment: .bottomLeading)
+                .frame(maxWidth: .infinity, minHeight: 50, alignment: .bottomLeading)
                 .padding(.bottom, 6)
                 Rectangle().fill(Color.secondary.opacity(0.35)).frame(height: 2)
             }
@@ -299,12 +311,12 @@ struct QuestionView: View {
             }
             if verdict == nil {
                 HStack {
-                    Button("清空") { withAnimation { picked = [] } }.disabled(picked.isEmpty)
-                    Button("退格") { if !picked.isEmpty { withAnimation { _ = picked.removeLast() } } }
+                    Button(L10n.tr("home.84fcd70d", "清空")) { withAnimation { picked = [] } }.disabled(picked.isEmpty)
+                    Button(L10n.tr("question.1d9911c0", "退格")) { if !picked.isEmpty { withAnimation { _ = picked.removeLast() } } }
                         .keyboardShortcut(.delete, modifiers: [])
                         .disabled(picked.isEmpty)
                     Spacer()
-                    Button { submit(picked.map { b.all[$0] }.joined()) } label: { Text("检查 ⏎").frame(minWidth: 90) }
+                    Button { submit(picked.map { b.all[$0] }.joined()) } label: { Text(L10n.tr("question.279fc47b", "检查 ⏎")).frame(minWidth: 90) }
                         .buttonStyle(ChunkyButtonStyle(color: picked.isEmpty ? .gray : accent))
                         .disabled(picked.isEmpty)
                         .keyboardShortcut(.defaultAction)
@@ -338,7 +350,7 @@ struct QuestionView: View {
             FlowRow(items: picked.map { ($0, q.chunks[$0]) }, color: accent) { idx in
                 if verdict == nil, let i = picked.firstIndex(of: idx) { picked.remove(at: i) }
             }
-            .frame(minHeight: 46)
+            .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
             .padding(8)
             .background(RoundedRectangle(cornerRadius: 10).strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [5])).foregroundStyle(.secondary))
             // 词块池
@@ -346,10 +358,10 @@ struct QuestionView: View {
                 if verdict == nil { picked.append(idx); SFX.play(.tap) }
             }
             HStack {
-                Button("清空") { picked = [] }.disabled(verdict != nil)
+                Button(L10n.tr("home.84fcd70d", "清空")) { picked = [] }.disabled(verdict != nil)
                 Spacer()
                 if verdict == nil {
-                    Button("提交") { submit(picked.map { q.chunks[$0] }.joined()) }
+                    Button(L10n.tr("question.09cbc97a", "提交")) { submit(picked.map { q.chunks[$0] }.joined()) }
                         .buttonStyle(.game).tint(accent)
                         .disabled(picked.count != q.chunks.count)
                         .keyboardShortcut(.defaultAction)
@@ -374,7 +386,7 @@ struct QuestionView: View {
                 ForEach(q.pairs, id: \.left) { p in
                     Button {
                         selLeft = p.left
-                        speech.speak(p.left, seed: p.left)   // 点日语就读出来
+                        speech.speak(p.left, speaker: host.voiceSpeaker, voice: host.id, seed: p.left)   // 点日语就读出来
                     } label: {
                         Text(p.left).font(.custom(Theme.jpFont, size: 18))
                             .lineLimit(2).minimumScaleFactor(0.6).multilineTextAlignment(.center)
@@ -415,7 +427,7 @@ struct QuestionView: View {
             matched.insert(l); selLeft = nil
             if matched.count < q.pairs.count { SFX.play(.match) }
             if matched.count == q.pairs.count {
-                let v = Verdict(ok: matchMistakes <= 1, feedback: matchMistakes == 0 ? "全部正确！" : "配错 \(matchMistakes) 次")
+                let v = Verdict(ok: matchMistakes <= 1, feedback: matchMistakes == 0 ? L10n.tr("question.36061c6c", "全部正确！") : L10n.tr("question.4bb18883", "配错 {0} 次", matchMistakes))
                 finishVerdict(v)
             }
         } else {
@@ -432,7 +444,7 @@ struct QuestionView: View {
         switch q.kind {
         case .translateZhJa, .translateJaZh, .errorFix:
             if !q.reference.isEmpty, JapaneseText.normalize(answer) == JapaneseText.normalize(q.reference) {
-                finishVerdict(Verdict(ok: true, score: 100, feedback: "完全正确！")); return
+                finishVerdict(Verdict(ok: true, score: 100, feedback: L10n.tr("question.b9c29cae", "完全正确！"))); return
             }
             finishVerdict(Checker.offlineTranslation(q, input: answer))
         default:
@@ -445,7 +457,7 @@ struct QuestionView: View {
         var v = v
         if v.ok && showHint && !q.hint.isEmpty { v.assisted = true }   // 看了提示才答对：按“困难”记
         praise = (v.ok ? Praise.correct : Praise.wrong).randomElement()!
-        hostLine = skippedAudio ? Line("了解！また今度な", "了解！下次再练") : (v.ok ? host.correct : host.wrong).randomElement()
+        hostLine = skippedAudio ? Line("了解！また今度な", L10n.tr("question.70e293c7", "了解！下次再练")) : (v.ok ? host.correct : host.wrong).randomElement()
         // 听力 / 听写题全程不让角色出声（只显示文字），免得和录音混在一起
         if let l = hostLine, q.kind != .listen, q.kind != .dictation {
             TownieVoice.shared.sayAfter(0.35, host, l, owner: q.id)
@@ -461,7 +473,7 @@ struct QuestionView: View {
         guard verdict == nil else { return }
         revealed = true
         speech.stop()
-        input = "（查看了答案）"
+        input = L10n.tr("question.8b381916", "（查看了答案）")
         if q.kind == .reorder { picked = Array(q.chunks.indices) }
         if useWordBank, let b = bankTiles,
            [.input, .dictation, .translateZhJa, .translateJaZh, .errorFix].contains(q.kind) {
@@ -470,8 +482,8 @@ struct QuestionView: View {
             picked = used
         }
         if q.kind == .match { matched = Set(q.pairs.map(\.left)) }
-        withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) { verdict = Verdict(ok: false, feedback: "正确答案：\(q.answerText)") }
-        if logsMistakes { UserStore.shared.logMistake(q, answer: "（查看了答案）", revealed: true) }
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) { verdict = Verdict(ok: false, feedback: L10n.tr("questions.4d66f1cf", "正确答案：{0}", q.answerText)) }
+        if logsMistakes { UserStore.shared.logMistake(q, answer: L10n.tr("question.8b381916", "（查看了答案）"), revealed: true) }
     }
 
     // MARK: 题头
@@ -505,13 +517,13 @@ struct QuestionView: View {
 
     @ViewBuilder var headerButtons: some View {
         if !examMode && verdict == nil {
-            Button { reveal() } label: { Label(compact ? "答案" : "显示答案", systemImage: "eye") }
+            Button { reveal() } label: { Label(compact ? L10n.tr("question.8784e21f", "答案") : L10n.tr("question.44060bb0", "显示答案"), systemImage: "eye") }
                 .buttonStyle(.gameLink).foregroundStyle(.secondary)
-                .help("直接看答案，本题记为答错")
+                .help(L10n.tr("question.d9958f70", "直接看答案，本题记为答错"))
                 .keyboardShortcut("e", modifiers: .command)
         }
         if !q.hint.isEmpty && verdict == nil {
-            Button(showHint ? q.hint : "💡 提示") { showHint = true }.buttonStyle(.gameLink)
+            Button(showHint ? q.hint : L10n.tr("question.32eacc54", "💡 提示")) { showHint = true }.buttonStyle(.gameLink)
                 .keyboardShortcut("/", modifiers: .command)
         }
     }
@@ -534,13 +546,13 @@ struct QuestionView: View {
                         .overlay(Circle().stroke(GameColors.panel, lineWidth: 2))
                     }
                     VStack(alignment: .leading, spacing: 3) {
-                        let line = revealed ? Line("答えはこちら", "答案在这里，记住它") : (hostLine ?? Line(praise, ""))
+                        let line = revealed ? Line("答えはこちら", L10n.tr("question.cb263723", "答案在这里，记住它")) : (hostLine ?? Line(praise, ""))
                         Text(line.ja).font(.custom(Theme.jpFont, size: 22).bold()).foregroundStyle(textAccent)
                             .fixedSize(horizontal: false, vertical: true)
                         if !line.zh.isEmpty { Text("\(host.name)：\(line.zh)").font(.caption).foregroundStyle(.secondary) }
                         if showAnswer {
                             HStack(spacing: 4) {
-                                Text("正确答案：").foregroundStyle(.secondary)
+                                Text(L10n.tr("question.b7674753", "正确答案：")).foregroundStyle(.secondary)
                                 Text(q.answerText).font(.custom(Theme.jpFont, size: 18).bold()).textSelection(.enabled)
                             }
                         }
@@ -550,17 +562,20 @@ struct QuestionView: View {
                 }
                 // 手机：继续按钮紧跟在结果下面，不用滚到底部
                 if compact {
-                    Button { onFinish(v, input) } label: { Text(v.ok ? "继续" : "知道了").frame(maxWidth: .infinity) }
+                    Button { onFinish(v, input) } label: { Text(v.ok ? L10n.tr("question.1fc1afc5", "继续") : L10n.tr("question.cb63c62e", "知道了")).frame(maxWidth: .infinity) }
                         .buttonStyle(ChunkyButtonStyle(color: panelTint))
                         .keyboardShortcut(.defaultAction)
                         .controlSize(.large)
                 }
                 if !v.feedback.isEmpty { Text(v.feedback).textSelection(.enabled) }
                 if !v.corrected.isEmpty && v.corrected != input {
-                    HStack(alignment: .top) {
-                        Text("建议：").foregroundStyle(.secondary)
-                        JPText(text: v.corrected, size: 17)
-                        SpeakButton(text: v.corrected)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(L10n.tr("question.02583750", "建议：")).font(.callout).foregroundStyle(.secondary)
+                        HStack(alignment: .center, spacing: 4) {
+                            JPText(text: v.corrected, size: 17).layoutPriority(1)
+                            SpeakButton(text: v.corrected, speaker: host.voiceSpeaker, voice: host.id)
+                                .font(.footnote)
+                        }
                     }
                 }
                 if !q.explanation.isEmpty {
@@ -569,14 +584,14 @@ struct QuestionView: View {
                 }
                 HStack {
                     if !v.ok && !revealed && (q.kind == .translateZhJa || q.kind == .translateJaZh || q.kind == .errorFix || q.kind == .input) {
-                        Button("我的答案其实也对") {
+                        Button(L10n.tr("question.6f882978", "我的答案其实也对")) {
                             if logsMistakes { UserStore.shared.forgiveMistake(q) }
                             var nv = v; nv.ok = true; nv.assisted = true; onFinish(nv, input)
-                        }.help("自评为正确（用于说法不同或输入法差异）")
+                        }.help(L10n.tr("question.ed0936ae", "自评为正确（用于说法不同或输入法差异）"))
                     }
                     Spacer()
                     if !compact {
-                        Button { onFinish(v, input) } label: { Text(v.ok ? "继续 ⏎" : "知道了 ⏎").frame(minWidth: 110) }
+                        Button { onFinish(v, input) } label: { Text(v.ok ? L10n.tr("question.30bad715", "继续 ⏎") : L10n.tr("question.8c78df40", "知道了 ⏎")).frame(minWidth: 110) }
                             .buttonStyle(ChunkyButtonStyle(color: panelTint))
                             .keyboardShortcut(.defaultAction)
                     }
@@ -601,7 +616,7 @@ struct QuestionView: View {
         LessonPlan.shared.invalidate()
         LessonPlan.shared.rebuildNow()
         skippedAudio = true
-        finishVerdict(Verdict(ok: true, feedback: "已跳过。1 小时内不会再出语音题"))
+        finishVerdict(Verdict(ok: true, feedback: L10n.tr("question.f56e5f40", "已跳过。1 小时内不会再出语音题")))
     }
 }
 
@@ -627,14 +642,18 @@ struct FlowRow: View {
 struct WrapLayout: Layout {
     var spacing: CGFloat = 8
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let w = proposal.width ?? 600
-        var x: CGFloat = 0, y: CGFloat = 0, rowH: CGFloat = 0
+        let w = (proposal.width.flatMap { $0.isFinite ? $0 : nil }) ?? 600
+        var x: CGFloat = 0, y: CGFloat = 0, rowH: CGFloat = 0, maxX: CGFloat = 0
         for s in subviews {
             let sz = fit(s, w)
-            if x + sz.width > w && x > 0 { x = 0; y += rowH + spacing; rowH = 0 }
+            if x + sz.width > w && x > 0 {
+                maxX = max(maxX, x - spacing)
+                x = 0; y += rowH + spacing; rowH = 0
+            }
             x += sz.width + spacing; rowH = max(rowH, sz.height)
         }
-        return CGSize(width: w, height: y + rowH)
+        if x > 0 { maxX = max(maxX, x - spacing) }
+        return CGSize(width: min(w, maxX), height: y + rowH)
     }
     func fit(_ s: LayoutSubview, _ w: CGFloat) -> CGSize {
         let sz = s.sizeThatFits(.unspecified)
@@ -677,15 +696,15 @@ struct SpeakAnswerView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         switch coach.phase {
                         case .recording:
-                            Text("正在听…说完停一下会自动结束").font(.callout.bold()).foregroundStyle(.red)
+                            Text(L10n.tr("question.56819d44", "正在听…说完停一下会自动结束")).font(.callout.bold()).foregroundStyle(.red)
                             Waveform(levels: coach.levels).frame(height: 28)
                         case .scoring:
-                            HStack { ProgressView().controlSize(.small); Text("\(host.name)正在听你的发音…").font(.callout) }
+                            HStack { ProgressView().controlSize(.small); Text(L10n.tr("question.24f6e0bc", "{0}正在听你的发音…", host.name)).font(.callout) }
                         case .failed(let m):
                             Text(m).font(.callout).foregroundStyle(.orange)
                         case .idle:
-                            Text(tries == 0 ? "按下麦克风（空格键），大声读出上面的日语" : "再试一次，或者点「就这样」提交").font(.callout)
-                            Text("系统语音识别判分").font(.caption).foregroundStyle(.secondary)
+                            Text(tries == 0 ? L10n.tr("question.80358d4d", "按下麦克风（空格键），大声读出上面的日语") : L10n.tr("question.2ff2d80a", "再试一次，或者点「就这样」提交")).font(.callout)
+                            Text(L10n.tr("question.b2848a0e", "系统语音识别判分")).font(.caption).foregroundStyle(.secondary)
                         }
                     }
                     Spacer()
@@ -693,34 +712,34 @@ struct SpeakAnswerView: View {
                 if compact {
                     VStack(alignment: .leading, spacing: 10) {
                         WrapLayout(spacing: 12) {
-                            Button { speech.speak(q.prompt, seed: q.prompt) } label: { Label("标准发音", systemImage: "speaker.wave.2.fill") }
-                            Button { speech.speak(q.prompt, seed: q.prompt, slow: true) } label: { Label("慢速", systemImage: "tortoise.fill") }
+                            Button { speech.speak(q.prompt, speaker: host.voiceSpeaker, voice: host.id, seed: q.prompt) } label: { Label(L10n.tr("question.dd037db5", "标准发音"), systemImage: "speaker.wave.2.fill") }
+                            Button { speech.speak(q.prompt, speaker: host.voiceSpeaker, voice: host.id, seed: q.prompt, slow: true) } label: { Label(L10n.tr("question.a4187e69", "慢速"), systemImage: "tortoise.fill") }
                             if coach.hasRecording && coach.phase == .idle && result != nil {
-                                Button { coach.playBack() } label: { Label("听自己的录音", systemImage: "person.wave.2.fill") }
+                                Button { coach.playBack() } label: { Label(L10n.tr("question.3d53ad1e", "听自己的录音"), systemImage: "person.wave.2.fill") }
                             }
                         }
                         HStack(spacing: 16) {
                             if let r = result, !r.passed {
-                                Button("就这样") { submit(r) }
+                                Button(L10n.tr("question.7c379e15", "就这样")) { submit(r) }
                             }
                             Spacer()
-                            Button("现在不方便说话") { coach.cancel(); skip() }
+                            Button(L10n.tr("question.d1790206", "现在不方便说话")) { coach.cancel(); skip() }
                                 .foregroundStyle(.secondary)
                         }
                     }
                     .buttonStyle(.gameLink)
                 } else {
                     HStack(spacing: 14) {
-                        Button { speech.speak(q.prompt, seed: q.prompt) } label: { Label("标准发音", systemImage: "speaker.wave.2.fill") }
-                        Button { speech.speak(q.prompt, seed: q.prompt, slow: true) } label: { Label("慢速", systemImage: "tortoise.fill") }
+                        Button { speech.speak(q.prompt, speaker: host.voiceSpeaker, voice: host.id, seed: q.prompt) } label: { Label(L10n.tr("question.dd037db5", "标准发音"), systemImage: "speaker.wave.2.fill") }
+                        Button { speech.speak(q.prompt, speaker: host.voiceSpeaker, voice: host.id, seed: q.prompt, slow: true) } label: { Label(L10n.tr("question.a4187e69", "慢速"), systemImage: "tortoise.fill") }
                         if coach.hasRecording && coach.phase == .idle && result != nil {
-                            Button { coach.playBack() } label: { Label("听自己的录音", systemImage: "person.wave.2.fill") }
+                            Button { coach.playBack() } label: { Label(L10n.tr("question.3d53ad1e", "听自己的录音"), systemImage: "person.wave.2.fill") }
                         }
                         Spacer()
                         if let r = result, !r.passed {
-                            Button("就这样") { submit(r) }
+                            Button(L10n.tr("question.7c379e15", "就这样")) { submit(r) }
                         }
-                        Button("现在不方便说话") { coach.cancel(); skip() }
+                        Button(L10n.tr("question.d1790206", "现在不方便说话")) { coach.cancel(); skip() }
                             .foregroundStyle(.secondary)
                     }
                     .buttonStyle(.gameLink)
@@ -745,7 +764,7 @@ struct SpeakAnswerView: View {
         .buttonStyle(.gamePlain)
         .disabled(coach.phase == .scoring)
         .keyboardShortcut(.space, modifiers: [])
-        .help(rec ? "结束录音" : "开始说")
+        .help(rec ? L10n.tr("question.70d37514", "结束录音") : L10n.tr("question.e24ca9e4", "开始说"))
     }
 
     func toggle() {
@@ -768,15 +787,15 @@ struct SpeakAnswerView: View {
 
     func submit(_ r: Assessment) {
         let s = Int(r.pron.rounded())
-        done(Verdict(ok: r.passed, score: s, feedback: "你读的：\(r.recognized)"))
+        done(Verdict(ok: r.passed, score: s, feedback: L10n.tr("question.074dfd4d", "你读的：{0}", r.recognized)))
     }
 
     func resultView(_ r: Assessment) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("识别到：\(r.recognized)").font(.custom(Theme.jpFont, size: 18))
+            Text(L10n.tr("question.1465bf33", "识别到：{0}", r.recognized)).font(.custom(Theme.jpFont, size: 18))
             HStack(spacing: 10) {
-                scorePill("综合", r.pron)
-                if !r.passed && !locked { Text("70 分及格，再来一次？").font(.caption.bold()).foregroundStyle(.orange) }
+                scorePill(L10n.tr("question.a1bcc375", "综合"), r.pron)
+                if !r.passed && !locked { Text(L10n.tr("question.c5b24713", "70 分及格，再来一次？")).font(.caption.bold()).foregroundStyle(.orange) }
             }
         }
     }

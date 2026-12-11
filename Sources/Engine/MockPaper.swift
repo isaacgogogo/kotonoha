@@ -78,6 +78,6 @@ enum MockPaper {
         for it in items {
             if case .reading(let p) = it.step { counts[1] += p.questions.count } else { counts[it.section] += 1 }
         }
-        return MockRunner.Exam(items: items, counts: counts, title: "仿真试卷 第\(n)回", paper: n)
+        return MockRunner.Exam(items: items, counts: counts, title: L10n.tr("mockPaper.ff827a3b", "仿真试卷 第{0}回", n), paper: n)
     }
 }

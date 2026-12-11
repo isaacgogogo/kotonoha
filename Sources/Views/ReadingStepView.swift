@@ -43,15 +43,15 @@ struct ReadingStepView: View {
                         Text("⏱ \(Int(Date().timeIntervalSince(startRead)))s").monospacedDigit().foregroundStyle(.secondary)
                     }
                 } else {
-                    Text(String(format: "阅读速度 %.0f 字/分", cpm)).foregroundStyle(cpm >= 400 ? .green : .secondary)
+                    Text(String(format: L10n.tr("readingStep.ba561925", "阅读速度 %.0f 字/分"), cpm)).foregroundStyle(cpm >= 400 ? .green : .secondary)
                 }
             }
             passageView
             if phase == 0 {
                 HStack {
-                    Text("点击句子可查看读音和朗读。读完后点击右侧按钮开始答题。").font(.caption).foregroundStyle(.secondary)
+                    Text(L10n.tr("readingStep.57f4b0a7", "点击句子可查看读音和朗读。读完后点击右侧按钮开始答题。")).font(.caption).foregroundStyle(.secondary)
                     Spacer()
-                    Button("读完了 ⏎") {
+                    Button(L10n.tr("readingStep.974b9601", "读完了 ⏎")) {
                         let secs = max(5, Date().timeIntervalSince(startRead))
                         cpm = Double(JapaneseText.charCount(passage.text)) / secs * 60
                         lookup = nil
@@ -90,11 +90,12 @@ struct ReadingStepView: View {
                     }
                 }
                 if let l = lookup, phase == 0 || awaitingEvidence == false {
+                    let npc = envHost ?? Cast.host(scene: passage.week)
                     Divider().padding(.vertical, 6)
-                    HStack(alignment: .top) {
+                    HStack(alignment: .center) {
                         Text(JapaneseText.reading(of: sentences[l])).font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
                         Spacer()
-                        SpeakButton(text: sentences[l])
+                        SpeakButton(text: sentences[l], speaker: npc.voiceSpeaker, voice: npc.id)
                     }
                 }
             }
@@ -130,9 +131,9 @@ struct ReadingStepView: View {
             if examMode {
                 // 模考：只选不判，选好了进入下一题，可以改选；对错在交卷后统一看
                 HStack {
-                    Text("模考中不显示对错，交卷后统一出成绩").font(.caption).foregroundStyle(.secondary)
+                    Text(L10n.tr("readingStep.30acf6be", "模考中不显示对错，交卷后统一出成绩")).font(.caption).foregroundStyle(.secondary)
                     Spacer()
-                    Button(qi + 1 < passage.questions.count ? "下一题 ⏎" : "完成 ⏎") { advance() }
+                    Button(qi + 1 < passage.questions.count ? L10n.tr("readingStep.88d756e4", "下一题 ⏎") : L10n.tr("readingStep.31e8e669", "完成 ⏎")) { advance() }
                         .buttonStyle(ChunkyButtonStyle(color: examPick == nil ? .gray : Theme.accent))
                         .disabled(examPick == nil)
                         .keyboardShortcut(.defaultAction)
@@ -140,15 +141,15 @@ struct ReadingStepView: View {
             } else if picked == nil {
                 HStack {
                     Spacer()
-                    Button { reveal() } label: { Label("显示答案", systemImage: "eye") }
-                        .buttonStyle(.gameLink).foregroundStyle(.secondary).help("直接看答案，本题记为答错")
+                    Button { reveal() } label: { Label(L10n.tr("question.44060bb0", "显示答案"), systemImage: "eye") }
+                        .buttonStyle(.gameLink).foregroundStyle(.secondary).help(L10n.tr("question.d9958f70", "直接看答案，本题记为答错"))
                 }
             }
             if !examMode, awaitingEvidence {
                 HStack {
-                    Text("🔍 答对了！再在原文中点出作为依据的句子").foregroundStyle(Theme.gold)
+                    Text(L10n.tr("readingStep.c114cc52", "🔍 答对了！再在原文中点出作为依据的句子")).foregroundStyle(Theme.gold)
                     Spacer()
-                    Button("确认依据") {
+                    Button(L10n.tr("readingStep.9f59129c", "确认依据")) {
                         if evidencePick == passage.questions[qi].evidence { evidenceCorrect += 1; SFX.correct() }
                         awaitingEvidence = false
                     }.disabled(evidencePick == nil).buttonStyle(ChunkyButtonStyle(color: evidencePick == nil ? .gray : Theme.gold))
@@ -158,19 +159,19 @@ struct ReadingStepView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         // 对错、角色台词都由同一个 pickedRight 决定，不会互相矛盾
                         let right = p == q.answer
-                        Label(right ? "正解！答对了" : p == -1 ? "已显示答案（记为答错）" : "不正解…正确答案是：\(q.choices[safe: q.answer] ?? "")",
+                        Label(right ? L10n.tr("readingStep.a95d9e06", "正解！答对了") : p == -1 ? L10n.tr("readingStep.9a4007ee", "已显示答案（记为答错）") : L10n.tr("readingStep.4f14fe59", "不正解…正确答案是：{0}", q.choices[safe: q.answer] ?? ""),
                               systemImage: right ? "checkmark.circle.fill" : "xmark.circle.fill")
                             .font(.headline).foregroundStyle(right ? .green : .red)
                         if let l = hostLine {
                             TownieSays(t: envHost ?? Cast.shizuku, expr: right ? .happy : .sad, line: l, size: 48)
                         }
                         if let e = q.evidence, evidencePick != nil {
-                            Text(evidencePick == e ? "✅ 依据找对了！" : "依据句是绿色高亮的那句").font(.callout.bold())
+                            Text(evidencePick == e ? L10n.tr("readingStep.d6d86554", "✅ 依据找对了！") : L10n.tr("readingStep.693706c5", "依据句是绿色高亮的那句")).font(.callout.bold())
                         }
                         Text(q.explain).font(.callout).foregroundStyle(.secondary)
                         HStack {
                             Spacer()
-                            Button(qi + 1 < passage.questions.count ? "下一题 ⏎" : "完成 ⏎") { advance() }
+                            Button(qi + 1 < passage.questions.count ? L10n.tr("readingStep.88d756e4", "下一题 ⏎") : L10n.tr("readingStep.31e8e669", "完成 ⏎")) { advance() }
                                 .buttonStyle(ChunkyButtonStyle(color: Theme.accent)).keyboardShortcut(.defaultAction)
                         }
                     }
@@ -220,12 +221,12 @@ struct ReadingStepView: View {
     func reveal() {
         guard picked == nil else { return }
         picked = -1; hostLine = nil
-        logMistake(passage.questions[qi], "（查看了答案）", revealed: true)
+        logMistake(passage.questions[qi], L10n.tr("question.8b381916", "（查看了答案）"), revealed: true)
     }
 
     func logMistake(_ rq: ReadingQuestion, _ ans: String, revealed: Bool = false) {
         guard !examMode, rq.choices.indices.contains(rq.answer) else { return }
-        let q = Question(kind: .choice, skill: .reading, title: "阅读：\(passage.title)", prompt: rq.q, subPrompt: passage.text,
+        let q = Question(kind: .choice, skill: .reading, title: L10n.tr("readingStep.8e1ee191", "阅读：{0}", passage.title), prompt: rq.q, subPrompt: passage.text,
                          choices: rq.choices, answers: [rq.choices[rq.answer]], explanation: rq.explain)
         UserStore.shared.logMistake(q, answer: ans, revealed: revealed)
     }
@@ -247,15 +248,15 @@ struct ReadingStepView: View {
 
     var summaryView: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("✏️ 用一句话（30 字以内）概括文章主旨（中文或日语）").font(.headline)
-            TextField("这篇文章主要说……", text: $summary, axis: .vertical).lineLimit(2...3).textFieldStyle(GameTextFieldStyle())
+            Text(L10n.tr("readingStep.1a1286df", "✏️ 用一句话（30 字以内）概括文章主旨（中文或日语）")).font(.headline)
+            TextField(L10n.tr("readingStep.2ec9ed10", "这篇文章主要说……"), text: $summary, axis: .vertical).lineLimit(2...3).textFieldStyle(GameTextFieldStyle())
             if !summaryFeedback.isEmpty { Text(summaryFeedback).font(.callout) }
             HStack {
                 Spacer()
                 if summaryFeedback.isEmpty {
-                    Button("提交") { summaryFeedback = "参考主旨：\(passage.summaryHint)" }.buttonStyle(.game).disabled(summary.isEmpty)
+                    Button(L10n.tr("question.09cbc97a", "提交")) { summaryFeedback = L10n.tr("readingStep.94a77b26", "参考主旨：{0}", passage.summaryHint) }.buttonStyle(.game).disabled(summary.isEmpty)
                 } else {
-                    Button("完成 ⏎") { finish() }.buttonStyle(.game).keyboardShortcut(.defaultAction)
+                    Button(L10n.tr("readingStep.31e8e669", "完成 ⏎")) { finish() }.buttonStyle(.game).keyboardShortcut(.defaultAction)
                 }
             }
         }

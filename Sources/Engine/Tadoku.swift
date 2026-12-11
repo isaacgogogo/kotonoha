@@ -66,18 +66,18 @@ final class TadokuShelf: ObservableObject {
 // MARK: - 难度
 
 enum Tadoku {
-    static let levelNames = ["", "N4 入门", "N3 轻松", "N3+ 稍难", "N2 标准", "N2+ 挑战"]
+    static let levelNames = ["", L10n.tr("tadoku.caa9b753", "N4 入门"), "N3 轻松", "N3+ 稍难", "N2 标准", "N2+ 挑战"]
 
     static func levelName(_ l: Double) -> String { levelNames[min(5, max(1, Int(l.rounded())))] }
 
     /// 写给 AI 的难度说明
     static func levelSpec(_ l: Double) -> String {
         switch Int(l.rounded()) {
-        case ...1: return "JLPT N4 水平：只用最基础的词汇和语法，句子短（20 字以内），です・ます体为主"
-        case 2: return "JLPT N3 水平：常用词汇，句子较短，少量 N3 语法，几乎不用 N2 词汇"
-        case 3: return "JLPT N3 到 N2 之间：以 N3 为主，适度加入 N2 词汇和语法"
-        case 4: return "JLPT N2 水平：正常使用 N2 词汇和语法，句子长短自然"
-        default: return "JLPT N2 上限：较多 N2 词汇、书面表达和较长的复句"
+        case ...1: return L10n.tr("tadoku.168b6606", "JLPT N4 水平：只用最基础的词汇和语法，句子短（20 字以内），です・ます体为主")
+        case 2: return L10n.tr("tadoku.13fca5f2", "JLPT N3 水平：常用词汇，句子较短，少量 N3 语法，几乎不用 N2 词汇")
+        case 3: return L10n.tr("tadoku.d283ddaf", "JLPT N3 到 N2 之间：以 N3 为主，适度加入 N2 词汇和语法")
+        case 4: return L10n.tr("tadoku.6d159413", "JLPT N2 水平：正常使用 N2 词汇和语法，句子长短自然")
+        default: return L10n.tr("tadoku.eab7a418", "JLPT N2 上限：较多 N2 词汇、书面表达和较长的复句")
         }
     }
 
@@ -90,8 +90,8 @@ enum Tadoku {
         return arr
     }()
 
-    static let themes = ["推理・法庭", "日常生活", "职场", "校园", "奇幻冒险", "温馨治愈", "旅行美食"]
-    static let lengths: [(label: String, chars: Int)] = [("短 ~600字", 600), ("中 ~1200字", 1200), ("长 ~2000字", 2000)]
+    static let themes = [L10n.tr("tadoku.a058ad11", "推理・法庭"), "日常生活", L10n.tr("tadoku.20dc4e44", "职场"), "校园", "奇幻冒险", "温馨治愈", "旅行美食"]
+    static let lengths: [(label: String, chars: Int)] = [("短 ~600字", 600), ("中 ~1200字", 1200), (L10n.tr("tadoku.62931715", "长 ~2000字"), 2000)]
 
     /// 读后感调整难度：轻松 +0.5，刚好不变，吃力 −1
     static func adjusted(_ l: Double, rating: Int) -> Double {
@@ -132,8 +132,8 @@ extension QuestionFactory {
     @MainActor static func mined(_ m: MinedSentence, mastery: Int) -> Question {
         let ja = minedText(m.ja)
         let ch = JapaneseText.chunks(ja, target: 5)
-        let explain = "\(ja)\(m.zh.isEmpty ? "" : "\n\(m.zh)")\n出处：\(m.source)"
-        let hintZh = m.zh.isEmpty ? "出处：\(m.source)" : m.zh
+        let explain = L10n.tr("tadoku.d61ca0e9", "{0}{1}\n出处：{2}", ja, m.zh.isEmpty ? "" : "\n\(m.zh)", m.source)
+        let hintZh = m.zh.isEmpty ? L10n.tr("tadoku.ee64faed", "出处：{0}", m.source) : m.zh
         var forms = [0, 1, 2]                        // 0 排列 1 填空 2 选词块
         if ch.count < 3 { forms = [1] }
         if mastery >= 1 { forms.removeAll { $0 == 0 } }
@@ -148,13 +148,13 @@ extension QuestionFactory {
         }.joined()
         switch forms.randomElement()! {
         case 3:
-            return Question(kind: .translateZhJa, skill: .translation, itemKey: m.key, title: "摘句 · 汉译日",
-                            prompt: m.zh, subPrompt: "还记得原句吗？出处：\(m.source)",
-                            reference: ja, placeholder: "输入日语原句", xp: 18)
+            return Question(kind: .translateZhJa, skill: .translation, itemKey: m.key, title: L10n.tr("tadoku.e4f87511", "摘句 · 汉译日"),
+                            prompt: m.zh, subPrompt: L10n.tr("tadoku.fc67d58c", "还记得原句吗？出处：{0}", m.source),
+                            reference: ja, placeholder: L10n.tr("tadoku.15e287b5", "输入日语原句"), xp: 18)
         case 1 where !gap.isEmpty && gap != ja:
-            return Question(kind: .input, skill: .reading, itemKey: m.key, title: "摘句 · 填空",
-                            prompt: blanked, subPrompt: hintZh, hint: "提示：\(gap.count) 个字，以「\(gap.prefix(1))」开头",
-                            answers: [gap], explanation: explain, placeholder: "填入空格部分", xp: 14)
+            return Question(kind: .input, skill: .reading, itemKey: m.key, title: L10n.tr("tadoku.ec520c55", "摘句 · 填空"),
+                            prompt: blanked, subPrompt: hintZh, hint: L10n.tr("tadoku.91a143d1", "提示：{0} 个字，以「{1}」开头", gap.count, gap.prefix(1)),
+                            answers: [gap], explanation: explain, placeholder: L10n.tr("questions.88b503fb", "填入空格部分"), xp: 14)
         case 2 where !gap.isEmpty && gap != ja:
             // 干扰项：其他摘句或阅读文章里的词块
             let others = UserStore.shared.state.mined.filter { $0.id != m.id }.flatMap { JapaneseText.chunks(minedText($0.ja), target: 5) }
@@ -162,20 +162,20 @@ extension QuestionFactory {
             let ds = others.map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "、。")) }
                 .filter { !$0.isEmpty && $0 != gap && !ja.contains($0) }.uniqued().shuffled().prefix(3)
             if ds.count == 3 {
-                return Question(kind: .choice, skill: .reading, itemKey: m.key, title: "摘句 · 选词块",
+                return Question(kind: .choice, skill: .reading, itemKey: m.key, title: L10n.tr("tadoku.8836b864", "摘句 · 选词块"),
                                 prompt: blanked, subPrompt: hintZh, choices: ([gap] + ds).shuffled(), answers: [gap],
                                 explanation: explain, xp: 12)
             }
             fallthrough
         default:
             if ch.count >= 3 {
-                return Question(kind: .reorder, skill: .reading, itemKey: m.key, title: "摘句 · 排列",
-                                prompt: m.zh.isEmpty ? "把词块排成原句" : m.zh, subPrompt: "出处：\(m.source)",
+                return Question(kind: .reorder, skill: .reading, itemKey: m.key, title: L10n.tr("tadoku.77b2820a", "摘句 · 排列"),
+                                prompt: m.zh.isEmpty ? L10n.tr("tadoku.39c1ceb7", "把词块排成原句") : m.zh, subPrompt: L10n.tr("tadoku.ee64faed", "出处：{0}", m.source),
                                 answers: [ja], explanation: explain, chunks: ch, xp: 12)
             }
-            return Question(kind: .input, skill: .reading, itemKey: m.key, title: "摘句 · 填空",
+            return Question(kind: .input, skill: .reading, itemKey: m.key, title: L10n.tr("tadoku.ec520c55", "摘句 · 填空"),
                             prompt: blanked, subPrompt: hintZh, answers: [gap], explanation: explain,
-                            placeholder: "填入空格部分", xp: 14)
+                            placeholder: L10n.tr("questions.88b503fb", "填入空格部分"), xp: 14)
         }
     }
 }

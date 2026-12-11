@@ -24,6 +24,29 @@ REGION = os.environ.get("AZURE_REGION", "japaneast")
 CLASS_SPEC = {"F": ("ja-JP-NanamiNeural", None, "0%", "0%"), "M": ("ja-JP-KeitaNeural", None, "0%", "0%"),
               "N": ("ja-JP-AoiNeural", None, "0%", "-4%")}
 
+OPPONENT_SPECS = {
+    "of1": ("ja-JP-NanamiNeural", None, "0%", "0%"),
+    "of2": ("ja-JP-ShioriNeural", None, "0%", "0%"),
+    "of3": ("ja-JP-AoiNeural", None, "0%", "0%"),
+    "of4": ("ja-JP-MayuNeural", None, "0%", "0%"),
+    "of5": ("ja-JP-Nanami:DragonHDLatestNeural", None, "0%", "0%"),
+    "om1": ("ja-JP-KeitaNeural", None, "0%", "0%"),
+    "om2": ("ja-JP-NaokiNeural", None, "0%", "0%"),
+    "om3": ("ja-JP-DaichiNeural", None, "0%", "0%"),
+    "om4": ("ja-JP-Masaru:DragonHDLatestNeural", None, "0%", "0%"),
+}
+
+NARRATOR_SPECS = {
+    "nf1": ("ja-JP-NanamiNeural", None, "0%", "-4%"),
+    "nf2": ("ja-JP-ShioriNeural", None, "0%", "-4%"),
+    "nf3": ("ja-JP-AoiNeural", None, "0%", "-4%"),
+    "nf4": ("ja-JP-MayuNeural", None, "0%", "-4%"),
+    "nf5": ("ja-JP-Nanami:DragonHDLatestNeural", None, "0%", "-4%"),
+    "nm1": ("ja-JP-KeitaNeural", None, "0%", "-4%"),
+    "nm2": ("ja-JP-NaokiNeural", None, "0%", "-4%"),
+    "nm3": ("ja-JP-DaichiNeural", None, "0%", "-4%"),
+    "nm4": ("ja-JP-Masaru:DragonHDLatestNeural", None, "0%", "-4%"),
+}
 
 NPC_SPECS = {
     "shiraishi": ("ja-JP-KeitaNeural", None, "-4%", "-6%"),
@@ -37,9 +60,25 @@ NPC_SPECS = {
     "sakurai":   ("ja-JP-Nanami:DragonHDLatestNeural", None, "-2%", "-2%"),
 }
 
+SCENE_NPC = {
+    1: "kotone",
+    2: "chiyo",
+    3: "shiraishi",
+    4: "haru",
+    5: "gen",
+    6: "sakurai",
+    7: "gonda",
+    8: "minami",
+    9: "shizuku",
+}
+
 
 def npc_specs():
     return dict(NPC_SPECS)
+
+
+def all_specs():
+    return {**CLASS_SPEC, **NPC_SPECS, **OPPONENT_SPECS, **NARRATOR_SPECS}
 
 
 def sha16(s):
@@ -64,6 +103,8 @@ def npc_clean(s):
 
 def speech_jobs():
     jobs = {}
+    extra_lookup = {}
+    ex_patterns = []
 
     def add(cls, text):
         if not text or not text.strip():
@@ -77,26 +118,44 @@ def speech_jobs():
         for row in csv.reader(f, delimiter="\t"):
             if not row or row[0].startswith("#") or len(row) < 8:
                 continue
-            add("F", row[1])
-            add("F", row[6])
+            nid = SCENE_NPC[int(row[4])]
+            word, reading, ex = row[1], row[2], row[6]
+            add(nid, word)
+            add(nid, ex)
+            extra_lookup.setdefault(ex, nid)
+            if word in ex:
+                extra_lookup.setdefault(ex.replace(word, f"【{reading}】"), nid)
+                extra_lookup.setdefault(ex.replace(word, "（　　）"), nid)
+                extra_lookup.setdefault(ex.replace(word, "（　）"), nid)
+            ex_patterns.append((ex, nid))
     for g in json.load(open(os.path.join(CONTENT, "grammar.json"), encoding="utf-8")):
+        nid = SCENE_NPC[g["week"]]
         for ex in g.get("examples", []):
-            add("M", ex["ja"])
+            ja, hit = ex["ja"], ex.get("hit", "")
+            add(nid, ja)
+            extra_lookup.setdefault(ja, nid)
+            if hit and hit in ja:
+                extra_lookup.setdefault(ja.replace(hit, "（　　）"), nid)
+                extra_lookup.setdefault(ja.replace(hit, "（　）"), nid)
+                extra_lookup.setdefault(ja.replace(hit, "＿★＿"), nid)
+            ex_patterns.append((ja, nid))
     for l in json.load(open(os.path.join(CONTENT, "listening.json"), encoding="utf-8")):
         for ln in l["lines"]:
-            sp = ln["speaker"]
-            add(sp if sp in ("M", "N") else "F", ln["text"])
+            sp = ln.get("voice") or (ln["speaker"] if ln["speaker"] in ("M", "N") else "F")
+            add(sp, ln["text"])
     # 阅读文章逐句朗读（和 JapaneseText.splitSentences 一致）
     for p in json.load(open(os.path.join(CONTENT, "reading.json"), encoding="utf-8")):
+        nid = SCENE_NPC[p["week"]]
         cur = ""
         for ch in p["text"]:
             cur += ch
             if ch in "。！？!?\n":
-                add("F", cur.strip()); cur = ""
-        add("F", cur.strip())
+                add(nid, cur.strip()); cur = ""
+        add(nid, cur.strip())
     for k in json.load(open(os.path.join(CONTENT, "kanji.json"), encoding="utf-8")):
+        nid = SCENE_NPC[k["week"]]
         for w in k.get("words", []):
-            add("F", w["word"])
+            add(nid, w["word"])
     # 故事里不是 NPC 的配角（和 SessionView.gender 一致；主角「私」无语音，跳过）
     cast = set(re.findall(r'name: "([^"]+)"', open(os.path.join(ROOT, "Sources", "Engine", "Cast.swift"), encoding="utf-8").read()))
     for ep in json.load(open(os.path.join(CONTENT, "story.json"), encoding="utf-8")):
@@ -110,7 +169,20 @@ def speech_jobs():
     extra = os.path.join(os.path.dirname(os.path.abspath(__file__)), "extra_lines.txt")
     if os.path.exists(extra):
         for line in open(extra, encoding="utf-8"):
-            add("F", line.rstrip("\n"))
+            raw = line.rstrip("\n")
+            if not raw.strip():
+                continue
+            nid = extra_lookup.get(raw)
+            if not nid:
+                parts = [p for p in re.split(r"【[^】]*】|（\s*）|＿★＿|＿＿＿", raw) if len(p) >= 3]
+                if parts:
+                    for ja, cand_nid in ex_patterns:
+                        if all(p in ja for p in parts):
+                            nid = cand_nid
+                            break
+            if not nid:
+                nid = SCENE_NPC[(int(sha16(raw), 16) % 9) + 1]
+            add(nid, raw)
     return jobs
 
 
@@ -279,12 +351,13 @@ def main():
     workers = int(sys.argv[sys.argv.index("--workers") + 1]) if "--workers" in sys.argv else 6
     os.makedirs(OUT, exist_ok=True)
     specs = npc_specs()
+    specs_all = all_specs()
     assert len(specs) >= 8, specs
     work = []
     for k, (nid, text) in npc_jobs().items():
         work.append((k, specs[nid], text))
     for k, (cls, text) in speech_jobs().items():
-        work.append((k, CLASS_SPEC[cls], text))
+        work.append((k, specs_all[cls], text))
     wanted = {w[0] + ".m4a" for w in work}
     removed = 0
     for f in os.listdir(OUT):

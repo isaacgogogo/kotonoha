@@ -89,6 +89,13 @@ struct ReadingPassage: Identifiable, Codable, Hashable {
 struct ListeningLine: Codable, Hashable {
     let speaker: String  // M / F / N(旁白)
     let text: String
+    var voice: String? = nil
+
+    init(speaker: String, text: String, voice: String? = nil) {
+        self.speaker = speaker
+        self.text = text
+        self.voice = voice
+    }
 }
 
 struct ListeningItem: Identifiable, Codable, Hashable {
@@ -330,7 +337,7 @@ final class ContentLibrary {
 
     func area(week: Int) -> TownArea? { areas.first { $0.week == week } ?? areas.last }
     /// 场景短标签，如「🏫 学校」
-    func sceneLabel(_ week: Int) -> String { areas.first { $0.week == week }.map { "\($0.emoji) \($0.name)" } ?? "场景 \(week)" }
+    func sceneLabel(_ week: Int) -> String { areas.first { $0.week == week }.map { "\($0.emoji) \($0.name)" } ?? L10n.tr("content.068afb68", "场景 {0}", week) }
     func stories(week: Int) -> [StoryEpisode] { stories.filter { $0.week == week }.sorted { $0.ep < $1.ep } }
     func story(week: Int, ep: Int) -> StoryEpisode? { stories.first { $0.week == week && $0.ep == ep } }
 
@@ -339,7 +346,7 @@ final class ContentLibrary {
     /// 显示用：任意 key 的标题
     func title(for key: String) -> String {
         if let v = vocabMap[key] { return "\(v.word)（\(v.reading)）" }
-        if let k = kanjiMap[key] { return "汉字「\(k.char)」" }
+        if let k = kanjiMap[key] { return L10n.tr("content.28d73b75", "汉字「{0}」", k.char) }
         if let g = grammarMap[key] { return g.pattern }
         return key
     }
@@ -354,7 +361,8 @@ final class ContentLibrary {
     // MARK: 加载
 
     static func url(_ name: String, _ ext: String) -> URL? {
-        Bundle.main.url(forResource: name, withExtension: ext)
+        L10n.activeBundle.url(forResource: name, withExtension: ext)
+            ?? Bundle.main.url(forResource: name, withExtension: ext)
     }
 
     static func loadJSON<T: Decodable>(_ name: String, _ type: T.Type) -> T where T: RangeReplaceableCollection {

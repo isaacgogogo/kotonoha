@@ -24,8 +24,8 @@ struct TadokuView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     VStack(alignment: .leading, spacing: 4) {
-                        PageTitle(.tadoku, "多読")
-                        Text("读轻松有趣的故事，不查词典、不回读、看不懂就跳过。读得多，速度和语感自然会上来。")
+                        PageTitle(.tadoku, L10n.tr("tadoku.5ca9b59a", "多読"))
+                        Text(L10n.tr("tadoku.bfaff191", "读轻松有趣的故事，不查词典、不回读、看不懂就跳过。读得多，速度和语感自然会上来。"))
                             .foregroundStyle(.secondary)
                             .readableShadow()
                     }
@@ -49,10 +49,10 @@ struct TadokuView: View {
         let recent = firstPasses.suffix(5)
         let avg = recent.isEmpty ? 0 : recent.reduce(0) { $0 + $1.charsPerMinute } / Double(recent.count)
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: Device.isPhone ? 2 : 4), spacing: 12) {
-            tile("累计已读", total >= 10000 ? String(format: "%.1f 万字", Double(total) / 10000) : "\(total) 字")
-            tile("读完篇数", "\(firstPasses.count) 篇")
-            tile("近期速度", avg > 0 ? "\(Int(avg)) 字/分" : "—")
-            tile("当前难度", Tadoku.levelName(store.state.tadokuLevel))
+            tile(L10n.tr("tadoku.8b153962", "累计已读"), total >= 10000 ? String(format: L10n.tr("tadoku.37c6a571", "%.1f 万字"), Double(total) / 10000) : L10n.tr("library.fc414889", "{0} 字", total))
+            tile(L10n.tr("tadoku.085c6ddb", "读完篇数"), "\(firstPasses.count) 篇")
+            tile(L10n.tr("tadoku.29b7d0d5", "近期速度"), avg > 0 ? L10n.tr("tadoku.a5402d9c", "{0} 字/分", Int(avg)) : "—")
+            tile(L10n.tr("tadoku.e3fbfdda", "当前难度"), Tadoku.levelName(store.state.tadokuLevel))
         }
     }
 
@@ -69,15 +69,15 @@ struct TadokuView: View {
     var speedChart: some View {
         CardBox {
             VStack(alignment: .leading, spacing: 8) {
-                Text("阅读速度变化（第一遍）").font(.headline)
+                Text(L10n.tr("tadoku.27b86cda", "阅读速度变化（第一遍）")).font(.headline)
                 Chart(Array(firstPasses.suffix(30).enumerated()), id: \.offset) { i, r in
-                    LineMark(x: .value("篇", i + 1), y: .value("字/分", r.charsPerMinute))
+                    LineMark(x: .value("篇", i + 1), y: .value(L10n.tr("practice.c45030ef", "字/分"), r.charsPerMinute))
                         .foregroundStyle(Theme.accent)
-                    PointMark(x: .value("篇", i + 1), y: .value("字/分", r.charsPerMinute))
+                    PointMark(x: .value("篇", i + 1), y: .value(L10n.tr("practice.c45030ef", "字/分"), r.charsPerMinute))
                         .foregroundStyle(Theme.accent)
                 }
-                .chartXAxisLabel("第几篇")
-                .chartYAxisLabel("字/分")
+                .chartXAxisLabel(L10n.tr("tadoku.092d8395", "第几篇"))
+                .chartYAxisLabel(L10n.tr("practice.c45030ef", "字/分"))
                 .frame(height: 160)
             }
         }
@@ -88,10 +88,10 @@ struct TadokuView: View {
     var generateCard: some View {
         CardBox {
             VStack(alignment: .leading, spacing: 12) {
-                Text("读一篇新故事").font(.headline)
-                Text("已内置 \(Tadoku.builtinStories.count) 篇分段故事（带逐句中文翻译），离线也能直接读。")
+                Text(L10n.tr("tadoku.123909bf", "读一篇新故事")).font(.headline)
+                Text(L10n.tr("tadoku.f9ea6280", "已内置 {0} 篇分段故事（带逐句中文翻译），离线也能直接读。", Tadoku.builtinStories.count))
                     .font(.callout).foregroundStyle(.secondary)
-                Button("随机读一篇精选故事") {
+                Button(L10n.tr("tadoku.f17c2056", "随机读一篇精选故事")) {
                     let pool = Tadoku.builtinStories
                     if !pool.isEmpty {
                         let unread = pool.filter { s in !log.contains { $0.storyID == s.id } }
@@ -112,7 +112,7 @@ struct TadokuView: View {
 
     var bookshelf: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("书架").font(.headline).readableShadow()
+            Text(L10n.tr("tadoku.f7d77d7d", "书架")).font(.headline).readableShadow()
             ForEach(shelf.stories) { s in
                 let rs = log.filter { $0.storyID == s.id }
                 let best = rs.map(\.charsPerMinute).max() ?? 0
@@ -123,17 +123,17 @@ struct TadokuView: View {
                             HStack(spacing: 6) {
                                 Pill(text: s.theme)
                                 Pill(text: Tadoku.levelName(s.level), color: Theme.matcha)
-                                Text("\(s.chars) 字").font(.caption).foregroundStyle(.secondary)
+                                Text(L10n.tr("library.fc414889", "{0} 字", s.chars)).font(.caption).foregroundStyle(.secondary)
                                 if !rs.isEmpty {
-                                    Text("· 读过 \(rs.count) 遍 · 最快 \(Int(best)) 字/分").font(.caption).foregroundStyle(.secondary)
+                                    Text(L10n.tr("tadoku.f54b7195", "· 读过 {0} 遍 · 最快 {1} 字/分", rs.count, Int(best))).font(.caption).foregroundStyle(.secondary)
                                 }
                             }
                         }
                         Spacer()
-                        Button(rs.isEmpty ? "阅读" : "再读一遍") { open = (s, (rs.map(\.pass).max() ?? 0) + 1) }
+                        Button(rs.isEmpty ? L10n.tr("userData.aac0ef6c", "阅读") : L10n.tr("tadoku.c9fd6629", "再读一遍")) { open = (s, (rs.map(\.pass).max() ?? 0) + 1) }
                             .buttonStyle(.gameSecondary)
                         Button(role: .destructive) { shelf.remove(s.id) } label: { Image(systemName: "trash") }
-                            .buttonStyle(.gameLink).help("从书架移除（阅读记录保留）")
+                            .buttonStyle(.gameLink).help(L10n.tr("tadoku.2403285c", "从书架移除（阅读记录保留）"))
                     }
                 }
             }
@@ -142,7 +142,7 @@ struct TadokuView: View {
 
     var builtinShelf: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("内置精选故事（\(Tadoku.builtinStories.count) 篇）").font(.headline).readableShadow()
+            Text(L10n.tr("tadoku.82beea66", "内置精选故事（{0} 篇）", Tadoku.builtinStories.count)).font(.headline).readableShadow()
             ForEach(Tadoku.builtinStories) { s in
                 let rs = log.filter { $0.storyID == s.id }
                 let best = rs.map(\.charsPerMinute).max() ?? 0
@@ -153,14 +153,14 @@ struct TadokuView: View {
                             HStack(spacing: 6) {
                                 Pill(text: s.theme)
                                 Pill(text: Tadoku.levelName(s.level), color: Theme.matcha)
-                                Text("\(s.chars) 字 · \(s.paragraphs.count) 段").font(.caption).foregroundStyle(.secondary)
+                                Text(L10n.tr("tadoku.4292598f", "{0} 字 · {1} 段", s.chars, s.paragraphs.count)).font(.caption).foregroundStyle(.secondary)
                                 if !rs.isEmpty {
-                                    Text("· 读过 \(rs.count) 遍 · 最快 \(Int(best)) 字/分").font(.caption).foregroundStyle(.secondary)
+                                    Text(L10n.tr("tadoku.f54b7195", "· 读过 {0} 遍 · 最快 {1} 字/分", rs.count, Int(best))).font(.caption).foregroundStyle(.secondary)
                                 }
                             }
                         }
                         Spacer()
-                        Button(rs.isEmpty ? "阅读" : "再读一遍") { open = (s, (rs.map(\.pass).max() ?? 0) + 1) }
+                        Button(rs.isEmpty ? L10n.tr("userData.aac0ef6c", "阅读") : L10n.tr("tadoku.c9fd6629", "再读一遍")) { open = (s, (rs.map(\.pass).max() ?? 0) + 1) }
                             .buttonStyle(.gameSecondary)
                     }
                 }
@@ -176,24 +176,24 @@ struct TadokuView: View {
         return CardBox {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Text("⭐️ 我的摘句").font(.headline)
-                    Text("\(mined.count) 句 · 今天到期 \(due) 句").foregroundStyle(.secondary)
+                    Text(L10n.tr("tadoku.c07eb82b", "⭐️ 我的摘句")).font(.headline)
+                    Text(L10n.tr("tadoku.87d176e5", "{0} 句 · 今天到期 {1} 句", mined.count, due)).foregroundStyle(.secondary)
                     Spacer()
                     if !mined.isEmpty {
-                        Button(showMined ? "收起" : "查看全部") { showMined.toggle() }.buttonStyle(.gameLink)
-                        Button("复习摘句") { reviewMined() }.buttonStyle(.game).tint(Theme.gold)
+                        Button(showMined ? L10n.tr("home.5d581564", "收起") : L10n.tr("tadoku.ed2172fd", "查看全部")) { showMined.toggle() }.buttonStyle(.gameLink)
+                        Button(L10n.tr("tadoku.b59900b2", "复习摘句")) { reviewMined() }.buttonStyle(.game).tint(Theme.gold)
                     }
                 }
-                Text(mined.isEmpty ? "阅读时点一下句子，再点「摘句」，就能收藏下来。摘下的句子会加入每日复习。"
-                                   : "摘下的句子会和单词、语法一起出现在每日复习里。")
+                Text(mined.isEmpty ? L10n.tr("tadoku.8ecddb34", "阅读时点一下句子，再点「摘句」，就能收藏下来。摘下的句子会加入每日复习。")
+                                   : L10n.tr("tadoku.01511c68", "摘下的句子会和单词、语法一起出现在每日复习里。"))
                     .font(.callout).foregroundStyle(.secondary)
                 if showMined {
                     ForEach(mined) { m in
-                        HStack(alignment: .top) {
+                        HStack(alignment: .center) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(m.ja).font(.custom(Theme.jpFont, size: 16)).textSelection(.enabled)
                                 if !m.zh.isEmpty { Text(m.zh).font(.callout).foregroundStyle(.secondary) }
-                                Text("出处：\(m.source)").font(.caption2).foregroundStyle(.tertiary)
+                                Text(L10n.tr("tadoku.ee64faed", "出处：{0}", m.source)).font(.caption2).foregroundStyle(.tertiary)
                             }
                             Spacer()
                             SpeakButton(text: m.ja)
@@ -207,7 +207,7 @@ struct TadokuView: View {
     }
 
     func reviewMined() {
-        router.start(.practice("摘句复习"), "摘句复习") {
+        router.start(.practice(L10n.tr("tadoku.23ecf105", "摘句复习")), L10n.tr("tadoku.23ecf105", "摘句复习")) {
             let st = UserStore.shared.state
             let due = st.mined.filter { (st.cards[$0.key]?.due ?? .distantFuture) <= Date() }
             let rest = st.mined.filter { m in !due.contains(m) }.shuffled()
@@ -226,7 +226,7 @@ extension Tadoku {
             let all = paras[0]
             paras = stride(from: 0, to: all.count, by: 3).map { Array(all[$0..<min($0 + 3, all.count)]) }
         }
-        return TadokuStory(id: "rd-\(p.id)", title: p.title, theme: "内置文章", level: 4, paragraphs: paras)
+        return TadokuStory(id: "rd-\(p.id)", title: p.title, theme: L10n.tr("tadoku.1ef929be", "内置文章"), level: 4, paragraphs: paras)
     }
 
     @MainActor
@@ -296,11 +296,11 @@ struct TadokuReaderView: View {
 
     var topBar: some View {
         HStack(spacing: 10) {
-            Button { speech.stop(); close(nil) } label: { Label("书架", systemImage: "chevron.left") }
+            Button { speech.stop(); close(nil) } label: { Label(L10n.tr("tadoku.f7d77d7d", "书架"), systemImage: "chevron.left") }
                 .buttonStyle(.gameLink)
             Text(story.title).font(.custom(Theme.jpFont, size: 18).bold()).lineLimit(1)
             Pill(text: Tadoku.levelName(story.level), color: Theme.matcha)
-            if pass > 1 { Pill(text: "第 \(pass) 遍", color: Theme.gold) }
+            if pass > 1 { Pill(text: L10n.tr("tadoku.a144d279", "第 {0} 遍", pass), color: Theme.gold) }
             Spacer()
             if !finished {
                 if showTimer {
@@ -309,7 +309,7 @@ struct TadokuReaderView: View {
                     }
                 }
                 Button { showTimer.toggle() } label: { Image(systemName: showTimer ? "timer" : "timer.circle") }
-                    .buttonStyle(.gameLink).help(showTimer ? "隐藏计时（仍会记录用时）" : "显示计时")
+                    .buttonStyle(.gameLink).help(showTimer ? L10n.tr("tadoku.cb04c082", "隐藏计时（仍会记录用时）") : L10n.tr("tadoku.7d217174", "显示计时"))
                 Button { fontSize = max(15, fontSize - 2) } label: { Image(systemName: "textformat.size.smaller") }.buttonStyle(.gameLink)
                 Button { fontSize = min(34, fontSize + 2) } label: { Image(systemName: "textformat.size.larger") }.buttonStyle(.gameLink)
             }
@@ -369,7 +369,7 @@ struct TadokuReaderView: View {
     }
 
     @ViewBuilder var bottomBar: some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .center, spacing: 12) {
             if let i = selected, let s = sentences[safe: i] {
                 VStack(alignment: .leading, spacing: 4) {
                     if showReading.contains(i) {
@@ -379,24 +379,24 @@ struct TadokuReaderView: View {
                         Text(s.zh).font(.callout).textSelection(.enabled)
                     }
                     if !showReading.contains(i) && !showZh.contains(i) {
-                        Text("尽量靠上下文猜，实在卡住再看提示").font(.caption).foregroundStyle(.tertiary)
+                        Text(L10n.tr("tadoku.50abd00d", "尽量靠上下文猜，实在卡住再看提示")).font(.caption).foregroundStyle(.tertiary)
                     }
                 }
                 Spacer()
-                Button("读音") { showReading.insert(i) }.disabled(showReading.contains(i))
-                Button("翻译") { showZh.insert(i) }.disabled(s.zh.isEmpty || showZh.contains(i))
+                Button(L10n.tr("studyLoad.8cf7de9b", "读音")) { showReading.insert(i) }.disabled(showReading.contains(i))
+                Button(L10n.tr("tadoku.23141370", "翻译")) { showZh.insert(i) }.disabled(s.zh.isEmpty || showZh.contains(i))
                 SpeakButton(text: s.ja)
                 let mined = Tadoku.isMined(s.ja)
                 Button {
                     if mined, let m = store.state.mined.first(where: { $0.ja == s.ja }) { Tadoku.unmine(m) }
                     else { Tadoku.mine(s, source: story.title) }
-                } label: { Label(mined ? "已摘" : "摘句", systemImage: mined ? "star.fill" : "star") }
+                } label: { Label(mined ? L10n.tr("tadoku.c22110ba", "已摘") : L10n.tr("userData.010862b2", "摘句"), systemImage: mined ? "star.fill" : "star") }
                     .tint(Theme.gold)
             } else {
-                Text("点一下句子可以朗读、摘句，或查看读音和翻译。").font(.callout).foregroundStyle(.secondary)
+                Text(L10n.tr("tadoku.b647961c", "点一下句子可以朗读、摘句，或查看读音和翻译。")).font(.callout).foregroundStyle(.secondary)
                 Spacer()
             }
-            Button("读完了") { finish() }
+            Button(L10n.tr("tadoku.7f3cdff9", "读完了")) { finish() }
                 .buttonStyle(.game).tint(Theme.accent)
         }
         .padding(.horizontal, 20).padding(.vertical, 12)
@@ -437,32 +437,32 @@ struct TadokuReaderView: View {
     var finishView: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text(pass == 1 ? "🎉 读完了！" : "🎉 第 \(pass) 遍读完了！").font(.largeTitle.weight(.heavy)).readableShadow()
+                Text(pass == 1 ? L10n.tr("tadoku.9ee13097", "🎉 读完了！") : L10n.tr("tadoku.269e2c76", "🎉 第 {0} 遍读完了！", pass)).font(.largeTitle.weight(.heavy)).readableShadow()
                 HStack(spacing: 12) {
-                    stat("字数", "\(story.chars) 字")
-                    stat("用时", timeText(seconds))
-                    stat("速度", "\(Int(cpm)) 字/分")
-                    stat("查看提示", "\(lookups) 句")
+                    stat(L10n.tr("tadoku.10f48e5a", "字数"), L10n.tr("library.fc414889", "{0} 字", story.chars))
+                    stat(L10n.tr("result.e4b6477e", "用时"), timeText(seconds))
+                    stat(L10n.tr("tadoku.f2fdffbb", "速度"), L10n.tr("tadoku.a5402d9c", "{0} 字/分", Int(cpm)))
+                    stat(L10n.tr("tadoku.e1402801", "查看提示"), "\(lookups) 句")
                 }
                 if let prev = previous, prev.charsPerMinute > 0 {
                     let d = (cpm - prev.charsPerMinute) / prev.charsPerMinute * 100
-                    Text(d >= 0 ? String(format: "比上一遍快了 %.0f%%（%d → %d 字/分）", d, Int(prev.charsPerMinute), Int(cpm))
-                                : String(format: "比上一遍慢了 %.0f%%，没关系，重读时细看也是收获", -d))
+                    Text(d >= 0 ? String(format: L10n.tr("tadoku.413fdd33", "比上一遍快了 %.0f%%（%d → %d 字/分）"), d, Int(prev.charsPerMinute), Int(cpm))
+                                : String(format: L10n.tr("tadoku.11fa7726", "比上一遍慢了 %.0f%%，没关系，重读时细看也是收获"), -d))
                         .font(.headline).foregroundStyle(d >= 0 ? Theme.matcha : .secondary).readableShadow()
                 }
                 if pass == 1 {
                     CardBox {
                         VStack(alignment: .leading, spacing: 10) {
-                            Text("这篇读起来感觉怎么样？").font(.headline)
+                            Text(L10n.tr("tadoku.ab526b34", "这篇读起来感觉怎么样？")).font(.headline)
                             HStack(spacing: 10) {
-                                rateButton(0, "😌 轻松")
-                                rateButton(1, "🙂 刚好")
-                                rateButton(2, "😵 吃力")
+                                rateButton(0, L10n.tr("tadoku.e8ee4598", "😌 轻松"))
+                                rateButton(1, L10n.tr("tadoku.3f6da91d", "🙂 刚好"))
+                                rateButton(2, L10n.tr("tadoku.c2ed8342", "😵 吃力"))
                             }
                             if rated != nil {
-                                Text("下一篇难度：\(Tadoku.levelName(store.state.tadokuLevel))").font(.callout).foregroundStyle(.secondary)
+                                Text(L10n.tr("tadoku.a64b8d81", "下一篇难度：{0}", Tadoku.levelName(store.state.tadokuLevel))).font(.callout).foregroundStyle(.secondary)
                             } else {
-                                Text("会根据你的感受调整下一篇的难度。").font(.caption).foregroundStyle(.secondary)
+                                Text(L10n.tr("tadoku.08c41ddc", "会根据你的感受调整下一篇的难度。")).font(.caption).foregroundStyle(.secondary)
                             }
                         }
                     }
@@ -471,7 +471,7 @@ struct TadokuReaderView: View {
                 if !mined.isEmpty {
                     CardBox {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("⭐️ 本篇摘句 \(mined.count) 句，明天开始出现在复习里").font(.headline)
+                            Text(L10n.tr("tadoku.6a5a062f", "⭐️ 本篇摘句 {0} 句，明天开始出现在复习里", mined.count)).font(.headline)
                             ForEach(mined) { m in
                                 Text(m.ja).font(.custom(Theme.jpFont, size: 15))
                             }
@@ -479,10 +479,10 @@ struct TadokuReaderView: View {
                     }
                 }
                 HStack {
-                    Button("再读一遍") { close(pass + 1) }.buttonStyle(.gameSecondary)
-                    Button("回到书架") { close(nil) }.buttonStyle(.game).tint(Theme.accent)
+                    Button(L10n.tr("tadoku.c9fd6629", "再读一遍")) { close(pass + 1) }.buttonStyle(.gameSecondary)
+                    Button(L10n.tr("tadoku.da5dcfec", "回到书架")) { close(nil) }.buttonStyle(.game).tint(Theme.accent)
                         .disabled(pass == 1 && rated == nil)
-                    if pass == 1 && rated == nil { Text("先选一下感受").font(.caption).foregroundStyle(.secondary).readableShadow() }
+                    if pass == 1 && rated == nil { Text(L10n.tr("tadoku.b9a254b6", "先选一下感受")).font(.caption).foregroundStyle(.secondary).readableShadow() }
                 }
             }
             .padding(28)

@@ -54,34 +54,61 @@ private struct AnimatedTownieCanvas: View {
     @State private var reactTask: Task<Void, Never>?
     @ObservedObject private var voice = TownieVoice.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.lowPowerAppearance) private var lowPowerAppearance
     @Environment(\.scenePhase) private var scenePhase
+    #if os(macOS)
+    @Environment(\.controlActiveState) private var controlActiveState
+    #endif
 
     private var isTalking: Bool { voice.speakingID == t.id }
-    /// 说话或刚切表情时用 28 FPS 保持口型和跳跃丝滑；平时待机呼吸/眨眼/小动作降到 12 FPS（小胸像 8 FPS），兼顾灵动与省电
-    private var frameInterval: TimeInterval {
-        if isTalking || reacting { return 1.0 / 28 }
-        return isFull ? 1.0 / 12 : 1.0 / 8
+    private var isWindowActive: Bool {
+        #if os(macOS)
+        return scenePhase == .active && controlActiveState != .inactive
+        #else
+        return scenePhase == .active
+        #endif
+    }
+    private var isPowerSaving: Bool {
+        reduceMotion || lowPowerAppearance || ProcessInfo.processInfo.isLowPowerModeEnabled
+    }
+    /// 分级帧率：平时 10 FPS 保持呼吸/眨眼/微动（比 60 FPS 省电 80%+），说话或反应期升到 24 FPS；
+    /// 窗口失活、系统低电量或开启「省电外观」时降为 0 FPS 静态绘制
+    private var frameInterval: TimeInterval? {
+        guard isWindowActive else { return nil }
+        if isTalking || reacting { return 1.0 / 24 }
+        return isPowerSaving ? nil : (1.0 / 10)
     }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: frameInterval, paused: reduceMotion || scenePhase != .active)) { tl in
-            let pose = Pose(t: tl.date.timeIntervalSince(start), r: tl.date.timeIntervalSince(reactAt),
-                            talking: isTalking, seed: Pose.seed(t.id))
-            Canvas { ctx, sz in
-                TownieAvatarDraw.paint(ctx: &ctx, sz: sz, t: t, expr: expr, pose: pose, isFull: isFull)
+        Group {
+            if let interval = frameInterval {
+                TimelineView(.animation(minimumInterval: interval)) { tl in
+                    let pose = Pose(t: tl.date.timeIntervalSince(start), r: tl.date.timeIntervalSince(reactAt),
+                                    talking: isTalking, seed: Pose.seed(t.id))
+                    Canvas { ctx, sz in
+                        TownieAvatarDraw.paint(ctx: &ctx, sz: sz, t: t, expr: expr, pose: pose, isFull: isFull)
+                    }
+                }
+            } else {
+                StaticTownieCanvas(t: t, expr: expr, isFull: isFull)
             }
         }
-        .onAppear { triggerReact() }
-        .onChange(of: expr) { _, _ in triggerReact() }
-        .onDisappear { reactTask?.cancel() }
+        .onAppear {
+            if expr != .neutral { triggerReact(duration: 1.6) }
+        }
+        .onChange(of: expr) { _, _ in triggerReact(duration: 1.8) }
+        .onDisappear {
+            reactTask?.cancel()
+            reacting = false
+        }
     }
 
-    private func triggerReact() {
+    private func triggerReact(duration: Double) {
         reactAt = Date()
         reacting = true
         reactTask?.cancel()
         reactTask = Task {
-            try? await Task.sleep(nanoseconds: 2_200_000_000)
+            try? await Task.sleep(nanoseconds: UInt64(duration * 1_000_000_000))
             guard !Task.isCancelled else { return }
             reacting = false
         }
@@ -974,17 +1001,17 @@ struct TownieSays: View {
             .transition(.scale(scale: 0.85, anchor: tail == .leading ? .leading : tail == .top ? .top : .bottom).combined(with: .opacity))
             .contentShape(Rectangle())
             .onTapGesture { TownieVoice.shared.say(t, line) }
-            .help("点一下听\(t.name)说")
+            .help(L10n.tr("townieAvatar.3d6f0ecb", "点一下听{0}说", t.name))
         }
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: line)
     }
 }
 
-/// 漫画式对话气泡：圆角框 + 弯弯的尖角，尖角指向说话的人
+/// 漫画式对话气泡：圆角框 + 平滑尖角，尖角指向说话的人
 struct BubbleShape: Shape {
     var tail: Edge = .leading
     var at: CGFloat = 0.5
-    var size: CGFloat = 14
+    var size: CGFloat = 10
 
     func path(in r: CGRect) -> Path {
         var box = r
@@ -994,35 +1021,34 @@ struct BubbleShape: Shape {
         case .top: box.origin.y += size; box.size.height -= size
         case .bottom: box.size.height -= size
         }
-        let body = Path(roundedRect: box, cornerRadius: min(18, box.height / 2.2), style: .continuous)
+        let body = Path(roundedRect: box, cornerRadius: min(16, box.height / 2.2), style: .continuous)
         let horizontal = tail == .leading || tail == .trailing
         let len = horizontal ? box.height : box.width
         var pos = at > 1 ? at : len * at
-        pos = min(max(pos, 20), len - 20)
-        let half = min(9, len / 4)
+        pos = min(max(pos, 18), len - 18)
+        let half = min(7.5, len / 4)
         var t = Path()
-        // 尖角：底边埋进框里，两条略弯的边收成一个尖，尖端稍微往下偏，像漫画里那样
         switch tail {
         case .leading:
             let y = box.minY + pos
-            t.move(to: CGPoint(x: box.minX + 10, y: y - half))
-            t.addQuadCurve(to: CGPoint(x: r.minX, y: y + half * 0.9), control: CGPoint(x: box.minX - size * 0.3, y: y - half * 0.2))
-            t.addQuadCurve(to: CGPoint(x: box.minX + 10, y: y + half), control: CGPoint(x: box.minX - size * 0.1, y: y + half * 0.9))
+            t.move(to: CGPoint(x: box.minX + 6, y: y - half))
+            t.addQuadCurve(to: CGPoint(x: r.minX + 1.5, y: y + 1), control: CGPoint(x: box.minX - size * 0.25, y: y - half * 0.35))
+            t.addQuadCurve(to: CGPoint(x: box.minX + 6, y: y + half), control: CGPoint(x: box.minX - size * 0.2, y: y + half * 0.55))
         case .trailing:
             let y = box.minY + pos
-            t.move(to: CGPoint(x: box.maxX - 10, y: y - half))
-            t.addQuadCurve(to: CGPoint(x: r.maxX, y: y + half * 0.9), control: CGPoint(x: box.maxX + size * 0.3, y: y - half * 0.2))
-            t.addQuadCurve(to: CGPoint(x: box.maxX - 10, y: y + half), control: CGPoint(x: box.maxX + size * 0.1, y: y + half * 0.9))
+            t.move(to: CGPoint(x: box.maxX - 6, y: y - half))
+            t.addQuadCurve(to: CGPoint(x: r.maxX - 1.5, y: y + 1), control: CGPoint(x: box.maxX + size * 0.25, y: y - half * 0.35))
+            t.addQuadCurve(to: CGPoint(x: box.maxX - 6, y: y + half), control: CGPoint(x: box.maxX + size * 0.2, y: y + half * 0.55))
         case .top:
             let x = box.minX + pos
-            t.move(to: CGPoint(x: x - half, y: box.minY + 10))
-            t.addQuadCurve(to: CGPoint(x: x - half * 0.9, y: r.minY), control: CGPoint(x: x - half * 0.2, y: box.minY - size * 0.3))
-            t.addQuadCurve(to: CGPoint(x: x + half, y: box.minY + 10), control: CGPoint(x: x - half * 0.2, y: box.minY - size * 0.1))
+            t.move(to: CGPoint(x: x - half, y: box.minY + 6))
+            t.addQuadCurve(to: CGPoint(x: x - 1, y: r.minY + 1.5), control: CGPoint(x: x - half * 0.35, y: box.minY - size * 0.25))
+            t.addQuadCurve(to: CGPoint(x: x + half, y: box.minY + 6), control: CGPoint(x: x + half * 0.55, y: box.minY - size * 0.2))
         case .bottom:
             let x = box.minX + pos
-            t.move(to: CGPoint(x: x - half, y: box.maxY - 10))
-            t.addQuadCurve(to: CGPoint(x: x - half * 0.9, y: r.maxY), control: CGPoint(x: x - half * 0.2, y: box.maxY + size * 0.3))
-            t.addQuadCurve(to: CGPoint(x: x + half, y: box.maxY - 10), control: CGPoint(x: x - half * 0.2, y: box.maxY + size * 0.1))
+            t.move(to: CGPoint(x: x - half, y: box.maxY - 6))
+            t.addQuadCurve(to: CGPoint(x: x - 1, y: r.maxY - 1.5), control: CGPoint(x: x - half * 0.35, y: box.maxY + size * 0.25))
+            t.addQuadCurve(to: CGPoint(x: x + half, y: box.maxY - 6), control: CGPoint(x: x + half * 0.55, y: box.maxY + size * 0.2))
         }
         t.closeSubpath()
         return body.union(t)
@@ -1030,7 +1056,7 @@ struct BubbleShape: Shape {
 }
 
 extension View {
-    /// 套上漫画气泡：白底、粗黑描边、错位的硬阴影
+    /// 套上漫画气泡：柔和阴影 + 细描边
     func comicBubble(tail: Edge = .leading, at: CGFloat = 0.5, fill: Color = GameColors.panel) -> some View {
         let shape = BubbleShape(tail: tail, at: at)
         return self
@@ -1038,12 +1064,11 @@ extension View {
             .padding(tail == .leading ? .leading : tail == .trailing ? .trailing : tail == .top ? .top : .bottom, shape.size)
             .background {
                 ZStack {
-                    shape.fill(GameColors.ink.opacity(0.9)).offset(x: 3, y: 3)
                     shape.fill(fill)
-                    shape.stroke(GameColors.ink, style: StrokeStyle(lineWidth: 2.5, lineJoin: .round))
+                        .shadow(color: .black.opacity(0.22), radius: 5, y: 2)
+                    shape.stroke(GameColors.ink.opacity(0.75), style: StrokeStyle(lineWidth: 1.8, lineJoin: .round))
                 }
             }
-            .padding(.trailing, 3).padding(.bottom, 3)
     }
 }
 
@@ -1053,25 +1078,35 @@ enum SpeechAudit {
     @MainActor static func runIfRequested() {
         guard CommandLine.arguments.contains("-auditSpeech") else { return }
         let lib = ContentLibrary.shared
-        var texts = Set<String>()
-        func add(_ t: String) { if QuestionView.speakable(t) { texts.insert(t) } }
+        var items: [String: ListeningLine] = [:]
+        func add(_ t: String, _ npc: Townie) {
+            guard QuestionView.speakable(t) else { return }
+            let k = "\(npc.id)|\(t)"
+            if items[k] == nil { items[k] = ListeningLine(speaker: npc.voiceSpeaker, text: t, voice: npc.id) }
+        }
         let keys = lib.vocab.map(\.key) + lib.grammar.map(\.key) + lib.kanji.map(\.key)
         for k in keys {
             for _ in 0..<8 {
                 guard let q = Planner.question(for: k) else { continue }
+                let npc = Cast.host(for: q)
                 // 和 QuestionView 一致：只有会显示朗读按钮的题干才算
-                let zh = [.match, .translateZhJa].contains(q.kind) || (q.kind == .reorder && q.title != "假名拼词")
-                    || ["说日语", "选出对应的日语", "选出日语句子", "例句重组", "部件拼字"].contains(q.title) || JapaneseText.looksChinese(q.prompt)
-                let reveals = q.title.hasPrefix("問題1") || ["假名拼词","读音输入", "汉字词读音", "读音判断", "选出对应的日语", "汉字书写", "形近字找茬"].contains(q.title)
-                if !zh && !reveals { add(q.prompt) }
-                if q.kind == .match { q.pairs.forEach { add($0.left) } }
-                if q.kind == .speak { add(q.prompt) }
+                let zh = [.match, .translateZhJa].contains(q.kind) || (q.kind == .reorder && q.title != L10n.tr("moreQuestions.31b10efc", "假名拼词"))
+                    || [L10n.tr("questions.b62a88ac", "说日语"), L10n.tr("questions.910ad1af", "选出对应的日语"), L10n.tr("moreQuestions.ae1e64a3", "选出日语句子"), L10n.tr("moreQuestions.06d2e548", "例句重组"), L10n.tr("moreQuestions.f56febe0", "部件拼字")].contains(q.title) || JapaneseText.looksChinese(q.prompt)
+                let reveals = q.title.hasPrefix("問題1") || [L10n.tr("moreQuestions.31b10efc", "假名拼词"),L10n.tr("questions.03a1876b", "读音输入"), L10n.tr("questions.8ceb2290", "汉字词读音"), L10n.tr("questions.38dddcde", "读音判断"), L10n.tr("questions.910ad1af", "选出对应的日语"), L10n.tr("questions.cc0229e2", "汉字书写"), L10n.tr("questions.c838d10b", "形近字找茬")].contains(q.title)
+                if !zh && !reveals { add(q.prompt, npc) }
+                if q.kind == .match { q.pairs.forEach { add($0.left, npc) } }
+                if q.kind == .speak { add(q.prompt, npc) }
             }
         }
-        for l in lib.listening { for x in l.lines { texts.insert(x.text) } }
+        for l in lib.listening {
+            for x in l.lines {
+                let k = "\(x.voice ?? x.speaker)|\(x.text)"
+                if items[k] == nil { items[k] = x }
+            }
+        }
         var miss: [String] = []
-        for t in texts where SpeechService.bundledURL(ListeningLine(speaker: "F", text: t)) == nil { miss.append(t) }
-        print("SPEECH_AUDIT total=\(texts.count) missing=\(miss.count)")
+        for (_, line) in items where SpeechService.bundledURL(line) == nil { miss.append(line.text) }
+        print("SPEECH_AUDIT total=\(items.count) missing=\(miss.count)")
         for m in miss { print("MISS " + m) }
         // -auditSpeech <文件>：把缺的句子写进文件，交给 Tools/voices/build_voices.py 补录
         if let i = CommandLine.arguments.firstIndex(of: "-auditSpeech"), i + 1 < CommandLine.arguments.count, !CommandLine.arguments[i + 1].hasPrefix("-") {

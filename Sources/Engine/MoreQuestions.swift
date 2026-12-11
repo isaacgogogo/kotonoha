@@ -13,22 +13,22 @@ enum ExtraType: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .sentenceMeaning: return "例句理解"
-        case .jaSentenceChoice: return "选出日语句子"
-        case .kanaSpell: return "假名拼词"
-        case .trueFalseWord: return "○×快判"
-        case .listenWord: return "听音选词"
-        case .listenSentence: return "听句选义"
+        case .sentenceMeaning: return L10n.tr("moreQuestions.dcdaec6d", "例句理解")
+        case .jaSentenceChoice: return L10n.tr("moreQuestions.ae1e64a3", "选出日语句子")
+        case .kanaSpell: return L10n.tr("moreQuestions.31b10efc", "假名拼词")
+        case .trueFalseWord: return L10n.tr("moreQuestions.7c13d7bc", "○×快判")
+        case .listenWord: return L10n.tr("moreQuestions.2a9cd92a", "听音选词")
+        case .listenSentence: return L10n.tr("moreQuestions.94ba5f71", "听句选义")
         case .okurigana: return "送り仮名"
-        case .exampleReorder: return "例句重组"
-        case .wordFromDefinition: return "看解释猜词"
-        case .partsToKanji: return "部件拼字"
-        case .onReading: return "音读选择"
-        case .kanjiBlank: return "汉字填空"
-        case .grammarSentenceMeaning: return "语法例句理解"
-        case .trueFalseGrammar: return "语法○×快判"
-        case .listenGrammar: return "听句辨语法"
-        case .keigoChoice: return "敬语选择"
+        case .exampleReorder: return L10n.tr("moreQuestions.06d2e548", "例句重组")
+        case .wordFromDefinition: return L10n.tr("moreQuestions.c23a6c85", "看解释猜词")
+        case .partsToKanji: return L10n.tr("moreQuestions.f56febe0", "部件拼字")
+        case .onReading: return L10n.tr("moreQuestions.fbeb2462", "音读选择")
+        case .kanjiBlank: return L10n.tr("moreQuestions.5bf55115", "汉字填空")
+        case .grammarSentenceMeaning: return L10n.tr("moreQuestions.ef1354c1", "语法例句理解")
+        case .trueFalseGrammar: return L10n.tr("moreQuestions.d41d14a5", "语法○×快判")
+        case .listenGrammar: return L10n.tr("moreQuestions.c2fea68c", "听句辨语法")
+        case .keigoChoice: return L10n.tr("moreQuestions.7f9e4047", "敬语选择")
         }
     }
 
@@ -55,22 +55,22 @@ enum ExtraType: String, CaseIterable, Identifiable {
 
     var detail: String {
         switch self {
-        case .sentenceMeaning: return "读日语例句，选出正确的中文意思"
-        case .jaSentenceChoice: return "看中文，选出对应的日语句子"
-        case .kanaSpell: return "把打乱的假名拼成单词的读音"
-        case .trueFalseWord: return "词和意思配得对吗？快速判断"
-        case .listenWord: return "听发音，从相似的词里选出听到的那个"
-        case .listenSentence: return "听一句话，选出它的意思"
-        case .okurigana: return "选出送假名写对的那一个"
-        case .exampleReorder: return "把词汇例句的词块排成正确顺序"
-        case .wordFromDefinition: return "看日语例句和中文提示，写出空格里的词"
-        case .partsToKanji: return "根据部件和意思，选出对应的汉字"
-        case .onReading: return "选出这个汉字的音读"
-        case .kanjiBlank: return "词里缺了一个汉字，把它补上"
-        case .grammarSentenceMeaning: return "读语法例句，选出正确的中文意思"
-        case .trueFalseGrammar: return "语法和意思配得对吗？"
-        case .listenGrammar: return "听一句话，选出句中用到的语法"
-        case .keigoChoice: return "选出正确的尊敬语/谦让语"
+        case .sentenceMeaning: return L10n.tr("moreQuestions.922df43e", "读日语例句，选出正确的中文意思")
+        case .jaSentenceChoice: return L10n.tr("moreQuestions.0711b792", "看中文，选出对应的日语句子")
+        case .kanaSpell: return L10n.tr("moreQuestions.d762085b", "把打乱的假名拼成单词的读音")
+        case .trueFalseWord: return L10n.tr("moreQuestions.f2702d64", "词和意思配得对吗？快速判断")
+        case .listenWord: return L10n.tr("moreQuestions.0d5e3be1", "听发音，从相似的词里选出听到的那个")
+        case .listenSentence: return L10n.tr("moreQuestions.1900ee01", "听一句话，选出它的意思")
+        case .okurigana: return L10n.tr("moreQuestions.fa941ce8", "选出送假名写对的那一个")
+        case .exampleReorder: return L10n.tr("moreQuestions.ede5b63a", "把词汇例句的词块排成正确顺序")
+        case .wordFromDefinition: return L10n.tr("moreQuestions.d84f03ed", "看日语例句和中文提示，写出空格里的词")
+        case .partsToKanji: return L10n.tr("moreQuestions.10e871f1", "根据部件和意思，选出对应的汉字")
+        case .onReading: return L10n.tr("moreQuestions.97930466", "选出这个汉字的音读")
+        case .kanjiBlank: return L10n.tr("moreQuestions.09f9a8f5", "词里缺了一个汉字，把它补上")
+        case .grammarSentenceMeaning: return L10n.tr("moreQuestions.c9e6b040", "读语法例句，选出正确的中文意思")
+        case .trueFalseGrammar: return L10n.tr("moreQuestions.8013c6c4", "语法和意思配得对吗？")
+        case .listenGrammar: return L10n.tr("moreQuestions.dab5b0b2", "听一句话，选出句中用到的语法")
+        case .keigoChoice: return L10n.tr("moreQuestions.88ba30cd", "选出正确的尊敬语/谦让语")
         }
     }
 
@@ -80,7 +80,7 @@ enum ExtraType: String, CaseIterable, Identifiable {
 }
 
 extension QuestionFactory {
-    static let tfChoices = ["○ 正确", "× 错误"]
+    static let tfChoices = [L10n.tr("moreQuestions.52943014", "○ 正确"), L10n.tr("moreQuestions.d4eb265c", "× 错误")]
 
     // MARK: 词汇
 
@@ -96,7 +96,7 @@ extension QuestionFactory {
         guard !v.exJa.isEmpty, !v.exZh.isEmpty else { return nil }
         let ds = peers(v, 3) { !$0.exZh.isEmpty }.map(\.exZh)
         return Question(kind: .choice, skill: .vocab, itemKey: v.key, title: ExtraType.sentenceMeaning.title,
-                        prompt: v.exJa, subPrompt: "这句话是什么意思？",
+                        prompt: v.exJa, subPrompt: L10n.tr("moreQuestions.ccf388c1", "这句话是什么意思？"),
                         choices: ([v.exZh] + ds).shuffled(), answers: [v.exZh],
                         explanation: "\(v.exJa)\n\(v.exZh)\n\(v.word)［\(v.reading)］\(v.meaning)")
     }
@@ -105,7 +105,7 @@ extension QuestionFactory {
         guard !v.exJa.isEmpty, !v.exZh.isEmpty else { return nil }
         let ds = peers(v, 3) { !$0.exJa.isEmpty }.map(\.exJa)
         return Question(kind: .choice, skill: .vocab, itemKey: v.key, title: ExtraType.jaSentenceChoice.title,
-                        prompt: v.exZh, subPrompt: "选出意思相同的日语句子",
+                        prompt: v.exZh, subPrompt: L10n.tr("moreQuestions.cafad3c2", "选出意思相同的日语句子"),
                         choices: ([v.exJa] + ds).shuffled(), answers: [v.exJa],
                         explanation: "\(v.exJa)\n\(v.word)［\(v.reading)］\(v.meaning)")
     }
@@ -114,7 +114,7 @@ extension QuestionFactory {
         let r = Array(v.reading)
         guard (3...7).contains(r.count), JapaneseText.containsKanji(v.word) else { return nil }
         return Question(kind: .reorder, skill: .kanji, itemKey: v.key, title: ExtraType.kanaSpell.title,
-                        prompt: v.word, subPrompt: "把假名排成「\(v.word)」的读音（\(v.meaning)）",
+                        prompt: v.word, subPrompt: L10n.tr("moreQuestions.24c6d14c", "把假名排成「{0}」的读音（{1}）", v.word, v.meaning),
                         answers: [v.reading], explanation: "\(v.word)［\(v.reading)］\(v.meaning)",
                         chunks: r.map(String.init))
     }
@@ -124,7 +124,7 @@ extension QuestionFactory {
         let shown = truth ? v.meaning : (peers(v, 1).first?.meaning ?? v.meaning)
         let right = (shown == v.meaning) ? tfChoices[0] : tfChoices[1]
         return Question(kind: .choice, skill: .vocab, itemKey: v.key, title: ExtraType.trueFalseWord.title,
-                        prompt: v.word, subPrompt: "意思是「\(shown)」吗？",
+                        prompt: v.word, subPrompt: L10n.tr("moreQuestions.f0b21162", "意思是「{0}」吗？", shown),
                         choices: tfChoices, answers: [right],
                         explanation: "\(v.word)［\(v.reading)］\(v.meaning)")
     }
@@ -134,18 +134,20 @@ extension QuestionFactory {
         let first = v.reading.prefix(1)
         var ds = lib.vocabSet(v).filter { $0.id != v.id && $0.reading != v.reading && $0.reading.hasPrefix(first) }.shuffled().prefix(3).map(\.word)
         if ds.count < 3 { ds += peers(v, 3 - ds.count).map(\.word) }
+        let npc = Cast.host(scene: v.week)
         return Question(kind: .listen, skill: .listening, itemKey: v.key, title: ExtraType.listenWord.title,
-                        prompt: "听到的是哪个词？", choices: ([v.word] + ds).uniqued().shuffled(), answers: [v.word],
+                        prompt: L10n.tr("moreQuestions.e3945d74", "听到的是哪个词？"), choices: ([v.word] + ds).uniqued().shuffled(), answers: [v.word],
                         explanation: "\(v.word)［\(v.reading)］\(v.meaning)",
-                        audio: [ListeningLine(speaker: "F", text: v.word)], audioSeed: v.id, xp: 12)
+                        audio: [ListeningLine(speaker: npc.voiceSpeaker, text: v.word, voice: npc.id)], audioSeed: v.id, xp: 12)
     }
 
     static func listenSentence(_ v: VocabItem) -> Question? {
         guard !v.exJa.isEmpty, !v.exZh.isEmpty else { return nil }
         let ds = peers(v, 3) { !$0.exZh.isEmpty }.map(\.exZh)
+        let npc = Cast.host(scene: v.week)
         return Question(kind: .listen, skill: .listening, itemKey: v.key, title: ExtraType.listenSentence.title,
-                        prompt: "这句话是什么意思？", choices: ([v.exZh] + ds).shuffled(), answers: [v.exZh],
-                        explanation: "\(v.exJa)\n\(v.exZh)", audio: [ListeningLine(speaker: "F", text: v.exJa)], audioSeed: v.id, xp: 15)
+                        prompt: L10n.tr("moreQuestions.ccf388c1", "这句话是什么意思？"), choices: ([v.exZh] + ds).shuffled(), answers: [v.exZh],
+                        explanation: "\(v.exJa)\n\(v.exZh)", audio: [ListeningLine(speaker: npc.voiceSpeaker, text: v.exJa, voice: npc.id)], audioSeed: v.id, xp: 15)
     }
 
     /// 送假名：单个汉字 + 假名词尾的词（明らか、少ない、届ける…）
@@ -165,7 +167,7 @@ extension QuestionFactory {
         ds = ds.filter { $0 != v.word }.uniqued()
         guard ds.count >= 2 else { return nil }
         return Question(kind: .choice, skill: .kanji, itemKey: v.key, title: ExtraType.okurigana.title,
-                        prompt: r, subPrompt: "「\(v.meaning)」写成汉字，送假名正确的是哪个？",
+                        prompt: r, subPrompt: L10n.tr("moreQuestions.be4a7fcc", "「{0}」写成汉字，送假名正确的是哪个？", v.meaning),
                         choices: ([v.word] + ds.prefix(3)).shuffled(), answers: [v.word],
                         explanation: "\(r) → \(v.word)（\(k)＋\(okuri)）")
     }
@@ -175,7 +177,7 @@ extension QuestionFactory {
         let ch = JapaneseText.chunks(v.exJa, target: 5, keep: v.word)
         guard ch.count >= 3 else { return nil }
         return Question(kind: .reorder, skill: .vocab, itemKey: v.key, title: ExtraType.exampleReorder.title,
-                        prompt: v.exZh, subPrompt: "用「\(v.word)」把词块排成正确的句子", answers: [v.exJa],
+                        prompt: v.exZh, subPrompt: L10n.tr("moreQuestions.19093e73", "用「{0}」把词块排成正确的句子", v.word), answers: [v.exJa],
                         explanation: "\(v.exJa)\n\(v.word)［\(v.reading)］\(v.meaning)", chunks: ch, xp: 14)
     }
 
@@ -183,9 +185,9 @@ extension QuestionFactory {
         guard !v.exJa.isEmpty, v.exJa.contains(v.word) else { return nil }
         return Question(kind: .input, skill: .vocab, itemKey: v.key, title: ExtraType.wordFromDefinition.title,
                         prompt: v.exJa.replacingOccurrences(of: v.word, with: "（　　）"),
-                        subPrompt: "提示：\(v.meaning)（\(v.reading.count) 个假名）",
+                        subPrompt: L10n.tr("moreQuestions.4268add3", "提示：{0}（{1} 个假名）", v.meaning, v.reading.count),
                         answers: [v.word, v.reading], explanation: "\(v.exJa)\n\(v.word)［\(v.reading)］\(v.meaning)",
-                        placeholder: "汉字或假名均可", xp: 14)
+                        placeholder: L10n.tr("moreQuestions.26a37f6e", "汉字或假名均可"), xp: 14)
     }
 
     // MARK: 汉字
@@ -196,9 +198,9 @@ extension QuestionFactory {
         let others = lib.kanjiSet(k).filter { $0.char != k.char }
         let similar = others.filter { !Set($0.parts.split(separator: "+").map(String.init)).isDisjoint(with: myParts) }.shuffled()
         let ds = (similar + others.shuffled()).map(\.char).uniqued().prefix(3)
-        let isPictograph = k.parts == "象形" || k.parts.contains("象形")
-        let prompt = isPictograph ? "意思是「\(k.meaning)」的汉字是？" : k.parts
-        let subPrompt = isPictograph ? k.parts : "由这些部件组成、意思是「\(k.meaning)」的汉字是？"
+        let isPictograph = k.parts == L10n.tr("moreQuestions.32ae0b8a", "象形") || k.parts.contains(L10n.tr("moreQuestions.32ae0b8a", "象形"))
+        let prompt = isPictograph ? L10n.tr("moreQuestions.b124503f", "意思是「{0}」的汉字是？", k.meaning) : k.parts
+        let subPrompt = isPictograph ? k.parts : L10n.tr("moreQuestions.7a9854cb", "由这些部件组成、意思是「{0}」的汉字是？", k.meaning)
         return Question(kind: .choice, skill: .kanji, itemKey: k.key, title: ExtraType.partsToKanji.title,
                         prompt: prompt, subPrompt: subPrompt,
                         choices: ([k.char] + ds).shuffled(), answers: [k.char],
@@ -209,9 +211,9 @@ extension QuestionFactory {
         guard !k.on.isEmpty else { return nil }
         let ds = lib.kanjiSet(k).filter { $0.char != k.char && !$0.on.isEmpty && $0.on != k.on }.shuffled().map(\.on).uniqued().prefix(3)
         return Question(kind: .choice, skill: .kanji, itemKey: k.key, title: ExtraType.onReading.title,
-                        prompt: k.char, subPrompt: "这个汉字的音读是？（\(k.meaning)）",
+                        prompt: k.char, subPrompt: L10n.tr("moreQuestions.40326db0", "这个汉字的音读是？（{0}）", k.meaning),
                         choices: ([k.on] + ds).shuffled(), answers: [k.on],
-                        explanation: "\(k.char)　音：\(k.on)　训：\(k.kun.isEmpty ? "—" : k.kun)\n\(k.words.map { "\($0.word)［\($0.reading)］" }.joined(separator: "、"))")
+                        explanation: L10n.tr("moreQuestions.ba902818", "{0}　音：{1}　训：{2}\n{3}", k.char, k.on, k.kun.isEmpty ? "—" : k.kun, k.words.map { "\($0.word)［\($0.reading)］" }.joined(separator: "、")))
     }
 
     static func kanjiBlank(_ k: KanjiItem) -> Question? {
@@ -219,7 +221,7 @@ extension QuestionFactory {
         let blank = w.word.replacingOccurrences(of: k.char, with: "□")
         let ds = lib.kanjiSet(k).filter { $0.char != k.char }.shuffled().map(\.char).prefix(3)
         return Question(kind: .choice, skill: .kanji, itemKey: k.key, title: ExtraType.kanjiBlank.title,
-                        prompt: blank, subPrompt: "读音：\(w.reading)　意思：\(w.meaning)　□里填哪个字？",
+                        prompt: blank, subPrompt: L10n.tr("moreQuestions.18439222", "读音：{0}　意思：{1}　□里填哪个字？", w.reading, w.meaning),
                         choices: ([k.char] + ds).shuffled(), answers: [k.char],
                         explanation: "\(w.word)［\(w.reading)］\(w.meaning)\n\(k.char)：\(k.meaning)")
     }
@@ -231,7 +233,7 @@ extension QuestionFactory {
         let ds = similarGrammar(g, n: 6).compactMap { $0.examples.randomElement()?.zh }.filter { $0 != ex.zh }.uniqued().prefix(3)
         guard ds.count >= 2 else { return nil }
         return Question(kind: .choice, skill: .grammar, itemKey: g.key, title: ExtraType.grammarSentenceMeaning.title,
-                        prompt: ex.ja, subPrompt: "注意「\(g.pattern)」的意思，选出正确的翻译",
+                        prompt: ex.ja, subPrompt: L10n.tr("moreQuestions.bd5a5c8e", "注意「{0}」的意思，选出正确的翻译", g.pattern),
                         choices: ([ex.zh] + ds).shuffled(), answers: [ex.zh],
                         explanation: "\(g.pattern)：\(g.meaning)\n\(ex.ja)\n\(ex.zh)")
     }
@@ -241,25 +243,26 @@ extension QuestionFactory {
         let shown = truth ? g.meaning : (similarGrammar(g, n: 4).first { $0.meaning != g.meaning && !$0.meaning.contains(g.meaning) && !g.meaning.contains($0.meaning) }?.meaning ?? g.meaning)
         let right = shown == g.meaning ? tfChoices[0] : tfChoices[1]
         return Question(kind: .choice, skill: .grammar, itemKey: g.key, title: ExtraType.trueFalseGrammar.title,
-                        prompt: g.pattern, subPrompt: "意思是「\(shown)」吗？",
+                        prompt: g.pattern, subPrompt: L10n.tr("moreQuestions.f0b21162", "意思是「{0}」吗？", shown),
                         choices: tfChoices, answers: [right],
-                        explanation: "\(g.pattern)：\(g.meaning)\n例：\(g.examples.first?.ja ?? "")")
+                        explanation: L10n.tr("moreQuestions.233e1e52", "{0}：{1}\n例：{2}", g.pattern, g.meaning, g.examples.first?.ja ?? ""))
     }
 
     static func listenGrammar(_ g: GrammarItem) -> Question? {
         guard let ex = g.examples.randomElement() else { return nil }
         let ds = similarGrammar(g, n: 6).map(\.pattern).filter { $0 != g.pattern }.prefix(3)
+        let npc = Cast.host(scene: g.week)
         return Question(kind: .listen, skill: .listening, itemKey: g.key, title: ExtraType.listenGrammar.title,
-                        prompt: "这句话用了哪个语法？", choices: ([g.pattern] + ds).shuffled(), answers: [g.pattern],
+                        prompt: L10n.tr("moreQuestions.ebadc7ef", "这句话用了哪个语法？"), choices: ([g.pattern] + ds).shuffled(), answers: [g.pattern],
                         explanation: "\(ex.ja)\n\(ex.zh)\n\(g.pattern)：\(g.meaning)",
-                        audio: [ListeningLine(speaker: "M", text: ex.ja)], audioSeed: g.key, xp: 15)
+                        audio: [ListeningLine(speaker: npc.voiceSpeaker, text: ex.ja, voice: npc.id)], audioSeed: g.key, xp: 15)
     }
 
     static func keigoChoice(_ k: KeigoItem) -> Question? {
         guard let right = k.answers.first else { return nil }
         let ds = lib.keigo.filter { $0.plain != k.plain }.compactMap(\.answers.first).filter { $0 != right }.shuffled().uniqued().prefix(3)
         return Question(kind: .choice, skill: .translation, title: ExtraType.keigoChoice.title,
-                        prompt: k.plain, subPrompt: "改为「\(k.target)」表达，正确的是？",
+                        prompt: k.plain, subPrompt: L10n.tr("moreQuestions.dcf26cac", "改为「{0}」表达，正确的是？", k.target),
                         choices: ([right] + ds).shuffled(), answers: [right],
                         explanation: "\(k.answers.joined(separator: " / "))\n\(k.note)")
     }

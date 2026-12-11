@@ -23,7 +23,7 @@ struct DailyBulletinCard: View {
                             .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(tint.opacity(0.18)))
                         VStack(alignment: .leading, spacing: 2) {
                             HStack(spacing: 6) {
-                                Text("町内回覧板").font(.custom(Theme.jpFont, size: 15).weight(.heavy))
+                                Text(L10n.tr("notebook.47abab0e", "町内回覧板")).font(.custom(Theme.jpFont, size: 15).weight(.heavy))
                                 Text(b.tag)
                                     .font(.caption2.weight(.heavy))
                                     .foregroundStyle(.white)
@@ -63,7 +63,7 @@ struct DailyBulletinCard: View {
                                     .frame(width: 24, height: 24)
                             }
                             .buttonStyle(.gamePlain)
-                            .help(expanded ? "收起回览板" : "展开回览板")
+                            .help(expanded ? L10n.tr("notebook.7a77c360", "收起回览板") : L10n.tr("notebook.06f09a1c", "展开回览板"))
                         }
                     } else {
                         Button {
@@ -72,7 +72,7 @@ struct DailyBulletinCard: View {
                                 expanded.toggle()
                             }
                         } label: {
-                            Text(expanded ? "收起" : "看一眼")
+                            Text(expanded ? L10n.tr("home.5d581564", "收起") : L10n.tr("notebook.40d9c9cd", "看一眼"))
                                 .font(.caption.weight(.heavy))
                         }
                         .buttonStyle(.gameSecondary)
@@ -98,7 +98,7 @@ struct DailyBulletinCard: View {
                                                 .font(.caption)
                                         }
                                         .buttonStyle(.gameLink)
-                                        .help("朗读回览板内容")
+                                        .help(L10n.tr("notebook.958dda57", "朗读回览板内容"))
                                     }
                                 }
                                 Text(b.zh)
@@ -110,7 +110,7 @@ struct DailyBulletinCard: View {
 
                         VStack(alignment: .center, spacing: 8) {
                             HStack(alignment: .center, spacing: 8) {
-                                Text("今日表达")
+                                Text(L10n.tr("notebook.30a4ba0c", "今日表达"))
                                     .font(.caption2.weight(.heavy))
                                     .foregroundStyle(tint)
                                     .padding(.horizontal, 7).padding(.vertical, 2)
@@ -142,7 +142,7 @@ struct DailyBulletinCard: View {
                                         withAnimation(.easeOut(duration: 0.25)) { stampAnim = false }
                                     }
                                 } label: {
-                                    Label("回覧済 +\(TownLife.bulletinRewardXP) XP", systemImage: "checkmark.seal.fill")
+                                    Label(L10n.tr("notebook.b7040388", "回覧済 +{0} XP", TownLife.bulletinRewardXP), systemImage: "checkmark.seal.fill")
                                         .font(.caption.weight(.heavy))
                                 }
                                 .buttonStyle(.game)
@@ -176,7 +176,7 @@ struct CameoCard: View {
 
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                Text("🚪 串门彩蛋")
+                Text(L10n.tr("notebook.e13a60fa", "🚪 串门彩蛋"))
                     .font(.caption.weight(.heavy))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 8).padding(.vertical, 3)
@@ -250,11 +250,11 @@ struct NotebookView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 AdaptiveRow {
-                    PageTitle(.notebook, "言の葉手账")
+                    PageTitle(.notebook, L10n.tr("notebook.a3280539", "言の葉手账"))
                     Spacer()
                     HUDChip {
                         Text("🎫")
-                        Text("已收集 \(unlocked)/\(total)")
+                        Text(L10n.tr("notebook.b04a0cf8", "已收集 {0}/{1}", unlocked, total))
                             .foregroundStyle(Theme.accent)
                     }
                 }
@@ -263,7 +263,7 @@ struct NotebookView: View {
                 CardBox(padding: 16) {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
-                            Text("小镇生活足迹")
+                            Text(L10n.tr("notebook.30cb140b", "小镇生活足迹"))
                                 .font(.headline.weight(.heavy))
                             Spacer()
                             Text("\(Int(Double(unlocked) / Double(max(1, total)) * 100))%")
@@ -271,7 +271,7 @@ struct NotebookView: View {
                                 .foregroundStyle(Theme.accent)
                         }
                         GameBar(value: Double(unlocked) / Double(max(1, total)), height: 10)
-                        Text("在各个生活场景学习到 10%、50% 或通过结业考时，会自动收下当地的票根与纪念印章。")
+                        Text(L10n.tr("notebook.a370a384", "在各个生活场景学习到 10%、50% 或通过结业考时，会自动收下当地的票根与纪念印章。"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -280,7 +280,7 @@ struct NotebookView: View {
                 // 场景筛选条
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
-                        filterChip(0, title: "全部 (\(unlocked)/\(total))")
+                        filterChip(0, title: L10n.tr("notebook.cc64a2f3", "全部 ({0}/{1})", unlocked, total))
                         ForEach(1...Planner.sceneCount, id: \.self) { w in
                             let a = ContentLibrary.shared.area(week: w)
                             let got = TownLife.tickets.filter { $0.scene == w && store.state.tickets[$0.id] != nil }.count
@@ -385,7 +385,7 @@ struct NotebookView: View {
 
             // 底部寄语 + 印章 / 解锁日期
             HStack(alignment: .bottom, spacing: 6) {
-                Text(got ? t.memo : "解锁后收录进手账")
+                Text(got ? t.memo : L10n.tr("notebook.40f22f2d", "解锁后收录进手账"))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)

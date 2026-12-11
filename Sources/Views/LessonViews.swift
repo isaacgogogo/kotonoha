@@ -23,7 +23,7 @@ struct LessonPathView: View {
         let hiddenUp = upcoming.count - shownUp.count
         VStack(spacing: 6) {
             if hiddenDone > 0 {
-                Text("✓ 已通关 \(done.count) 关").font(.caption).foregroundStyle(.secondary)
+                Text(L10n.tr("lesson.6984d045", "✓ 已通关 {0} 关", done.count)).font(.caption).foregroundStyle(.secondary)
             }
             ForEach(Array(shownDone.enumerated()), id: \.offset) { i, r in
                 doneNode(r).offset(x: wig((hiddenDone + i)))
@@ -37,7 +37,7 @@ struct LessonPathView: View {
                 else { lockedNode(l).offset(x: wig(pos)) }
             }
             if hiddenUp > 0 {
-                Text("… 还有 \(hiddenUp) 关").font(.caption).foregroundStyle(.secondary)
+                Text(L10n.tr("lesson.ca2eeaf7", "… 还有 {0} 关", hiddenUp)).font(.caption).foregroundStyle(.secondary)
             }
             trophy.offset(x: wig((done.count + upcoming.count)))
         }
@@ -71,22 +71,22 @@ struct LessonPathView: View {
                     Circle().fill(l.kind.color).frame(width: 70, height: 70)
                         .shadow(color: l.kind.color.opacity(0.5), radius: 6, y: 3)
                     Text(l.kind.emoji).font(.system(size: 32))
-                    TownieAvatar(t: Cast.host(for: l.kind), expr: .happy, size: 38)
+                    TownieAvatar(t: Cast.host(for: l.kind), expr: .happy, size: 38, animated: false)
                         .background(Circle().fill(GameColors.panel).padding(2))
                         .offset(x: 34, y: 30)
                 }
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("START ▶ · \(Cast.host(for: l.kind).name)带你学").font(.caption2.bold()).foregroundStyle(l.kind.color)
+                    Text(L10n.tr("lesson.79371d3a", "START ▶ · {0}带你学", Cast.host(for: l.kind).name)).font(.caption2.bold()).foregroundStyle(l.kind.color)
                     Text(l.title).font(.headline)
                     Text(l.subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                    Text("约 \(l.minutes) 分钟").font(.caption2).foregroundStyle(.secondary)
+                    Text(L10n.tr("lesson.70112e86", "约 {0} 分钟", l.minutes)).font(.caption2).foregroundStyle(.secondary)
                 }
                 .frame(width: 150, alignment: .leading)
             }
         }
         .buttonStyle(.gamePlain)
         .offset(x: shift)
-        .help("开始这一关")
+        .help(L10n.tr("lesson.bc1e8d62", "开始这一关"))
     }
 
     func lockedNode(_ l: Lesson) -> some View {
@@ -109,7 +109,7 @@ struct LessonPathView: View {
         return VStack(spacing: 14) {
             HStack(spacing: 12) {
                 TreasureChest(open: allDone, size: 64).id(allDone)
-                Text(allDone ? "今日全部通关！" : "全部通关：+50 XP")
+                Text(allDone ? L10n.tr("lesson.9c9c1aca", "今日全部通关！") : L10n.tr("lesson.bf34f0ac", "全部通关：+50 XP"))
                     .font(.callout).foregroundStyle(allDone ? .primary : .secondary)
                     .frame(width: 150, alignment: .leading)
             }
@@ -132,8 +132,8 @@ struct LessonPathView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(open ? "試練の塔 \(floors + 1)F ▶" : "🔒 試練の塔").font(.headline)
                         .foregroundStyle(open ? LessonKind.tower.color : .secondary)
-                    Text(open ? (floors == 0 ? "用已学内容继续闯，越往上题越多" : "今天已爬到 \(floors)F，继续向上！")
-                              : "今日关卡全部通关后开放")
+                    Text(open ? (floors == 0 ? L10n.tr("lesson.5818d195", "用已学内容继续闯，越往上题越多") : L10n.tr("lesson.59937575", "今天已爬到 {0}F，继续向上！", floors))
+                              : L10n.tr("lesson.292ca084", "今日关卡全部通关后开放"))
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 .frame(width: 150, alignment: .leading)
@@ -142,7 +142,7 @@ struct LessonPathView: View {
         .buttonStyle(.gamePlain)
         .disabled(!open)
         .offset(x: shift)
-        .help(open ? "开始挑战试炼之塔" : "先完成今天的全部关卡")
+        .help(open ? L10n.tr("lesson.229c06c4", "开始挑战试炼之塔") : L10n.tr("lesson.8148cdd7", "先完成今天的全部关卡"))
     }
 }
 
@@ -222,12 +222,12 @@ struct GuardianBar: View {
                 .colorMultiply(flash ? .red : .white)
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
-                    Text("难点检验").font(.caption2.weight(.heavy))
+                    Text(L10n.tr("lesson.c3518106", "难点检验")).font(.caption2.weight(.heavy))
                         .padding(.horizontal, 6).padding(.vertical, 2)
                         .background(Capsule().fill(Color.red.opacity(0.85))).foregroundStyle(.white)
                     Text(name).font(.custom(Theme.jpFont, size: 15).weight(.heavy))
                     Spacer()
-                    Text(fled ? "下次再战…" : hp == 0 ? "攻克！" : "剩余 \(hp)/\(maxHP)")
+                    Text(fled ? L10n.tr("lesson.037204df", "下次再战…") : hp == 0 ? L10n.tr("lesson.86cf7095", "攻克！") : L10n.tr("lesson.ce50e1d6", "剩余 {0}/{1}", hp, maxHP))
                         .font(.caption.weight(.heavy).monospacedDigit())
                         .foregroundStyle(hp == 0 ? Theme.matcha : .secondary)
                 }
@@ -242,7 +242,7 @@ struct GuardianBar: View {
                 }
             }
             .font(.title3)
-            .help("答错会扣除红心，红心用完本次难点检验结束")
+            .help(L10n.tr("lesson.adb01d24", "答错会扣除红心，红心用完本次难点检验结束"))
         }
         .padding(.horizontal, 14).padding(.vertical, 10)
         .background(GamePanelBackground(radius: 16, fill: Color.red.opacity(0.08)))
@@ -275,7 +275,7 @@ struct LightningRound: View {
     @State private var streak = 0
     @State private var best = 0
     @State private var penalty: Int?
-    let clock = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
+    @State private var timerTask: Task<Void, Never>?
 
     var body: some View {
         VStack(spacing: 18) {
@@ -285,32 +285,49 @@ struct LightningRound: View {
         }
         .frame(maxWidth: .infinity)
         .onAppear { items = pool.map(Self.make) }
-        .onReceive(clock) { _ in
-            guard started, !over else { return }
-            left -= 0.1
-            if left <= 0 { left = 0; over = true; SFX.play(.victory) }
+        .onChange(of: started) { _, active in
+            timerTask?.cancel()
+            guard active else { timerTask = nil; return }
+            timerTask = Task { @MainActor in
+                while !Task.isCancelled && started && !over {
+                    try? await Task.sleep(nanoseconds: 100_000_000)
+                    guard !Task.isCancelled, started, !over else { break }
+                    left -= 0.1
+                    if left <= 0 {
+                        left = 0
+                        over = true
+                        SFX.play(.victory)
+                        break
+                    }
+                }
+                timerTask = nil
+            }
+        }
+        .onDisappear {
+            timerTask?.cancel()
+            timerTask = nil
         }
     }
 
     static func make(_ v: VocabItem) -> Item {
         if JapaneseText.containsKanji(v.word) && Bool.random() {
             let q = QuestionFactory.readingChoice(v)
-            return Item(prompt: v.word, ask: "读音是？", choices: q.choices, answer: v.reading, note: v.meaning)
+            return Item(prompt: v.word, ask: L10n.tr("lesson.93703fe8", "读音是？"), choices: q.choices, answer: v.reading, note: v.meaning)
         }
         var ms = [v.meaning]
         for o in QuestionFactory.distractVocab(v, n: 6) where ms.count < 4 && !ms.contains(o.meaning) { ms.append(o.meaning) }
-        return Item(prompt: v.word, ask: "意思是？", choices: ms.shuffled(), answer: v.meaning, note: v.reading)
+        return Item(prompt: v.word, ask: L10n.tr("lesson.95a39668", "意思是？"), choices: ms.shuffled(), answer: v.meaning, note: v.reading)
     }
 
     var intro: some View {
         VStack(spacing: 16) {
             Text("⚡️").font(.system(size: 70))
-            Text("闪电挑战").font(.custom(Theme.jpFont, size: 34).weight(.heavy))
-            Text("\(Planner.lightningSeconds) 秒内用已学的单词抢答：答对 +4 XP，连对 5 题加 2 秒，答错扣 3 秒")
+            Text(L10n.tr("lesson.a1e10e62", "闪电挑战")).font(.custom(Theme.jpFont, size: 34).weight(.heavy))
+            Text(L10n.tr("lesson.0e6471b4", "{0} 秒内用已学的单词抢答：答对 +4 XP，连对 5 题加 2 秒，答错扣 3 秒", Planner.lightningSeconds))
                 .font(.title3).foregroundStyle(.secondary).multilineTextAlignment(.center)
             HStack(spacing: 12) {
-                Button { done(0, 0, 0) } label: { Text("跳过").frame(width: 90) }.controlSize(.large)
-                Button { SFX.play(.start); withAnimation { started = true } } label: { Text("开始 ⏎").frame(width: 140) }
+                Button { done(0, 0, 0) } label: { Text(L10n.tr("lesson.31a98593", "跳过")).frame(width: 90) }.controlSize(.large)
+                Button { SFX.play(.start); withAnimation { started = true } } label: { Text(L10n.tr("lesson.b9a24b2e", "开始 ⏎")).frame(width: 140) }
                     .buttonStyle(.game).tint(.orange).controlSize(.large)
                     .keyboardShortcut(.defaultAction)
             }
@@ -338,7 +355,7 @@ struct LightningRound: View {
             }
             HStack {
                 Text("✓ \(correct)").foregroundStyle(Theme.matcha)
-                if streak >= 3 { Text("\(streak) 連続").foregroundStyle(.orange) }
+                if streak >= 3 { Text(L10n.tr("lesson.66fc78f2", "{0} 連続", streak)).foregroundStyle(.orange) }
                 Spacer()
                 Text(it.ask).foregroundStyle(.secondary)
             }
@@ -404,12 +421,12 @@ struct LightningRound: View {
         VStack(spacing: 14) {
             Text("⏱ TIME UP!").font(.custom(Theme.jpFont, size: 34).weight(.heavy))
             HStack(spacing: 14) {
-                stat("答对", "\(correct)/\(total)")
-                stat("最高连对", "\(best)")
-                stat("奖励", "+\(correct * 4 + (best >= 10 ? 20 : 0)) XP")
+                stat(L10n.tr("lesson.1e63aea4", "答对"), "\(correct)/\(total)")
+                stat(L10n.tr("lesson.92ec5cb4", "最高连对"), "\(best)")
+                stat(L10n.tr("lesson.8a19ae00", "奖励"), "+\(correct * 4 + (best >= 10 ? 20 : 0)) XP")
             }
-            if best >= 10 { Text("🔥 连对 10 题以上，额外 +20 XP").foregroundStyle(.orange).font(.headline) }
-            Button { done(correct, total, best) } label: { Text("收下奖励 ⏎").frame(width: 160) }
+            if best >= 10 { Text(L10n.tr("lesson.e918bf91", "🔥 连对 10 题以上，额外 +20 XP")).foregroundStyle(.orange).font(.headline) }
+            Button { done(correct, total, best) } label: { Text(L10n.tr("lesson.feef4d61", "收下奖励 ⏎")).frame(width: 160) }
                 .buttonStyle(.game).tint(Theme.gold).controlSize(.large)
                 .keyboardShortcut(.defaultAction)
         }

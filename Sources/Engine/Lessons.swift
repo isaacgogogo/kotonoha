@@ -25,10 +25,10 @@ enum LessonKind: String, Codable {
         case .words: return "今日の言葉"
         case .kanji: return "漢字"
         case .jlpt: return "語彙力チェック"
-        case .grammar: return "文法道場"
-        case .reading: return "読解クエスト"
-        case .listening: return "聴解ラジオ"
-        case .translate: return "翻訳工房"
+        case .grammar: return L10n.tr("lessons.76925832", "文法道場")
+        case .reading: return L10n.tr("lessons.9da72d1f", "読解クエスト")
+        case .listening: return L10n.tr("lessons.11142e0e", "聴解ラジオ")
+        case .translate: return L10n.tr("lessons.bbecdb2d", "翻訳工房")
         case .story: return "今日の物語"
         case .tower: return "試練の塔"
         }
@@ -269,13 +269,13 @@ extension Planner {
             case .card(.kanji(let kk)): words.append(kk.char)
             case .card(.grammar(let g)): words.append(g.pattern)
             case .reading(let p): return "\(p.kind)「\(p.title)」"
-            case .story(let ep): return "\(ContentLibrary.shared.sceneLabel(ep.week)) · 第 \(ep.ep) 話「\(ep.title)」"
+            case .story(let ep): return L10n.tr("lessons.6ac3eb76", "{0} · 第 {1} 話「{2}」", ContentLibrary.shared.sceneLabel(ep.week), ep.ep, ep.title)
             case .question: q += 1
             default: break
             }
         }
         if !words.isEmpty { return words.prefix(4).joined(separator: "・") + (words.count > 4 ? "…" : "") }
-        return "\(q) 题"
+        return L10n.tr("lessons.f697f1bb", "{0} 题", q)
     }
 }
 
@@ -290,20 +290,20 @@ extension Planner {
         let start = Calendar.current.startOfDay(for: Date())
         let floor = towerFloorsToday + 1
         let keys = store.state.cards
-            .filter { ($0.value.lastReview ?? .distantPast) < start && $0.value.reps > 0 }
+            .filter { !$0.value.retired && ($0.value.lastReview ?? .distantPast) < start && $0.value.reps > 0 && reviewEligible($0.key) }
             .sorted { $0.value.stability < $1.value.stability }
             .map(\.key)
         // 层数越高题越多：10 题起，每层 +2，最多 20 题
         let n = min(20, 10 + (floor - 1) * 2)
         let qs = Array(keys.prefix(n * 2)).shuffled().prefix(n).compactMap { question(for: $0) }
         guard qs.count >= 4 else { return nil }
-        return Lesson(kind: .tower, title: "試練の塔 \(floor)F", subtitle: "已学内容加练 \(qs.count) 题",
+        return Lesson(kind: .tower, title: "試練の塔 \(floor)F", subtitle: L10n.tr("lessons.f9c44468", "已学内容加练 {0} 题", qs.count),
                       steps: qs.map { .question($0) })
     }
 
     /// 闪电挑战的题库：已学单词（不够时用本关的新词补）
     static func lightningPool(extra: [VocabItem] = []) -> [VocabItem] {
-        var vs = store.state.cards.keys.filter { $0.hasPrefix("v:") }.shuffled().prefix(40).compactMap { lib.vocabItem($0) }
+        var vs = store.state.cards.keys.filter { $0.hasPrefix("v:") && reviewEligible($0) }.shuffled().prefix(40).compactMap { lib.vocabItem($0) }
         for v in extra where !vs.contains(where: { $0.id == v.id }) { vs.append(v) }
         return vs.count >= 6 ? vs.shuffled() : []
     }

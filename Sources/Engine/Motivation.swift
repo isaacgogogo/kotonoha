@@ -19,14 +19,14 @@ struct QuestStatus: Identifiable {
     var done: Bool { progress >= spec.target }
     var title: String {
         switch spec.kind {
-        case .xp: return "获得 \(spec.target) XP"
-        case .lessons: return "通关 \(spec.target) 关"
-        case .stars3: return "\(spec.target) 关拿到三星"
-        case .combo: return "达成 \(spec.target) 连击"
-        case .correct: return "答对 \(spec.target) 题"
-        case .newItems: return "新学 \(spec.target) 个知识点"
-        case .yokai: return "掌握 \(spec.target) 道错题"
-        case .minutes: return "学习 \(spec.target) 分钟"
+        case .xp: return L10n.tr("motivation.1c616ffb", "获得 {0} XP", spec.target)
+        case .lessons: return L10n.tr("motivation.d59bea0c", "通关 {0} 关", spec.target)
+        case .stars3: return L10n.tr("motivation.acad9e2c", "{0} 关拿到三星", spec.target)
+        case .combo: return L10n.tr("motivation.ce7803a0", "达成 {0} 连击", spec.target)
+        case .correct: return L10n.tr("motivation.651659ac", "答对 {0} 题", spec.target)
+        case .newItems: return L10n.tr("motivation.735f51ef", "新学 {0} 个知识点", spec.target)
+        case .yokai: return L10n.tr("motivation.a58750dc", "掌握 {0} 道错题", spec.target)
+        case .minutes: return L10n.tr("motivation.fabe78b2", "学习 {0} 分钟", spec.target)
         }
     }
     var emoji: String {
@@ -165,20 +165,20 @@ enum Achievements {
     static func allLessons(_ s: UserState) -> [LessonRecord] { s.days.values.flatMap { $0.lessons ?? [] } }
 
     static let defs: [AchievementDef] = [
-        .init(id: "streak", name: "火焰守护者", emoji: "🔥", unit: "天连续学习", thresholds: [3, 7, 14, 30, 60, 100, 200, 365]) { $0.bestStreak },
-        .init(id: "xp", name: "经验猎人", emoji: "⚡️", unit: "XP", thresholds: [500, 2000, 5000, 10000, 25000, 50000]) { $0.xp },
-        .init(id: "words", name: "词汇收藏家", emoji: "📚", unit: "个单词", thresholds: [50, 200, 500, 1000, 1500, 2300]) { s in s.cards.keys.filter { $0.hasPrefix("v:") }.count },
-        .init(id: "kanji", name: "汉字达人", emoji: "🀄️", unit: "个汉字", thresholds: [20, 80, 160, 260, 370]) { s in s.cards.keys.filter { $0.hasPrefix("k:") }.count },
-        .init(id: "grammar", name: "文法道场主", emoji: "🥋", unit: "个语法", thresholds: [10, 40, 80, 140, 200]) { s in s.cards.keys.filter { $0.hasPrefix("g:") }.count },
-        .init(id: "perfect", name: "完美主义者", emoji: "🌟", unit: "次三星通关", thresholds: [5, 20, 50, 100, 250]) { s in Achievements.allLessons(s).filter { $0.stars == 3 }.count },
-        .init(id: "lessons", name: "闯关王", emoji: "🎯", unit: "关", thresholds: [10, 50, 150, 400, 1000]) { s in Achievements.allLessons(s).count },
-        .init(id: "yokai", name: "错题克星", emoji: "📝", unit: "道错题已掌握", thresholds: [5, 20, 50, 100, 200]) { s in s.yokai.values.filter(\.sealed).count },
-        .init(id: "quests", name: "任务达人", emoji: "📜", unit: "个每日任务", thresholds: [10, 50, 150, 300, 600]) { $0.questTotal },
-        .init(id: "league", name: "联赛新星", emoji: "🏆", unit: "段位", thresholds: [1, 3, 5, 7, 9]) { $0.league.maxTier },
-        .init(id: "champion", name: "周冠军", emoji: "👑", unit: "次联赛第一", thresholds: [1, 3, 10, 25]) { s in s.league.history.filter { $0.rank == 1 }.count },
-        .init(id: "combo", name: "连击大师", emoji: "💥", unit: "连击", thresholds: [10, 20, 30, 50]) { $0.bestCombo },
-        .init(id: "early", name: "早起鸟", emoji: "🐦", unit: "天在 8 点前学习", thresholds: [1, 5, 20, 50]) { s in s.days.values.filter { ($0.studiedHours ?? []).contains { $0 < 8 } }.count },
-        .init(id: "owl", name: "夜猫子", emoji: "🦉", unit: "天在 22 点后学习", thresholds: [1, 5, 20, 50]) { s in s.days.values.filter { ($0.studiedHours ?? []).contains { $0 >= 22 } }.count },
+        .init(id: "streak", name: "火焰守护者", emoji: "🔥", unit: L10n.tr("motivation.6baf0899", "天连续学习"), thresholds: [3, 7, 14, 30, 60, 100, 200, 365]) { $0.bestStreak },
+        .init(id: "xp", name: L10n.tr("motivation.0d767a09", "经验猎人"), emoji: "⚡️", unit: "XP", thresholds: [500, 2000, 5000, 10000, 25000, 50000]) { $0.xp },
+        .init(id: "words", name: L10n.tr("motivation.3868dd07", "词汇收藏家"), emoji: "📚", unit: L10n.tr("motivation.037334b1", "个单词"), thresholds: [50, 200, 500, 1000, 1500, 2300]) { s in s.cards.keys.filter { $0.hasPrefix("v:") }.count },
+        .init(id: "kanji", name: L10n.tr("motivation.cbb4b436", "汉字达人"), emoji: "🀄️", unit: L10n.tr("motivation.f96430a2", "个汉字"), thresholds: [20, 80, 160, 260, 370]) { s in s.cards.keys.filter { $0.hasPrefix("k:") }.count },
+        .init(id: "grammar", name: L10n.tr("motivation.364cd61f", "文法道场主"), emoji: "🥋", unit: L10n.tr("motivation.146f8d01", "个语法"), thresholds: [10, 40, 80, 140, 200]) { s in s.cards.keys.filter { $0.hasPrefix("g:") }.count },
+        .init(id: "perfect", name: L10n.tr("motivation.b96cb21f", "完美主义者"), emoji: "🌟", unit: L10n.tr("motivation.d70f22c2", "次三星通关"), thresholds: [5, 20, 50, 100, 250]) { s in Achievements.allLessons(s).filter { $0.stars == 3 }.count },
+        .init(id: "lessons", name: L10n.tr("motivation.b52c4881", "闯关王"), emoji: "🎯", unit: L10n.tr("motivation.a3332f1c", "关"), thresholds: [10, 50, 150, 400, 1000]) { s in Achievements.allLessons(s).count },
+        .init(id: "yokai", name: L10n.tr("motivation.3102f6a5", "错题克星"), emoji: "📝", unit: L10n.tr("motivation.c234cc5d", "道错题已掌握"), thresholds: [5, 20, 50, 100, 200]) { s in s.yokai.values.filter(\.sealed).count },
+        .init(id: "quests", name: L10n.tr("motivation.03fd7a40", "任务达人"), emoji: "📜", unit: L10n.tr("motivation.ed15d9cd", "个每日任务"), thresholds: [10, 50, 150, 300, 600]) { $0.questTotal },
+        .init(id: "league", name: L10n.tr("motivation.0873f8d5", "联赛新星"), emoji: "🏆", unit: L10n.tr("motivation.1279939a", "段位"), thresholds: [1, 3, 5, 7, 9]) { $0.league.maxTier },
+        .init(id: "champion", name: L10n.tr("motivation.3c6b68ac", "周冠军"), emoji: "👑", unit: L10n.tr("motivation.5e301cf0", "次联赛第一"), thresholds: [1, 3, 10, 25]) { s in s.league.history.filter { $0.rank == 1 }.count },
+        .init(id: "combo", name: L10n.tr("motivation.e2f5b476", "连击大师"), emoji: "💥", unit: L10n.tr("motivation.519b65e7", "连击"), thresholds: [10, 20, 30, 50]) { $0.bestCombo },
+        .init(id: "early", name: L10n.tr("motivation.cc76b7dd", "早起鸟"), emoji: "🐦", unit: L10n.tr("motivation.1adc2c18", "天在 8 点前学习"), thresholds: [1, 5, 20, 50]) { s in s.days.values.filter { ($0.studiedHours ?? []).contains { $0 < 8 } }.count },
+        .init(id: "owl", name: L10n.tr("motivation.90383694", "夜猫子"), emoji: "🦉", unit: L10n.tr("motivation.e6a6ca22", "天在 22 点后学习"), thresholds: [1, 5, 20, 50]) { s in s.days.values.filter { ($0.studiedHours ?? []).contains { $0 >= 22 } }.count },
     ]
 
     static func level(_ d: AchievementDef, _ s: UserState) -> Int { d.thresholds.filter { d.value(s) >= $0 }.count }
@@ -218,12 +218,12 @@ enum StreakInfo {
 
     static func message(_ n: Int) -> String {
         switch n {
-        case 1: return "连胜开始了！明天再来就能延续 🔥"
-        case 2..<7: return "坚持就是胜利！再 \(7 - n) 天达成一周连胜"
-        case 7..<14: return "一周以上了！習慣になってきたね"
-        case 14..<30: return "两周以上！你已经是镇上的常客了"
-        case 30..<100: return "一个月以上的连胜！本気だね"
-        default: return "传说级连胜！言の葉マスターへの道"
+        case 1: return L10n.tr("motivation.f5596eb9", "连胜开始了！明天再来就能延续 🔥")
+        case 2..<7: return L10n.tr("motivation.2adcc389", "坚持就是胜利！再 {0} 天达成一周连胜", 7 - n)
+        case 7..<14: return L10n.tr("motivation.e2d60732", "一周以上了！習慣になってきたね")
+        case 14..<30: return L10n.tr("motivation.269d296f", "两周以上！你已经是镇上的常客了")
+        case 30..<100: return L10n.tr("motivation.ddc2ea77", "一个月以上的连胜！本気だね")
+        default: return L10n.tr("motivation.c909452f", "传说级连胜！言の葉マスターへの道")
         }
     }
 }

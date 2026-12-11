@@ -14,8 +14,8 @@ struct CastView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                PageTitle(.cast, "町の人々")
-                Text("言の葉町里住着这些人。你去学校、医院、餐厅……就会遇到在那里的他们，陪你练当地真正用得上的日语。点一下头像，跟他们打个招呼吧。")
+                PageTitle(.map, "町の人々")
+                Text(L10n.tr("cast.fc931aaa", "言の葉町里住着这些人。你去学校、医院、餐厅……就会遇到在那里的他们，陪你练当地真正用得上的日语。点一下头像，跟他们打个招呼吧。"))
                     .foregroundStyle(.secondary).readableShadow()
                 LazyVGrid(columns: columns, alignment: .leading, spacing: 14) {
                     ForEach(Cast.all) { t in card(t) }
@@ -42,9 +42,9 @@ struct CastView: View {
                         .background(Capsule().fill(pal[0]))
                     Spacer(minLength: 4)
                     if cur {
-                        Pill(text: "学习中")
+                        Pill(text: L10n.tr("cast.1bbbc951", "学习中"))
                     } else {
-                        Button("在这里学习") {
+                        Button(L10n.tr("cast.30fa1c21", "在这里学习")) {
                             store.update { $0.settings.scene = w }
                             Planner.resetVocabOrder(); LessonPlan.shared.invalidate(); LessonPlan.shared.ensure()
                         }.buttonStyle(.gameLink).font(.caption)
@@ -83,12 +83,12 @@ struct CastView: View {
                 Spacer(minLength: 0)
 
                 HStack(spacing: 8) {
-                    Text("进度").font(.caption.weight(.heavy))
+                    Text(L10n.tr("cast.acf014bf", "进度")).font(.caption.weight(.heavy))
                     GameBar(value: Planner.sceneProgress(w), height: 8).tint(pal[0])
                     Text("\(Int(Planner.sceneProgress(w) * 100))%").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                 }
                 if let a {
-                    Text("主题：\(a.theme)").font(.caption2).foregroundStyle(.secondary)
+                    Text(L10n.tr("cast.fcaab71a", "主题：{0}", a.theme)).font(.caption2).foregroundStyle(.secondary)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }

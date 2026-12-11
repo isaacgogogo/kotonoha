@@ -8,12 +8,11 @@ extension NavItem {
     var shortLabel: String {
         switch self {
         case .home: return "今日"
-        case .map: return "地图"
-        case .cast: return "邻里"
-        case .yokai: return "错题"
-        case .grammar: return "语法"
-        case .mock: return "模考"
-        case .notebook: return "手账"
+        case .map: return L10n.tr("mobileNav.46e1efeb", "地图")
+        case .yokai: return L10n.tr("mobileNav.e1502c70", "错题")
+        case .grammar: return L10n.tr("questions.b3e49bde", "语法")
+        case .mock: return L10n.tr("mobileNav.c3e40617", "模考")
+        case .notebook: return L10n.tr("mobileNav.79e331fd", "手账")
         default: return label
         }
     }
@@ -54,7 +53,7 @@ struct GameTabBar: View {
             tab(.yokai)
             homeButton
             tab(.grammar)
-            side(glyph: inMore ? .nav(router.nav) : .bag, label: inMore ? router.nav.shortLabel : "更多",
+            side(glyph: inMore ? .nav(router.nav) : .bag, label: inMore ? router.nav.shortLabel : L10n.tr("load.9b0c6c78", "更多"),
                  color: inMore ? router.nav.color : Theme.gold, selected: inMore, badge: 0) { showMore = true }
         }
         .padding(.horizontal, 10).padding(.vertical, 6)
@@ -80,6 +79,10 @@ struct GameTabBar: View {
 
     func go(_ item: NavItem) {
         if router.nav == item {
+            if item == .home {
+                SFX.play(.tap)
+                router.homeScrollTop = UUID()
+            }
             triggerBounce()
             return
         }
@@ -222,7 +225,9 @@ struct MoreMenu: View {
                                             if router.nav == item {
                                                 GameTile(color: item.color, radius: 13, lip: 4, light: false)
                                             } else {
-                                                GlassShape(shape: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                                                RoundedRectangle(cornerRadius: 13, style: .continuous)
+                                                    .fill(GameColors.tile.opacity(0.82))
+                                                    .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(GameColors.rim.opacity(0.75), lineWidth: 0.9))
                                             }
                                         }
                                         .overlay(alignment: .topTrailing) {
@@ -273,7 +278,6 @@ enum NavGlyph: Equatable {
             switch n {
             case .home: v = 0xF29A38
             case .map: v = 0x37B3A4
-            case .cast: v = 0xEE7BA6
             case .yokai: v = 0x8E6FD8
             case .mock: v = 0xF2B634
             case .vocab: v = 0x4A8FE0
@@ -461,7 +465,6 @@ private struct NavIconPainter {
             switch n {
             case .home: home()
             case .map: map()
-            case .cast: people()
             case .yokai: mistakeBook()
             case .mock: trophy()
             case .vocab: book()

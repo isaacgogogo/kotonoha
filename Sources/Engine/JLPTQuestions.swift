@@ -10,13 +10,13 @@ enum JLPTType: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .kanjiYomi: return "問題1　漢字読み"
-        case .hyouki: return "問題2　表記"
-        case .goukei: return "問題3　語形成"
-        case .bunmyaku: return "問題4　文脈規定"
+        case .hyouki: return L10n.tr("jLPTQuestions.fd855523", "問題2　表記")
+        case .goukei: return L10n.tr("jLPTQuestions.42821730", "問題3　語形成")
+        case .bunmyaku: return L10n.tr("jLPTQuestions.4084b014", "問題4　文脈規定")
         case .iikae: return "問題5　言い換え類義"
-        case .youhou: return "問題6　用法"
+        case .youhou: return L10n.tr("jLPTQuestions.08615ab6", "問題6　用法")
         case .bunpou: return "問題7　文法形式の判断"
-        case .kumitate: return "文の組み立て（自由排序）"
+        case .kumitate: return L10n.tr("jLPTQuestions.c7141f61", "文の組み立て（自由排序）")
         case .star: return "問題8　文の組み立て"
         }
     }
@@ -38,15 +38,15 @@ enum JLPTType: String, CaseIterable, Identifiable {
     /// 中文说明
     var detail: String {
         switch self {
-        case .kanjiYomi: return "看汉字词，选出正确的假名读音"
-        case .hyouki: return "看假名，选出正确的汉字写法"
-        case .goukei: return "选出正确的前缀/后缀（未・不・〜化・〜性…）"
-        case .bunmyaku: return "根据句子意思，选出填入空格的词"
-        case .iikae: return "选出与划线词意思最接近的说法"
-        case .youhou: return "四个句子里，选出用法正确的一句"
-        case .bunpou: return "选出填入空格的语法形式"
-        case .kumitate: return "把打乱的词块拖成正确的句子"
-        case .star: return "四个空格排好序，选出 ★ 处的词"
+        case .kanjiYomi: return L10n.tr("jLPTQuestions.bd067004", "看汉字词，选出正确的假名读音")
+        case .hyouki: return L10n.tr("jLPTQuestions.00603cd3", "看假名，选出正确的汉字写法")
+        case .goukei: return L10n.tr("jLPTQuestions.01c0a542", "选出正确的前缀/后缀（未・不・〜化・〜性…）")
+        case .bunmyaku: return L10n.tr("jLPTQuestions.9e979e56", "根据句子意思，选出填入空格的词")
+        case .iikae: return L10n.tr("jLPTQuestions.ace73fcc", "选出与划线词意思最接近的说法")
+        case .youhou: return L10n.tr("jLPTQuestions.d423c17e", "四个句子里，选出用法正确的一句")
+        case .bunpou: return L10n.tr("jLPTQuestions.0be97f3c", "选出填入空格的语法形式")
+        case .kumitate: return L10n.tr("jLPTQuestions.a4961d78", "把打乱的词块拖成正确的句子")
+        case .star: return L10n.tr("jLPTQuestions.3c95680f", "四个空格排好序，选出 ★ 处的词")
         }
     }
 }
@@ -64,7 +64,7 @@ extension QuestionFactory {
         }
         let sentence = v.exJa.contains(v.word) ? v.exJa.replacingOccurrences(of: v.word, with: "【\(v.word)】") : "【\(v.word)】"
         return Question(kind: .choice, skill: .kanji, itemKey: v.key, title: JLPTType.kanjiYomi.title,
-                        prompt: sentence, subPrompt: "【　】の言葉の読み方として最もよいものを選びなさい。",
+                        prompt: sentence, subPrompt: L10n.tr("jLPTQuestions.34cfc27b", "【　】の言葉の読み方として最もよいものを選びなさい。"),
                         choices: ([r] + ds.prefix(3)).shuffled(using: &rng), answers: [r],
                         explanation: "\(v.word)［\(r)］\(v.meaning)\(v.exZh.isEmpty ? "" : "\n\(v.exZh)")")
     }
@@ -144,7 +144,7 @@ extension QuestionFactory {
         }
         let sentence = v.exJa.contains(v.word) ? v.exJa.replacingOccurrences(of: v.word, with: "【\(v.reading)】") : "【\(v.reading)】"
         return Question(kind: .choice, skill: .kanji, itemKey: v.key, title: JLPTType.hyouki.title,
-                        prompt: sentence, subPrompt: "【　】の言葉を漢字で書くとき、最もよいものを選びなさい。",
+                        prompt: sentence, subPrompt: L10n.tr("jLPTQuestions.f83fae6a", "【　】の言葉を漢字で書くとき、最もよいものを選びなさい。"),
                         choices: ([v.word] + ds).shuffled(using: &rng), answers: [v.word],
                         explanation: "\(v.reading) → \(v.word)（\(v.meaning)）")
     }
@@ -153,7 +153,7 @@ extension QuestionFactory {
 
     static func goukei<R: RandomNumberGenerator>(_ it: JLPTChoiceItem, _ rng: inout R, level: Int = 2) -> Question {
         Question(kind: .choice, skill: .vocab, title: JLPTType.goukei.title,
-                 prompt: it.s, subPrompt: "（　　）に入れるのに最もよいものを選びなさい。",
+                 prompt: it.s, subPrompt: L10n.tr("jLPTQuestions.1f00f97d", "（　　）に入れるのに最もよいものを選びなさい。"),
                  choices: it.c.shuffled(using: &rng), answers: [it.a],
                  explanation: "\(it.s.replacingOccurrences(of: "（　）", with: it.a))\n\(it.ex)", level: level)
     }
@@ -168,7 +168,7 @@ extension QuestionFactory {
         let ds = Array((sameWeek + near).map(\.word).uniqued().prefix(3))
         return Question(kind: .choice, skill: .vocab, itemKey: v.key, title: JLPTType.bunmyaku.title,
                         prompt: v.exJa.replacingOccurrences(of: v.word, with: "（　　）"),
-                        subPrompt: "（　　）に入れるのに最もよいものを選びなさい。",
+                        subPrompt: L10n.tr("jLPTQuestions.1f00f97d", "（　　）に入れるのに最もよいものを選びなさい。"),
                         choices: ([v.word] + ds).shuffled(using: &rng), answers: [v.word],
                         explanation: "\(v.exJa)\n\(v.exZh)\n\(v.word)［\(v.reading)］\(v.meaning)")
     }
@@ -177,7 +177,7 @@ extension QuestionFactory {
 
     static func iikae<R: RandomNumberGenerator>(_ it: JLPTChoiceItem, _ rng: inout R, level: Int = 2) -> Question {
         Question(kind: .choice, skill: .vocab, title: JLPTType.iikae.title,
-                 prompt: it.s, subPrompt: "【　】の言葉に意味が最も近いものを選びなさい。",
+                 prompt: it.s, subPrompt: L10n.tr("jLPTQuestions.aec400da", "【　】の言葉に意味が最も近いものを選びなさい。"),
                  choices: it.c.shuffled(using: &rng), answers: [it.a], explanation: it.ex, level: level)
     }
 
@@ -186,9 +186,9 @@ extension QuestionFactory {
     static func youhou<R: RandomNumberGenerator>(_ it: JLPTUsageItem, _ rng: inout R, level: Int = 2) -> Question {
         let right = it.c[safe: it.a] ?? ""
         return Question(kind: .choice, skill: .vocab, title: JLPTType.youhou.title,
-                        prompt: it.w, subPrompt: "次の言葉の使い方として最もよいものを選びなさい。（\(it.r)）",
+                        prompt: it.w, subPrompt: L10n.tr("jLPTQuestions.9f4d1c80", "次の言葉の使い方として最もよいものを選びなさい。（{0}）", it.r),
                         choices: it.c.shuffled(using: &rng), answers: [right],
-                        explanation: "正确用法：\(right)\n\(it.ex)", level: level)
+                        explanation: L10n.tr("jLPTQuestions.5f570a43", "正确用法：{0}\n{1}", right, it.ex), level: level)
     }
 
     // MARK: 問題7 文法形式の判断
@@ -204,9 +204,9 @@ extension QuestionFactory {
         }
         return Question(kind: .choice, skill: .grammar, itemKey: g.key, title: JLPTType.bunpou.title,
                         prompt: ex.ja.replacingOccurrences(of: ex.hit, with: "（　　）"),
-                        subPrompt: "（　　）に入れるのに最もよいものを選びなさい。",
+                        subPrompt: L10n.tr("jLPTQuestions.1f00f97d", "（　　）に入れるのに最もよいものを選びなさい。"),
                         choices: ([ex.hit] + ds).shuffled(using: &rng), answers: [ex.hit],
-                        explanation: "\(g.pattern)：\(g.meaning)\n接续：\(g.connection)\n例：\(ex.ja)\n　　\(ex.zh)")
+                        explanation: L10n.tr("jLPTQuestions.c9b659b7", "{0}：{1}\n接续：{2}\n例：{3}\n　　{4}", g.pattern, g.meaning, g.connection, ex.ja, ex.zh))
     }
 
     // MARK: 文の組み立て
@@ -217,7 +217,7 @@ extension QuestionFactory {
         let ch = JapaneseText.chunks(ex.ja, target: 5, keep: ex.hit)
         guard ch.count >= 3 else { return bunpou(g, &rng) }
         return Question(kind: .reorder, skill: .grammar, itemKey: g.key, title: JLPTType.kumitate.title,
-                        prompt: ex.zh, subPrompt: "言葉を並べ替えて、正しい文を作りなさい。", answers: [ex.ja],
+                        prompt: ex.zh, subPrompt: L10n.tr("jLPTQuestions.85735608", "言葉を並べ替えて、正しい文を作りなさい。"), answers: [ex.ja],
                         explanation: "\(g.pattern)：\(g.meaning)\n\(ex.ja)", chunks: ch)
     }
 
@@ -246,9 +246,9 @@ extension QuestionFactory {
         let slots = (0..<4).map { $0 == starPos ? "＿★＿" : "＿＿＿" }.joined(separator: " ")
         return Question(kind: .choice, skill: .grammar, itemKey: g.key, title: JLPTType.star.title,
                         prompt: "\(head) \(slots) \(tail)",
-                        subPrompt: "次の文の ★ に入る最もよいものを選びなさい。（\(ex.zh)）",
+                        subPrompt: L10n.tr("jLPTQuestions.6edf1b84", "次の文の ★ に入る最もよいものを選びなさい。（{0}）", ex.zh),
                         choices: blanks.shuffled(using: &rng), answers: [blanks[starPos]],
-                        explanation: "正确顺序：\(blanks.joined(separator: " → "))\n完整句子：\(ex.ja)\n\(g.pattern)：\(g.meaning)")
+                        explanation: L10n.tr("jLPTQuestions.8d6422e9", "正确顺序：{0}\n完整句子：{1}\n{2}：{3}", blanks.joined(separator: " → "), ex.ja, g.pattern, g.meaning))
     }
 
     // MARK: 按题型批量出题（专项练习用）

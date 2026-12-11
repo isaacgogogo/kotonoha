@@ -178,7 +178,7 @@ enum Planner {
         _vocabOrder = (tag, o)
         return o
     }
-    static func resetVocabOrder() { _vocabOrder = nil; _level = nil }
+    static func resetVocabOrder() { _vocabOrder = nil; _level = nil; _dueKeys = nil; _sceneProgress = nil }
 
     /// 同组易混语法（对比卡用），优先已学过的
     static func confusables(_ g: GrammarItem, n: Int = 3) -> [GrammarItem] {
@@ -199,8 +199,8 @@ enum Planner {
     }
 
     static func minutesText(_ m: Int) -> String {
-        if m < 60 { return "\(m) 分钟" }
-        return m % 60 == 0 ? "\(m / 60) 小时" : "\(m / 60) 小时 \(m % 60) 分"
+        if m < 60 { return L10n.tr("planner.c16d7397", "{0} 分钟", m) }
+        return m % 60 == 0 ? L10n.tr("planner.5247a4ad", "{0} 小时", m / 60) : L10n.tr("planner.1cf4ee42", "{0} 小时 {1} 分", m / 60, m % 60)
     }
 
     static func unlearned(_ keys: [String]) -> [String] { keys.filter { store.state.cards[$0] == nil } }
@@ -228,15 +228,38 @@ enum Planner {
     /// 当前场景的 NPC
     static var sceneHost: Townie { Cast.host(scene: currentWeek) }
 
+    /// 复习卡片所属场景（词汇/语法/汉字返回 1...9；摘句等无场景内容返回 nil）
+    static func itemWeek(_ key: String) -> Int? {
+        lib.vocabItem(key)?.week ?? lib.grammarItem(key)?.week ?? lib.kanjiItem(key)?.week
+    }
+
+    /// 复习卡片是否在当前固定场景内（自动轮换时不限；无场景归属的摘句默认放行）
+    static func reviewSceneOK(_ key: String) -> Bool {
+        if autoScene { return true }
+        guard let w = itemWeek(key) else { return true }
+        return w == currentWeek
+    }
+
     /// 复习卡片是否仍在允许的最低难度内（比当前等级简单超过 1 级的旧卡不再出现在日常复习中）
     static func reviewLevelOK(_ key: String) -> Bool {
         guard let lv = itemLevel(key) else { return true }
         return lv <= easiestAllowed
     }
 
-    /// 所有到期的（不含已毕业的，且过滤掉比当前等级简单超过 1 级的旧卡）。今天实际要做的见 StudyLoad.reviewQueue()
+    /// 复习卡片是否同时满足等级与固定场景条件
+    static func reviewEligible(_ key: String) -> Bool {
+        reviewLevelOK(key) && reviewSceneOK(key)
+    }
+
+    private static var _dueKeys: (rev: Int, minute: Int, keys: [String])?
+    /// 所有到期的（不含已毕业的，且受等级与固定场景过滤）。按 store.revision + 分钟分桶缓存，避免视图重绘时反复全量扫描
     static func dueKeys(now: Date = Date()) -> [String] {
-        store.state.cards.filter { $0.value.due <= now && !$0.value.retired && reviewLevelOK($0.key) }.sorted { $0.value.due < $1.value.due }.map(\.key)
+        let rev = store.revision
+        let minute = Int(now.timeIntervalSince1970 / 60)
+        if let c = _dueKeys, c.rev == rev, c.minute == minute { return c.keys }
+        let keys = store.state.cards.filter { $0.value.due <= now && !$0.value.retired && reviewEligible($0.key) }.sorted { $0.value.due < $1.value.due }.map(\.key)
+        _dueKeys = (rev, minute, keys)
+        return keys
     }
 
     static func question(for key: String) -> Question? {
@@ -264,8 +287,8 @@ enum Planner {
         let review = interleave(StudyLoad.reviewQueue())
         if !review.isEmpty {
             let deferred = StudyLoad.deferredCount
-            steps.append(.section(title: "朝の復習", emoji: "🌅", detail: "今天复习 \(review.count) 项 · 其中易错点 \(review.filter { yokaiKeys.contains($0) }.count) 个"
-                                  + (deferred > 0 ? " · 另有 \(deferred) 项顺延到之后几天" : "")))
+            steps.append(.section(title: "朝の復習", emoji: "🌅", detail: L10n.tr("planner.1a113d55", "今天复习 {0} 项 · 其中易错点 {1} 个", review.count, review.filter { yokaiKeys.contains($0) }.count)
+                                  + (deferred > 0 ? L10n.tr("planner.b83a0d9e", " · 另有 {0} 项顺延到之后几天", deferred) : "")))
             steps += reviewSteps(review)
         }
 
@@ -273,7 +296,7 @@ enum Planner {
         let nv = Array(unlearned(vocabOrder).prefix(vocabLeftToday)).compactMap { lib.vocabItem($0) }
         let nk = Array(unlearned(kanjiOrder).prefix(kanjiLeftToday)).compactMap { lib.kanjiItem($0) }
         if !nv.isEmpty || !nk.isEmpty {
-            steps.append(.section(title: "今日の言葉", emoji: area?.emoji ?? "📚", detail: "\(area?.name ?? "")场景 · 新词 \(nv.count) 个 · 新汉字 \(nk.count) 个"))
+            steps.append(.section(title: "今日の言葉", emoji: area?.emoji ?? "📚", detail: L10n.tr("planner.278207db", "{0}场景 · 新词 {1} 个 · 新汉字 {2} 个", area?.name ?? "", nv.count, nk.count)))
             for group in nv.chunked(5) {
                 steps += group.map { .card(.vocab($0)) }
                 steps += group.map { .question(QuestionFactory.vocab($0, mastery: 0, listeningOK: false)) }
@@ -300,17 +323,17 @@ enum Planner {
                 n2Pool += j2.youhou.shuffled().prefix(10).map { QuestionFactory.youhou($0, &rng, level: 2) }
                 let ordered = interleaveByLevel(freshFirst(n3Pool.shuffled()) + freshFirst(n2Pool.shuffled()), jlpt: { $0.level ?? 2 })
                 pool = ordered
-                label = "N3 真题形式：言い換え類義・用法"
+                label = L10n.tr("planner.3e409b3c", "N3 真题形式：言い換え類義・用法")
             } else {
                 var n2Pool: [Question] = j2.goukei.shuffled().prefix(30).map { QuestionFactory.goukei($0, &rng, level: 2) }
                 n2Pool += j2.iikae.shuffled().prefix(30).map { QuestionFactory.iikae($0, &rng, level: 2) }
                 n2Pool += j2.youhou.shuffled().prefix(30).map { QuestionFactory.youhou($0, &rng, level: 2) }
                 pool = freshFirst(n2Pool.shuffled())
-                label = "N2 真题形式：語形成・言い換え類義・用法"
+                label = L10n.tr("planner.0acebc93", "N2 真题形式：語形成・言い換え類義・用法")
             }
             let qs = fill(pool, seconds: Planner.lessonSeconds)
             if !qs.isEmpty {
-                steps.append(.section(title: "語彙力チェック", emoji: "🧱", detail: "\(label) \(qs.count) 题"))
+                steps.append(.section(title: "語彙力チェック", emoji: "🧱", detail: L10n.tr("planner.c35c6643", "{0} {1} 题", label, qs.count)))
                 steps += qs.map { .question($0) }
             }
         }
@@ -318,7 +341,7 @@ enum Planner {
         // ③ 语法道场
         let ng = Array(unlearned(grammarOrder).prefix(grammarLeftToday)).compactMap { lib.grammarItem($0) }
         if !ng.isEmpty {
-            steps.append(.section(title: "文法道場", emoji: "🥋", detail: ng.map(\.pattern).joined(separator: "、")))
+            steps.append(.section(title: L10n.tr("lessons.76925832", "文法道場"), emoji: "🥋", detail: ng.map(\.pattern).joined(separator: "、")))
             for g in ng {
                 steps.append(.card(.grammar(g)))
                 steps.append(.question(QuestionFactory.grammar(g, mastery: 0)))
@@ -329,7 +352,7 @@ enum Planner {
         // ④ 阅读任务
         let ps = nextReadings(readingPerDay)
         if !ps.isEmpty {
-            steps.append(.section(title: "読解クエスト", emoji: "📖", detail: ps.map { "\($0.kind)「\($0.title)」" }.joined(separator: "、") + " · 计时阅读"))
+            steps.append(.section(title: L10n.tr("lessons.9da72d1f", "読解クエスト"), emoji: "📖", detail: ps.map { "\($0.kind)「\($0.title)」" }.joined(separator: "、") + L10n.tr("planner.876d740e", " · 计时阅读")))
             steps += ps.map { .reading($0) }
         }
 
@@ -344,7 +367,7 @@ enum Planner {
             }
         }
         if !ls.isEmpty {
-            steps.append(.section(title: "聴解ラジオ", emoji: "🎧", detail: ls.map { "\($0.kind)「\($0.title)」" }.joined(separator: "、")))
+            steps.append(.section(title: L10n.tr("lessons.11142e0e", "聴解ラジオ"), emoji: "🎧", detail: ls.map { "\($0.kind)「\($0.title)」" }.joined(separator: "、")))
             steps += ls.map { .question(QuestionFactory.listening($0)) }
         }
 
@@ -367,7 +390,7 @@ enum Planner {
             trans = fill(freshFirst(cand), seconds: min(budget, 3 * Planner.lessonSeconds))
         }
         if !trans.isEmpty {
-            steps.append(.section(title: "翻訳工房", emoji: "✍️", detail: "汉译日 · 日译汉 · 敬语"))
+            steps.append(.section(title: L10n.tr("lessons.bbecdb2d", "翻訳工房"), emoji: "✍️", detail: L10n.tr("planner.28f4097c", "汉译日 · 日译汉 · 敬语")))
             steps += trans.map { .question($0) }
         }
 
@@ -424,7 +447,7 @@ enum Planner {
         for s in steps {
             guard case .question(var q) = s else { out.append(s); continue }
             // 真题形式的题不换题型；其他有知识点的题可以换个题型重出
-            let canRegen = q.itemKey != nil && !q.title.hasPrefix("問題") && q.kind != .listen
+            let canRegen = q.itemKey != nil && !q.title.hasPrefix(L10n.tr("planner.b633603b", "問題")) && q.kind != .listen
             var tries = 0
             while canRegen, tries < 5, seen.contains(q.signature) || RecentQuestions.isRecent(q),
                   let key = q.itemKey, let nq = regenerate(key, like: q) {
@@ -566,12 +589,18 @@ enum Planner {
         return filtered.isEmpty ? lib.keigo : filtered
     }
 
-    /// 场景学习进度（词汇 + 语法 + 汉字中已学的比例）
+    private static var _sceneProgress: (rev: Int, map: [Int: Double])?
+    /// 场景学习进度（词汇 + 语法 + 汉字中已学的比例），按 store.revision 缓存避免反复过滤全词库
     static func sceneProgress(_ week: Int) -> Double {
+        let rev = store.revision
+        if let c = _sceneProgress, c.rev == rev, let val = c.map[week] { return val }
         let keys = lib.vocab.filter { $0.week == week }.map(\.key) + lib.grammar.filter { $0.week == week }.map(\.key)
             + lib.kanji.filter { $0.week == week }.map(\.key)
-        guard !keys.isEmpty else { return 0 }
-        return Double(keys.filter { store.state.cards[$0] != nil }.count) / Double(keys.count)
+        let val = keys.isEmpty ? 0 : Double(keys.filter { store.state.cards[$0] != nil }.count) / Double(keys.count)
+        var map = (_sceneProgress?.rev == rev) ? (_sceneProgress?.map ?? [:]) : [:]
+        map[week] = val
+        _sceneProgress = (rev, map)
+        return val
     }
 
     /// 该场景学过四成以上即可挑战结业考
@@ -669,10 +698,11 @@ enum Planner {
 
             // 8. 听写（.dictation，语音开启时）
             if audioOK, let v = vs.first(where: { !usedKeys.contains($0.key) }) {
-                add(Question(kind: .dictation, skill: .listening, itemKey: v.key, title: "听写",
-                             prompt: "听发音，写出这个词", subPrompt: "汉字或假名均可",
+                let npc = Cast.host(scene: v.week)
+                add(Question(kind: .dictation, skill: .listening, itemKey: v.key, title: L10n.tr("planner.3dcf3e99", "听写"),
+                             prompt: L10n.tr("planner.9fe3957b", "听发音，写出这个词"), subPrompt: L10n.tr("moreQuestions.26a37f6e", "汉字或假名均可"),
                              answers: [v.word, v.reading], explanation: "\(v.word)［\(v.reading)］\(v.meaning)",
-                             audio: [ListeningLine(speaker: "F", text: v.word)], audioSeed: v.id, xp: 12), keys: [v.key])
+                             audio: [ListeningLine(speaker: npc.voiceSpeaker, text: v.word, voice: npc.id)], audioSeed: v.id, xp: 12), keys: [v.key])
             }
 
             // 9. 改错题（.errorFix，高权重，该级别有改错素材时）
@@ -683,16 +713,16 @@ enum Planner {
 
             // 10. 口语跟读（.speak，语音与口语均开启时）
             if speakOK, let v = vs.first(where: { !usedKeys.contains($0.key) && !$0.exJa.isEmpty && $0.exJa.count <= 40 }) {
-                add(QuestionFactory.speak(v.exJa, zh: v.exZh, skill: .vocab, key: v.key, title: "口语 · 读句子",
-                                          explanation: "\(v.word)［\(v.reading)］\(v.meaning)\n例：\(v.exJa)\n　　\(v.exZh)"), keys: [v.key])
+                add(QuestionFactory.speak(v.exJa, zh: v.exZh, skill: .vocab, key: v.key, title: L10n.tr("planner.29d8eab7", "口语 · 读句子"),
+                                          explanation: L10n.tr("planner.29475b53", "{0}［{1}］{2}\n例：{3}\n　　{4}", v.word, v.reading, v.meaning, v.exJa, v.exZh)), keys: [v.key])
             }
 
             qs += picked.shuffled()
         }
         let detail = audioOK
-            ? "共 \(qs.count) 题，从 N5 到 N1 由浅到深，每级涵盖全部可用题型各 1 道（听力、例句重组、汉译日、改错权重更高）。当前级别错题较多会自动提前结束并判定水平在该级别以下，不会的题直接点「答案」跳过就好"
-            : "共 \(qs.count) 题，从 N5 到 N1 由浅到深，每级涵盖全部非语音题型各 1 道（例句重组、汉译日、改错权重更高；当前已关闭语音，暂不出听力、听写与口语题）。当前级别错题较多会自动提前结束，不会的题直接点「答案」跳过就好"
-        return [.section(title: "入学诊断", emoji: "🧭", detail: detail)] + qs.map { .question($0) }
+            ? L10n.tr("planner.30f61877", "共 {0} 题，从 N5 到 N1 由浅到深，每级涵盖全部可用题型各 1 道（听力、例句重组、汉译日、改错权重更高）。当前级别错题较多会自动提前结束并判定水平在该级别以下，不会的题直接点「答案」跳过就好", qs.count)
+            : L10n.tr("planner.9b493c2c", "共 {0} 题，从 N5 到 N1 由浅到深，每级涵盖全部非语音题型各 1 道（例句重组、汉译日、改错权重更高；当前已关闭语音，暂不出听力、听写与口语题）。当前级别错题较多会自动提前结束，不会的题直接点「答案」跳过就好", qs.count)
+        return [.section(title: L10n.tr("planner.4b9f48a5", "入学诊断"), emoji: "🧭", detail: detail)] + qs.map { .question($0) }
     }
 
     static func itemLevel(_ key: String) -> Int? {
@@ -768,8 +798,8 @@ struct ReadinessReport {
     let estimatedDays: Int
     let pacePerDay: Double
     var distanceText: String {
-        if overall >= 0.95 { return "已达到 N2 水平！可以报名考试了 🎉" }
-        return String(format: "距离 N2 还差 %.0f%%", (1 - overall) * 100)
+        if overall >= 0.95 { return L10n.tr("planner.e59dc490", "已达到 N2 水平！可以报名考试了 🎉") }
+        return String(format: L10n.tr("planner.a66f42f9", "距离 N2 还差 %.0f%%"), (1 - overall) * 100)
     }
 }
 
@@ -808,12 +838,12 @@ enum Readiness {
         let trans = min(1, ts.recentRate / 0.8) * min(1, Double(ts.total) / 60) * (0.5 + 0.5 * g)
 
         let parts: [ReadinessReport.Part] = [
-            .init(skill: .vocab, value: v, weight: 0.24, note: "已掌握 \(vk.filter { st.cards[$0]?.isMastered == true }.count)/\(vk.count) 词"),
-            .init(skill: .kanji, value: k, weight: 0.10, note: "已掌握 \(kk.filter { st.cards[$0]?.isMastered == true }.count)/\(kk.count) 字"),
-            .init(skill: .grammar, value: g, weight: 0.24, note: "已掌握 \(gk.filter { st.cards[$0]?.isMastered == true }.count)/\(gk.count) 项"),
-            .init(skill: .reading, value: reading, weight: 0.18, note: rs.isEmpty ? "尚无阅读记录" : String(format: "正确率 %.0f%% · %.0f 字/分", rAcc * 100, rSpd)),
-            .init(skill: .listening, value: listening, weight: 0.12, note: ls.total == 0 ? "尚无听力记录" : String(format: "近期正确率 %.0f%%", ls.recentRate * 100)),
-            .init(skill: .translation, value: trans, weight: 0.12, note: ts.total == 0 ? "尚无翻译记录" : String(format: "近期正确率 %.0f%%", ts.recentRate * 100)),
+            .init(skill: .vocab, value: v, weight: 0.24, note: L10n.tr("planner.93db9e9d", "已掌握 {0}/{1} 词", vk.filter { st.cards[$0]?.isMastered == true }.count, vk.count)),
+            .init(skill: .kanji, value: k, weight: 0.10, note: L10n.tr("planner.a017e812", "已掌握 {0}/{1} 字", kk.filter { st.cards[$0]?.isMastered == true }.count, kk.count)),
+            .init(skill: .grammar, value: g, weight: 0.24, note: L10n.tr("planner.0db18dbd", "已掌握 {0}/{1} 项", gk.filter { st.cards[$0]?.isMastered == true }.count, gk.count)),
+            .init(skill: .reading, value: reading, weight: 0.18, note: rs.isEmpty ? L10n.tr("planner.ffb0e085", "尚无阅读记录") : String(format: L10n.tr("planner.8c6e0b94", "正确率 %.0f%% · %.0f 字/分"), rAcc * 100, rSpd)),
+            .init(skill: .listening, value: listening, weight: 0.12, note: ls.total == 0 ? L10n.tr("planner.e30c4c6c", "尚无听力记录") : String(format: L10n.tr("planner.a8482db3", "近期正确率 %.0f%%"), ls.recentRate * 100)),
+            .init(skill: .translation, value: trans, weight: 0.12, note: ts.total == 0 ? L10n.tr("planner.069ff621", "尚无翻译记录") : String(format: L10n.tr("planner.a8482db3", "近期正确率 %.0f%%"), ts.recentRate * 100)),
         ]
         // 未配置自然语音时，听力不计入总进度（权重按比例分给其他技能）
         let counted = SpeechService.shared.naturalAvailable ? parts : parts.filter { $0.skill != .listening }

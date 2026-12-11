@@ -20,13 +20,13 @@ enum AIProvider: String, Codable, CaseIterable, Identifiable {
         case .claude: return "Claude（Anthropic）"
         case .openai: return "OpenAI（ChatGPT）"
         case .gemini: return "Gemini（Google）"
-        case .zhipu: return "智谱 GLM（BigModel）"
+        case .zhipu: return L10n.tr("claude.9c507efa", "智谱 GLM（BigModel）")
         case .deepseek: return "DeepSeek"
-        case .qwen: return "通义千问（阿里云百炼）"
+        case .qwen: return L10n.tr("claude.2a5ede23", "通义千问（阿里云百炼）")
         case .moonshot: return "Kimi（Moonshot）"
-        case .doubao: return "豆包（火山方舟）"
+        case .doubao: return L10n.tr("claude.ac3e6133", "豆包（火山方舟）")
         case .xai: return "Grok（xAI）"
-        case .custom: return "自定义（OpenAI 兼容）"
+        case .custom: return L10n.tr("claude.9397a2b5", "自定义（OpenAI 兼容）")
         }
     }
 
@@ -53,56 +53,56 @@ enum AIProvider: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .claude:
             return [
-                ("claude-opus-5-5", "Claude Opus 5.5（最准确）"),
-                ("claude-sonnet-5-5", "Claude Sonnet 5.5（更快更省）"),
-                ("claude-haiku-5-5", "Claude Haiku 5.5（最便宜）"),
+                ("claude-opus-5-5", L10n.tr("claude.6bea4b87", "Claude Opus 5.5（最准确）")),
+                ("claude-sonnet-5-5", L10n.tr("claude.04c837ad", "Claude Sonnet 5.5（更快更省）")),
+                ("claude-haiku-5-5", L10n.tr("claude.ec3724d2", "Claude Haiku 5.5（最便宜）")),
                 ("claude-sonnet-4-5", "Claude Sonnet 4.5"),
             ]
         case .openai:
             return [
-                ("gpt-4.1", "GPT-4.1（推荐）"),
-                ("gpt-4.1-mini", "GPT-4.1 mini（更快更省）"),
+                ("gpt-4.1", L10n.tr("claude.e38e9160", "GPT-4.1（推荐）")),
+                ("gpt-4.1-mini", L10n.tr("claude.00a1595d", "GPT-4.1 mini（更快更省）")),
                 ("gpt-4o", "GPT-4o"),
                 ("gpt-4o-mini", "GPT-4o mini"),
             ]
         case .gemini:
             return [
-                ("gemini-2.5-pro", "Gemini 2.5 Pro（最准确）"),
-                ("gemini-2.5-flash", "Gemini 2.5 Flash（推荐）"),
-                ("gemini-2.5-flash-lite", "Gemini 2.5 Flash-Lite（最省）"),
+                ("gemini-2.5-pro", L10n.tr("claude.91bcbb59", "Gemini 2.5 Pro（最准确）")),
+                ("gemini-2.5-flash", L10n.tr("claude.0359918d", "Gemini 2.5 Flash（推荐）")),
+                ("gemini-2.5-flash-lite", L10n.tr("claude.35ca90d9", "Gemini 2.5 Flash-Lite（最省）")),
             ]
         case .zhipu:
             return [
-                ("glm-4.5", "GLM-4.5（推荐）"),
-                ("glm-4.5-air", "GLM-4.5-Air（更快更省）"),
+                ("glm-4.5", L10n.tr("claude.733b6380", "GLM-4.5（推荐）")),
+                ("glm-4.5-air", L10n.tr("claude.da9c5d5f", "GLM-4.5-Air（更快更省）")),
                 ("glm-4-plus", "GLM-4-Plus"),
-                ("glm-4-flash", "GLM-4-Flash（免费/超快）"),
+                ("glm-4-flash", L10n.tr("claude.3b493204", "GLM-4-Flash（免费/超快）")),
             ]
         case .deepseek:
             return [
-                ("deepseek-chat", "DeepSeek-V3（推荐）"),
-                ("deepseek-reasoner", "DeepSeek-R1（推理）"),
+                ("deepseek-chat", L10n.tr("claude.4c80365b", "DeepSeek-V3（推荐）")),
+                ("deepseek-reasoner", L10n.tr("claude.7b01a9c4", "DeepSeek-R1（推理）")),
             ]
         case .qwen:
             return [
-                ("qwen-max", "Qwen-Max（最准确）"),
-                ("qwen-plus", "Qwen-Plus（推荐）"),
-                ("qwen-turbo", "Qwen-Turbo（更快更省）"),
+                ("qwen-max", L10n.tr("claude.bb8bf9ad", "Qwen-Max（最准确）")),
+                ("qwen-plus", L10n.tr("claude.e5e7cbc0", "Qwen-Plus（推荐）")),
+                ("qwen-turbo", L10n.tr("claude.c914b29f", "Qwen-Turbo（更快更省）")),
             ]
         case .moonshot:
             return [
-                ("kimi-k2-0711-preview", "Kimi K2（推荐）"),
+                ("kimi-k2-0711-preview", L10n.tr("claude.25d56dac", "Kimi K2（推荐）")),
                 ("moonshot-v1-8k", "Moonshot v1 8K"),
                 ("moonshot-v1-32k", "Moonshot v1 32K"),
             ]
         case .doubao:
             return [
-                ("doubao-1-5-pro-32k-250115", "豆包 1.5 Pro（推荐）"),
-                ("doubao-1-5-lite-32k-250115", "豆包 1.5 Lite"),
+                ("doubao-1-5-pro-32k-250115", L10n.tr("claude.6896fe11", "豆包 1.5 Pro（推荐）")),
+                ("doubao-1-5-lite-32k-250115", L10n.tr("claude.a2a337b1", "豆包 1.5 Lite")),
             ]
         case .xai:
             return [
-                ("grok-3", "Grok 3（推荐）"),
+                ("grok-3", L10n.tr("claude.10f00c17", "Grok 3（推荐）")),
                 ("grok-3-mini", "Grok 3 mini"),
             ]
         case .custom:
@@ -123,7 +123,7 @@ enum AIProvider: String, Codable, CaseIterable, Identifiable {
         case .moonshot: return "platform.moonshot.cn"
         case .doubao: return "console.volcengine.com/ark"
         case .xai: return "console.x.ai"
-        case .custom: return "兼容 OpenAI /v1/chat/completions 的任意接口"
+        case .custom: return L10n.tr("claude.b77eed30", "兼容 OpenAI /v1/chat/completions 的任意接口")
         }
     }
 }
@@ -148,11 +148,11 @@ final class ClaudeService: ObservableObject {
         case noKey, badURL, http(Int, String), refusal, badJSON(String)
         var errorDescription: String? {
             switch self {
-            case .noKey: return "未设置 API Key（设置 → AI 老师）"
-            case .badURL: return "API 地址格式无效，请检查设置中的 Base URL"
-            case .http(let c, let m): return "API 错误 \(c)：\(m)"
-            case .refusal: return "AI 拒绝了该请求"
-            case .badJSON(let s): return "AI 返回格式异常：\(s.prefix(120))"
+            case .noKey: return L10n.tr("claude.35a67945", "未设置 API Key（设置 → AI 老师）")
+            case .badURL: return L10n.tr("claude.1e1511f2", "API 地址格式无效，请检查设置中的 Base URL")
+            case .http(let c, let m): return L10n.tr("claude.c10981ca", "API 错误 {0}：{1}", c, m)
+            case .refusal: return L10n.tr("claude.114b8abd", "AI 拒绝了该请求")
+            case .badJSON(let s): return L10n.tr("claude.0e62d0c2", "AI 返回格式异常：{0}", s.prefix(120))
             }
         }
     }
@@ -225,7 +225,7 @@ final class ClaudeService: ObservableObject {
         if let schema,
            let sd = try? JSONSerialization.data(withJSONObject: schema, options: [.sortedKeys]),
            let sStr = String(data: sd, encoding: .utf8) {
-            systemPrompt += "\n\n请严格只输出合法的 JSON 对象，不要包含任何 Markdown 代码块标记或额外说明，字段需完全符合以下 JSON Schema：\n\(sStr)"
+            systemPrompt += L10n.tr("claude.741a9a27", "\n\n请严格只输出合法的 JSON 对象，不要包含任何 Markdown 代码块标记或额外说明，字段需完全符合以下 JSON Schema：\n{0}", sStr)
         }
 
         var allMessages: [[String: Any]] = [["role": "system", "content": systemPrompt]]
@@ -311,9 +311,9 @@ final class ClaudeService: ObservableObject {
     func gradeTranslation(_ q: Question, answer: String) async throws -> Verdict {
         let dir: String
         switch q.kind {
-        case .translateZhJa: dir = "汉译日"
-        case .translateJaZh: dir = "日译汉"
-        default: dir = "改错（学生需把有语法错误的日语句子改写正确）"
+        case .translateZhJa: dir = L10n.tr("questions.70f7e399", "汉译日")
+        case .translateJaZh: dir = L10n.tr("questions.7351aa6a", "日译汉")
+        default: dir = L10n.tr("claude.c5ae6216", "改错（学生需把有语法错误的日语句子改写正确）")
         }
         let user = """
         题型：\(dir)
@@ -373,7 +373,7 @@ final class ClaudeService: ObservableObject {
         var msgs: [[String: Any]] = []
         for h in history { msgs.append(["role": h.role, "content": h.text]) }
         if msgs.isEmpty || (msgs.first?["role"] as? String) != "user" {
-            msgs.insert(["role": "user", "content": "（对话开始，请你先开口）"], at: 0)
+            msgs.insert(["role": "user", "content": L10n.tr("claude.7f9668c4", "（对话开始，请你先开口）")], at: 0)
         }
         let schema = Self.obj(["reply": Self.str, "replyZh": Self.str, "correction": Self.str, "goalAchieved": Self.bool])
         let text = try await send(system: system, messages: msgs, schema: schema)
@@ -400,7 +400,7 @@ final class ClaudeService: ObservableObject {
     }
 
     func translateSentence(_ ja: String) async throws -> String {
-        try await send(system: Self.tutorSystem, messages: [["role": "user", "content": "把下面的日语句子翻译成中文，并用一行简要说明其中 N2 级别的语法或词汇（若有）。\n\(ja)"]], effort: "low")
+        try await send(system: Self.tutorSystem, messages: [["role": "user", "content": L10n.tr("claude.60f7eb9b", "把下面的日语句子翻译成中文，并用一行简要说明其中 N2 级别的语法或词汇（若有）。\n{0}", ja)]], effort: "low")
     }
 
     // MARK: 内容生成
@@ -500,7 +500,7 @@ final class ClaudeService: ObservableObject {
         let g = try await sendJSON(GenTadoku.self, system: Self.tutorSystem, user: user, schema: schema,
                                    effort: "low", maxTokens: 16000)
         let paras = g.paragraphs.map { $0.sentences.filter { !$0.ja.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } }.filter { !$0.isEmpty }
-        guard !paras.isEmpty else { throw AIError.badJSON("故事为空") }
+        guard !paras.isEmpty else { throw AIError.badJSON(L10n.tr("claude.0102670a", "故事为空")) }
         return TadokuStory(id: "tdk-\(Int(Date().timeIntervalSince1970))", title: g.title, theme: theme, level: level, paragraphs: paras)
     }
 }

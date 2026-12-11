@@ -79,7 +79,7 @@ enum StudyLoad {
     private static var cacheTag = ""
 
     private static func cached<T>(_ name: String, _ make: () -> T) -> T {
-        let tag = "\(store.revision)|\(UserStore.todayKey)|\(FSRS.desiredRetention)|\(store.state.settings.reviewBudgetMinutes)|\(store.state.settings.dailyMinutes)"
+        let tag = "\(store.revision)|\(UserStore.todayKey)|\(FSRS.desiredRetention)|\(store.state.settings.reviewBudgetMinutes)|\(store.state.settings.dailyMinutes)|\(store.state.settings.scene)"
         if tag != cacheTag { cache.removeAll(); cacheTag = tag }
         if let v = cache[name] as? T { return v }
         let v = make()
@@ -97,7 +97,7 @@ enum StudyLoad {
         cached("fc\(excludingLearnedToday)") {
             let now = Date(), start = Calendar.current.startOfDay(for: now)
             var secs = [Double](repeating: 0, count: horizon), counts = [Int](repeating: 0, count: horizon)
-            for (k, c) in store.state.cards where !c.retired && Planner.reviewLevelOK(k) {
+            for (k, c) in store.state.cards where !c.retired && Planner.reviewEligible(k) {
                 if excludingLearnedToday && learnedToday(c) { continue }
                 simulate(c, key: k, now: now, start: start, days: horizon, into: &secs, counts: &counts)
             }
@@ -172,7 +172,7 @@ enum StudyLoad {
         var reason = ""
         var total: Int { vocab + kanji + grammar }
         var summary: String {
-            total == 0 ? "今天不学新的" : ["新词 \(vocab)", "汉字 \(kanji)", "语法 \(grammar)"].joined(separator: " · ")
+            total == 0 ? L10n.tr("studyLoad.12ed413e", "今天不学新的") : [L10n.tr("studyLoad.1e425b49", "新词 {0}", vocab), L10n.tr("studyLoad.1acc6257", "汉字 {0}", kanji), L10n.tr("studyLoad.dc52f12d", "语法 {0}", grammar)].joined(separator: " · ")
         }
     }
 
@@ -183,7 +183,7 @@ enum StudyLoad {
             let b = budgetSeconds, todayB = todayBudgetSeconds
             var q = Quota()
             if base[0] >= todayB * 0.95 {
-                q.reason = "今天的到期复习已经占满预算，先把复习清掉，明天再学新的"
+                q.reason = L10n.tr("studyLoad.c08bc308", "今天的到期复习已经占满预算，先把复习清掉，明天再学新的")
                 return q
             }
             let costs = Dictionary(uniqueKeysWithValues: mix.map { ($0.prefix, newCost($0.prefix)) })
@@ -218,11 +218,11 @@ enum StudyLoad {
             let added = (1..<horizon).reduce(0.0) { acc, d in acc + load[d] - base[d] } / Double(horizon - 1)
             q.addedMinutesPerDay = added / 60
             if q.total == 0 {
-                q.reason = "未来几天的复习已经接近预算，今天先巩固"
+                q.reason = L10n.tr("studyLoad.56425a61", "未来几天的复习已经接近预算，今天先巩固")
             } else if limitedBySteady {
-                q.reason = "按长期可持续的节奏（预算 \(store.state.settings.reviewBudgetMinutes) 分钟/天）"
+                q.reason = L10n.tr("studyLoad.ec45feb9", "按长期可持续的节奏（预算 {0} 分钟/天）", store.state.settings.reviewBudgetMinutes)
             } else {
-                q.reason = "未来一周的复习负担不会超过预算"
+                q.reason = L10n.tr("studyLoad.cfa8fd71", "未来一周的复习负担不会超过预算")
             }
             return q
         }
@@ -236,7 +236,7 @@ enum StudyLoad {
         let start = Calendar.current.startOfDay(for: now)
         let yokai = Set(store.activeYokai.map(\.key))
         var keys = store.state.cards.filter { k, c in
-            guard !c.retired && Planner.reviewLevelOK(k) else { return false }
+            guard !c.retired && Planner.reviewEligible(k) else { return false }
             if (c.lastReview ?? .distantPast) >= start && c.due > now { return false }
             return c.due <= now || yokai.contains(k)
         }
@@ -263,7 +263,7 @@ enum StudyLoad {
     /// 到期但今天排不下、顺延到之后的数量
     static var deferredCount: Int {
         let now = Date()
-        let due = store.state.cards.filter { !$0.value.retired && $0.value.due <= now && Planner.reviewLevelOK($0.key) }.count
+        let due = store.state.cards.filter { !$0.value.retired && $0.value.due <= now && Planner.reviewEligible($0.key) }.count
         return max(0, due - reviewQueue().count)
     }
 
@@ -273,7 +273,7 @@ enum StudyLoad {
     static func isProduction(_ q: Question) -> Bool {
         switch q.kind {
         case .translateZhJa, .errorFix, .dictation, .speak: return true
-        case .input: return ["说日语", "语境填空", "语法填空", "汉字书写"].contains(q.title)
+        case .input: return [L10n.tr("questions.b62a88ac", "说日语"), L10n.tr("questions.0f2e0825", "语境填空"), L10n.tr("questions.d7c83a50", "语法填空"), L10n.tr("questions.cc0229e2", "汉字书写")].contains(q.title)
         default: return false
         }
     }
@@ -342,7 +342,7 @@ enum StudyLoad {
             let now = Date()
             let queue = reviewQueue()
             var s = Snapshot()
-            s.dueToday = store.state.cards.filter { !$0.value.retired && $0.value.due <= now && Planner.reviewLevelOK($0.key) }.count
+            s.dueToday = store.state.cards.filter { !$0.value.retired && $0.value.due <= now && Planner.reviewEligible($0.key) }.count
             s.inBudget = queue.count
             s.deferred = max(0, s.dueToday - queue.filter { store.state.cards[$0]?.due ?? now <= now }.count)
             s.stable = cards.filter(\.isStable).count
@@ -393,38 +393,38 @@ enum ErrorTagger {
     static let pureParticles: Set<Character> = ["は", "が", "を", "に", "で", "と", "へ", "の", "も", "や", "か"]
 
     static func tag(_ q: Question, answer: String, feedback: String = "") -> String? {
-        if answer.contains("查看了答案") || answer.trimmingCharacters(in: .whitespaces).isEmpty { return "没想起来" }
+        if answer.contains(L10n.tr("studyLoad.0ab241b8", "查看了答案")) || answer.trimmingCharacters(in: .whitespaces).isEmpty { return L10n.tr("studyLoad.490b6df0", "没想起来") }
         switch q.kind {
         case .speak, .match: return nil
-        case .listen: return "听辨"
-        case .dictation: return "听辨"
-        case .reorder: return "语序"
-        case .translateJaZh: return "理解"
+        case .listen: return L10n.tr("studyLoad.62f1b606", "听辨")
+        case .dictation: return L10n.tr("studyLoad.62f1b606", "听辨")
+        case .reorder: return L10n.tr("studyLoad.2e672d7c", "语序")
+        case .translateJaZh: return L10n.tr("studyLoad.14304745", "理解")
         case .choice:
             switch q.skill {
-            case .grammar: return "语法辨析"
-            case .vocab: return "词义"
-            case .kanji: return "汉字读写"
-            case .reading: return "阅读理解"
-            case .listening: return "听辨"
-            case .translation: return "用词"
+            case .grammar: return L10n.tr("studyLoad.126b8432", "语法辨析")
+            case .vocab: return L10n.tr("studyLoad.44d9ad9e", "词义")
+            case .kanji: return L10n.tr("studyLoad.bea66a54", "汉字读写")
+            case .reading: return L10n.tr("questions.8bd38d27", "阅读理解")
+            case .listening: return L10n.tr("studyLoad.62f1b606", "听辨")
+            case .translation: return L10n.tr("studyLoad.809c2e6f", "用词")
             }
         default: break
         }
-        if feedback.contains("没有使用指定语法") { return "没用指定语法" }
+        if feedback.contains(L10n.tr("studyLoad.98324c56", "没有使用指定语法")) { return L10n.tr("studyLoad.f7fc7f7c", "没用指定语法") }
         let refs = q.kind == .input ? q.answers : [q.reference.isEmpty ? (q.answers.first ?? "") : q.reference]
         guard let ref = refs.filter({ !$0.isEmpty }).min(by: {
             JapaneseText.similarity(answer, $0) > JapaneseText.similarity(answer, $1)
         }) else { return q.skill.label }
-        if q.kind == .input && q.title.contains("读音") { return "读音" }
+        if q.kind == .input && q.title.contains(L10n.tr("studyLoad.8cf7de9b", "读音")) { return L10n.tr("studyLoad.8cf7de9b", "读音") }
         let (a, b) = diff(JapaneseText.normalize(ref), JapaneseText.normalize(answer))
-        if a.count + b.count > 8 { return q.kind == .translateZhJa ? "整句表达" : "用词" }
+        if a.count + b.count > 8 { return q.kind == .translateZhJa ? L10n.tr("studyLoad.0fff5adc", "整句表达") : L10n.tr("studyLoad.809c2e6f", "用词") }
         let both = a + b
-        if both.isEmpty { return "用词" }
-        if both.allSatisfy({ pureParticles.contains($0) }) { return "助词" }
-        if both.allSatisfy({ JapaneseText.isKana(String($0)) }) { return "活用・接续" }
-        if q.skill == .kanji { return "汉字读写" }
-        return "用词"
+        if both.isEmpty { return L10n.tr("studyLoad.809c2e6f", "用词") }
+        if both.allSatisfy({ pureParticles.contains($0) }) { return L10n.tr("studyLoad.3355a013", "助词") }
+        if both.allSatisfy({ JapaneseText.isKana(String($0)) }) { return L10n.tr("studyLoad.8152b368", "活用・接续") }
+        if q.skill == .kanji { return L10n.tr("studyLoad.bea66a54", "汉字读写") }
+        return L10n.tr("studyLoad.809c2e6f", "用词")
     }
 
     /// 去掉共同前后缀，返回参考答案和作答各自不同的部分

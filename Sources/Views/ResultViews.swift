@@ -43,11 +43,11 @@ struct LessonResultView: View {
     }
 
     var headline: String {
-        if dayDone { return "今日の委託、全部クリア！" }
+        if dayDone { return L10n.tr("result.3c443e40", "今日の委託、全部クリア！") }
         switch stars {
-        case 3: return "完璧！"
+        case 3: return L10n.tr("result.c2d3227b", "完璧！")
         case 2: return "クリア！"
-        default: return "クリア！次は星3つを狙おう"
+        default: return L10n.tr("result.b279ac6d", "クリア！次は星3つを狙おう")
         }
     }
 
@@ -103,11 +103,11 @@ struct LessonResultView: View {
                 statCells
             }
             if !sealed.isEmpty {
-                Text("✅ 掌握了错题：" + sealed.joined(separator: "、")).font(.headline)
+                Text(L10n.tr("result.eba30146", "✅ 掌握了错题：") + sealed.joined(separator: "、")).font(.headline)
             }
             if !loot.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("🎁 本关收获").font(.headline.weight(.heavy))
+                    Text(L10n.tr("result.d916382a", "🎁 本关收获")).font(.headline.weight(.heavy))
                     ForEach(Array(loot.enumerated()), id: \.offset) { _, l in
                         Text(l).font(.callout.weight(.semibold))
                     }
@@ -129,7 +129,7 @@ struct LessonResultView: View {
             }
             .padding(.top, 4)
             if next != nil {
-                Text("趁热打铁！按 ⏎ 直接进入下一关").font(.caption).foregroundStyle(.secondary)
+                Text(L10n.tr("result.d692bd28", "趁热打铁！按 ⏎ 直接进入下一关")).font(.caption).foregroundStyle(.secondary)
             }
         }
         .frame(maxWidth: .infinity)
@@ -180,7 +180,7 @@ struct LessonResultView: View {
             AnimatedFlame(size: 48, hot: true)
                 .scaleEffect(stage >= 1 ? 1 : 0.3)
             VStack(alignment: .leading, spacing: 4) {
-                Text(milestone ? "连续学习 \(n) 天里程碑！" : "连续学习 \(n) 天！").font(.title2.bold()).foregroundStyle(.orange)
+                Text(milestone ? L10n.tr("result.1595af66", "连续学习 {0} 天里程碑！", n) : L10n.tr("result.f5f16a3c", "连续学习 {0} 天！", n)).font(.title2.bold()).foregroundStyle(.orange)
                 Text(StreakInfo.message(n)).font(.callout).foregroundStyle(.secondary)
                 WeekDots().padding(.top, 2)
             }
@@ -206,36 +206,36 @@ struct LessonResultView: View {
     @ViewBuilder func actionButtons(stacked: Bool) -> some View {
                 if let n = next {
                     if !stacked {
-                        Button { close() } label: { Text("休息一下").frame(width: 110) }
+                        Button { close() } label: { Text(L10n.tr("result.e8907986", "休息一下")).frame(width: 110) }
                             .controlSize(.large)
                     }
                     Button { startNext(n) } label: {
                         HStack(spacing: 6) {
                             TownieAvatar(t: Cast.host(for: n.kind), expr: .happy, size: 26, animated: false)
-                            Text("下一关：\(n.kind.emoji) \(n.title)  ⏎")
+                            Text(L10n.tr("result.bcc1a29f", "下一关：{0} {1}  ⏎", n.kind.emoji, n.title))
                         }.frame(minWidth: 220)
                     }
                     .buttonStyle(ChunkyButtonStyle(color: n.kind.color))
                     .keyboardShortcut(.defaultAction)
                     if stacked {
-                        Button { close() } label: { Text("休息一下").frame(width: 110) }
+                        Button { close() } label: { Text(L10n.tr("result.e8907986", "休息一下")).frame(width: 110) }
                             .controlSize(.large)
                     }
                 } else {
-                    Button { close() } label: { Text("回到首页 ⏎").frame(width: 160) }
+                    Button { close() } label: { Text(L10n.tr("result.8ff04912", "回到首页 ⏎")).frame(width: 160) }
                         .buttonStyle(ChunkyButtonStyle(color: envAccent ?? Theme.accent))
                         .keyboardShortcut(.defaultAction)
                 }
     }
 
     var accText: String { answered == 0 ? "—" : "\(shownAcc)%" }
-    var timeText: String { seconds < 60 ? "\(seconds) 秒" : "\(seconds / 60) 分 \(seconds % 60) 秒" }
+    var timeText: String { seconds < 60 ? "\(seconds) 秒" : L10n.tr("result.76dfb6ee", "{0} 分 {1} 秒", seconds / 60, seconds % 60) }
 
     @ViewBuilder var statCells: some View {
-        stat("正确率", accText, .green)
-        stat("用时", timeText, .blue)
-        stat("连续正确", "\(bestCombo)", .orange)
-        stat("经验", "+\(shownXP)", Theme.gold)
+        stat(L10n.tr("practice.8dc15950", "正确率"), accText, .green)
+        stat(L10n.tr("result.e4b6477e", "用时"), timeText, .blue)
+        stat(L10n.tr("result.1cb43828", "连续正确"), "\(bestCombo)", .orange)
+        stat(L10n.tr("result.dd5a3ee9", "经验"), "+\(shownXP)", Theme.gold)
     }
 
     func stat(_ t: String, _ v: String, _ c: Color) -> some View {
@@ -283,7 +283,7 @@ struct QuestRow: View {
                     Text(q.title).font(.callout)
                     Spacer()
                     if q.done {
-                        Text(highlight ? "达成！+\(q.rewardXP) XP" : "✓ 已完成").font(.caption.bold())
+                        Text(highlight ? L10n.tr("result.53e1cb51", "达成！+{0} XP", q.rewardXP) : L10n.tr("result.ae6466f6", "✓ 已完成")).font(.caption.bold())
                             .foregroundStyle(highlight ? Theme.gold : .green)
                     } else {
                         Text("\(min(q.progress, q.spec.target))/\(q.spec.target)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)

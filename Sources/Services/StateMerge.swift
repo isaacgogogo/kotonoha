@@ -29,15 +29,11 @@ enum StateMerge {
         m.stamps = local.stamps.merging(remote.stamps) { max($0, $1) }
         m.tombstones = local.tombstones.merging(remote.tombstones) { max($0, $1) }
 
-        // 以最后修改为准的字段（语音音色与静音开关仅保留本机状态，不跨设备同步）
+        // 以最后修改为准的字段（外观、音效与语音选择仅保留本机状态，不跨设备同步）
         if newer("settings", remote, than: local) {
             m.settings = remote.settings
             m.settings.focusMode = false
-            m.settings.voiceFemale = local.settings.voiceFemale
-            m.settings.voiceMale = local.settings.voiceMale
-            m.settings.voiceNarrator = local.settings.voiceNarrator
-            m.settings.voiceOn = local.settings.voiceOn
-            m.settings.soundOn = local.settings.soundOn
+            m = keepDeviceSettings(m, from: local)
         }
         // API Key 同步：以较新的为准，但保留另一侧不为空且本侧为空的 Key
         if newer("apiKeys", remote, than: local) {
@@ -170,11 +166,14 @@ enum StateMerge {
 
     private static func keepDeviceSettings(_ s: UserState, from local: UserState) -> UserState {
         var s = s
+        s.settings.soundOn = local.settings.soundOn
+        s.settings.sfxVolume = local.settings.sfxVolume
+        s.settings.glassOpacity = local.settings.glassOpacity
+        s.settings.lowPowerAppearance = local.settings.lowPowerAppearance
         s.settings.voiceFemale = local.settings.voiceFemale
         s.settings.voiceMale = local.settings.voiceMale
         s.settings.voiceNarrator = local.settings.voiceNarrator
         s.settings.voiceOn = local.settings.voiceOn
-        s.settings.soundOn = local.settings.soundOn
         return s
     }
 
@@ -328,10 +327,11 @@ extension StateMerge {
 
         // 5. 设置以最后修改为准
         a = m; a.settings.dailyMinutes = 45; a.stamps["settings"] = at(50)
-        b = m; b.settings.dailyMinutes = 90; b.stamps["settings"] = at(60); b.settings.voiceFemale = "remoteVoice"
-        a.settings.voiceFemale = "localVoice"
+        b = m; b.settings.dailyMinutes = 90; b.stamps["settings"] = at(60)
+        b.settings.voiceFemale = "remoteVoice"; b.settings.glassOpacity = 0.9; b.settings.lowPowerAppearance = true; b.settings.soundOn = false; b.settings.sfxVolume = 0.2
+        a.settings.voiceFemale = "localVoice"; a.settings.glassOpacity = 0.3; a.settings.lowPowerAppearance = false; a.settings.soundOn = true; a.settings.sfxVolume = 0.7
         let s1 = merge(a, b)
-        check(s1.settings.dailyMinutes == 90 && s1.settings.voiceFemale == "localVoice", "设置取最后修改的，语音保留本机")
+        check(s1.settings.dailyMinutes == 90 && s1.settings.voiceFemale == "localVoice" && s1.settings.glassOpacity == 0.3 && s1.settings.lowPowerAppearance == false && s1.settings.soundOn == true && s1.settings.sfxVolume == 0.7, "设置取最后修改的，本机外观与音效保留本机")
         check(merge(b, a).settings.dailyMinutes == 90, "设置合并与顺序无关")
 
         // 6. 重新做入学诊断（placementDone 改回 false）能同步过去

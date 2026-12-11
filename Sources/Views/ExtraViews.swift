@@ -9,26 +9,26 @@ struct ParticleDrillView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                PageTitle(.particles, "格助词")
-                Text("从词汇和语法的例句里挖掉一个格助词，练习「が・を・に・で・へ・と・から・まで・より」的区分。容易两者皆可的组合（に/へ、から/より 等）不会同时出现在选项里。")
+                PageTitle(.particles, L10n.tr("extra.937cb75d", "格助词"))
+                Text(L10n.tr("extra.3269fbb8", "从词汇和语法的例句里挖掉一个格助词，练习「が・を・に・で・へ・と・から・まで・より」的区分。容易两者皆可的组合（に/へ、から/より 等）不会同时出现在选项里。"))
                     .foregroundStyle(.secondary).readableShadow()
 
                 CardBox(padding: 18) {
                     AdaptiveRow {
-                        GameSegmented(label: "题数", selection: $count, options: [10, 20, 30].map { ("\($0) 题", $0) })
+                        GameSegmented(label: L10n.tr("drill.bafa02bd", "题数"), selection: $count, options: [10, 20, 30].map { (L10n.tr("lessons.f697f1bb", "{0} 题", $0), $0) })
                             .adaptiveWidth(260)
                         Spacer()
                     }
                 }
 
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: Device.gridMin(240)), spacing: 14)], spacing: 14) {
-                    mode("🅰️", "格助词选择", "四选一，选出括号里该填的格助词") { ParticleDrill.drill(count: $0, input: false) }
-                    mode("⌨️", "格助词填空", "支持单词库点选或键盘输入格助词（可用罗马字）") { ParticleDrill.drill(count: $0, input: true) }
-                    mode("🔗", "复合格助词", "について・に対して・によって・として 等常用复合助词") { ParticleDrill.compoundDrill(count: $0) }
+                    mode("🅰️", L10n.tr("particles.5393ec42", "格助词选择"), L10n.tr("extra.7b6031c9", "四选一，选出括号里该填的格助词")) { ParticleDrill.drill(count: $0, input: false) }
+                    mode("⌨️", L10n.tr("particles.cdf11579", "格助词填空"), L10n.tr("extra.7323905f", "支持单词库点选或键盘输入格助词（可用罗马字）")) { ParticleDrill.drill(count: $0, input: true) }
+                    mode("🔗", L10n.tr("extra.d6bb11f1", "复合格助词"), L10n.tr("extra.cb37a72a", "について・に対して・によって・として 等常用复合助词")) { ParticleDrill.compoundDrill(count: $0) }
                 }
 
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("📋 速查表").font(.title3.bold())
+                    Text(L10n.tr("extra.bbc86904", "📋 速查表")).font(.title3.bold())
                     ForEach(ParticleDrill.particles, id: \.self) { p in
                         HStack(alignment: .top, spacing: 12) {
                             Text(p).font(.custom(Theme.jpFont, size: 22).bold()).frame(width: 56)

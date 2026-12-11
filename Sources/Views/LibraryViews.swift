@@ -22,7 +22,7 @@ private struct PaginationBar: View {
             Button {
                 if cur > 1 { page = cur - 1 }
             } label: {
-                Label(compactLayout ? "上页" : "上一页", systemImage: "chevron.left")
+                Label(compactLayout ? L10n.tr("library.91bb7b0d", "上页") : L10n.tr("library.b41561d8", "上一页"), systemImage: "chevron.left")
                     .font(.caption.weight(.bold))
             }
             .buttonStyle(.gameSecondary)
@@ -39,7 +39,7 @@ private struct PaginationBar: View {
                 if cur < totalPages { page = cur + 1 }
             } label: {
                 HStack(spacing: 4) {
-                    Text(compactLayout ? "下页" : "下一页")
+                    Text(compactLayout ? L10n.tr("library.717b3f43", "下页") : L10n.tr("library.67a246a3", "下一页"))
                     Image(systemName: "chevron.right")
                 }
                 .font(.caption.weight(.bold))
@@ -97,11 +97,11 @@ struct VocabLibraryView: View {
 
         VStack(alignment: .leading, spacing: 12) {
             AdaptiveRow {
-                PageTitle(.vocab, "词汇本")
-                Text("\(filtered.count) 词").foregroundStyle(.secondary).readableShadow()
+                PageTitle(.vocab, L10n.tr("library.3a54411e", "词汇本"))
+                Text(L10n.tr("library.4963705f", "{0} 词", filtered.count)).foregroundStyle(.secondary).readableShadow()
                 Spacer()
-                Button("练习当前列表") {
-                    router.start(.practice("vocab"), "词汇练习") {
+                Button(L10n.tr("library.f8af9c19", "练习当前列表")) {
+                    router.start(.practice("vocab"), L10n.tr("library.88b47df2", "词汇练习")) {
                         let qs = filtered.shuffled().prefix(20).map { v in
                         QuestionFactory.vocab(v, mastery: store.state.cards[v.key]?.mastery ?? 0, listeningOK: SpeechService.shared.naturalAvailable)
                     }
@@ -110,18 +110,18 @@ struct VocabLibraryView: View {
                 }.disabled(filtered.isEmpty)
             }
             AdaptiveRow {
-                TextField("搜索 単語 / よみ / 中文", text: $search).textFieldStyle(GameTextFieldStyle()).adaptiveWidth(240)
+                TextField(L10n.tr("library.0fd1717e", "搜索 単語 / よみ / 中文"), text: $search).textFieldStyle(GameTextFieldStyle()).adaptiveWidth(240)
                 LevelFilter(level: $lv)
-                Picker("场景", selection: $week) {
-                    Text("全部场景").tag(0)
+                Picker(L10n.tr("library.625b392c", "场景"), selection: $week) {
+                    Text(L10n.tr("library.048b1ef6", "全部场景")).tag(0)
                     ForEach(1...Planner.sceneCount, id: \.self) { Text(ContentLibrary.shared.sceneLabel($0)).tag($0) }
                 }.adaptiveWidth(130)
-                GameSegmented(selection: $filter, options: [("全部", 0), ("未学", 1), ("学习中", 2), ("已掌握", 3)])
+                GameSegmented(selection: $filter, options: [(L10n.tr("kotonohaApp.778fc8f9", "全部"), 0), (L10n.tr("library.b0e72e91", "未学"), 1), (L10n.tr("cast.1bbbc951", "学习中"), 2), (L10n.tr("library.7c844894", "已掌握"), 3)])
                     .adaptiveWidth(290)
             }
             if compact {
                 List(pageItems) { v in
-                    HStack(alignment: .top, spacing: 10) {
+                    HStack(alignment: .center, spacing: 10) {
                         VStack(alignment: .leading, spacing: 3) {
                             HStack(spacing: 6) {
                                 Text(v.word).font(.custom(Theme.jpFont, size: 18))
@@ -135,29 +135,34 @@ struct VocabLibraryView: View {
                             masteryView(store.state.cards[v.key])
                         }
                         Spacer(minLength: 0)
-                        SpeakButton(text: v.word)
+                        let npc = Cast.host(scene: v.week)
+                        SpeakButton(text: v.word, speaker: npc.voiceSpeaker, voice: npc.id)
                     }
                     .padding(.vertical, 2)
+                    .listRowBackground(Color.clear)
                 }
                 .id(curPage)
                 .listStyle(.plain)
                 .gamePanelList()
             } else {
                 Table(pageItems) {
-                    TableColumn("単語") { v in Text(v.word).font(.custom(Theme.jpFont, size: 16)) }.width(min: 80, ideal: 110)
+                    TableColumn(L10n.tr("library.270ee44c", "単語")) { v in Text(v.word).font(.custom(Theme.jpFont, size: 16)) }.width(min: 80, ideal: 110)
                     TableColumn("読み") { v in Text(v.reading) }.width(min: 80, ideal: 120)
                     TableColumn("中文") { v in Text(v.meaning) }.width(min: 100, ideal: 160)
-                    TableColumn("例句") { v in Text(v.exJa).font(.custom(Theme.jpFont, size: 13)).help(v.exZh) }
-                    TableColumn("级别") { v in LevelPill(level: v.jlpt) }.width(40)
-                    TableColumn("场景") { v in Text(ContentLibrary.shared.sceneLabel(v.week)) }.width(70)
-                    TableColumn("熟练度") { v in masteryView(store.state.cards[v.key]) }.width(90)
-                    TableColumn("") { v in SpeakButton(text: v.word) }.width(30)
+                    TableColumn(L10n.tr("library.d9706409", "例句")) { v in Text(v.exJa).font(.custom(Theme.jpFont, size: 13)).help(v.exZh) }
+                    TableColumn(L10n.tr("library.25484992", "级别")) { v in LevelPill(level: v.jlpt) }.width(40)
+                    TableColumn(L10n.tr("library.625b392c", "场景")) { v in Text(ContentLibrary.shared.sceneLabel(v.week)) }.width(70)
+                    TableColumn(L10n.tr("library.3c937221", "熟练度")) { v in masteryView(store.state.cards[v.key]) }.width(90)
+                    TableColumn("") { v in
+                        let npc = Cast.host(scene: v.week)
+                        SpeakButton(text: v.word, speaker: npc.voiceSpeaker, voice: npc.id)
+                    }.width(30)
                 }
                 .id(curPage)
                 .plainTableRows()
                 .gamePanelList()
             }
-            PaginationBar(page: $page, totalPages: totalPages, totalItems: filtered.count, unit: "词", compactLayout: compact)
+            PaginationBar(page: $page, totalPages: totalPages, totalItems: filtered.count, unit: L10n.tr("library.df99cc79", "词"), compactLayout: compact)
         }
         .pagePadding()
         .onChange(of: search) { _, _ in page = 1 }
@@ -168,7 +173,7 @@ struct VocabLibraryView: View {
 }
 
 func masteryView(_ c: SRSCard?) -> some View {
-    let labels = ["认识", "会读", "会写", "会用"]
+    let labels = [L10n.tr("library.b79cb26e", "认识"), L10n.tr("library.cdc8e3f5", "会读"), L10n.tr("library.ef0437f3", "会写"), L10n.tr("library.7278b852", "会用")]
     return Group {
         if let c {
             HStack(spacing: 2) {
@@ -177,7 +182,7 @@ func masteryView(_ c: SRSCard?) -> some View {
                 }
                 Text(labels[c.mastery]).font(.caption2).foregroundStyle(.secondary)
             }
-        } else { Text("未学").font(.caption).foregroundStyle(.tertiary) }
+        } else { Text(L10n.tr("library.b0e72e91", "未学")).font(.caption).foregroundStyle(.tertiary) }
     }
 }
 
@@ -223,7 +228,7 @@ struct GrammarDictView: View {
                 .sheet(item: $sheetItem) { g in
                     NavigationStack {
                         ScrollView { detail(g) }
-                            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { sheetItem = nil } } }
+                            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(L10n.tr("library.33246f6a", "完成")) { sheetItem = nil } } }
                     }
                 }
         } else {
@@ -235,7 +240,7 @@ struct GrammarDictView: View {
                     if let id = sel, let g = ContentLibrary.shared.grammar.first(where: { $0.id == id }) {
                         detail(g)
                     } else {
-                        Text("← 选择一个语法").foregroundStyle(.secondary).readableShadow().frame(maxWidth: .infinity, maxHeight: .infinity).padding(60)
+                        Text(L10n.tr("library.a0cd1565", "← 选择一个语法")).foregroundStyle(.secondary).readableShadow().frame(maxWidth: .infinity, maxHeight: .infinity).padding(60)
                     }
                 }
             }
@@ -261,7 +266,7 @@ struct GrammarDictView: View {
         let pageGroups = grouped(startIdx < endIdx ? Array(filtered[startIdx..<endIdx]) : [])
 
         return VStack(alignment: .leading) {
-            TextField("搜索语法", text: $search).textFieldStyle(GameTextFieldStyle())
+            TextField(L10n.tr("library.868fd16e", "搜索语法"), text: $search).textFieldStyle(GameTextFieldStyle())
             LevelFilter(level: $lv)
             List(selection: $sel) {
                 ForEach(pageGroups, id: \.0) { g in
@@ -280,7 +285,7 @@ struct GrammarDictView: View {
             .id(curPage)
             .gamePanelList()
             PaginationBar(page: $page, totalPages: totalPages, totalItems: filtered.count, unit: "项", compactLayout: true)
-            Text("共 \(filtered.count) 项").font(.caption).foregroundStyle(.secondary).readableShadow()
+            Text(L10n.tr("library.69d24dcd", "共 {0} 项", filtered.count)).font(.caption).foregroundStyle(.secondary).readableShadow()
         }
         .onChange(of: search) { _, _ in page = 1 }
         .onChange(of: lv) { _, _ in page = 1 }
@@ -290,7 +295,7 @@ struct GrammarDictView: View {
         VStack(alignment: .leading, spacing: 14) {
             StudyCardView(card: .grammar(g)) {
                 let go = {
-                    router.start(.practice("grammar"), "语法练习：\(g.pattern)") {
+                    router.start(.practice("grammar"), L10n.tr("library.77137654", "语法练习：{0}", g.pattern)) {
                         let qs = (0..<4).map { QuestionFactory.grammar(g, mastery: $0) }
                         return qs.map { .question($0) }
                     }
@@ -301,11 +306,11 @@ struct GrammarDictView: View {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { go() }
                 } else { go() }
             }
-            Text("点击「记住了」开始针对这个语法的 4 道练习").font(.caption).foregroundStyle(.secondary).readableShadow()
+            Text(L10n.tr("library.d05e8f45", "点击「记住了」开始针对这个语法的 4 道练习")).font(.caption).foregroundStyle(.secondary).readableShadow()
             if let m = g.mistake {
                 CardBox {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("⚠️ 常见错误").font(.headline)
+                        Text(L10n.tr("library.36a2a17d", "⚠️ 常见错误")).font(.headline)
                         Text("✗ " + m.wrong).strikethrough().foregroundStyle(.red)
                         Text("○ " + m.right).foregroundStyle(.green)
                         Text(m.note).font(.callout).foregroundStyle(.secondary)
@@ -321,22 +326,22 @@ struct GrammarDictView: View {
 struct ReadingLibraryView: View {
     @EnvironmentObject var store: UserStore
     @EnvironmentObject var router: Router
-    @State private var kindFilter = "全部"
+    @State private var kindFilter = L10n.tr("kotonohaApp.778fc8f9", "全部")
     @State private var unreadOnly = false
     @State private var lv = 0
 
-    static let kinds = ["全部", "短文", "中文", "長文", "統合理解", "情報検索"]
+    static let kinds = [L10n.tr("kotonohaApp.778fc8f9", "全部"), "短文", "中文", "長文", "統合理解", "情報検索"]
     static let kindNote: [String: String] = [
-        "短文": "問題10：约 200 字的说明文/通知，抓住作者主张",
-        "中文": "問題11：约 500 字的评论/随笔，理解因果与观点",
-        "長文": "問題13：约 900 字的长篇，把握全文主旨",
-        "統合理解": "問題12：对比 A、B 两篇意见的异同",
-        "情報検索": "問題14：从通知、广告中快速找出需要的信息",
+        "短文": L10n.tr("library.070006a9", "問題10：约 200 字的说明文/通知，抓住作者主张"),
+        "中文": L10n.tr("library.15b6cd62", "問題11：约 500 字的评论/随笔，理解因果与观点"),
+        "長文": L10n.tr("library.055121ee", "問題13：约 900 字的长篇，把握全文主旨"),
+        "統合理解": L10n.tr("library.29c2f294", "問題12：对比 A、B 两篇意见的异同"),
+        "情報検索": L10n.tr("library.f3ec9e6f", "問題14：从通知、广告中快速找出需要的信息"),
     ]
 
     var filtered: [ReadingPassage] {
         ContentLibrary.shared.readings.level(lv)
-            .filter { kindFilter == "全部" || $0.kind == kindFilter }
+            .filter { kindFilter == L10n.tr("kotonohaApp.778fc8f9", "全部") || $0.kind == kindFilter }
             .filter { !unreadOnly || !store.state.readingDone.contains($0.id) }
             .sorted { ($0.week, $0.id.count, $0.id) < ($1.week, $1.id.count, $1.id) }
     }
@@ -345,28 +350,28 @@ struct ReadingLibraryView: View {
         let lib = ContentLibrary.shared
         VStack(alignment: .leading, spacing: 12) {
             AdaptiveRow {
-                PageTitle(.readingLib, "阅读训练")
-                Text("共 \(lib.readings.count) 篇 · \(lib.readings.reduce(0) { $0 + $1.questions.count }) 题 · 已读 \(store.state.readingDone.count)").foregroundStyle(.secondary).readableShadow()
+                PageTitle(.readingLib, L10n.tr("library.bafdde9a", "阅读训练"))
+                Text(L10n.tr("library.2ee8c2b4", "共 {0} 篇 · {1} 题 · 已读 {2}", lib.readings.count, lib.readings.reduce(0) { $0 + $1.questions.count }, store.state.readingDone.count)).foregroundStyle(.secondary).readableShadow()
                 Spacer()
             }
             AdaptiveRow {
                 GameSegmented(selection: $kindFilter, options: Self.kinds.map { k in
-                    (k == "全部" ? k : "\(k) \(lib.readings.filter { $0.kind == k }.count)", k)
+                    (k == L10n.tr("kotonohaApp.778fc8f9", "全部") ? k : "\(k) \(lib.readings.filter { $0.kind == k }.count)", k)
                 })
                 .frame(maxWidth: 600)
                 LevelFilter(level: $lv)
-                Toggle(isOn: $unreadOnly) { Text("只看未读").readableShadow() }
+                Toggle(isOn: $unreadOnly) { Text(L10n.tr("library.e5038d19", "只看未读")).readableShadow() }
                 Spacer()
                 Button {
                     let pool = filtered.filter { !store.state.readingDone.contains($0.id) }
                     if let p = (pool.isEmpty ? filtered : pool).randomElement() { openPassage(p) }
-                } label: { Label("随机一篇", systemImage: "shuffle") }
+                } label: { Label(L10n.tr("library.56dad6a2", "随机一篇"), systemImage: "shuffle") }
                     .buttonStyle(.game).tint(Theme.accent).disabled(filtered.isEmpty)
             }
             if let note = Self.kindNote[kindFilter] { Text(note).font(.callout).foregroundStyle(.secondary).readableShadow() }
             let recs = store.state.readingRecords
             if !recs.isEmpty {
-                Text(String(format: "已读 %d 篇 · 平均速度 %.0f 字/分 · 平均正确率 %.0f%%（N2 目标：约 400 字/分、80%%）",
+                Text(String(format: L10n.tr("library.ac747926", "已读 %d 篇 · 平均速度 %.0f 字/分 · 平均正确率 %.0f%%（N2 目标：约 400 字/分、80%%）"),
                             recs.count, recs.map(\.charsPerMinute).reduce(0, +) / Double(recs.count),
                             recs.map(\.accuracy).reduce(0, +) / Double(recs.count) * 100))
                     .foregroundStyle(.secondary).readableShadow()
@@ -377,7 +382,7 @@ struct ReadingLibraryView: View {
                         Pill(text: p.kind)
                         LevelPill(level: p.jlpt)
                         Text(p.title).font(.custom(Theme.jpFont, size: 16))
-                        Text("\(JapaneseText.charCount(p.text)) 字").font(.caption).foregroundStyle(.secondary)
+                        Text(L10n.tr("library.fc414889", "{0} 字", JapaneseText.charCount(p.text))).font(.caption).foregroundStyle(.secondary)
                         Spacer()
                         Text(ContentLibrary.shared.sceneLabel(p.week)).font(.caption).foregroundStyle(.secondary)
                         if store.state.readingDone.contains(p.id) { Image(systemName: "checkmark.seal.fill").foregroundStyle(.green) }
@@ -428,12 +433,12 @@ struct ListeningCenterView: View {
         let voiceOn = store.state.settings.voiceOn
         VStack(alignment: .leading, spacing: 12) {
             AdaptiveRow {
-                PageTitle(.listening, "聴解ラジオ")
+                PageTitle(.listening, L10n.tr("lessons.11142e0e", "聴解ラジオ"))
                 Spacer()
                 LevelFilter(level: $lv)
-                Button("随机 5 题") {
+                Button(L10n.tr("library.97705bfe", "随机 5 题")) {
                     runListening {
-                        router.start(.practice("listen"), "听力训练") {
+                        router.start(.practice("listen"), L10n.tr("library.86107ccf", "听力训练")) {
                             let qs = items.shuffled().prefix(5).map { QuestionFactory.listening($0) }
                             return qs.map { .question($0) }
                         }
@@ -444,18 +449,18 @@ struct ListeningCenterView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     if !voiceOn {
                         HStack(spacing: 10) {
-                            Label("当前已关闭语音，无法播放听力。请先开启主界面顶部的语音开关。", systemImage: "speaker.slash.fill").foregroundStyle(.orange)
+                            Label(L10n.tr("library.eebb0034", "当前已关闭语音，无法播放听力。请先开启主界面顶部的语音开关。"), systemImage: "speaker.slash.fill").foregroundStyle(.orange)
                             Spacer()
-                            Button("开启语音") { enableVoice() }
+                            Button(L10n.tr("library.2627e9c3", "开启语音")) { enableVoice() }
                                 .buttonStyle(.game).tint(Theme.accent).controlSize(.small)
                         }
                     } else if SpeechService.hasBundledSpeech {
-                        Label("已内置离线自然人声语音，未内置内容自动使用系统日语语音。", systemImage: "checkmark.seal.fill").foregroundStyle(.green)
+                        Label(L10n.tr("library.fa651856", "已内置离线自然人声语音，未内置内容自动使用系统日语语音。"), systemImage: "checkmark.seal.fill").foregroundStyle(.green)
                     } else if speech.hasVoiceSource {
-                        Label("使用系统语音：\(speech.systemVoiceQualityText)。可在「设置 → 语音」里为男声、女声、旁白分别挑选并试听。", systemImage: "info.circle")
+                        Label(L10n.tr("library.79e0b33f", "使用系统语音：{0}。可在「设置 → 语音」里为男声、女声、旁白分别挑选并试听。", speech.systemVoiceQualityText), systemImage: "info.circle")
                     } else {
-                        Label("听力训练需要可用语音。请在「设置 → 语音」中开启系统日语语音。", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-                        Button("打开设置") { router.nav = .settings }
+                        Label(L10n.tr("library.4c26d08e", "听力训练需要可用语音。请在「设置 → 语音」中开启系统日语语音。"), systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                        Button(L10n.tr("home.857329ea", "打开设置")) { router.nav = .settings }
                     }
                     if !speech.lastError.isEmpty { Text(speech.lastError).font(.caption).foregroundStyle(.red) }
                 }
@@ -468,9 +473,9 @@ struct ListeningCenterView: View {
                     Spacer()
                     if !Device.isPhone { Text(ContentLibrary.shared.sceneLabel(l.week)).font(.caption).foregroundStyle(.secondary) }
                     if store.state.listeningDone.contains(l.id) { Image(systemName: "checkmark.seal.fill").foregroundStyle(.green) }
-                    Button("练习") {
+                    Button(L10n.tr("library.5b7f21bb", "练习")) {
                         runListening {
-                            router.session = ActiveSession(mode: .practice("listen"), title: "听力", steps: [.question(QuestionFactory.listening(l))])
+                            router.session = ActiveSession(mode: .practice("listen"), title: L10n.tr("userData.111e5556", "听力"), steps: [.question(QuestionFactory.listening(l))])
                         }
                     }.disabled(!speech.hasVoiceSource).fixedSize()
                 }
@@ -478,15 +483,15 @@ struct ListeningCenterView: View {
             .gamePanelList()
         }
         .pagePadding()
-        .alert("语音已关闭", isPresented: $showVoiceAlert) {
-            Button("开启语音并继续") {
+        .alert(L10n.tr("drill.49045f44", "语音已关闭"), isPresented: $showVoiceAlert) {
+            Button(L10n.tr("library.a610f600", "开启语音并继续")) {
                 enableVoice()
                 let act = pendingAction; pendingAction = nil
                 if speech.naturalAvailable { act?() }
             }
-            Button("取消", role: .cancel) { pendingAction = nil }
+            Button(L10n.tr("drill.4d0b4688", "取消"), role: .cancel) { pendingAction = nil }
         } message: {
-            Text("当前处于静音模式，App 不会发出声音。进行听力训练需要先开启语音开关。")
+            Text(L10n.tr("library.d894fa6d", "当前处于静音模式，App 不会发出声音。进行听力训练需要先开启语音开关。"))
         }
     }
 }
@@ -500,20 +505,20 @@ struct TranslateWorkshopView: View {
     var body: some View {
         ScrollView {
         VStack(alignment: .leading, spacing: 16) {
-            PageTitle(.translate, "翻訳工房")
-            Text("支持单词库点选或键盘输入，提交后自动与参考答案对比评分。")
+            PageTitle(.translate, L10n.tr("lessons.bbecdb2d", "翻訳工房"))
+            Text(L10n.tr("library.95914779", "支持单词库点选或键盘输入，提交后自动与参考答案对比评分。"))
                 .foregroundStyle(.secondary).readableShadow()
             LazyVGrid(columns: [GridItem(.adaptive(minimum: Device.gridMin(230)), spacing: 14)], spacing: 14) {
-                mode("🇨🇳→🇯🇵", "汉译日（指定语法）", "用学过的语法把中文译成日语") { learnedGrammar().compactMap { QuestionFactory.grammarZhJa($0) } }
-                mode("🇯🇵→🇨🇳", "日译汉", "体会语法的细微语感") { learnedGrammar().compactMap { QuestionFactory.grammarJaZh($0) } }
-                mode("🔧", "改错题", "找出并改正语法错误") {
+                mode("🇨🇳→🇯🇵", L10n.tr("library.95be0129", "汉译日（指定语法）"), L10n.tr("library.1e71b26c", "用学过的语法把中文译成日语")) { learnedGrammar().compactMap { QuestionFactory.grammarZhJa($0) } }
+                mode("🇯🇵→🇨🇳", L10n.tr("questions.7351aa6a", "日译汉"), L10n.tr("library.9d37bf12", "体会语法的细微语感")) { learnedGrammar().compactMap { QuestionFactory.grammarJaZh($0) } }
+                mode("🔧", L10n.tr("questions.f8fdc246", "改错题"), L10n.tr("library.e47ce510", "找出并改正语法错误")) {
                     let all = ContentLibrary.shared.grammar.filter { $0.mistake != nil }
                     let fit = all.filter { Planner.levelOK($0.jlpt) }
                     let pool = Planner.interleaveByLevel((fit.isEmpty ? all : fit).shuffled(), jlpt: \.jlpt)
                     return pool.prefix(8).compactMap { QuestionFactory.grammarErrorFix($0) }
                 }
-                mode("🙇", "敬语转换", "尊敬语・谦让语・丁宁语") { ContentLibrary.shared.keigo.shuffled().prefix(10).map { QuestionFactory.keigo($0) } }
-                mode("📝", "例句汉译日", "用新学的词汇翻译句子") { learnedVocab().compactMap { QuestionFactory.vocabZhJa($0) } }
+                mode("🙇", L10n.tr("questions.6357409d", "敬语转换"), L10n.tr("library.cda107c4", "尊敬语・谦让语・丁宁语")) { ContentLibrary.shared.keigo.shuffled().prefix(10).map { QuestionFactory.keigo($0) } }
+                mode("📝", L10n.tr("library.153fedb8", "例句汉译日"), L10n.tr("library.0992261e", "用新学的词汇翻译句子")) { learnedVocab().compactMap { QuestionFactory.vocabZhJa($0) } }
             }
         }
         .pagePadding()

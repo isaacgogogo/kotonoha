@@ -2,33 +2,31 @@ import SwiftUI
 import UserNotifications
 
 enum NavItem: String, CaseIterable, Identifiable, Hashable {
-    case home, map, cast, mock, yokai, vocab, grammar, readingLib, tadoku, wordDrill, sentenceDrill, particles, listening, translate, notebook, stats, settings
+    case home, map, mock, yokai, vocab, grammar, readingLib, tadoku, wordDrill, sentenceDrill, particles, listening, translate, notebook, stats, settings
     var id: String { rawValue }
     var label: String {
         switch self {
         case .home: return "今日"
-        case .cast: return "町の人々"
-        case .map: return "场景地图"
-        case .yokai: return "错题本"
-        case .vocab: return "词汇本"
-        case .grammar: return "语法辞典"
-        case .readingLib: return "阅读训练"
-        case .tadoku: return "多读"
-        case .wordDrill: return "记单词"
-        case .sentenceDrill: return "排列句子"
-        case .particles: return "格助词"
-        case .listening: return "听力训练"
-        case .translate: return "翻译工坊"
-        case .mock: return "JLPT 模考"
-        case .notebook: return "言の葉手账"
-        case .stats: return "学习统计"
-        case .settings: return "设置"
+        case .map: return L10n.tr("root.288e4de1", "场景地图")
+        case .yokai: return L10n.tr("home.36d01b9a", "错题本")
+        case .vocab: return L10n.tr("library.3a54411e", "词汇本")
+        case .grammar: return L10n.tr("root.3a76990f", "语法辞典")
+        case .readingLib: return L10n.tr("library.bafdde9a", "阅读训练")
+        case .tadoku: return L10n.tr("root.01915b0e", "多读")
+        case .wordDrill: return L10n.tr("drill.c6666c76", "记单词")
+        case .sentenceDrill: return L10n.tr("drill.c802b5d0", "排列句子")
+        case .particles: return L10n.tr("extra.937cb75d", "格助词")
+        case .listening: return L10n.tr("library.86107ccf", "听力训练")
+        case .translate: return L10n.tr("root.81dedddd", "翻译工坊")
+        case .mock: return L10n.tr("root.4fe8959a", "JLPT 模考")
+        case .notebook: return L10n.tr("notebook.a3280539", "言の葉手账")
+        case .stats: return L10n.tr("practice.158430f2", "学习统计")
+        case .settings: return L10n.tr("root.7debf9cb", "设置")
         }
     }
     var icon: String {
         switch self {
         case .home: return "sun.max.fill"
-        case .cast: return "person.3.fill"
         case .map: return "map.fill"
         case .yokai: return "exclamationmark.bubble.fill"
         case .vocab: return "book.closed.fill"
@@ -47,12 +45,20 @@ enum NavItem: String, CaseIterable, Identifiable, Hashable {
         }
     }
     static let sections: [(String, [NavItem])] = [
-        ("每日闯关", [.home, .map, .cast, .yokai]),
-        ("模拟考试", [.mock]),
-        ("资料库", [.vocab, .grammar]),
-        ("专项训练", [.wordDrill, .sentenceDrill, .particles, .readingLib, .tadoku, .listening, .translate]),
-        ("我的", [.notebook, .stats, .settings]),
+        (L10n.tr("root.6e73c986", "每日闯关"), [.home, .map, .yokai]),
+        (L10n.tr("root.0aa84966", "模拟考试"), [.mock]),
+        (L10n.tr("root.68e16b6c", "资料库"), [.vocab, .grammar]),
+        (L10n.tr("root.888168ac", "专项训练"), [.wordDrill, .sentenceDrill, .particles, .readingLib, .tadoku, .listening, .translate]),
+        (L10n.tr("root.a82c993d", "我的"), [.notebook, .stats, .settings]),
     ]
+}
+
+/// 连胜火焰弹框状态（点击查看提示 / 做完题连胜增长庆祝动画）
+struct StreakModalState: Identifiable, Equatable {
+    let id = UUID()
+    let fromStreak: Int
+    let toStreak: Int
+    let celebrating: Bool
 }
 
 /// 全局会话路由（学习会话以全屏覆盖方式进入）
@@ -65,6 +71,15 @@ final class Router: ObservableObject {
     }
     /// 非 nil 时在主窗口上显示转圈和这段文字
     @Published var loading: String?
+    /// 连胜火焰弹框
+    @Published var streakModal: StreakModalState?
+    /// 触发今日页滚动到最顶部
+    @Published var homeScrollTop = UUID()
+
+    func showStreakInfo(_ streak: Int) {
+        SFX.play(.tap)
+        streakModal = StreakModalState(fromStreak: streak, toStreak: streak, celebrating: false)
+    }
 
     /// 先显示转圈、让界面刷新，再执行可能较慢的准备工作，完成后交给 then
     func load<T>(_ message: String, build: @escaping () -> T, then: @escaping (T) -> Void) {
@@ -80,7 +95,7 @@ final class Router: ObservableObject {
 
     /// 准备题目后进入学习会话
     func start(_ mode: SessionMode, _ title: String, build: @escaping () -> [SessionStep]) {
-        load("正在准备「\(title)」…", build: build) { steps in
+        load(L10n.tr("root.8c82abef", "正在准备「{0}」…", title), build: build) { steps in
             guard !steps.isEmpty else { return }
             self.session = ActiveSession(mode: mode, title: title, steps: steps)
         }
@@ -98,6 +113,8 @@ struct RootView: View {
     @EnvironmentObject var store: UserStore
     @ObservedObject private var router = Router.shared
     @State private var askGoal = false
+    /// 记录上次在主界面看到的连胜天数，做完题回到主界面时若增加则触发庆祝动画
+    @State private var lastStreak: Int?
     /// 调试：-resultDemo 用假数据预览结算页（不写入学习记录）
     @State private var resultDemo = false
     /// 调试：-lightningDemo 预览守关妖怪、波次横幅和闪电挑战（不写入学习记录）
@@ -130,6 +147,7 @@ struct RootView: View {
         .fontDesign(.rounded)
         .tint(Theme.accent)
         .environment(\.glassOpacity, store.state.settings.glassOpacity)
+        .environment(\.lowPowerAppearance, store.state.settings.lowPowerAppearance)
         .environment(\.sceneAccent, Theme.accent)
         .animation(.easeInOut(duration: 0.35), value: Planner.currentWeek)
         .buttonStyle(.gameSecondary)
@@ -162,7 +180,21 @@ struct RootView: View {
                 .transition(.opacity)
             }
         }
+        .overlay {
+            if let modal = router.streakModal, router.session == nil {
+                StreakModalView(
+                    fromStreak: modal.fromStreak,
+                    toStreak: modal.toStreak,
+                    celebrating: modal.celebrating,
+                    close: { router.streakModal = nil },
+                    goStudy: router.nav == .home ? nil : { router.nav = .home }
+                )
+                .id(modal.id)
+                .zIndex(50)
+            }
+        }
         .onAppear {
+            lastStreak = store.state.streak
             CloudSync.shared.start()
             syncAppBadge()
             DispatchQueue.main.async { checkDailyGoal()
@@ -182,18 +214,18 @@ struct RootView: View {
             // 调试：-questionDemo 直接打开几道单词题，检查答题页排版
             if CommandLine.arguments.contains("-questionDemo") {
                 let qs = ContentLibrary.shared.vocab.prefix(40).shuffled().prefix(4).compactMap { Planner.question(for: $0.key) }
-                router.session = ActiveSession(mode: .lesson(.words), title: "答题演示", steps: qs.map { .question($0) })
+                router.session = ActiveSession(mode: .lesson(.words), title: L10n.tr("root.e752dd7e", "答题演示"), steps: qs.map { .question($0) })
             }
             // 调试：-lessonResultDemo 用空关卡直接进入带场景背景的结算画面
-            if CommandLine.arguments.contains("-lessonResultDemo") { router.session = ActiveSession(mode: .lesson(.translate), title: "翻訳工房 1", steps: []) }
+            if CommandLine.arguments.contains("-lessonResultDemo") { router.session = ActiveSession(mode: .lesson(.translate), title: L10n.tr("root.43a61351", "翻訳工房 1"), steps: []) }
             SpeakingCoach.selfTestIfRequested()
             StateMerge.selfTestIfRequested()
             AvatarSheet.renderIfRequested()
             SpeechAudit.runIfRequested()
             if CommandLine.arguments.contains("-speakDemo") {
                 let vs = ContentLibrary.shared.vocab.filter { !$0.exJa.isEmpty && $0.exJa.count <= 30 }.shuffled().prefix(2)
-                let qs = vs.map { QuestionFactory.speak($0.exJa, zh: $0.exZh, skill: .vocab, key: nil, title: "口语 · 读句子", explanation: $0.word) }
-                router.session = ActiveSession(mode: .lesson(.words), title: "口语演示", steps: qs.map { .question($0) })
+                let qs = vs.map { QuestionFactory.speak($0.exJa, zh: $0.exZh, skill: .vocab, key: nil, title: L10n.tr("planner.29d8eab7", "口语 · 读句子"), explanation: $0.word) }
+                router.session = ActiveSession(mode: .lesson(.words), title: L10n.tr("root.0bd4070b", "口语演示"), steps: qs.map { .question($0) })
             }
             #endif
         } }
@@ -207,18 +239,32 @@ struct RootView: View {
             syncAppBadge()
         }
         .onChange(of: store.revision) { _, _ in syncAppBadge() }
-        .onChange(of: router.session == nil) { _, idle in if idle { syncAppBadge() } }
+        .onChange(of: store.state.streak) { old, new in
+            // 学习会话进行中不打断，等回到主界面时再统一弹庆祝动画
+            guard router.session == nil else { return }
+            let prev = lastStreak ?? old
+            lastStreak = new
+            if new > prev { triggerStreakCelebration(from: prev, to: new) }
+        }
+        .onChange(of: router.session == nil) { _, idle in
+            guard idle else { return }
+            syncAppBadge()
+            let prev = lastStreak ?? store.state.streak
+            let cur = store.state.streak
+            lastStreak = cur
+            if cur > prev { triggerStreakCelebration(from: prev, to: cur) }
+        }
         #if DEBUG
         .sheet(isPresented: $lightningDemo) {
             VStack(spacing: 16) {
-                GuardianBar(name: "重点难点", emoji: "📌", hp: 3, maxHP: 5, hearts: 2, fled: false)
+                GuardianBar(name: L10n.tr("root.613d6efd", "重点难点"), emoji: "📌", hp: 3, maxHP: 5, hearts: 2, fled: false)
                 LightningRound(pool: Array(ContentLibrary.shared.vocab.prefix(30))) { _, _, _ in lightningDemo = false }
                     .padding(26).background(GamePanelBackground(radius: 24))
             }
             .padding(28)
             .sheetFrame(width: 760, height: 640)
             .background(GameBackdrop())
-            .overlay { WaveBanner(info: WaveBannerInfo(title: "WAVE 2 CLEAR!", sub: "🎁 💰 +25 XP", next: "📌 难点检验「重点难点」开始！", color: .red)) }
+            .overlay { WaveBanner(info: WaveBannerInfo(title: "WAVE 2 CLEAR!", sub: "🎁 💰 +25 XP", next: L10n.tr("root.65e1a477", "📌 难点检验「重点难点」开始！"), color: .red)) }
             .fontDesign(.rounded).tint(Theme.accent).buttonStyle(.gameSecondary)
         }
         #endif
@@ -243,6 +289,7 @@ struct RootView: View {
                 .id(s.id)   // 换下一关时重置整个会话状态
                 .environmentObject(router)
                 .environment(\.glassOpacity, store.state.settings.glassOpacity)
+                .environment(\.lowPowerAppearance, store.state.settings.lowPowerAppearance)
                 .environment(\.sceneAccent, Theme.accent)
                 .fontDesign(.rounded)
                 .tint(Theme.accent)
@@ -250,6 +297,14 @@ struct RootView: View {
                 .progressViewStyle(GameProgressStyle())
                 .toggleStyle(GameToggleStyle())
                 .sheetMinFrame(minWidth: 900, minHeight: 680)
+        }
+    }
+
+    /// 连胜天数增加后回到主界面：稍等过场收起再弹出炫酷增长动画
+    func triggerStreakCelebration(from: Int, to: Int) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.42) {
+            guard router.session == nil else { return }
+            router.streakModal = StreakModalState(fromStreak: from, toStreak: to, celebrating: true)
         }
     }
 
@@ -268,7 +323,6 @@ struct RootView: View {
                     if store.state.placementDone { HomeView() }
                     else if compact { ScrollView { WelcomeView() } }
                     else { ScrollView { WelcomeView().frame(maxWidth: 680).frame(maxWidth: .infinity) } }
-                case .cast: CastView()
                 case .map: TownMapView()
                 case .yokai: YokaiView()
                 case .vocab: VocabLibraryView()
@@ -338,7 +392,7 @@ struct GameSidebar: View {
                 Text("言の葉町")
                     .font(.custom(Theme.jpFont, size: 26).weight(.heavy))
                     .foregroundStyle(GameColors.ink)
-                Text("KOTONOHA TOWN · \(ContentLibrary.shared.area(week: Planner.currentWeek)?.name ?? "")篇")
+                Text(L10n.tr("root.a2ce89d7", "KOTONOHA TOWN · {0}篇", ContentLibrary.shared.area(week: Planner.currentWeek)?.name ?? ""))
                     .font(.system(size: 10, weight: .heavy, design: .rounded)).tracking(1.5)
                     .foregroundStyle(Theme.gold)
             }
@@ -356,7 +410,13 @@ struct GameSidebar: View {
                         .padding(.top, 12).padding(.bottom, 2).padding(.horizontal, 6)
                         ForEach(sec.1) { item in
                             GameMenuRow(item: item, badge: badge(item), selected: router.nav == item) {
-                                guard router.nav != item else { return }
+                                if router.nav == item {
+                                    if item == .home {
+                                        SFX.play(.tap)
+                                        router.homeScrollTop = UUID()
+                                    }
+                                    return
+                                }
                                 SFX.play(.flip)
                                 withAnimation(.easeOut(duration: 0.15)) { router.nav = item }
                             }
@@ -385,7 +445,13 @@ struct GameMenuRow: View {
             HStack(spacing: 10) {
                 NavIcon(item, size: 22)
                     .frame(width: 32, height: 30)
-                    .background { if !selected { GlassShape(shape: RoundedRectangle(cornerRadius: 9, style: .continuous), tint: 0.6) } }
+                    .background {
+                        if !selected {
+                            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                .fill(GameColors.tile.opacity(0.75))
+                                .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(GameColors.rim.opacity(0.7), lineWidth: 0.8))
+                        }
+                    }
                 Text(item.label)
                     .font(.system(size: 14, weight: .heavy, design: .rounded))
                     .foregroundStyle(selected ? AnyShapeStyle(Color.white) : AnyShapeStyle(GameColors.ink.opacity(0.8)))
@@ -429,8 +495,6 @@ struct GameHUD: View {
 
     var body: some View {
         let xp = store.xpForNext
-        let scene = Planner.currentWeek
-        let area = ContentLibrary.shared.area(week: scene)
         let studied = store.state.lastStudyDay == UserStore.todayKey
         let voiceOn = store.state.settings.voiceOn
 
@@ -440,32 +504,26 @@ struct GameHUD: View {
             } else {
                 HUDChip {
                     LevelPill(level: Planner.learnerLevel)
-                    Text("当前等级")
+                    Text(L10n.tr("root.1ee584e5", "当前等级"))
                 }
             }
         }
         .buttonStyle(.gamePlain)
-        .help("当前学习等级：N\(Planner.learnerLevel)（出题以 N\(Planner.learnerLevel) 为主）· 点击前往设置调整起点")
-        .accessibilityLabel("当前等级 N\(Planner.learnerLevel)")
+        .help(L10n.tr("root.e047725b", "当前学习等级：N{0}（出题以 N{1} 为主）· 点击前往设置调整起点", Planner.learnerLevel, Planner.learnerLevel))
+        .accessibilityLabel(L10n.tr("root.ca754093", "当前等级 N{0}", Planner.learnerLevel))
 
-        let sceneButton = Button { router.nav = .map } label: {
+        let streakChip = Button { router.showStreakInfo(store.state.streak) } label: {
             HUDChip {
-                TownieAvatar(t: Cast.host(scene: scene), expr: .happy, size: compact ? 18 : 22, animated: false)
-                Text("\(area?.emoji ?? "") \(area?.name ?? "")")
+                if studied {
+                    AnimatedFlame(size: compact ? 13 : 15, hot: store.state.streak >= 7)
+                } else {
+                    Text("🔥").grayscale(0.9)
+                }
+                Text("\(store.state.streak)").foregroundStyle(studied ? .orange : .secondary).contentTransition(.numericText(value: Double(store.state.streak)))
             }
         }
         .buttonStyle(.gamePlain)
-        .help("当前场景：\(area?.nameJa ?? "") · 点击切换场景")
-
-        let streakChip = HUDChip {
-            if studied {
-                AnimatedFlame(size: compact ? 13 : 15, hot: store.state.streak >= 7)
-            } else {
-                Text("🔥").grayscale(0.9)
-            }
-            Text("\(store.state.streak)").foregroundStyle(studied ? .orange : .secondary).contentTransition(.numericText(value: Double(store.state.streak)))
-        }
-        .help(studied ? "连续学习天数（今天已完成）" : "连续学习天数：今天还没学")
+        .help(studied ? L10n.tr("root.e73e9840", "连续学习天数（今天已完成）· 点击查看详情") : L10n.tr("root.db3b4f14", "连续学习天数：今天还没学 · 点击查看详情"))
 
         let voiceButton = Button {
             let next = !voiceOn
@@ -481,16 +539,37 @@ struct GameHUD: View {
             LessonPlan.shared.invalidate()
             LessonPlan.shared.rebuildNow()
         } label: {
-            HUDChip {
-                Image(systemName: voiceOn ? "speaker.wave.2.fill" : "speaker.slash.fill")
-                    .foregroundStyle(voiceOn ? Theme.matcha : .secondary)
-                Text(compact ? (voiceOn ? "语音" : "静音") : (voiceOn ? "语音开" : "静音"))
-                    .foregroundStyle(voiceOn ? GameColors.ink : .secondary)
-            }
+            let corner: CGFloat = compact ? 16 : 12
+            Image(systemName: voiceOn ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                .font(.system(size: compact ? 17 : 15, weight: .bold))
+                .foregroundStyle(voiceOn ? Theme.matcha : .secondary)
+                .frame(width: compact ? 48 : 42, height: compact ? 50 : 36)
+                .background {
+                    GlassShape(shape: RoundedRectangle(cornerRadius: corner, style: .continuous), tint: 0.5)
+                }
+                .contentShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
         }
         .buttonStyle(.gamePlain)
-        .help(voiceOn ? "点击关闭语音（静音，且不再出现听力和语音题）" : "当前已静音，点击开启语音与听力/语音题")
-        .accessibilityLabel(voiceOn ? "关闭语音" : "开启语音")
+        .help(voiceOn ? L10n.tr("root.431456ca", "点击关闭语音（静音，且不再出现听力和语音题）") : L10n.tr("root.d434549f", "当前已静音，点击开启语音与听力/语音题"))
+        .accessibilityLabel(voiceOn ? L10n.tr("root.55adcff1", "关闭语音") : L10n.tr("library.2627e9c3", "开启语音"))
+
+        let compactStreak = Button { router.showStreakInfo(store.state.streak) } label: {
+            HStack(spacing: 2) {
+                if studied {
+                    AnimatedFlame(size: 12, hot: store.state.streak >= 7)
+                } else {
+                    Text("🔥").font(.system(size: 11)).grayscale(0.9)
+                }
+                Text("\(store.state.streak)")
+                    .font(.system(size: 11, weight: .heavy, design: .rounded).monospacedDigit())
+                    .foregroundStyle(studied ? .orange : .secondary)
+                    .contentTransition(.numericText(value: Double(store.state.streak)))
+            }
+            .fixedSize()
+            .contentShape(Rectangle().inset(by: -6))
+        }
+        .buttonStyle(.gamePlain)
+        .help(studied ? L10n.tr("root.e73e9840", "连续学习天数（今天已完成）· 点击查看详情") : L10n.tr("root.db3b4f14", "连续学习天数：今天还没学 · 点击查看详情"))
 
         HStack(alignment: .center, spacing: compact ? 8 : 10) {
             // 等级徽章 + 经验条
@@ -511,7 +590,11 @@ struct GameHUD: View {
                             .font(.system(size: 12, weight: .heavy, design: .rounded))
                             .foregroundStyle(GameColors.ink)
                             .lineLimit(1)
-                        if compact { levelButton }
+                            .minimumScaleFactor(0.8)
+                        if compact {
+                            levelButton
+                            compactStreak
+                        }
                         Spacer(minLength: 2)
                         Text(compact ? "\(xp.cur)/\(xp.need)" : "\(xp.cur)/\(xp.need) XP")
                             .font(.system(size: 10, weight: .bold, design: .rounded).monospacedDigit())
@@ -550,26 +633,17 @@ struct GameHUD: View {
             }
 
             if compact {
-                // iOS 窄屏：当前等级已移到经验条上方，右侧保留场景、连胜与语音按钮
-                VStack(alignment: .trailing, spacing: 5) {
-                    sceneButton
-                    HStack(spacing: 5) {
-                        streakChip
-                        voiceButton
-                    }
-                }
-                .fixedSize(horizontal: true, vertical: false)
+                voiceButton
             } else {
                 Spacer(minLength: 8)
                 levelButton
-                sceneButton
                 streakChip
                 voiceButton
                 Button { router.nav = .settings } label: {
                     HUDChip { Image(systemName: "gearshape.fill") }
                 }
                 .buttonStyle(.gamePlain)
-                .help("设置")
+                .help(L10n.tr("root.7debf9cb", "设置"))
             }
         }
         .padding(.horizontal, compact ? 12 : 22).padding(.top, compact ? 4 : 10).padding(.bottom, compact ? 6 : 4)
@@ -609,29 +683,29 @@ struct WelcomeView: View {
     var body: some View {
         VStack(spacing: 18) {
             Text("🏮 ようこそ、言の葉町へ").font(.custom(Theme.jpFont, size: compact ? 24 : 30).bold())
-            Kotone(mood: "😸", line: "欢迎来到言の葉町！家庭、邻居、学校、便利店、餐厅、役所、公司、商场、医院，到处都有住在这儿的人。每天来走走，跟他们说说话，从 N5 到 N1 的日语，慢慢就能用在真实生活里了～")
+            Kotone(mood: "😸", line: L10n.tr("root.33a8c0ac", "欢迎来到言の葉町！家庭、邻居、学校、便利店、餐厅、役所、公司、商场、医院，到处都有住在这儿的人。每天来走走，跟他们说说话，从 N5 到 N1 的日语，慢慢就能用在真实生活里了～"))
             CardBox {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("每天打算学多久？").font(.headline)
+                    Text(L10n.tr("root.7bf7d6ca", "每天打算学多久？")).font(.headline)
                     MinutesPicker(minutes: $minutes)
-                    Text("以后每天第一次打开 App 时，我都会再问你一次今天学多久。").font(.caption).foregroundStyle(.secondary)
+                    Text(L10n.tr("root.f69aa188", "以后每天第一次打开 App 时，我都会再问你一次今天学多久。")).font(.caption).foregroundStyle(.secondary)
                 }
             }
             CardBox {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("先做一个约 5 分钟的入学诊断").font(.headline)
-                    Text("从 N5 到 N1 由浅到深约 20 题，测出你的大致水平，从合适的级别开始学；会的内容直接进入复习。做完也可以自己改起点。").font(.callout).foregroundStyle(.secondary)
+                    Text(L10n.tr("root.e5c0f8f4", "先做一个约 5 分钟的入学诊断")).font(.headline)
+                    Text(L10n.tr("root.a38f72ac", "从 N5 到 N1 由浅到深约 20 题，测出你的大致水平，从合适的级别开始学；会的内容直接进入复习。做完也可以自己改起点。")).font(.callout).foregroundStyle(.secondary)
                 }
             }
             HStack {
-                Button("跳过诊断，从头开始") {
+                Button(L10n.tr("root.07baf33a", "跳过诊断，从头开始")) {
                     store.update { $0.settings.dailyMinutes = minutes; $0.minutesAskedDay = UserStore.todayKey; $0.placementDone = true }
                 }
                 Spacer()
                 Button {
                     store.update { $0.settings.dailyMinutes = minutes; $0.minutesAskedDay = UserStore.todayKey }
-                    router.start(.placement, "入学诊断") { Planner.placementSteps() }
-                } label: { Text("开始诊断").frame(width: 120) }
+                    router.start(.placement, L10n.tr("planner.4b9f48a5", "入学诊断")) { Planner.placementSteps() }
+                } label: { Text(L10n.tr("root.5cbf6730", "开始诊断")).frame(width: 120) }
                 .buttonStyle(.game).tint(Theme.accent)
                 .keyboardShortcut(.defaultAction)
             }

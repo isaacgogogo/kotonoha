@@ -29,12 +29,12 @@ struct SceneCanDo: Identifiable {
 @MainActor
 enum LifeSkill {
     nonisolated static let levels: [(Int, String, String)] = [
-        (0, "旅人", "刚搬来不久，只会几句简单的问候"),
-        (10, "新住民", "日常最基本的事情能应付过来"),
-        (25, "町の人", "大部分日常小事都能自己办好"),
-        (45, "常連さん", "在熟悉的地方能自如地聊天办事"),
-        (65, "町の顔", "遇到意外也能应对，还能帮别人的忙"),
-        (85, "言の葉っ子", "生活起来和本地人没什么两样"),
+        (0, "旅人", L10n.tr("lifeSkill.7ca443f8", "刚搬来不久，只会几句简单的问候")),
+        (10, L10n.tr("lifeSkill.f53f2437", "新住民"), L10n.tr("lifeSkill.caaa14ca", "日常最基本的事情能应付过来")),
+        (25, "町の人", L10n.tr("lifeSkill.a1428b9b", "大部分日常小事都能自己办好")),
+        (45, "常連さん", L10n.tr("lifeSkill.06cfc5f6", "在熟悉的地方能自如地聊天办事")),
+        (65, "町の顔", L10n.tr("lifeSkill.a9ed8389", "遇到意外也能应对，还能帮别人的忙")),
+        (85, "言の葉っ子", L10n.tr("lifeSkill.d12fce76", "生活起来和本地人没什么两样")),
     ]
 
     nonisolated static func level(_ score: Int) -> LifeLevel {
@@ -45,15 +45,15 @@ enum LifeSkill {
 
     /// 每个场景由易到难 3 条「能做到」（1 家庭 2 邻居 3 学校 4 便利店 5 餐厅 6 役所 7 公司 8 商场 9 医院）
     static let canDo: [Int: [String]] = [
-        1: ["和家人日常寒暄，帮忙做家务", "聊家常，讲讲自己身边的事", "一起过节，向家人表达感谢和祝福"],
-        2: ["和邻居打招呼，按规矩扔垃圾", "参加町内会，和邻居互相借东西", "心平气和地和邻居商量噪音等麻烦事"],
-        3: ["听懂课堂上的指示", "自己办好选课和请假手续", "在课堂上发表自己的看法"],
-        4: ["结账时要袋子、要小票", "在店里寄快递、交水电费", "办退换货，把不满说清楚"],
-        5: ["看着菜单点菜、结账", "打电话订位，说清过敏和忌口", "和老板聊家常、聊吃的"],
-        6: ["在窗口取号，开住民票和证明", "办理搬家迁入、国民健康保险手续", "咨询税金、在留与津贴相关规定"],
-        7: ["用敬语打招呼、接电话", "向上司汇报工作，写简单的工作邮件", "在会上提方案、和同事商量"],
-        8: ["问价格，试穿衣服", "办退换货和会员卡", "和店员聊穿搭，帮朋友挑礼物"],
-        9: ["挂号并说出主要症状", "听懂医嘱和用药说明", "讲清以前的病史，办好住院手续"],
+        1: [L10n.tr("lifeSkill.b3773ebd", "和家人日常寒暄，帮忙做家务"), L10n.tr("lifeSkill.da9de524", "聊家常，讲讲自己身边的事"), L10n.tr("lifeSkill.cc2a4d5b", "一起过节，向家人表达感谢和祝福")],
+        2: [L10n.tr("lifeSkill.7bcf4d7b", "和邻居打招呼，按规矩扔垃圾"), L10n.tr("lifeSkill.7f593771", "参加町内会，和邻居互相借东西"), L10n.tr("lifeSkill.1c353173", "心平气和地和邻居商量噪音等麻烦事")],
+        3: [L10n.tr("lifeSkill.a6e72e8d", "听懂课堂上的指示"), L10n.tr("lifeSkill.78d101c4", "自己办好选课和请假手续"), L10n.tr("lifeSkill.b9441e52", "在课堂上发表自己的看法")],
+        4: [L10n.tr("lifeSkill.005f16b3", "结账时要袋子、要小票"), L10n.tr("lifeSkill.34441b48", "在店里寄快递、交水电费"), L10n.tr("lifeSkill.da0fcfca", "办退换货，把不满说清楚")],
+        5: [L10n.tr("lifeSkill.18ab960d", "看着菜单点菜、结账"), L10n.tr("lifeSkill.73ecd323", "打电话订位，说清过敏和忌口"), L10n.tr("lifeSkill.66f3b046", "和老板聊家常、聊吃的")],
+        6: [L10n.tr("lifeSkill.8173ee81", "在窗口取号，开住民票和证明"), L10n.tr("lifeSkill.06501f58", "办理搬家迁入、国民健康保险手续"), L10n.tr("lifeSkill.876b2aa9", "咨询税金、在留与津贴相关规定")],
+        7: [L10n.tr("lifeSkill.1c7e4ae1", "用敬语打招呼、接电话"), L10n.tr("lifeSkill.fe688165", "向上司汇报工作，写简单的工作邮件"), L10n.tr("lifeSkill.9115e8ce", "在会上提方案、和同事商量")],
+        8: [L10n.tr("lifeSkill.02150b66", "问价格，试穿衣服"), L10n.tr("lifeSkill.a54d9421", "办退换货和会员卡"), L10n.tr("lifeSkill.c1180023", "和店员聊穿搭，帮朋友挑礼物")],
+        9: [L10n.tr("lifeSkill.0691d0d4", "挂号并说出主要症状"), L10n.tr("lifeSkill.89ee890c", "听懂医嘱和用药说明"), L10n.tr("lifeSkill.426689bb", "讲清以前的病史，办好住院手续")],
     ]
 
     static func score(_ rep: ReadinessReport) -> Int { Int((rep.overall * 100).rounded()) }
@@ -80,8 +80,8 @@ extension ReadinessReport {
     var lifeText: String {
         let s = Int((overall * 100).rounded())
         let l = LifeSkill.level(s)
-        if let n = l.next { return "生活力 \(s)% · \(l.ja)，再提高 \(n - s) 分就能成为「\(LifeSkill.level(n).ja)」" }
-        return "生活力 \(s)% · \(l.ja)：生活起来已经和本地人没什么两样了 🎉"
+        if let n = l.next { return L10n.tr("lifeSkill.f0b4c998", "生活力 {0}% · {1}，再提高 {2} 分就能成为「{3}」", s, l.ja, n - s, LifeSkill.level(n).ja) }
+        return L10n.tr("lifeSkill.9e3687df", "生活力 {0}% · {1}：生活起来已经和本地人没什么两样了 🎉", s, l.ja)
     }
 }
 
@@ -125,7 +125,7 @@ struct LifeSkillCard: View {
         let barTarget = lv.next.map { Double(s - lv.floor) / Double(max(1, $0 - lv.floor)) } ?? 1
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
-                RibbonTitle(text: "🌱 生活力")
+                RibbonTitle(text: L10n.tr("lifeSkill.cab4151f", "🌱 生活力"))
                 Spacer()
                 Text("日本語で暮らす力").font(.custom(Theme.jpFont, size: 11).weight(.bold)).foregroundStyle(.secondary)
             }
@@ -136,15 +136,15 @@ struct LifeSkillCard: View {
                     Text(lv.zh).font(.caption).foregroundStyle(.secondary)
                     if let n = lv.next {
                         GameBar(value: shownBar, height: 8)
-                        Text("再提高 \(n - s) 分就能成为「\(LifeSkill.level(n).ja)」").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
+                        Text(L10n.tr("lifeSkill.05f0e6f3", "再提高 {0} 分就能成为「{1}」", n - s, LifeSkill.level(n).ja)).font(.caption2.weight(.bold)).foregroundStyle(.secondary)
                     }
                 }
             }
             VStack(alignment: .leading, spacing: 6) {
-                canRow(icon: "checkmark.circle.fill", color: Theme.matcha, title: "已经能",
-                       text: head.can ?? "还在慢慢适应，先从打招呼学起吧")
+                canRow(icon: "checkmark.circle.fill", color: Theme.matcha, title: L10n.tr("lifeSkill.1eea57d7", "已经能"),
+                       text: head.can ?? L10n.tr("lifeSkill.5a7786b8", "还在慢慢适应，先从打招呼学起吧"))
                 if let n = head.next {
-                    canRow(icon: "arrow.right.circle.fill", color: Theme.sky, title: "下一步", text: n)
+                    canRow(icon: "arrow.right.circle.fill", color: Theme.sky, title: L10n.tr("lifeSkill.ea0ef2ae", "下一步"), text: n)
                 }
             }
             if showScenes {

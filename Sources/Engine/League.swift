@@ -57,25 +57,25 @@ enum League {
 
     static let tiers: [LeagueTier] = [
         .init(name: "青铜", ja: "ブロンズ", emoji: "🥉", color: Color(red: 0.72, green: 0.45, blue: 0.25)),
-        .init(name: "白银", ja: "シルバー", emoji: "🥈", color: Color(red: 0.62, green: 0.65, blue: 0.70)),
-        .init(name: "黄金", ja: "ゴールド", emoji: "🥇", color: Color(red: 0.93, green: 0.72, blue: 0.15)),
-        .init(name: "蓝宝石", ja: "サファイア", emoji: "💎", color: Color(red: 0.20, green: 0.45, blue: 0.95)),
-        .init(name: "红宝石", ja: "ルビー", emoji: "❤️‍🔥", color: Color(red: 0.88, green: 0.18, blue: 0.35)),
-        .init(name: "翡翠", ja: "エメラルド", emoji: "🍀", color: Color(red: 0.15, green: 0.70, blue: 0.40)),
-        .init(name: "紫水晶", ja: "アメジスト", emoji: "🔮", color: Color(red: 0.60, green: 0.35, blue: 0.85)),
-        .init(name: "珍珠", ja: "パール", emoji: "🦪", color: Color(red: 0.90, green: 0.70, blue: 0.80)),
-        .init(name: "黑曜石", ja: "オブシディアン", emoji: "🌑", color: Color(red: 0.35, green: 0.30, blue: 0.45)),
-        .init(name: "钻石", ja: "ダイヤモンド", emoji: "👑", color: Color(red: 0.35, green: 0.85, blue: 0.95)),
+        .init(name: L10n.tr("league.bc916383", "白银"), ja: "シルバー", emoji: "🥈", color: Color(red: 0.62, green: 0.65, blue: 0.70)),
+        .init(name: L10n.tr("league.3713947f", "黄金"), ja: "ゴールド", emoji: "🥇", color: Color(red: 0.93, green: 0.72, blue: 0.15)),
+        .init(name: L10n.tr("league.005b51fa", "蓝宝石"), ja: "サファイア", emoji: "💎", color: Color(red: 0.20, green: 0.45, blue: 0.95)),
+        .init(name: L10n.tr("league.039a97d0", "红宝石"), ja: "ルビー", emoji: "❤️‍🔥", color: Color(red: 0.88, green: 0.18, blue: 0.35)),
+        .init(name: L10n.tr("league.43ab8e63", "翡翠"), ja: "エメラルド", emoji: "🍀", color: Color(red: 0.15, green: 0.70, blue: 0.40)),
+        .init(name: L10n.tr("league.ae629391", "紫水晶"), ja: "アメジスト", emoji: "🔮", color: Color(red: 0.60, green: 0.35, blue: 0.85)),
+        .init(name: L10n.tr("league.869423c7", "珍珠"), ja: "パール", emoji: "🦪", color: Color(red: 0.90, green: 0.70, blue: 0.80)),
+        .init(name: L10n.tr("league.288efd22", "黑曜石"), ja: "オブシディアン", emoji: "🌑", color: Color(red: 0.35, green: 0.30, blue: 0.45)),
+        .init(name: L10n.tr("league.a768735a", "钻石"), ja: "ダイヤモンド", emoji: "👑", color: Color(red: 0.35, green: 0.85, blue: 0.95)),
     ]
     static func tier(_ i: Int) -> LeagueTier { tiers[min(max(0, i), tiers.count - 1)] }
 
     /// 对手：言の葉町的居民（含小镇伙伴）和其他学习者
     static let people: [(String, String)] = [
         ("大家の佐藤さん", "👵"), ("権田部長", "👨‍💼"), ("八百屋の店長", "🧑‍🌾"), ("看護師のミキ", "👩‍⚕️"), ("区役所の森", "🧑‍💼"),
-        ("編集長", "🧔"), ("千代さん", "👘"), ("田中教授", "👨‍🏫"), ("茶道の先生", "🍵"), ("学芸員のレン", "🎨"),
+        (L10n.tr("league.6bd6acc2", "編集長"), "🧔"), ("千代さん", "👘"), (L10n.tr("league.bb8304c1", "田中教授"), "👨‍🏫"), ("茶道の先生", "🍵"), (L10n.tr("league.09776e78", "学芸員のレン"), "🎨"),
         ("さくら", "🌸"), ("ハル", "⚽️"), ("ミナミ", "🎤"), ("けんじ", "🍜"), ("雫", "📚"), ("リン", "🐼"),
         ("たける", "🏀"), ("あおい", "🌊"), ("ソウタ", "🎮"), ("ひなた", "☀️"), ("コトネ", "⛩️"), ("こうへい", "🚲"),
-        ("Emma", "🇬🇧"), ("Lucas", "🇧🇷"), ("小林", "🏮"), ("王さん", "🥟"), ("Minh", "🇻🇳"), ("Jin", "🇰🇷"),
+        ("Emma", "🇬🇧"), ("Lucas", "🇧🇷"), (L10n.tr("league.32522e1b", "小林"), "🏮"), ("王さん", "🥟"), ("Minh", "🇻🇳"), ("Jin", "🇰🇷"),
         ("つばさ", "✈️"), ("まどか", "🎀"), ("ユキ", "❄️"), ("だいち", "⛰️"), ("Sofia", "🇪🇸"), ("Tom", "🇺🇸"),
     ]
 
@@ -98,7 +98,7 @@ enum League {
         let end = monday(of: Date()).addingTimeInterval(7 * 86400)
         let s = Int(end.timeIntervalSinceNow)
         let d = s / 86400, h = (s % 86400) / 3600
-        return d > 0 ? "还剩 \(d) 天 \(h) 小时" : "还剩 \(h) 小时 \((s % 3600) / 60) 分"
+        return d > 0 ? L10n.tr("league.eac47b78", "还剩 {0} 天 {1} 小时", d, h) : L10n.tr("league.c1e5b042", "还剩 {0} 小时 {1} 分", h, (s % 3600) / 60)
     }
 
     // MARK: 经验
@@ -222,12 +222,12 @@ enum League {
         let r = myRank(s)
         let me = s[r - 1]
         let t = store.state.league.tier
-        if r == 1 { return "目前第一！保持住 👑" }
+        if r == 1 { return L10n.tr("league.e79294ee", "目前第一！保持住 👑") }
         let ahead = s[r - 2]
         let gap = ahead.xp - me.xp + 1
-        if zone(rank: r, tier: t) == 1 { return "在升段区！再拿 \(gap) XP 超过 \(ahead.name)" }
+        if zone(rank: r, tier: t) == 1 { return L10n.tr("league.fc17cfda", "在升段区！再拿 {0} XP 超过 {1}", gap, ahead.name) }
         let need = s[promote - 1].xp - me.xp + 1
-        if t >= tiers.count - 1 { return "再拿 \(gap) XP 超过 \(ahead.name)" }
-        return "再拿 \(need) XP 进入升段区"
+        if t >= tiers.count - 1 { return L10n.tr("league.7bba0adc", "再拿 {0} XP 超过 {1}", gap, ahead.name) }
+        return L10n.tr("league.9dcdb6d8", "再拿 {0} XP 进入升段区", need)
     }
 }

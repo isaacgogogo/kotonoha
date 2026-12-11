@@ -68,17 +68,17 @@ final class SpeechService: NSObject, ObservableObject, AVAudioPlayerDelegate, AV
     static func label(_ v: AVSpeechSynthesisVoice) -> String {
         let q: String
         switch naturalness(v) {
-        case 4: q = "神经网络 · 最自然"
+        case 4: q = L10n.tr("speech.8cc80ff0", "神经网络 · 最自然")
         case 3: q = "Premium"
         case 2: q = "Enhanced"
-        default: q = "普通"
+        default: q = L10n.tr("speech.7cda072d", "普通")
         }
         return "\(v.name)（\(isMale(v) ? "男" : "女") · \(q)）"
     }
 
     var systemVoiceQualityText: String {
         let vs = bestSystemVoices
-        guard !vs.isEmpty else { return "未安装高品质日语语音" }
+        guard !vs.isEmpty else { return L10n.tr("speech.f626850a", "未安装高品质日语语音") }
         return vs.prefix(4).map(Self.label).joined(separator: "、")
     }
 
@@ -147,8 +147,8 @@ final class SpeechService: NSObject, ObservableObject, AVAudioPlayerDelegate, AV
         c.resume()
     }
 
-    func speak(_ text: String, speaker: String = "F", seed: String = "", slow: Bool = false) {
-        play([ListeningLine(speaker: speaker, text: text)], seed: seed, slow: slow)
+    func speak(_ text: String, speaker: String = "F", voice: String? = nil, seed: String = "", slow: Bool = false) {
+        play([ListeningLine(speaker: speaker, text: text, voice: voice)], seed: seed, slow: slow)
     }
 
     func play(_ lines: [ListeningLine], seed: String, slow: Bool = false, owner o: UUID? = nil) {
@@ -186,9 +186,13 @@ final class SpeechService: NSObject, ObservableObject, AVAudioPlayerDelegate, AV
         return "s_\(h.prefix(16))"
     }
 
-    /// 找内置录音：先找同一说话人类型（女/男/旁白），没有就用别的类型的同一句
+    /// 找内置录音：优先按指定语音角色（如场景 NPC / 对手 / 旁白），再按说话人类型回退
     static func bundledURL(_ l: ListeningLine) -> URL? {
         guard let dir = bundledDir else { return nil }
+        if let v = l.voice, !v.isEmpty {
+            let u = dir.appendingPathComponent(bundledKey(v, l.text) + ".m4a")
+            if FileManager.default.fileExists(atPath: u.path) { return u }
+        }
         let cls = l.speaker == "M" ? "M" : l.speaker == "N" ? "N" : "F"
         for c in [cls] + ["F", "M", "N"].filter({ $0 != cls }) {
             let u = dir.appendingPathComponent(bundledKey(c, l.text) + ".m4a")
@@ -257,7 +261,7 @@ final class SpeechService: NSObject, ObservableObject, AVAudioPlayerDelegate, AV
     func preview(_ identifier: String, speaker: String) {
         stop()
         guard voiceOn else { return }
-        let u = AVSpeechUtterance(string: speaker == "M" ? "すみません、この近くに郵便局はありますか。" : speaker == "N" ? "では、問題を始めます。会話を聞いて、正しい答えを選んでください。" : "はい、ございます。この道をまっすぐ行って、二つ目の角を右に曲がってください。")
+        let u = AVSpeechUtterance(string: speaker == "M" ? "すみません、この近くに郵便局はありますか。" : speaker == "N" ? L10n.tr("speech.3dfa90e5", "では、問題を始めます。会話を聞いて、正しい答えを選んでください。") : L10n.tr("speech.1a7a4309", "はい、ございます。この道をまっすぐ行って、二つ目の角を右に曲がってください。"))
         u.voice = identifier.isEmpty ? systemVoice(for: speaker) : AVSpeechSynthesisVoice(identifier: identifier)
         u.rate = Float(UserStore.shared.state.settings.speechRate)
         isPlaying = true

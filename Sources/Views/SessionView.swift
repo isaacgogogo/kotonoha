@@ -60,8 +60,7 @@ struct SessionView: View {
     @State private var lightning: [VocabItem] = []
     @State private var inLightning = false
     @State private var lightningDone = false
-
-    let timer = Timer.publish(every: 15, on: .main, in: .common).autoconnect()
+    @State private var pendingSeconds = 0
 
     var steps: [SessionStep] { session.steps + extraSteps }
     /// 每日练习（闯关 / 每日课程）才有错题重做
@@ -135,7 +134,7 @@ struct SessionView: View {
                                          next: nextLesson, dayDone: dayDone,
                                          streakExtended: streakExtended, milestone: milestone,
                                          rankBefore: rankBefore, rankAfter: rankAfter, events: events,
-                                         host: host, affinityUp: affinityUp, loot: loot, cameo: cameo,
+                                         host: Planner.sceneHost, affinityUp: affinityUp, loot: loot, cameo: cameo,
                                          close: { router.session = nil },
                                          startNext: { l in
                                              router.session = ActiveSession(mode: .lesson(l.kind), title: l.title, steps: l.steps)
@@ -164,13 +163,13 @@ struct SessionView: View {
                                 GuardianBar(name: g.name, emoji: g.emoji, hp: guardianHP, maxHP: guardianMax, hearts: hearts, fled: guardianFled)
                             }
                             if isGolden {
-                                Label("金色题 · 答对经验 ×3", systemImage: "sparkles")
+                                Label(L10n.tr("session.9f1c8d80", "金色题 · 答对经验 ×3"), systemImage: "sparkles")
                                     .font(.callout.weight(.heavy)).foregroundStyle(Color(red: 0.6, green: 0.4, blue: 0))
                                     .padding(.horizontal, 12).padding(.vertical, 6)
                                     .background(Capsule().fill(Theme.gold.opacity(0.3)))
                             }
                             if case .question(let q) = steps[index], retryIDs.contains(q.id) {
-                                Label("错题重做 · 做对才算过关（还剩 \(retryLeft) 题）", systemImage: "arrow.counterclockwise.circle.fill")
+                                Label(L10n.tr("session.a0ae55f7", "错题重做 · 做对才算过关（还剩 {0} 题）", retryLeft), systemImage: "arrow.counterclockwise.circle.fill")
                                     .font(.callout.bold()).foregroundStyle(.orange)
                                     .padding(.horizontal, 12).padding(.vertical, 6)
                                     .background(Capsule().fill(Color.orange.opacity(0.14)))
@@ -204,8 +203,7 @@ struct SessionView: View {
                 // 宽窗口时，场景 NPC 站在画面左下角，像真的在店里/教室里对话
                 GeometryReader { g in
                     if g.size.width > 1180, !finished {
-                        TownieAvatar(t: host, expr: .neutral, size: 170)
-                            .shadow(color: .black.opacity(0.25), radius: 10, y: 6)
+                        TownieAvatar(t: host, expr: .neutral, size: 170, animated: false)
                             .position(x: 120, y: g.size.height - 130)
                             .transition(.opacity)
                             .id(host.id)
@@ -245,10 +243,9 @@ struct SessionView: View {
         .environment(\.sceneAccent, sessionAccent)
         .environment(\.sceneErrorAccent, Theme.sceneErrorColor(for: currentScene))
         .animation(.easeInOut(duration: 0.35), value: currentScene)
-        .onReceive(timer) { _ in tick() }
-        .onDisappear { tick(); speech.stop(); TownieVoice.shared.stop() }
-        .confirmationDialog("确定退出吗？已完成的部分会保存。", isPresented: $confirmQuit) {
-            Button("退出", role: .destructive) { tick(); router.session = nil }
+        .onDisappear { tick(force: true); speech.stop(); TownieVoice.shared.stop() }
+        .confirmationDialog(L10n.tr("session.d33a2d91", "确定退出吗？已完成的部分会保存。"), isPresented: $confirmQuit) {
+            Button(L10n.tr("session.feecb1e6", "退出"), role: .destructive) { tick(force: true); router.session = nil }
         }
     }
 
@@ -381,7 +378,7 @@ struct SessionView: View {
                     }
                     // 到关末了：把做错的题接到后面再做一轮
                     if !extraSteps.contains(where: { if case .section = $0 { return true } else { return false } }) {
-                        extraSteps.append(.section(title: "错题重做", emoji: "🔁", detail: "刚才做错的 \(filtered.count) 个知识点换个题型再考一次，做对才算过关"))
+                        extraSteps.append(.section(title: L10n.tr("home.16bfa933", "错题重做"), emoji: "🔁", detail: L10n.tr("session.dea9573a", "刚才做错的 {0} 个知识点换个题型再考一次，做对才算过关", filtered.count)))
                     }
                     extraSteps += filtered.map { .question($0) }
                     index = steps.count - filtered.count
@@ -401,7 +398,7 @@ struct SessionView: View {
         if t > 0 {
             let g = store.gainXP(c * 4 + (best >= 10 ? 20 : 0))
             xpGained += g
-            loot.append("⚡️ 闪电挑战 \(c)/\(t) · +\(g) XP")
+            loot.append(L10n.tr("session.8fc343e7", "⚡️ 闪电挑战 {0}/{1} · +{2} XP", c, t, g))
             store.markStudied()
         }
         inLightning = false
@@ -444,7 +441,7 @@ struct SessionView: View {
         let g = YokaiNamer.make(for: key)
         guardian = (g.0, g.1)
         guardianHP = last.count; guardianMax = last.count
-        showBanner(WaveBannerInfo(title: "WAVE 1", next: "共 \(waveCount) 波 · 最后一波有难点检验"), after: 0.4)
+        showBanner(WaveBannerInfo(title: "WAVE 1", next: L10n.tr("session.282a7812", "共 {0} 波 · 最后一波有难点检验", waveCount)), after: 0.4)
     }
 
     func showBanner(_ b: WaveBannerInfo, after: Double = 0, hold: Double = 2.0) {
@@ -460,11 +457,11 @@ struct SessionView: View {
     func waveCleared(_ w: Int) {
         let l = LessonLoot.roll()
         xpGained += l.xp
-        loot.append("\(l.emoji) 第 \(w) 波宝箱 · \(l.text)")
+        loot.append(L10n.tr("session.3b515f6c", "{0} 第 {1} 波宝箱 · {2}", l.emoji, w, l.text))
         SFX.play(.coin)
         let lastNext = w + 1 == waveCount
         showBanner(WaveBannerInfo(title: "WAVE \(w) CLEAR!", sub: "🎁 \(l.emoji) \(l.text)",
-                                  next: lastNext ? "📌 难点检验「\(guardian?.name ?? "")」开始！" : "WAVE \(w + 1) START",
+                                  next: lastNext ? L10n.tr("session.33f13eea", "📌 难点检验「{0}」开始！", guardian?.name ?? "") : "WAVE \(w + 1) START",
                                   color: lastNext ? .red : sessionAccent), hold: 2.2)
     }
 
@@ -477,15 +474,15 @@ struct SessionView: View {
             if guardianHP == 0 {
                 let got = store.gainXP(30)
                 xpGained += got
-                loot.append("\(g.emoji) 攻克「\(g.name)」 · +\(got) XP")
+                loot.append(L10n.tr("session.1c146125", "{0} 攻克「{1}」 · +{2} XP", g.emoji, g.name, got))
                 SFX.play(.victory)
-                showBanner(WaveBannerInfo(title: "攻克成功！", sub: "\(g.emoji) \(g.name) · +\(got) XP", color: Theme.gold), hold: 1.8)
+                showBanner(WaveBannerInfo(title: L10n.tr("session.f2849df1", "攻克成功！"), sub: "\(g.emoji) \(g.name) · +\(got) XP", color: Theme.gold), hold: 1.8)
             }
         } else {
             hearts -= 1
             if hearts <= 0 {
                 guardianFled = true
-                showBanner(WaveBannerInfo(title: "难点暂未攻克", sub: "红心用完了，下次再来挑战", color: .gray), hold: 1.8)
+                showBanner(WaveBannerInfo(title: L10n.tr("session.dffca379", "难点暂未攻克"), sub: L10n.tr("session.056d7acf", "红心用完了，下次再来挑战"), color: .gray), hold: 1.8)
             }
         }
     }
@@ -494,7 +491,7 @@ struct SessionView: View {
     func queueRetry(_ q: Question) {
         guard retriesWrong, !isBoss, q.kind != .speak else { return }
         var r = q
-        if let key = q.itemKey, !q.title.hasPrefix("問題"), q.kind != .listen {
+        if let key = q.itemKey, !q.title.hasPrefix(L10n.tr("planner.b633603b", "問題")), q.kind != .listen {
             for _ in 0..<8 {
                 guard let nq = Planner.question(for: key) else { break }
                 if nq.kind != q.kind || nq.title != q.title, nq.kind != .speak { r = nq; break }
@@ -506,13 +503,18 @@ struct SessionView: View {
         pendingRetry.append(r)
     }
 
-    func tick() {
-        guard !finished else { return }
-        let now = Date()
-        let s = Int(now.timeIntervalSince(lastTick))
-        lastTick = now
-        // 超过 3 分钟没操作视为离开，不计时
-        if s > 0 && s < 180 { store.addTime(s) }
+    func tick(force: Bool = false) {
+        if !finished {
+            let now = Date()
+            let s = Int(now.timeIntervalSince(lastTick))
+            lastTick = now
+            // 超过 3 分钟没操作视为离开，不计时
+            if s > 0 && s < 180 { pendingSeconds += s }
+        }
+        if pendingSeconds > 0 && (force || pendingSeconds >= 60) {
+            store.addTime(pendingSeconds)
+            pendingSeconds = 0
+        }
     }
 
     func learned(_ c: StudyCard) {
@@ -623,9 +625,9 @@ struct SessionView: View {
         if ok {
             wrongStreak = 0
             switch combo {
-            case 3, 5, 8: if let l = h.combo.randomElement() { line = (.excited, Line("\(combo)連続！" + l.ja, "连对 \(combo) 题！" + l.zh)) }
-            case 10: if let l = h.combo.randomElement() { line = (.excited, Line("10連続！" + l.ja, "连对 10 题！进入认真模式，XP×1.5")) }
-            case 15, 20, 30: if let l = h.combo.randomElement() { line = (.excited, Line("\(combo)連続！" + l.ja, "连对 \(combo) 题！" + l.zh)) }
+            case 3, 5, 8: if let l = h.combo.randomElement() { line = (.excited, Line("\(combo)連続！" + l.ja, L10n.tr("session.e1493d37", "连对 {0} 题！", combo) + l.zh)) }
+            case 10: if let l = h.combo.randomElement() { line = (.excited, Line("10連続！" + l.ja, L10n.tr("session.4a19c3f1", "连对 10 题！进入认真模式，XP×1.5"))) }
+            case 15, 20, 30: if let l = h.combo.randomElement() { line = (.excited, Line("\(combo)連続！" + l.ja, L10n.tr("session.e1493d37", "连对 {0} 题！", combo) + l.zh)) }
             default: break
             }
         } else {
@@ -645,7 +647,7 @@ struct SessionView: View {
         answered += total; correct += ok
         // 读到的已学词算一次隐性复习
         let seen = StudyLoad.passiveExposure(p.text)
-        if seen > 0 { loot.append("📖 文中遇到 \(seen) 个已学词 · 复习时间顺延") }
+        if seen > 0 { loot.append(L10n.tr("session.701adcd1", "📖 文中遇到 {0} 个已学词 · 复习时间顺延", seen)) }
         let gain = store.gainXP(ok * 18 + 10)
         xpGained += gain
         for i in 0..<total { store.record(skill: .reading, ok: i < ok) }
@@ -660,7 +662,7 @@ struct SessionView: View {
     }
 
     func finish() {
-        tick()
+        tick(force: true)
         if frozenSeconds == nil { frozenSeconds = Int(Date().timeIntervalSince(start)) }
         finished = true
         // 标记听力完成（提前结束时只标记已做到的步骤）
@@ -693,7 +695,7 @@ struct SessionView: View {
             if streakExtended { milestone = StreakInfo.reward(streak: store.state.streak) }
             // 言の葉手账票根解锁 + 跨场景串门彩蛋
             for t in TownLife.syncTickets() {
-                loot.append("🎫 手账新收录：\(t.emoji) \(t.titleZh)")
+                loot.append(L10n.tr("session.04e8ddd7", "🎫 手账新收录：{0} {1}", t.emoji, t.titleZh))
             }
             cameo = TownLife.pickCameo(scene: currentScene)
             SFX.play(dayDone ? .victory : .levelup)
@@ -726,7 +728,7 @@ struct SectionIntro: View {
             Text(emoji).font(.system(size: 72))
             Text(title).font(.custom(Theme.jpFont, size: 36).bold())
             Text(detail).font(.title3).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            Button { go() } label: { Text("开始 ⏎").frame(width: 140) }
+            Button { go() } label: { Text(L10n.tr("lesson.b9a24b2e", "开始 ⏎")).frame(width: 140) }
                 .buttonStyle(.game).tint(envAccent ?? Theme.accent).controlSize(.large)
                 .keyboardShortcut(.defaultAction)
         }
@@ -753,7 +755,7 @@ struct StudyCardView: View {
             }
             HStack {
                 Spacer()
-                Button { done() } label: { Text("记住了 ⏎").frame(width: 120) }
+                Button { done() } label: { Text(L10n.tr("session.44a55e7a", "记住了 ⏎")).frame(width: 120) }
                     .buttonStyle(.game).tint(envAccent ?? Theme.accent).controlSize(.large)
                     .keyboardShortcut(.defaultAction)
             }
@@ -761,33 +763,34 @@ struct StudyCardView: View {
     }
 
     func vocab(_ v: VocabItem) -> some View {
-        CardBox(padding: 24) {
+        let npc = Cast.host(scene: v.week)
+        return CardBox(padding: 24) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    if UserStore.shared.state.cards[v.key]?.isLeech == true { Pill(text: "难点重学 · \(v.pos)", color: .orange) }
-                    else { Pill(text: "新词 · \(v.pos)") }
+                    if UserStore.shared.state.cards[v.key]?.isLeech == true { Pill(text: L10n.tr("session.21effc01", "难点重学 · {0}", v.pos), color: .orange) }
+                    else { Pill(text: L10n.tr("session.635d2ebd", "新词 · {0}", v.pos)) }
                     LevelPill(level: v.jlpt); Spacer(); Pill(text: ContentLibrary.shared.sceneLabel(v.week), color: .secondary)
                 }
                 Text(v.reading).font(.title3).foregroundStyle(.secondary)
-                HStack(alignment: .firstTextBaseline) {
+                HStack(alignment: .center, spacing: 12) {
                     JPText(text: v.word, size: 52)
-                    SpeakButton(text: v.word).font(.title2)
+                    SpeakButton(text: v.word, speaker: npc.voiceSpeaker, voice: npc.id).font(.title2)
                 }
                 Text(v.meaning).font(.title2)
                 if !v.exJa.isEmpty {
                     Divider()
-                    HStack(alignment: .top) {
+                    HStack(alignment: .center) {
                         VStack(alignment: .leading, spacing: 4) {
                             JPText(text: v.exJa, size: 19)
                             Text(v.exZh).foregroundStyle(.secondary)
                         }
                         Spacer()
-                        SpeakButton(text: v.exJa)
+                        SpeakButton(text: v.exJa, speaker: npc.voiceSpeaker, voice: npc.id)
                     }
                 }
             }
         }
-        .onAppear { if speech.naturalAvailable { speech.speak(v.word, seed: v.id) } }
+        .onAppear { if speech.naturalAvailable { speech.speak(v.word, speaker: npc.voiceSpeaker, voice: npc.id, seed: v.id) } }
     }
 
     /// 易混对比卡：老是错的语法和同组的几个并排看
@@ -795,29 +798,30 @@ struct StudyCardView: View {
         CardBox(padding: 24) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
-                    Pill(text: "难点 · 易混辨析", color: .orange)
+                    Pill(text: L10n.tr("session.3944f36c", "难点 · 易混辨析"), color: .orange)
                     Pill(text: g.group, color: .secondary)
                     Spacer()
                 }
-                Text("「\(g.pattern)」已经错了好几次。和同组容易混的放在一起，看清区别再做题。")
+                Text(L10n.tr("session.21056216", "「{0}」已经错了好几次。和同组容易混的放在一起，看清区别再做题。", g.pattern))
                     .font(.callout).foregroundStyle(.secondary)
                 ForEach([g] + others, id: \.id) { x in
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(alignment: .firstTextBaseline, spacing: 10) {
                             JPText(text: x.pattern, size: x.id == g.id ? 24 : 20)
                             Text(x.meaning).font(.headline)
-                            if x.id == g.id { Pill(text: "本题", color: .orange) }
+                            if x.id == g.id { Pill(text: L10n.tr("session.d50b33c1", "本题"), color: .orange) }
                         }
-                        Text("接续：\(x.connection)").font(.callout)
+                        Text(L10n.tr("questions.84975bd0", "接续：{0}", x.connection)).font(.callout)
                         if !x.nuance.isEmpty { Text(x.nuance).font(.callout).foregroundStyle(.secondary) }
                         if let ex = x.examples.first {
-                            HStack(alignment: .top) {
+                            let npc = Cast.host(scene: x.week)
+                            HStack(alignment: .center) {
                                 VStack(alignment: .leading, spacing: 2) {
                                     JPText(text: ex.ja, size: 17)
                                     Text(ex.zh).font(.callout).foregroundStyle(.secondary)
                                 }
                                 Spacer()
-                                SpeakButton(text: ex.ja)
+                                SpeakButton(text: ex.ja, speaker: npc.voiceSpeaker, voice: npc.id)
                             }
                         }
                     }
@@ -834,16 +838,17 @@ struct StudyCardView: View {
             AdaptiveStack(spacing: compact ? 14 : 30, alignment: .top) {
                 VStack(spacing: 6) {
                     Text(k.char).font(.custom(Theme.jpFont, size: compact ? 84 : 120))
-                    HStack(spacing: 6) { Pill(text: "汉字卡牌", color: .orange); LevelPill(level: k.jlpt) }
+                    HStack(spacing: 6) { Pill(text: L10n.tr("session.248d2018", "汉字卡牌"), color: .orange); LevelPill(level: k.jlpt) }
                 }
                 .frame(maxWidth: compact ? .infinity : nil)
                 VStack(alignment: .leading, spacing: 10) {
                     Text(k.meaning).font(.title2.bold())
-                    LabeledContent("音读", value: k.on.isEmpty ? "—（国字）" : k.on)
-                    LabeledContent("训读", value: k.kun.isEmpty ? "—" : k.kun)
-                    if !k.parts.isEmpty { LabeledContent("部件", value: k.parts) }
+                    LabeledContent(L10n.tr("session.b2c06877", "音读"), value: k.on.isEmpty ? L10n.tr("session.7e87c663", "—（国字）") : k.on)
+                    LabeledContent(L10n.tr("session.ac4b9638", "训读"), value: k.kun.isEmpty ? "—" : k.kun)
+                    if !k.parts.isEmpty { LabeledContent(L10n.tr("session.85b4a3ec", "部件"), value: k.parts) }
                     if !k.story.isEmpty { Text("💡 " + k.story).font(.callout).foregroundStyle(.secondary) }
                     Divider()
+                    let npc = Cast.host(scene: k.week)
                     VStack(alignment: .leading, spacing: 10) {
                         ForEach(k.words, id: \.word) { w in
                             HStack(alignment: .center, spacing: 10) {
@@ -856,7 +861,7 @@ struct StudyCardView: View {
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
                                 Spacer(minLength: 4)
-                                SpeakButton(text: w.word)
+                                SpeakButton(text: w.word, speaker: npc.voiceSpeaker, voice: npc.id)
                             }
                         }
                     }
@@ -868,26 +873,27 @@ struct StudyCardView: View {
     func grammar(_ g: GrammarItem) -> some View {
         CardBox(padding: 24) {
             VStack(alignment: .leading, spacing: 12) {
-                HStack { Pill(text: "新语法 · \(g.group)"); LevelPill(level: g.jlpt); Spacer(); Pill(text: ContentLibrary.shared.sceneLabel(g.week), color: .secondary) }
+                HStack { Pill(text: L10n.tr("session.6a85e9ca", "新语法 · {0}", g.group)); LevelPill(level: g.jlpt); Spacer(); Pill(text: ContentLibrary.shared.sceneLabel(g.week), color: .secondary) }
                 JPText(text: g.pattern, size: 38)
                 Text(g.meaning).font(.title2)
-                LabeledContent("接续", value: g.connection)
+                LabeledContent(L10n.tr("session.58aaebd0", "接续"), value: g.connection)
                 Text(g.nuance).foregroundStyle(.secondary)
                 Divider()
+                let npc = Cast.host(scene: g.week)
                 ForEach(g.examples, id: \.ja) { e in
-                    HStack(alignment: .top) {
+                    HStack(alignment: .center) {
                         VStack(alignment: .leading, spacing: 3) {
                             HighlightText(text: e.ja, hit: e.hit)
                             Text(e.zh).foregroundStyle(.secondary)
                         }
                         Spacer()
-                        SpeakButton(text: e.ja)
+                        SpeakButton(text: e.ja, speaker: npc.voiceSpeaker, voice: npc.id)
                     }
                     .padding(.vertical, 2)
                 }
                 if !similar(g).isEmpty {
                     Divider()
-                    Text("容易混淆：" + similar(g).map { "\($0.pattern)（\($0.meaning)）" }.joined(separator: "　"))
+                    Text(L10n.tr("session.be0935ca", "容易混淆：") + similar(g).map { "\($0.pattern)（\($0.meaning)）" }.joined(separator: "　"))
                         .font(.callout).foregroundStyle(.secondary)
                 }
             }
@@ -1013,7 +1019,7 @@ struct StoryView: View {
         guard let s = currentScene else { return ("", nil, accent) }
         if isPlayer(s.speaker) {
             if waitingForChoice {
-                return ("私", "選択中", accent)
+                return ("私", L10n.tr("session.701f79be", "選択中"), accent)
             } else if showingReply {
                 let npc = currentResponder
                 return (npc.name, npc.role, npc.nameColor)
@@ -1164,7 +1170,6 @@ struct StoryView: View {
             if let npc = ch.npc {
                 TownieAvatar(t: npc, expr: ch.expr, size: avatarSize, fullBody: false)
                     .id("\(npc.id)-\(ch.expr)")
-                    .shadow(color: .black.opacity(0.42), radius: 14, y: 8)
                     .scaleEffect(showingReply ? 1.03 : 1.0)
                     .transition(.opacity.combined(with: .scale(scale: 0.96)))
             } else if let name = ch.extraName {
@@ -1195,7 +1200,7 @@ struct StoryView: View {
                 Text("📜")
                     .font(.system(size: compact ? 14 : 16))
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("第 \(episode.ep) 話「\(episode.title)」")
+                    Text(L10n.tr("session.bd1a4f5a", "第 {0} 話「{1}」", episode.ep, episode.title))
                         .font(.custom(Theme.jpFont, size: compact ? 12.5 : 14).weight(.heavy))
                         .foregroundStyle(.white)
                         .lineLimit(1)
@@ -1229,7 +1234,7 @@ struct StoryView: View {
                 .overlay(Capsule().strokeBorder(.white.opacity(0.26), lineWidth: 1))
             }
             .buttonStyle(.plain)
-            .help("查看对话记录")
+            .help(L10n.tr("session.29ede93e", "查看对话记录"))
 
             // 日 / 中 字幕切换
             Button {
@@ -1253,7 +1258,7 @@ struct StoryView: View {
                 .overlay(Capsule().strokeBorder(.white.opacity(0.24), lineWidth: 1))
             }
             .buttonStyle(.plain)
-            .help(showZh ? "隐藏中文翻译" : "显示中文翻译")
+            .help(showZh ? L10n.tr("session.2cff6d52", "隐藏中文翻译") : L10n.tr("session.f1b2cc53", "显示中文翻译"))
 
             if let onClose {
                 Button { onClose() } label: {
@@ -1265,7 +1270,7 @@ struct StoryView: View {
                         .overlay(Circle().strokeBorder(.white.opacity(0.28), lineWidth: 1))
                 }
                 .buttonStyle(.plain)
-                .help("关闭 (Esc)")
+                .help(L10n.tr("session.4417ebbc", "关闭 (Esc)"))
             }
         }
         .padding(.horizontal, compact ? 12 : 18)
@@ -1324,10 +1329,10 @@ struct StoryView: View {
             VStack(alignment: .leading, spacing: 8) {
                 if waitingForChoice {
                     VStack(alignment: .leading, spacing: 5) {
-                        Text("💬 轮到你回答了 — 选一句回复 \(currentResponder.name)")
+                        Text(L10n.tr("session.e2edbddf", "💬 轮到你回答了 — 选一句回复 {0}", currentResponder.name))
                             .font(.custom(Theme.jpFont, size: compact ? 16 : 18).weight(.bold))
                             .foregroundStyle(.white)
-                        Text("不同选项会触发不同回应，点击上方选项或按数字键 1 / 2 / 3 选择。")
+                        Text(L10n.tr("session.f866feb5", "不同选项会触发不同回应，点击上方选项或按数字键 1 / 2 / 3 选择。"))
                             .font(.caption)
                             .foregroundStyle(.white.opacity(0.72))
                     }
@@ -1363,7 +1368,7 @@ struct StoryView: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(!canGoBack)
-                    .help("返回上一句")
+                    .help(L10n.tr("session.4e27a9d6", "返回上一句"))
 
                     if canSpeakCurrent {
                         Button { speakCurrentLine() } label: {
@@ -1380,14 +1385,14 @@ struct StoryView: View {
                             .overlay(Capsule().strokeBorder(accent.opacity(0.65), lineWidth: 1))
                         }
                         .buttonStyle(.plain)
-                        .help("重播语音")
+                        .help(L10n.tr("session.f1eaec44", "重播语音"))
                     }
 
                     Spacer(minLength: 4)
 
                     if !waitingForChoice {
                         HStack(spacing: 5) {
-                            Text(isTyping ? "クリックで全文表示" : (isLastBeat ? (onClose != nil ? "閉じる" : "完了") : "次へ"))
+                            Text(isTyping ? L10n.tr("session.04bb7bed", "クリックで全文表示") : (isLastBeat ? (onClose != nil ? "閉じる" : "完了") : "次へ"))
                                 .font(.system(size: 11.5, weight: .heavy, design: .rounded))
                             Image(systemName: isTyping ? "forward.fill" : (isLastBeat ? "checkmark.circle.fill" : "arrowtriangle.right.fill"))
                                 .font(.system(size: 10, weight: .black))
@@ -1570,7 +1575,7 @@ struct StoryView: View {
     private var backlogOverlay: some View {
         VStack(spacing: 0) {
             HStack {
-                Text("📜 会話履歴")
+                Text(L10n.tr("session.dd1ec732", "📜 会話履歴"))
                     .font(.custom(Theme.jpFont, size: 17).weight(.heavy))
                     .foregroundStyle(.white)
                 Spacer()
@@ -1868,7 +1873,7 @@ struct StoryView: View {
     }
 
     private func gender(_ s: String) -> String {
-        ["部長", "課長", "店長", "先輩", "大家さん", "医者", "記者", "教授", "館長", "主人"].contains { s.contains($0) } ? "M" : "F"
+        ["部長", "課長", L10n.tr("session.49a9ef1b", "店長"), L10n.tr("session.7c6b99c2", "先輩"), "大家さん", "医者", L10n.tr("session.adb9e625", "記者"), L10n.tr("session.d4ea62c7", "教授"), L10n.tr("session.7eaa47dd", "館長"), L10n.tr("session.636e7702", "主人")].contains { s.contains($0) } ? "M" : "F"
     }
 }
 
@@ -1956,24 +1961,24 @@ struct SessionResultView: View {
         let rep = Readiness.report()
         VStack(spacing: 22) {
             if let won = bossWon {
-                Text(won ? "🎓 結業試験 合格！" : "📚 結業試験 不合格…").font(.largeTitle.weight(.heavy))
-                Text(won ? "这个场景结业了，额外获得 200 XP" : "正确率需要 ≥ 70%，复习一下再来挑战吧").foregroundStyle(.secondary)
+                Text(won ? L10n.tr("session.145d3f0e", "🎓 結業試験 合格！") : L10n.tr("session.5813ac5b", "📚 結業試験 不合格…")).font(.largeTitle.weight(.heavy))
+                Text(won ? L10n.tr("session.5cd6173b", "这个场景结业了，额外获得 200 XP") : L10n.tr("session.dbab82fd", "正确率需要 ≥ 70%，复习一下再来挑战吧")).foregroundStyle(.secondary)
             } else if session.mode == .placement {
-                Text("🧭 诊断完成").font(.largeTitle.weight(.heavy))
+                Text(L10n.tr("session.332a17b3", "🧭 诊断完成")).font(.largeTitle.weight(.heavy))
                 if let stopped = placementStoppedLevel {
                     Text(stopped == 5
-                         ? "在 N5 阶段错题较多，已提前结束诊断（答对 \(correct)/\(answered)）。判定当前水平在 N5 以下，会从 N5 开始打基础；答对的内容已直接加入复习。"
-                         : "在 N\(stopped) 阶段错题较多，已提前结束诊断（答对 \(correct)/\(answered)）。判定当前水平在 N\(stopped) 以下，会从 N\(stopped) 开始学；答对的内容已直接加入复习。")
+                         ? L10n.tr("session.3cd46acc", "在 N5 阶段错题较多，已提前结束诊断（答对 {0}/{1}）。判定当前水平在 N5 以下，会从 N5 开始打基础；答对的内容已直接加入复习。", correct, answered)
+                         : L10n.tr("session.d6ceee3b", "在 N{0} 阶段错题较多，已提前结束诊断（答对 {1}/{2}）。判定当前水平在 N{3} 以下，会从 N{4} 开始学；答对的内容已直接加入复习。", stopped, correct, answered, stopped, stopped))
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                 } else {
-                    Text(String(format: "答对 %d/%d。估计你的水平在 N%d 左右，会从这一级开始学；答对的内容已直接加入复习。", correct, answered, Planner.startLevel))
+                    Text(String(format: L10n.tr("session.9eab3779", "答对 %d/%d。估计你的水平在 N%d 左右，会从这一级开始学；答对的内容已直接加入复习。"), correct, answered, Planner.startLevel))
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                 }
                 CardBox {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("觉得不准？可以自己改起点（以后在设置里也能改）").font(.headline)
+                        Text(L10n.tr("session.a06099cc", "觉得不准？可以自己改起点（以后在设置里也能改）")).font(.headline)
                         StartLevelPicker()
                     }
                 }
@@ -1981,14 +1986,14 @@ struct SessionResultView: View {
                 Text("🎉 お疲れさま！").font(.largeTitle.weight(.heavy))
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 112), spacing: 12)], spacing: 12) {
-                stat("正确率", answered == 0 ? "—" : "\(correct * 100 / max(1, answered))%")
-                stat("用时", "\(seconds / 60) 分")
-                stat("新学", "\(newItems)")
-                stat("经验", "+\(xp)")
-                stat("连续打卡", "🔥\(store.state.streak)")
+                stat(L10n.tr("practice.8dc15950", "正确率"), answered == 0 ? "—" : "\(correct * 100 / max(1, answered))%")
+                stat(L10n.tr("result.e4b6477e", "用时"), "\(seconds / 60) 分")
+                stat(L10n.tr("session.102d81cd", "新学"), "\(newItems)")
+                stat(L10n.tr("result.dd5a3ee9", "经验"), "+\(xp)")
+                stat(L10n.tr("session.447117d0", "连续打卡"), "🔥\(store.state.streak)")
             }
             if !sealed.isEmpty {
-                CardBox { Text("✅ 掌握了错题：" + sealed.joined(separator: "、")).font(.headline) }
+                CardBox { Text(L10n.tr("result.eba30146", "✅ 掌握了错题：") + sealed.joined(separator: "、")).font(.headline) }
             }
             CardBox(padding: 20) {
                 VStack(spacing: 16) {
@@ -1996,18 +2001,18 @@ struct SessionResultView: View {
                         RingView(value: rep.overall, lineWidth: 14)
                         VStack(spacing: 0) {
                             AnimatedPercentText(value: shownScore, size: 32, percentSize: 15)
-                            Text("生活力").font(.caption.weight(.heavy)).foregroundStyle(.secondary)
+                            Text(L10n.tr("session.3d97305b", "生活力")).font(.caption.weight(.heavy)).foregroundStyle(.secondary)
                         }
                     }.frame(width: 130, height: 130)
                     VStack(alignment: .leading, spacing: 8) {
                         let delta = (rep.overall - readinessBefore) * 100
                         Text("「\(LifeSkill.level(LifeSkill.score(rep)).ja)」· \(LifeSkill.level(LifeSkill.score(rep)).zh)").font(.title3.bold())
-                        Text(String(format: "这次生活力 %@%.1f%%", delta >= 0 ? "+" : "", delta)).foregroundStyle(delta >= 0 ? .green : .orange)
+                        Text(String(format: L10n.tr("session.32b3f9c7", "这次生活力 %@%.1f%%"), delta >= 0 ? "+" : "", delta)).foregroundStyle(delta >= 0 ? .green : .orange)
                         if rep.estimatedDays > 0 {
-                            Text("按每天 \(Planner.minutesText(store.state.settings.dailyMinutes))，约 \(rep.estimatedDays) 天（\(rep.estimatedDays / 7) 周）能学完所有生活场景")
+                            Text(L10n.tr("session.004d2e80", "按每天 {0}，约 {1} 天（{2} 周）能学完所有生活场景", Planner.minutesText(store.state.settings.dailyMinutes), rep.estimatedDays, rep.estimatedDays / 7))
                                 .foregroundStyle(.secondary)
                         }
-                        Text("还剩：词汇 \(rep.remainingVocab) · 汉字 \(rep.remainingKanji) · 语法 \(rep.remainingGrammar)")
+                        Text(L10n.tr("session.6bf0cf52", "还剩：词汇 {0} · 汉字 {1} · 语法 {2}", rep.remainingVocab, rep.remainingKanji, rep.remainingGrammar))
                             .font(.callout).foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -2019,7 +2024,7 @@ struct SessionResultView: View {
                     }
                 }
             }
-            Button { close() } label: { Text("回到小镇 ⏎").frame(width: 160) }
+            Button { close() } label: { Text(L10n.tr("session.2f848dfd", "回到小镇 ⏎")).frame(width: 160) }
                 .buttonStyle(.game).tint(envAccent ?? Theme.accent).controlSize(.large)
                 .keyboardShortcut(.defaultAction)
         }

@@ -29,7 +29,7 @@ struct KotonohaApp: App {
         .windowStyle(.hiddenTitleBar)
         .commands {
             CommandGroup(replacing: .newItem) {}
-            CommandMenu("前往") {
+            CommandMenu(L10n.tr("kotonohaApp.23926d61", "前往")) {
                 ForEach(Array(NavItem.allCases.enumerated()), id: \.element) { i, item in
                     if i < 9 {
                         Button(item.label) { Router.shared.nav = item }
@@ -192,8 +192,8 @@ struct LevelPill: View {
 struct LevelFilter: View {
     @Binding var level: Int
     var body: some View {
-        GameSegmented(selection: $level, options: [("全部", 0), ("N5", 5), ("N4", 4), ("N3", 3), ("N2", 2), ("N1", 1)])
-            .frame(width: 340).help("按 JLPT 级别筛选")
+        GameSegmented(selection: $level, options: [(L10n.tr("kotonohaApp.778fc8f9", "全部"), 0), ("N5", 5), ("N4", 4), ("N3", 3), ("N2", 2), ("N1", 1)])
+            .frame(width: 340).help(L10n.tr("kotonohaApp.a8ead020", "按 JLPT 级别筛选"))
     }
 }
 
@@ -270,15 +270,31 @@ struct JPText: View {
             Text(text).font(.custom(Theme.jpFont, size: size)).textSelection(.enabled)
         } else {
             let segs = JapaneseText.rubySegments(text)
-            WrapLayout(spacing: 0) {
-                ForEach(Array(segs.enumerated()), id: \.offset) { _, seg in
-                    VStack(spacing: 0) {
-                        Text(show(seg, mode) ? (seg.ruby ?? " ") : " ")
-                            .font(.system(size: max(9, size * 0.42)))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1).fixedSize()
-                        Text(seg.text).font(.custom(Theme.jpFont, size: size)).fixedSize()
+            let hasVisibleRuby = segs.contains { show($0, mode) }
+            if !hasVisibleRuby {
+                Text(text).font(.custom(Theme.jpFont, size: size)).textSelection(.enabled)
+            } else {
+                let rubySize = max(9, size * 0.42)
+                // 无振假名的片段按单字拆分，避免长假名块整体提前换行导致右侧大块留白
+                let units: [(text: String, ruby: String?)] = segs.flatMap { seg -> [(String, String?)] in
+                    if show(seg, mode), let r = seg.ruby {
+                        return [(seg.text, r)]
                     }
+                    return seg.text.map { (String($0), nil) }
+                }
+                WrapLayout(spacing: 0) {
+                    ForEach(Array(units.enumerated()), id: \.offset) { _, u in
+                        VStack(spacing: 0) {
+                            Text(u.ruby ?? " ")
+                                .font(.system(size: rubySize))
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1).fixedSize()
+                            Text(u.text).font(.custom(Theme.jpFont, size: size)).fixedSize()
+                        }
+                    }
+                }
+                .alignmentGuide(VerticalAlignment.center) { d in
+                    d[VerticalAlignment.center] + rubySize * 0.6
                 }
             }
         }
@@ -300,16 +316,20 @@ struct JPText: View {
 struct SpeakButton: View {
     let text: String
     var speaker = "F"
-    @EnvironmentObject var speech: SpeechService
+    var voice: String? = nil
+    @ObservedObject private var speech = SpeechService.shared
     @ObservedObject private var store = UserStore.shared
     var body: some View {
         // 中文不朗读（日语语音读中文是一串怪音）；语音关闭时隐藏朗读按钮
         if store.state.settings.voiceOn && !JapaneseText.looksChinese(text) {
-            Button { speech.speak(text, speaker: speaker, seed: text) } label: {
+            Button { speech.speak(text, speaker: speaker, voice: voice, seed: text) } label: {
                 Image(systemName: "speaker.wave.2.fill")
+                    .imageScale(.small)
             }
             .buttonStyle(.gameLink)
-            .help(speech.hasVoiceSource ? "朗读" : "朗读（系统语音，建议在设置中配置自然语音）")
+            .fixedSize()
+            .contentShape(Rectangle().inset(by: -8))
+            .help(speech.hasVoiceSource ? L10n.tr("kotonohaApp.8f84b8a0", "朗读") : L10n.tr("kotonohaApp.42b70993", "朗读（系统语音，建议在设置中配置自然语音）"))
         }
     }
 }

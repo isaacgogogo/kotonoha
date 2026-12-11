@@ -6,15 +6,15 @@ enum ParticleDrill {
 
     /// 各格助词的主要用法（速查表 + 解析）
     static let notes: [String: String] = [
-        "が": "主语（雨が降る）；好恶・能力・愿望的对象（日本語が分かる／水が飲みたい）",
-        "を": "动作对象（本を読む）；经过的场所（公園を歩く）；离开的地点（家を出る）",
-        "に": "存在场所（部屋にいる）；时间点（7時に起きる）；到达点（駅に着く）；对象（友達に会う）；目的（買い物に行く）；变化结果（医者になる）",
-        "で": "动作场所（図書館で勉強する）；手段・工具（バスで行く）；原因（風邪で休む）；范围（クラスで一番）；材料（木で作る）",
-        "へ": "移动的方向（東京へ向かう）",
-        "と": "共同动作的对象（友達と遊ぶ）；引用（〜と思う／〜と言う）；比较的对象（〜と違う）",
-        "から": "起点（9時から／駅から）；原料（米から作る）；动作发出者（先生から聞く）",
-        "まで": "终点・范围（5時まで／駅まで）",
-        "より": "比较的基准（AよりBのほうが）；书面语中的起点（会議は3時より始まる）",
+        "が": L10n.tr("particles.c022152e", "主语（雨が降る）；好恶・能力・愿望的对象（日本語が分かる／水が飲みたい）"),
+        "を": L10n.tr("particles.d3dbef32", "动作对象（本を読む）；经过的场所（公園を歩く）；离开的地点（家を出る）"),
+        "に": L10n.tr("particles.baabc787", "存在场所（部屋にいる）；时间点（7時に起きる）；到达点（駅に着く）；对象（友達に会う）；目的（買い物に行く）；变化结果（医者になる）"),
+        "で": L10n.tr("particles.638ebde1", "动作场所（図書館で勉強する）；手段・工具（バスで行く）；原因（風邪で休む）；范围（クラスで一番）；材料（木で作る）"),
+        "へ": L10n.tr("particles.6bf02ef3", "移动的方向（東京へ向かう）"),
+        "と": L10n.tr("particles.ba688113", "共同动作的对象（友達と遊ぶ）；引用（〜と思う／〜と言う）；比较的对象（〜と違う）"),
+        "から": L10n.tr("particles.c353e2dd", "起点（9時から／駅から）；原料（米から作る）；动作发出者（先生から聞く）"),
+        "まで": L10n.tr("particles.d511aa39", "终点・范围（5時まで／駅まで）"),
+        "より": L10n.tr("particles.41ba67cb", "比较的基准（AよりBのほうが）；书面语中的起点（会議は3時より始まる）"),
     ]
 
     /// 互相常可替换的组合：不同时作为正确答案与干扰项，避免出现两个都对的选项
@@ -29,7 +29,7 @@ enum ParticleDrill {
         default: break
         }
         // 「〜が好き／〜が分かる／〜が飲みたい」等可与を互换的情况
-        let objectPreds = ["たい", "できる", "できな", "好き", "嫌い", "分か", "わか", "欲し", "上手", "得意", "苦手", "要る", "いる"]
+        let objectPreds = ["たい", "できる", "できな", "好き", "嫌い", L10n.tr("particles.0feb317f", "分か"), "わか", "欲し", "上手", L10n.tr("particles.0b0b9862", "得意"), L10n.tr("particles.454e2dfd", "苦手"), L10n.tr("particles.9b66b809", "要る"), "いる"]
         if (p == "が" || p == "を") && objectPreds.contains(where: { sentence.contains($0) }) {
             s.insert(p == "が" ? "を" : "が")
         }
@@ -56,7 +56,7 @@ enum ParticleDrill {
             // 复合助词（について・によって・として 等）交给“复合格助词”练习
             if toks[i] == "に" && ["つい", "よっ", "よる", "より", "対し", "関し", "とっ", "おい", "わたっ", "沿っ", "基づ", "かけ"].contains(where: { next.hasPrefix($0) }) { continue }
             if toks[i] == "と" && ["し", "とも"].contains(where: { next.hasPrefix($0) }) { continue }
-            if toks[i] == "を" && ["めぐ", "通じ", "通し", "もと", "中心"].contains(where: { next.hasPrefix($0) }) { continue }
+            if toks[i] == "を" && ["めぐ", "通じ", "通し", "もと", L10n.tr("particles.e8f9160a", "中心")].contains(where: { next.hasPrefix($0) }) { continue }
             out.append(Slot(before: toks[..<i].joined(), particle: toks[i], after: toks[(i + 1)...].joined()))
         }
         return out
@@ -77,9 +77,9 @@ enum ParticleDrill {
         let blanked = slot.before + "（　）" + slot.after
         let explain = "\(src.ja)\n\n「\(p)」：\(notes[p] ?? "")"
         if input {
-            return Question(kind: .input, skill: .grammar, title: "格助词填空",
-                            prompt: blanked, subPrompt: src.zh, hint: "提示：\(p.count) 个假名",
-                            answers: [p], explanation: explain, placeholder: "输入一个格助词，如 を", xp: 10)
+            return Question(kind: .input, skill: .grammar, title: L10n.tr("particles.cdf11579", "格助词填空"),
+                            prompt: blanked, subPrompt: src.zh, hint: L10n.tr("particles.23cba1c9", "提示：{0} 个假名", p.count),
+                            answers: [p], explanation: explain, placeholder: L10n.tr("particles.d2605439", "输入一个格助词，如 を"), xp: 10)
         }
         let banned = conflicts(p, in: src.ja)
         let pool = particles.filter { $0 != p && !banned.contains($0) }
@@ -88,7 +88,7 @@ enum ParticleDrill {
         let rest = pool.filter { !common.contains($0) }.shuffled()
         let ds = Array((common + rest).prefix(3))
         guard ds.count == 3 else { return nil }
-        return Question(kind: .choice, skill: .grammar, title: "格助词选择",
+        return Question(kind: .choice, skill: .grammar, title: L10n.tr("particles.5393ec42", "格助词选择"),
                         prompt: blanked, subPrompt: src.zh,
                         choices: ([p] + ds).shuffled(), answers: [p], explanation: explain, xp: 8)
     }

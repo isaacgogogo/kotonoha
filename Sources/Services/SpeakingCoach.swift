@@ -65,7 +65,7 @@ final class SpeakingCoach: NSObject, ObservableObject {
     func start(onAutoStop: @escaping () -> Void) {
         AVCaptureDevice.requestAccess(for: .audio) { ok in
             Task { @MainActor in
-                guard ok else { self.phase = .failed("没有麦克风权限：请到 系统设置 → 隐私与安全性 → 麦克风 里允许「言の葉町」"); return }
+                guard ok else { self.phase = .failed(L10n.tr("speakingCoach.714bc588", "没有麦克风权限：请到 系统设置 → 隐私与安全性 → 麦克风 里允许「言の葉町」")); return }
                 self.beginRecording(onAutoStop: onAutoStop)
             }
         }
@@ -81,7 +81,7 @@ final class SpeakingCoach: NSObject, ObservableObject {
         do {
             let r = try AVAudioRecorder(url: url, settings: settings)
             r.isMeteringEnabled = true
-            guard r.record() else { phase = .failed("麦克风启动失败"); return }
+            guard r.record() else { phase = .failed(L10n.tr("speakingCoach.c1edeff2", "麦克风启动失败")); return }
             recorder = r
             lastFile = url
             heardVoice = false; silentSince = nil; startedAt = Date()
@@ -91,7 +91,7 @@ final class SpeakingCoach: NSObject, ObservableObject {
                 Task { @MainActor in self?.tickMeter(onAutoStop: onAutoStop) }
             }
         } catch {
-            phase = .failed("录音失败：\(error.localizedDescription)")
+            phase = .failed(L10n.tr("speakingCoach.393353ae", "录音失败：{0}", error.localizedDescription))
         }
     }
 
@@ -136,7 +136,7 @@ final class SpeakingCoach: NSObject, ObservableObject {
         guard let file = lastFile else { return nil }
         phase = .scoring
         if let a = await apple(file: file, reference: reference) { phase = .idle; return a }
-        phase = .failed("没听清你说的话，靠近麦克风再说一次吧")
+        phase = .failed(L10n.tr("speakingCoach.dbd958db", "没听清你说的话，靠近麦克风再说一次吧"))
         return nil
     }
 

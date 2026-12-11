@@ -86,7 +86,7 @@ struct SceneBackdrop: View {
         for i in 0..<3 {
             let sx = w * (0.06 + Double(i) * 0.19)
             ctx.fill(round(sx, h * 0.155, w * 0.14, h * 0.06, 6), with: .color(c(0x2B3A42)))
-            ctx.draw(Text("\(i + 1)番窓口").font(.system(size: 14, weight: .heavy, design: .rounded)).foregroundColor(c(0xFFE082)),
+            ctx.draw(Text(L10n.tr("sceneBackdrop.7904cb30", "{0}番窓口", i + 1)).font(.system(size: 14, weight: .heavy, design: .rounded)).foregroundColor(c(0xFFE082)),
                      at: CGPoint(x: sx + w * 0.07, y: h * 0.185))
         }
         ctx.fill(round(w * 0.08, h * 0.30, w * 0.20, h * 0.16, 6), with: .color(c(0xC99E67)))
@@ -162,7 +162,7 @@ struct SceneBackdrop: View {
         // 受付 看板
         let sx = w * 0.4, sy = h * 0.1
         ctx.fill(round(sx, sy, w * 0.2, h * 0.09, 8), with: .color(c(0x3FA7A0)))
-        ctx.draw(Text("受付 · 診察室").font(.system(size: 20, weight: .heavy, design: .rounded)).foregroundColor(.white),
+        ctx.draw(Text(L10n.tr("sceneBackdrop.99a7b24a", "受付 · 診察室")).font(.system(size: 20, weight: .heavy, design: .rounded)).foregroundColor(.white),
                  at: CGPoint(x: sx + w * 0.1, y: sy + h * 0.045))
         // 红十字
         let cx = w * 0.12, cy = h * 0.18
@@ -270,10 +270,10 @@ struct SceneBackdrop: View {
             ctx.fill(rect(x + 2, h * 0.06, nw / 4 - 4, h * 0.22), with: .color(c(0x1F3B6E)))
         }
         ctx.fill(rect(nx - 10, h * 0.05, nw + 20, 8), with: .color(c(0x6E4522)))
-        ctx.draw(Text("定 食").font(.system(size: 34, weight: .black, design: .serif)).foregroundColor(.white),
+        ctx.draw(Text(L10n.tr("sceneBackdrop.15e94c66", "定 食")).font(.system(size: 34, weight: .black, design: .serif)).foregroundColor(.white),
                  at: CGPoint(x: w * 0.5, y: h * 0.17))
         // 菜单木牌
-        let menus = ["焼き魚", "唐揚げ", "味噌汁", "天ぷら", "親子丼"]
+        let menus = ["焼き魚", "唐揚げ", L10n.tr("sceneBackdrop.18d3ed7d", "味噌汁"), L10n.tr("sceneBackdrop.7ca448e7", "天ぷら"), L10n.tr("sceneBackdrop.9ae2d2fd", "親子丼")]
         for (i, m) in menus.enumerated() {
             let x = w * 0.05 + Double(i) * 34
             ctx.fill(rect(x, h * 0.32, 28, h * 0.2), with: .color(c(0xF6EBD3)))

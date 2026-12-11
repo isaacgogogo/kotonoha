@@ -24,39 +24,40 @@ struct MemoryLoadCard: View {
                 HStack {
                     RibbonTitle(text: "🧠 記憶の負荷")
                     Spacer()
-                    Button(showWhy ? "收起" : "更多") { withAnimation(.easeOut(duration: 0.2)) { showWhy.toggle() } }
+                    Button(showWhy ? L10n.tr("home.5d581564", "收起") : L10n.tr("load.9b0c6c78", "更多")) { withAnimation(.easeOut(duration: 0.2)) { showWhy.toggle() } }
                         .buttonStyle(.gameLink)
-                    Button("详情") { router.nav = .stats }.buttonStyle(.gameLink)
+                    Button(L10n.tr("load.4f55ee1e", "详情")) { router.nav = .stats }.buttonStyle(.gameLink)
                 }
                 // 四个数字：手机两行两列，宽屏一行四个；只放数字和极短的说明
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: compact ? 2 : 4), spacing: 10) {
-                    stat("今天复习", "\(snap.inBudget)", "约 \(Int(snap.reviewMinutesToday.rounded())) 分钟", Theme.indigo)
-                    stat("今天新学", "\(quota.total)", quota.total > 0 ? "每天多 \(String(format: "%.1f", quota.addedMinutesPerDay)) 分钟" : "今天先巩固", Theme.accent)
-                    stat("稳定掌握", "\(snap.stable)", "共 \(total)", Theme.matcha)
-                    stat("难点", "\(snap.leeches)", "会换讲法", Theme.tangerine)
+                    stat(L10n.tr("load.a0f8af18", "今天复习"), "\(snap.inBudget)", L10n.tr("lesson.70112e86", "约 {0} 分钟", Int(snap.reviewMinutesToday.rounded())), Theme.indigo)
+                    stat(L10n.tr("load.e736ac06", "今天新学"), "\(quota.total)", quota.total > 0 ? L10n.tr("load.90142496", "每天多 {0} 分钟", String(format: "%.1f", quota.addedMinutesPerDay)) : L10n.tr("load.aa2405aa", "今天先巩固"), Theme.accent)
+                    stat(L10n.tr("load.a3f72a70", "稳定掌握"), "\(snap.stable)", "共 \(total)", Theme.matcha)
+                    stat(L10n.tr("load.905fdfaa", "难点"), "\(snap.leeches)", L10n.tr("load.06e29816", "会换讲法"), Theme.tangerine)
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("未来 7 天复习（分钟）").font(.caption.weight(.heavy)).foregroundStyle(.secondary)
+                    Text(L10n.tr("load.28809c49", "未来 7 天复习（分钟）")).font(.caption.weight(.heavy)).foregroundStyle(.secondary)
                     Chart {
                         ForEach(bars) { b in
-                            BarMark(x: .value("日", dayLabel(b.day)), y: .value("分钟", b.minutes))
+                            BarMark(x: .value("日", dayLabel(b.day)), y: .value(L10n.tr("load.28bf227b", "分钟"), b.minutes))
                                 .foregroundStyle(b.minutes > budget * 1.01 ? Theme.tangerine : Theme.accent)
                                 .cornerRadius(4)
                         }
-                        RuleMark(y: .value("预算", budget))
+                        RuleMark(y: .value(L10n.tr("load.0dcf0e01", "预算"), budget))
                             .foregroundStyle(Theme.accent.opacity(0.6)).lineStyle(StrokeStyle(lineWidth: 1, dash: [4]))
-                            .annotation(position: .top, alignment: .trailing) { Text("预算 \(Int(budget))").font(.caption2).foregroundStyle(.secondary) }
+                            .annotation(position: .top, alignment: .trailing) { Text(L10n.tr("load.a737e110", "预算 {0}", Int(budget))).font(.caption2).foregroundStyle(.secondary) }
                     }
                     .chartYScale(domain: 0...max(budget * 1.15, (bars.map(\.minutes).max() ?? 0) * 1.1))
                     .frame(height: compact ? 110 : 130)
                 }
+                activeReviewBar
                 // 详细的安排理由默认收起，点「为什么这样安排」才展开
                 if showWhy {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(quota.summary).font(.callout.weight(.semibold))
                         Text(quota.reason).font(.callout).foregroundStyle(.secondary)
                         if snap.deferred > 0 {
-                            Text("还有 \(snap.deferred) 项到期但超出今天预算，按遗忘风险排好，顺延到之后几天。")
+                            Text(L10n.tr("load.72ed0df7", "还有 {0} 项到期但超出今天预算，按遗忘风险排好，顺延到之后几天。", snap.deferred))
                                 .font(.callout).foregroundStyle(.secondary)
                         }
                     }
@@ -68,6 +69,56 @@ struct MemoryLoadCard: View {
                 }
             }
         }
+    }
+
+    @ViewBuilder var activeReviewBar: some View {
+        let dueKeys = Planner.dueKeys()
+        let eligibleKeys = store.state.cards
+            .filter { !$0.value.retired && Planner.reviewEligible($0.key) }
+            .sorted { $0.value.stability < $1.value.stability }
+            .map(\.key)
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(dueKeys.isEmpty ? "主动巩固" : "到期复习")
+                    .font(.caption.weight(.heavy))
+                    .foregroundStyle(dueKeys.isEmpty ? Theme.indigo : Theme.accent)
+                Text(dueKeys.isEmpty
+                     ? (eligibleKeys.isEmpty ? "当前场景暂无可复习卡片" : "当前无到期项，可随时主动巩固")
+                     : "有 \(dueKeys.count) 项到期待复习")
+                    .font(.callout.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+            Spacer(minLength: 8)
+            if !dueKeys.isEmpty {
+                Button {
+                    let keys = Array(dueKeys.prefix(20))
+                    router.start(.lesson(.review), L10n.tr("drill.98268c41", "到期复习")) {
+                        Planner.reviewSteps(Planner.interleave(keys))
+                    }
+                } label: {
+                    Label("立即复习", systemImage: "arrow.clockwise.circle.fill")
+                }
+                .buttonStyle(.game)
+                .tint(Theme.accent)
+                .controlSize(.small)
+            } else {
+                Button {
+                    let keys = Array(eligibleKeys.prefix(15))
+                    router.start(.lesson(.review), "主动复习") {
+                        Planner.reviewSteps(Planner.interleave(keys))
+                    }
+                } label: {
+                    Label("主动复习", systemImage: "bolt.circle.fill")
+                }
+                .buttonStyle(.game)
+                .tint(Theme.indigo)
+                .controlSize(.small)
+                .disabled(eligibleKeys.isEmpty)
+            }
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(GameColors.tile))
     }
 
     func stat(_ title: String, _ value: String, _ sub: String, _ color: Color) -> some View {
@@ -83,8 +134,8 @@ struct MemoryLoadCard: View {
 
     func dayLabel(_ d: Int) -> String {
         switch d {
-        case 0: return "今天剩"
-        case 1: return "明天"
+        case 0: return L10n.tr("load.aac8d0e0", "今天剩")
+        case 1: return L10n.tr("load.b76ce230", "明天")
         default:
             let date = Calendar.current.date(byAdding: .day, value: d, to: Date())!
             let f = DateFormatter(); f.dateFormat = "M/d"
@@ -96,6 +147,7 @@ struct MemoryLoadCard: View {
 /// 统计页：两周复习负荷、错因分布、难点清单
 struct LoadDetailSection: View {
     @EnvironmentObject var store: UserStore
+    @Environment(\.isCompact) private var compact
 
     struct DayBar: Identifiable { let day: Int; let minutes: Double; let count: Int; var id: Int { day } }
     struct Leech: Identifiable { let key: String; let label: String; let lapses: Int; var id: String { key } }
@@ -123,47 +175,56 @@ struct LoadDetailSection: View {
         VStack(alignment: .leading, spacing: 16) {
             CardBox {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("复习负荷 · 未来 14 天（分钟）").font(.headline)
-                    Text("每天的复习量取决于每天新学多少，不取决于总共学了多少。新学数量会自动控制在预算线以下。")
+                    Text(L10n.tr("load.62586a14", "复习负荷 · 未来 14 天（分钟）")).font(.headline)
+                    Text(L10n.tr("load.310e5fde", "每天的复习量取决于每天新学多少，不取决于总共学了多少。新学数量会自动控制在预算线以下。"))
                         .font(.callout).foregroundStyle(.secondary)
                     Chart {
                         ForEach(bars) { b in
-                            BarMark(x: .value("天", b.day), y: .value("分钟", b.minutes))
+                            BarMark(x: .value(L10n.tr("load.c3304d1e", "天"), b.day), y: .value(L10n.tr("load.28bf227b", "分钟"), b.minutes))
                                 .foregroundStyle(b.minutes > budget * 1.01 ? Color.orange : Theme.accent)
                                 .annotation(position: .top) { if b.count > 0 { Text("\(b.count)").font(.caption2).foregroundStyle(.secondary) } }
                         }
-                        RuleMark(y: .value("预算", budget))
+                        RuleMark(y: .value(L10n.tr("load.0dcf0e01", "预算"), budget))
                             .foregroundStyle(.red.opacity(0.5)).lineStyle(StrokeStyle(dash: [4]))
                     }
                     .chartXAxis {
-                        AxisMarks(values: Array(0..<StudyLoad.horizon)) { v in
-                            AxisValueLabel { if let d = v.as(Int.self) { Text(d == 0 ? "今天剩" : "+\(d)") } }
+                        let ticks = compact ? Array(stride(from: 0, to: StudyLoad.horizon, by: 2)) : Array(0..<StudyLoad.horizon)
+                        AxisMarks(values: ticks) { v in
+                            AxisValueLabel {
+                                if let d = v.as(Int.self) {
+                                    Text(d == 0 ? (compact ? L10n.tr("lesson.d59e5fb2", "今天") : L10n.tr("load.aac8d0e0", "今天剩")) : "+\(d)")
+                                        .font(.caption2)
+                                }
+                            }
                         }
                     }
                     .chartYScale(domain: 0...max(budget * 1.15, (bars.map(\.minutes).max() ?? 0) * 1.1))
                     .frame(height: 180)
                     let steady = StudyLoad.steadyNewPerDay()
-                    Text("按预算 \(Int(budget)) 分钟、目标记忆率 \(Int((store.state.settings.targetRetention * 100).rounded()))%，长期每天约可学 \(Int(steady.rounded())) 个新知识点。柱子上的数字是当天到期数。")
+                    Text(L10n.tr("load.be6bde8b", "按预算 {0} 分钟、目标记忆率 {1}%，长期每天约可学 {2} 个新知识点。柱子上的数字是当天到期数。", Int(budget), Int((store.state.settings.targetRetention * 100).rounded()), Int(steady.rounded())))
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
-            HStack(alignment: .top, spacing: 16) {
+            AdaptiveStack(spacing: 16, alignment: .top) {
                 CardBox {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("错因分布 · 近 30 天").font(.headline)
+                        Text(L10n.tr("load.cd6feed3", "错因分布 · 近 30 天")).font(.headline)
                         if errors.isEmpty {
-                            Text("还没有错题记录。").font(.callout).foregroundStyle(.secondary)
+                            Text(L10n.tr("load.17f907c7", "还没有错题记录。")).font(.callout).foregroundStyle(.secondary)
                         } else {
+                            let maxErr = errors.map(\.count).max() ?? 1
                             Chart(errors, id: \.tag) { e in
-                                BarMark(x: .value("次数", e.count), y: .value("错因", e.tag))
+                                BarMark(x: .value(L10n.tr("load.d4a97e75", "次数"), e.count), y: .value(L10n.tr("load.dd20c377", "错因"), e.tag))
                                     .foregroundStyle(Theme.accent)
                                     .annotation(position: .trailing) {
                                         Text("\(Int((Double(e.count) / Double(max(errTotal, 1)) * 100).rounded()))%").font(.caption2)
                                     }
                             }
-                            .frame(height: CGFloat(max(80, errors.count * 26)))
+                            .chartYAxis { AxisMarks(position: .leading) { _ in AxisValueLabel() } }
+                            .chartXScale(domain: 0...max(1, Int(ceil(Double(maxErr) * 1.25))))
+                            .frame(height: CGFloat(max(96, errors.count * 30)))
                             if let top = errors.first {
-                                Text("最多的是「\(top.tag)」，占 \(Int((Double(top.count) / Double(max(errTotal, 1)) * 100).rounded()))%。")
+                                Text(L10n.tr("load.d7bb375c", "最多的是「{0}」，占 {1}%。", top.tag, Int((Double(top.count) / Double(max(errTotal, 1)) * 100).rounded())))
                                     .font(.callout).foregroundStyle(.secondary)
                             }
                         }
@@ -171,22 +232,22 @@ struct LoadDetailSection: View {
                 }
                 CardBox {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("难点（错 4 次以上）").font(.headline)
-                        Text("复习时会先重新学一遍；语法会配一张易混对比卡和一道辨析题。").font(.caption).foregroundStyle(.secondary)
+                        Text(L10n.tr("load.cdaf55dd", "难点（错 4 次以上）")).font(.headline)
+                        Text(L10n.tr("load.fe172099", "复习时会先重新学一遍；语法会配一张易混对比卡和一道辨析题。")).font(.caption).foregroundStyle(.secondary)
                         if leeches.isEmpty {
-                            Text("暂时没有。").font(.callout).foregroundStyle(.secondary)
+                            Text(L10n.tr("load.671b8e91", "暂时没有。")).font(.callout).foregroundStyle(.secondary)
                         } else {
                             ForEach(leeches) { l in
                                 HStack {
                                     Text(l.label).font(.callout).lineLimit(1)
                                     Spacer()
-                                    Text("错 \(l.lapses) 次").font(.caption.monospacedDigit()).foregroundStyle(.orange)
+                                    Text(L10n.tr("home.f31efade", "错 {0} 次", l.lapses)).font(.caption.monospacedDigit()).foregroundStyle(.orange)
                                 }
                             }
                         }
                     }
                 }
-                .frame(maxWidth: 360)
+                .adaptiveMaxWidth(360, alignment: .leading)
             }
         }
     }
@@ -197,24 +258,24 @@ struct SRSSettingsSection: View {
     @EnvironmentObject var store: UserStore
 
     var body: some View {
-        Section("间隔重复") {
+        Section(L10n.tr("load.06b60e5d", "间隔重复")) {
             Stepper(value: Binding(get: { store.state.settings.reviewBudgetMinutes },
                                    set: { v in store.update { $0.settings.reviewBudgetMinutes = v }; LessonPlan.shared.invalidate() }),
                     in: 10...120, step: 5) {
-                Text("每日复习预算：\(store.state.settings.reviewBudgetMinutes) 分钟")
+                Text(L10n.tr("load.bbb42419", "每日复习预算：{0} 分钟", store.state.settings.reviewBudgetMinutes))
             }
-            Text("复习和新学一起控制在这个时间内。按你最少能学的那天来定：哪天只有这么多时间，也能把复习做完，不欠账。")
+            Text(L10n.tr("load.66981ac5", "复习和新学一起控制在这个时间内。按你最少能学的那天来定：哪天只有这么多时间，也能把复习做完，不欠账。"))
                 .font(.caption).foregroundStyle(.secondary)
-            Picker("目标记忆率", selection: Binding(get: { (store.state.settings.targetRetention * 100).rounded() / 100 },
+            Picker(L10n.tr("load.6712b946", "目标记忆率"), selection: Binding(get: { (store.state.settings.targetRetention * 100).rounded() / 100 },
                                                  set: { v in store.update { $0.settings.targetRetention = v }; LessonPlan.shared.invalidate() })) {
-                Text("80%（复习最少）").tag(0.80)
-                Text("85%（推荐）").tag(0.85)
-                Text("90%（更稳，复习多约 40%）").tag(0.90)
+                Text(L10n.tr("load.679afaf2", "80%（复习最少）")).tag(0.80)
+                Text(L10n.tr("load.c60e0f73", "85%（推荐）")).tag(0.85)
+                Text(L10n.tr("load.5e578b0b", "90%（更稳，复习多约 40%）")).tag(0.90)
             }
-            Text("到期复习时希望还记得的概率。以实际使用为目标、平时还在大量阅读的话，85% 就够了。")
+            Text(L10n.tr("load.81d6d25f", "到期复习时希望还记得的概率。以实际使用为目标、平时还在大量阅读的话，85% 就够了。"))
                 .font(.caption).foregroundStyle(.secondary)
             let steady = StudyLoad.steadyNewPerDay()
-            Text("按当前设置：长期每天约学 \(Int(steady.rounded())) 个新知识点，约 \(Planner.estimateDays()) 天学完全部生活场景。学习时间超出预算的部分会安排阅读、听力和翻译。")
+            Text(L10n.tr("load.895a2fae", "按当前设置：长期每天约学 {0} 个新知识点，约 {1} 天学完全部生活场景。学习时间超出预算的部分会安排阅读、听力和翻译。", Int(steady.rounded()), Planner.estimateDays()))
                 .font(.callout)
         }
     }

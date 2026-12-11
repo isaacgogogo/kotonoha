@@ -99,6 +99,10 @@
 		9BAED5587DB0DAFBF0F069EC /* WordBank.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0451228E4B2430E4AFA19AA /* WordBank.swift */; };
 		9CBA65853C0C335298FD96E7 /* GameFX.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E57BA4A0C4C399C397E648B /* GameFX.swift */; };
 		9D5A2863ACAEF51DA9818B5B /* KotonohaApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 977EF51B5C714D92A791E138 /* KotonohaApp.swift */; };
+		A1B2C3D4E5F60123456789AC /* L10n.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60123456789AB /* L10n.swift */; };
+		A1B2C3D4E5F60123456789AD /* L10n.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60123456789AB /* L10n.swift */; };
+		B1B2C3D4E5F60123456789AF /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = B1B2C3D4E5F60123456789AE /* Localizable.xcstrings */; };
+		B1B2C3D4E5F60123456789B0 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = B1B2C3D4E5F60123456789AE /* Localizable.xcstrings */; };
 		9F3275EC2CC3303D4B1D253D /* TownLife.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B8DCB2880CD93EE536A9035 /* TownLife.swift */; };
 		9F5A9D90F71D4F997C097F62 /* ClaudeService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE82750D2C4F7D2D152CCF2B /* ClaudeService.swift */; };
 		A0196994BDEB7B30452B6BCB /* NumberReading.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD3B82E6D3473F41FD9CB2E9 /* NumberReading.swift */; };
@@ -205,6 +209,8 @@
 		91E918D4ADA891EC006BC493 /* keigo.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = keigo.json; sourceTree = "<group>"; };
 		95A3C387DC4EC40B214ABFE5 /* QuestionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuestionView.swift; sourceTree = "<group>"; };
 		977EF51B5C714D92A791E138 /* KotonohaApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KotonohaApp.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60123456789AB /* L10n.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = L10n.swift; sourceTree = "<group>"; };
+		B1B2C3D4E5F60123456789AE /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		9EFE8E700425120DCCB23F1B /* CastView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CastView.swift; sourceTree = "<group>"; };
 		A14D7BEAA99B7E46A280FDC4 /* StudyLoad.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyLoad.swift; sourceTree = "<group>"; };
 		A2903AB97EB112C454E8B3A6 /* KotonohaiOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = KotonohaiOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -304,6 +310,7 @@
 			isa = PBXGroup;
 			children = (
 				27BAFDCD566E050341ABBAB5 /* Assets.xcassets */,
+				B1B2C3D4E5F60123456789AE /* Localizable.xcstrings */,
 				D075D2C86722BFC88EEFB689 /* Content */,
 				16124E4B266A1648EFDEE197 /* Sounds */,
 			);
@@ -390,6 +397,7 @@
 			isa = PBXGroup;
 			children = (
 				977EF51B5C714D92A791E138 /* KotonohaApp.swift */,
+				A1B2C3D4E5F60123456789AB /* L10n.swift */,
 				3BA2F065B3A1B97176C50DF2 /* Platform.swift */,
 			);
 			path = App;
@@ -477,6 +485,7 @@
 			knownRegions = (
 				Base,
 				en,
+				"zh-Hans",
 			);
 			mainGroup = 9583984592855C4D6DF2EF89;
 			minimizedProjectReferenceProxies = 1;
@@ -497,6 +506,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B7C87430DFDBA5DCC4FFE9F8 /* Assets.xcassets in Resources */,
+				B1B2C3D4E5F60123456789B0 /* Localizable.xcstrings in Resources */,
 				EC400651661FD01AF8F0F53B /* Speech in Resources */,
 				40102104C3AE1CC14F2EBEB1 /* areas.json in Resources */,
 				8C0270BEE6A251D8DF7D1CFA /* bosshit.wav in Resources */,
@@ -529,6 +539,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				807E52A050E963B9A19FED23 /* Assets.xcassets in Resources */,
+				B1B2C3D4E5F60123456789AF /* Localizable.xcstrings in Resources */,
 				F856B132641C33F58CE53AEB /* Speech in Resources */,
 				3C81A7D6430742AF949CB629 /* areas.json in Resources */,
 				0D34BDC42B195D08E0CBC7DB /* bosshit.wav in Resources */,
@@ -577,6 +588,7 @@
 				854408D1367CC9190832ABE8 /* JLPTQuestions.swift in Sources */,
 				675ACABF3556455357A6E666 /* JapaneseText.swift in Sources */,
 				FD2C29F7F3B4FCC0025DE234 /* KotonohaApp.swift in Sources */,
+				A1B2C3D4E5F60123456789AC /* L10n.swift in Sources */,
 				89942B9103A26A96F74E37CA /* League.swift in Sources */,
 				5A539DB0D6936CC9A2B18021 /* LessonViews.swift in Sources */,
 				2C80C75CD263B58D06C421CF /* Lessons.swift in Sources */,
@@ -634,6 +646,7 @@
 				E9842BD257B01B95CA9B0013 /* JLPTQuestions.swift in Sources */,
 				41E38E6566E1CAF52ACA1F20 /* JapaneseText.swift in Sources */,
 				9D5A2863ACAEF51DA9818B5B /* KotonohaApp.swift in Sources */,
+				A1B2C3D4E5F60123456789AD /* L10n.swift in Sources */,
 				EE6B4F4B1AADBE2C961C7B2F /* League.swift in Sources */,
 				5E8A89CB540B6754A5A12C98 /* LessonViews.swift in Sources */,
 				AC15346A81AFC0420ED9E839 /* Lessons.swift in Sources */,

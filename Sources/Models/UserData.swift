@@ -42,12 +42,12 @@ enum Skill: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .vocab: return "词汇"
-        case .kanji: return "汉字"
-        case .grammar: return "语法"
-        case .reading: return "阅读"
-        case .listening: return "听力"
-        case .translation: return "翻译写作"
+        case .vocab: return L10n.tr("userData.f36d707c", "词汇")
+        case .kanji: return L10n.tr("wordBank.c06ce2d7", "汉字")
+        case .grammar: return L10n.tr("questions.b3e49bde", "语法")
+        case .reading: return L10n.tr("userData.aac0ef6c", "阅读")
+        case .listening: return L10n.tr("userData.111e5556", "听力")
+        case .translation: return L10n.tr("userData.d95aa471", "翻译写作")
         }
     }
 }
@@ -212,6 +212,7 @@ struct AppSettings: Codable, Equatable {
     var soundOn: Bool = true
     var sfxVolume: Double = 0.8
     var glassOpacity: Double = 0.5      // 玻璃效果透明度（0.15–0.95）
+    var lowPowerAppearance: Bool = false // 省电外观：用轻量半透明纯色替代实时毛玻璃与重阴影
     var voiceFemale: String = ""       // 系统语音 identifier，空 = 自动选最自然的
     var voiceMale: String = ""
     var voiceNarrator: String = ""
@@ -225,14 +226,17 @@ struct AppSettings: Codable, Equatable {
     var startLevel: Int = 0             // 学习起点级别 5–1（N5…N1）；比它简单的级别不再安排新学。0 = 从 N5 开始
     var voiceOn: Bool = true            // 主界面语音总开关：关闭时不发声、不出听力和口语题（仅本机生效，不同步）
 
-    /// 剥离仅限本机生效的开关与音色，避免切换静音时刷新云端 settings 时间戳
+    /// 剥离仅限本机生效的外观、音效与音色设置，避免修改时刷新云端 settings 时间戳
     var syncableSettings: AppSettings {
         var copy = self
+        copy.soundOn = true
+        copy.sfxVolume = 0.8
+        copy.glassOpacity = 0.5
+        copy.lowPowerAppearance = false
         copy.voiceFemale = ""
         copy.voiceMale = ""
         copy.voiceNarrator = ""
         copy.voiceOn = true
-        copy.soundOn = true
         return copy
     }
 }
@@ -325,6 +329,7 @@ extension AppSettings {
         soundOn = try c.decodeIfPresent(Bool.self, forKey: .soundOn) ?? d.soundOn
         sfxVolume = try c.decodeIfPresent(Double.self, forKey: .sfxVolume) ?? d.sfxVolume
         glassOpacity = (try? c.decodeIfPresent(Double.self, forKey: .glassOpacity)) ?? d.glassOpacity
+        lowPowerAppearance = (try? c.decodeIfPresent(Bool.self, forKey: .lowPowerAppearance)) ?? d.lowPowerAppearance
         voiceFemale = try c.decodeIfPresent(String.self, forKey: .voiceFemale) ?? d.voiceFemale
         voiceMale = try c.decodeIfPresent(String.self, forKey: .voiceMale) ?? d.voiceMale
         voiceNarrator = try c.decodeIfPresent(String.self, forKey: .voiceNarrator) ?? d.voiceNarrator
@@ -780,9 +785,9 @@ enum YokaiNamer {
             core = k.char
             icon = "✍️"
         } else if key.hasPrefix("s:") {
-            core = "摘句"
+            core = L10n.tr("userData.010862b2", "摘句")
             icon = "🔖"
         }
-        return (core.isEmpty ? "重点错题" : core, icon)
+        return (core.isEmpty ? L10n.tr("userData.9b1cb163", "重点错题") : core, icon)
     }
 }

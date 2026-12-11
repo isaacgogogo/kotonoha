@@ -42,7 +42,7 @@ enum WordBank {
 
         // 选用哪个答案拼：考汉字书写时用汉字；其余有假名答案的用假名（和“N 个假名”提示一致，也能练浊音・促音・长音）
         let kanaAnswer = q.answers.first { JapaneseText.isKana($0) }
-        let wantsKanji = q.title == "汉字书写" || q.subPrompt.contains("汉字") && !q.subPrompt.contains("假名")
+        let wantsKanji = q.title == L10n.tr("questions.cc0229e2", "汉字书写") || q.subPrompt.contains(L10n.tr("wordBank.c06ce2d7", "汉字")) && !q.subPrompt.contains(L10n.tr("wordBank.d6d52c59", "假名"))
         let picked = wantsKanji ? q.answers.first : (kanaAnswer ?? q.answers.first)
         guard let target = picked?.trimmingCharacters(in: .whitespacesAndNewlines), !target.isEmpty else { return nil }
 
@@ -52,7 +52,7 @@ enum WordBank {
         }
 
         // 格助词题：从格助词里选
-        if q.title == "格助词填空" {
+        if q.title == L10n.tr("particles.cdf11579", "格助词填空") {
             let others = ParticleDrill.particles.filter { $0 != target }.shuffled().prefix(5)
             return ([target], ([target] + others).shuffled())
         }
