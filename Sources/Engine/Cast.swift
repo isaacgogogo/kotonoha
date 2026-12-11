@@ -8,7 +8,7 @@ struct Line: Hashable {
     init(_ ja: String, _ zh: String) { self.ja = ja; self.zh = zh }
 }
 
-enum HairStyle { case cat, spiky, buzz, long, combover, bun, twintails, ponytail }
+enum HairStyle { case cat, spiky, buzz, long, combover, slickback, bob, bun, twintails, ponytail }
 enum Glasses { case none, round, square }
 
 struct Look {
@@ -75,7 +75,7 @@ enum Cast {
         id: "gonda", name: "権田部長", zhName: "权田部长", role: "さくら商事 · 营业部部长",
         bio: "爱讲冷笑话的中年上司，讲完自己笑得最大声。年轻时外派过上海。汇报工作、开会、写邮件、说敬语，他都会手把手教你。",
         teaches: "会社 · 報連相と敬語",
-        look: Look(skin: Color(red: 0.96, green: 0.80, blue: 0.66), hair: Color(red: 0.42, green: 0.36, blue: 0.32), style: .combover, outfit: Color(red: 0.28, green: 0.32, blue: 0.45), glasses: .square, accent: Color(red: 0.8, green: 0.15, blue: 0.2)),
+        look: Look(skin: Color(red: 0.96, green: 0.80, blue: 0.66), hair: Color(red: 0.42, green: 0.36, blue: 0.32), style: .slickback, outfit: Color(red: 0.28, green: 0.32, blue: 0.45), glasses: .square, accent: Color(red: 0.8, green: 0.15, blue: 0.2)),
         intro: [Line("では会議を始めよう！", "那么开会吧！"), Line("敬語は社会人の名刺だぞ", "敬语就是社会人的名片"), Line("ビシッといこう、ビシッと！", "干脆利落地来！")],
         correct: [Line("素晴らしい！ボーナス査定アップだ！", "太棒了！奖金考核加分！"), Line("うむ、見事！", "嗯，漂亮！")],
         wrong: [Line("おっと、取引先なら大事故だぞ", "哎呀，要是对客户就出大事了"), Line("ミスは誰にでもある。ワシなんか毎日だ！", "谁都会犯错。我每天都犯！")],
@@ -165,7 +165,7 @@ enum Cast {
         id: "sakurai", name: "桜井さん", zhName: "樱井小姐", role: "言の葉市役所 · 市民课窗口职员",
         bio: "温柔耐心的市役所窗口职员，说话清晰有条理，总能把复杂的手续讲得通俗易懂。住民票、迁入迁出、医保、税金，去役所办事找她准没错。",
         teaches: "役所 · 届出と手続き",
-        look: Look(skin: Color(red: 0.99, green: 0.88, blue: 0.80), hair: Color(red: 0.28, green: 0.22, blue: 0.20), style: .bun, outfit: Color(red: 0.26, green: 0.44, blue: 0.62), glasses: .round, accent: Color(red: 0.92, green: 0.72, blue: 0.30)),
+        look: Look(skin: Color(red: 0.99, green: 0.88, blue: 0.80), hair: Color(red: 0.28, green: 0.22, blue: 0.20), style: .bob, outfit: Color(red: 0.26, green: 0.44, blue: 0.62), glasses: .round, accent: Color(red: 0.92, green: 0.72, blue: 0.30)),
         intro: [Line("番号札をお持ちの方、どうぞ", "请拿号码牌的位这边来"), Line("本日はどのようなお手続きでしょうか", "请问您今天办理什么手续"), Line("必要書類を確認しましょうね", "我们一起核对一下所需材料吧")],
         correct: [Line("はい、書類に不備はありません", "好的，材料没有问题"), Line("手続き完了です。お疲れさまでした", "手续办好了，辛苦了"), Line("とても正確ですね", "非常准确呢")],
         wrong: [Line("記入漏れがあるようです。もう一度確認しましょう", "好像有漏填的地方，再确认一下吧"), Line("大丈夫ですよ、書き直せますからね", "没关系的，可以重新填写哦")],
@@ -191,6 +191,10 @@ enum Cast {
         }
     }
     @MainActor static func host(for skill: Skill) -> Townie { Planner.sceneHost }
+    @MainActor static func host(for q: Question) -> Townie {
+        if let w = q.sceneWeek { return host(scene: w) }
+        return host(for: q.skill)
+    }
 
     // MARK: 羁绊（和谁一起学得越多，羁绊越深，解锁身世故事）
 

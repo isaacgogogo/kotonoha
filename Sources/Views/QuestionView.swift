@@ -22,7 +22,7 @@ struct QuestionView: View {
     @Environment(\.host) private var envHost
     @State private var lockedHost: Townie?
     /// 本题的主持角色：锁定在本题出现时的主持角色，切题动画期间不跳变
-    var host: Townie { lockedHost ?? envHost ?? Cast.host(for: q.skill) }
+    var host: Townie { lockedHost ?? envHost ?? Cast.host(for: q) }
     var hostExpr: Expr {
         guard let v = verdict else { return hostLine == nil ? .neutral : .happy }
         if revealed { return .surprised }
@@ -62,7 +62,7 @@ struct QuestionView: View {
             Spacer(minLength: 0)
         }
         .onAppear {
-            if lockedHost == nil { lockedHost = envHost ?? Cast.host(for: q.skill) }
+            if lockedHost == nil { lockedHost = envHost ?? Cast.host(for: q) }
             shuffledRight = q.pairs.map(\.right).shuffled()
             if bankTiles == nil { bankTiles = WordBank.tiles(for: q) }
             // 不是每题都说话，免得啰嗦：大约一半的题目有开场白
@@ -112,7 +112,7 @@ struct QuestionView: View {
                         Button { playAudio() } label: {
                             Label(speech.isPlaying ? "播放中…" : (played == 0 ? "播放" : "再听一遍"), systemImage: "play.circle.fill")
                                 .font(.title3)
-                        }.buttonStyle(.game).tint(.purple).keyboardShortcut("p", modifiers: .command)
+                        }.buttonStyle(.game).tint(Theme.accent).keyboardShortcut("p", modifiers: .command)
                         Button { playAudio(slow: true) } label: { Label("慢速", systemImage: "tortoise.fill") }
                         if speech.isPlaying { Button("停止") { speech.stop() } }
                     }
@@ -126,7 +126,16 @@ struct QuestionView: View {
                         }
                     }
                 }
-                if q.kind == .listen { JPText(text: q.prompt, size: 20, furigana: !promptIsChinese).padding(.top, 6) }
+                if q.kind == .listen {
+                    if q.prompt.trimmingCharacters(in: .whitespacesAndNewlines) == "最も適切な返事を選んでください。" {
+                        Text(q.prompt)
+                            .font(.custom(Theme.jpFont, size: 14))
+                            .foregroundStyle(.secondary)
+                            .padding(.top, 4)
+                    } else {
+                        JPText(text: q.prompt, size: 20, furigana: !promptIsChinese).padding(.top, 6)
+                    }
+                }
                 else { Text(q.prompt).font(.title3) }
             case .translateZhJa:
                 Text(q.prompt).font(.title2).textSelection(.enabled)
@@ -254,7 +263,7 @@ struct QuestionView: View {
         VStack(alignment: .leading, spacing: 16) {
             // 答案行：像多邻国一样在横线上拼出答案
             VStack(spacing: 0) {
-                FlowRow(items: picked.map { ($0, b.all[$0]) }, color: verdict == nil ? Theme.indigo : verdict!.ok ? .green : .red) { idx in
+                FlowRow(items: picked.map { ($0, b.all[$0]) }, color: verdict == nil ? Theme.accent : verdict!.ok ? .green : .red) { idx in
                     if verdict == nil, let i = picked.firstIndex(of: idx) {
                         withAnimation(.spring(response: 0.25)) { _ = picked.remove(at: i) }
                         SFX.play(.tap)
@@ -292,7 +301,7 @@ struct QuestionView: View {
                         .disabled(picked.isEmpty)
                     Spacer()
                     Button { submit(picked.map { b.all[$0] }.joined()) } label: { Text("检查 ⏎").frame(minWidth: 90) }
-                        .buttonStyle(ChunkyButtonStyle(color: picked.isEmpty ? .gray : Theme.matcha))
+                        .buttonStyle(ChunkyButtonStyle(color: picked.isEmpty ? .gray : Theme.accent))
                         .disabled(picked.isEmpty)
                         .keyboardShortcut(.defaultAction)
                 }
@@ -322,7 +331,7 @@ struct QuestionView: View {
     var reorderArea: some View {
         VStack(alignment: .leading, spacing: 14) {
             // 答案行
-            FlowRow(items: picked.map { ($0, q.chunks[$0]) }, color: Theme.indigo) { idx in
+            FlowRow(items: picked.map { ($0, q.chunks[$0]) }, color: Theme.accent) { idx in
                 if verdict == nil, let i = picked.firstIndex(of: idx) { picked.remove(at: i) }
             }
             .frame(minHeight: 46)
@@ -369,9 +378,9 @@ struct QuestionView: View {
                             .frame(maxWidth: .infinity, minHeight: Self.matchTileHeight, maxHeight: Self.matchTileHeight)
                             .contentShape(Rectangle())
                     }.buttonStyle(TileButtonStyle(
-                        fill: matched.contains(p.left) ? Color.green.opacity(0.2) : selLeft == p.left ? Color.blue.opacity(0.2) : GameColors.tile,
-                        edge: matched.contains(p.left) ? .green.opacity(0.6) : selLeft == p.left ? .blue.opacity(0.7) : GameColors.edge,
-                        stroke: matched.contains(p.left) ? .green.opacity(0.6) : selLeft == p.left ? .blue.opacity(0.7) : GameColors.rim))
+                        fill: matched.contains(p.left) ? Color.green.opacity(0.2) : selLeft == p.left ? Theme.accent.opacity(0.2) : GameColors.tile,
+                        edge: matched.contains(p.left) ? .green.opacity(0.6) : selLeft == p.left ? Theme.accent.opacity(0.7) : GameColors.edge,
+                        stroke: matched.contains(p.left) ? .green.opacity(0.6) : selLeft == p.left ? Theme.accent.opacity(0.7) : GameColors.rim))
                     .opacity(matched.contains(p.left) ? 0.6 : 1).disabled(matched.contains(p.left) || verdict != nil)
                 }
             }
@@ -648,6 +657,7 @@ struct SpeakAnswerView: View {
     let skip: () -> Void
     @StateObject private var coach = SpeakingCoach()
     @EnvironmentObject var speech: SpeechService
+    @Environment(\.isCompact) private var compact
     @State private var result: Assessment?
     @State private var tries = 0
 
@@ -673,20 +683,41 @@ struct SpeakAnswerView: View {
                     }
                     Spacer()
                 }
-                HStack(spacing: 14) {
-                    Button { speech.speak(q.prompt, seed: q.prompt) } label: { Label("标准发音", systemImage: "speaker.wave.2.fill") }
-                    Button { speech.speak(q.prompt, seed: q.prompt, slow: true) } label: { Label("慢速", systemImage: "tortoise.fill") }
-                    if coach.hasRecording && coach.phase == .idle && result != nil {
-                        Button { coach.playBack() } label: { Label("听自己的录音", systemImage: "person.wave.2.fill") }
+                if compact {
+                    VStack(alignment: .leading, spacing: 10) {
+                        WrapLayout(spacing: 12) {
+                            Button { speech.speak(q.prompt, seed: q.prompt) } label: { Label("标准发音", systemImage: "speaker.wave.2.fill") }
+                            Button { speech.speak(q.prompt, seed: q.prompt, slow: true) } label: { Label("慢速", systemImage: "tortoise.fill") }
+                            if coach.hasRecording && coach.phase == .idle && result != nil {
+                                Button { coach.playBack() } label: { Label("听自己的录音", systemImage: "person.wave.2.fill") }
+                            }
+                        }
+                        HStack(spacing: 16) {
+                            if let r = result, !r.passed {
+                                Button("就这样") { submit(r) }
+                            }
+                            Spacer()
+                            Button("现在不方便说话") { coach.cancel(); skip() }
+                                .foregroundStyle(.secondary)
+                        }
                     }
-                    Spacer()
-                    if let r = result, !r.passed {
-                        Button("就这样") { submit(r) }
+                    .buttonStyle(.gameLink)
+                } else {
+                    HStack(spacing: 14) {
+                        Button { speech.speak(q.prompt, seed: q.prompt) } label: { Label("标准发音", systemImage: "speaker.wave.2.fill") }
+                        Button { speech.speak(q.prompt, seed: q.prompt, slow: true) } label: { Label("慢速", systemImage: "tortoise.fill") }
+                        if coach.hasRecording && coach.phase == .idle && result != nil {
+                            Button { coach.playBack() } label: { Label("听自己的录音", systemImage: "person.wave.2.fill") }
+                        }
+                        Spacer()
+                        if let r = result, !r.passed {
+                            Button("就这样") { submit(r) }
+                        }
+                        Button("现在不方便说话") { coach.cancel(); skip() }
+                            .foregroundStyle(.secondary)
                     }
-                    Button("现在不方便说话") { coach.cancel(); skip() }
-                        .foregroundStyle(.secondary)
+                    .buttonStyle(.gameLink)
                 }
-                .buttonStyle(.gameLink)
             }
         }
         .onDisappear { coach.cancel() }

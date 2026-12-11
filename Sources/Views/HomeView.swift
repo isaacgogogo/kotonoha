@@ -72,7 +72,7 @@ struct HomeView: View {
                 HUDChip { Text("关卡"); Text("\(min(doneN + 1, max(total, 1)))/\(max(total, 1))") }
                 HUDChip { Text("⭐"); Text("\(today.lessonStars)").foregroundStyle(Theme.gold) }
             }
-            GameBar(value: Double(doneN) / Double(max(total, 1)), height: 10).tint(Theme.matcha)
+            GameBar(value: Double(doneN) / Double(max(total, 1)), height: 10)
             LessonPathView(done: today.lessonList, upcoming: plan.lessons, ready: plan.ready) { l in
                 startLesson(l)
             }
@@ -80,7 +80,7 @@ struct HomeView: View {
             Divider()
             let minutes = VStack(alignment: .leading, spacing: 4) {
                 Text("今日已学 \(today.seconds / 60) / \(goal) 分钟").font(.callout.weight(.semibold))
-                GameBar(value: Double(min(today.seconds, goal * 60)) / Double(max(1, goal * 60)), height: 8).tint(Theme.matcha)
+                GameBar(value: Double(min(today.seconds, goal * 60)) / Double(max(1, goal * 60)), height: 8)
             }
             minutes
         }
@@ -94,7 +94,7 @@ struct HomeView: View {
                     .lineLimit(1).minimumScaleFactor(0.8)
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.game).tint(Color(platform: Color.hex(0xE53935))).controlSize(.large)
+            .buttonStyle(.game).tint(Theme.accent).controlSize(.large)
             .keyboardShortcut(.defaultAction)
         } else if plan.ready && dueCount > 0 {
             Button { reviewDueLesson() } label: {
@@ -102,7 +102,7 @@ struct HomeView: View {
                     .lineLimit(1).minimumScaleFactor(0.8)
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.game).tint(Color(platform: Color.hex(0xE53935))).controlSize(.large)
+            .buttonStyle(.game).tint(Theme.accent).controlSize(.large)
             .keyboardShortcut(.defaultAction)
         } else if plan.ready {
             Button { bonusLesson() } label: {
@@ -110,7 +110,7 @@ struct HomeView: View {
                     .lineLimit(1).minimumScaleFactor(0.8)
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.game).tint(Color(platform: Color.hex(0xE53935))).controlSize(.large)
+            .buttonStyle(.game).tint(Theme.accent).controlSize(.large)
             .keyboardShortcut(.defaultAction)
             .disabled(store.state.cards.isEmpty)
         }
@@ -250,9 +250,11 @@ struct HomeView: View {
     }
 
     var storyCard: some View {
-        let next = ContentLibrary.shared.stories.first { $0.day == store.state.storyUnlocked + 1 }
+        let w = Planner.currentWeek
+        let unlocked = store.state.unlockedStoryCount(for: w)
+        let next = ContentLibrary.shared.story(week: w, ep: unlocked + 1)
         return EventTile(emoji: "📜", title: "物語", color: Theme.sky,
-                         text: next.map { "下一话：「\($0.title)」（学得越多解锁越多）" } ?? "已看完全部剧情",
+                         text: next.map { "下一话（第 \($0.ep) 话）：「\($0.title)」" } ?? "本场景剧情已全部解锁",
                          button: "重温剧情", enabled: true) { router.nav = .map }
     }
 }
@@ -327,23 +329,27 @@ struct TownMapView: View {
                 if let a = lib.areas.first(where: { $0.week == (selected ?? cur) }) {
                     areaInfo(a, cur: cur)
                 }
-                RibbonTitle(text: "📜 已解锁剧情", color: Color(platform: Color.hex(0x2F8F7B))).padding(.top, 6)
-                ForEach(lib.stories.filter { $0.day <= store.state.storyUnlocked }) { ep in
+                let selWeek = selected ?? cur
+                let sceneEps = lib.stories(week: selWeek)
+                let unlocked = store.state.unlockedStoryCount(for: selWeek)
+                let areaName = lib.area(week: selWeek)?.name ?? ""
+                RibbonTitle(text: "📜 \(areaName)剧情（\(unlocked)/\(sceneEps.count)）").padding(.top, 6)
+                ForEach(sceneEps.filter { $0.ep <= unlocked }) { ep in
                     Button { replay = ep } label: {
                         HStack {
-                            Text("第 \(ep.day) 話").font(.caption.weight(.heavy)).foregroundStyle(.white)
+                            Text("第 \(ep.ep) 話").font(.caption.weight(.heavy)).foregroundStyle(.white)
                                 .padding(.horizontal, 8).padding(.vertical, 3)
-                                .background(Capsule().fill(Color(platform: Color.hex(0x2F8F7B))))
+                                .background(Capsule().fill(Theme.accent))
                             Text(ep.title).font(.custom(Theme.jpFont, size: 15).weight(.bold))
                             Spacer()
-                            Image(systemName: "play.circle.fill").font(.title3).foregroundStyle(Color(platform: Color.hex(0x2F8F7B)))
+                            Image(systemName: "play.circle.fill").font(.title3).foregroundStyle(Theme.accent)
                         }
                         .padding(.horizontal, 14).padding(.vertical, 10)
                         .background(GamePanelBackground(radius: 14, depth: 3))
                         .padding(.bottom, 3)
                     }.buttonStyle(.gamePlain)
                 }
-                if store.state.storyUnlocked == 0 { Text("学会第一批单词后解锁第 1 话。").foregroundStyle(.secondary).readableShadow() }
+                if unlocked == 0 { Text("在「\(areaName)」学习后解锁第 1 话。").foregroundStyle(.secondary).readableShadow() }
             }
             .pagePadding()
         }
@@ -423,8 +429,8 @@ struct TownMapView: View {
                             .background(Capsule().fill(Theme.accent))
                         TownieAvatar(t: Cast.host(scene: a.week), expr: .happy, size: 40)
                     }
-                    .offset(y: bob ? -66 : -58)
-                    .animation(.easeInOut(duration: 0.7).repeatForever(autoreverses: true), value: bob)
+                    .offset(y: bob ? -64 : -58)
+                    .animation(.easeInOut(duration: 0.55).repeatCount(3, autoreverses: true), value: bob)
                 }
             }
         }
@@ -444,7 +450,7 @@ struct TownMapView: View {
         let bossButton = Button {
             router.start(.boss(week: a.week), "结业考 · \(a.name)") { Planner.bossQuestions(week: a.week) }
         } label: { Label(cleared ? "再考一次" : "结业考", systemImage: "graduationcap.fill").frame(maxWidth: compact ? .infinity : nil) }
-        .buttonStyle(.game).tint(Color(platform: Color.hex(0xC8434B))).controlSize(.large)
+        .buttonStyle(.game).tint(Theme.accent).controlSize(.large)
         .disabled(!canBoss)
         .help(canBoss ? "" : "这个场景学到 40% 后开放结业考")
         return VStack(spacing: 14) {
@@ -560,9 +566,6 @@ struct FogPuff: View {
             }
             Text("🔒").font(.system(size: 18)).offset(y: 6)
         }
-        .offset(x: drift ? 3 : -3)
-        .animation(.easeInOut(duration: 2.4).repeatForever(autoreverses: true), value: drift)
-        .onAppear { drift = true }
         .allowsHitTesting(false)
     }
 }
@@ -785,21 +788,57 @@ struct ScenePicker: View {
         let cur = Planner.currentWeek
         let auto = store.state.settings.scene == 0
         CardBox(padding: 14) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    RibbonTitle(text: "🗺 今日の場面", color: Theme.indigo)
-                    Spacer()
-                    Text(auto ? "按进度自动换场景" : "已固定场景")
-                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                }
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 10) {
-                        autoTile(on: auto)
-                        ForEach(1...Planner.sceneCount, id: \.self) { w in
-                            tile(w, selected: !auto && w == cur, current: auto && w == cur)
+            ScrollViewReader { proxy in
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 8) {
+                        RibbonTitle(text: "🗺 今日の場面")
+                        Spacer()
+                        Text(auto ? "按进度自动换场景" : "已固定场景")
+                            .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        #if os(macOS)
+                        HStack(spacing: 4) {
+                            Button {
+                                withAnimation(.easeInOut(duration: 0.28)) {
+                                    proxy.scrollTo(0, anchor: .leading)
+                                }
+                            } label: {
+                                Image(systemName: "chevron.left")
+                                    .font(.caption.weight(.bold))
+                                    .frame(width: 22, height: 22)
+                            }
+                            .buttonStyle(.gameSecondary)
+                            .controlSize(.small)
+                            .help("向左滚动")
+
+                            Button {
+                                withAnimation(.easeInOut(duration: 0.28)) {
+                                    proxy.scrollTo(Planner.sceneCount, anchor: .trailing)
+                                }
+                            } label: {
+                                Image(systemName: "chevron.right")
+                                    .font(.caption.weight(.bold))
+                                    .frame(width: 22, height: 22)
+                            }
+                            .buttonStyle(.gameSecondary)
+                            .controlSize(.small)
+                            .help("向右滚动")
                         }
+                        #endif
                     }
-                    .padding(.vertical, 6).padding(.horizontal, 4)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        LazyHStack(spacing: 10) {
+                            autoTile(on: auto).id(0)
+                            ForEach(1...Planner.sceneCount, id: \.self) { w in
+                                tile(w, selected: !auto && w == cur, current: auto && w == cur).id(w)
+                            }
+                        }
+                        .padding(.vertical, 6).padding(.horizontal, 4)
+                    }
+                }
+                .onAppear {
+                    if !auto && cur > 5 {
+                        proxy.scrollTo(cur, anchor: .trailing)
+                    }
                 }
             }
         }
@@ -842,7 +881,7 @@ struct ScenePicker: View {
         let pct = Planner.sceneProgress(w)
         return Button { choose(w) } label: {
             VStack(spacing: 4) {
-                TownieAvatar(t: h, expr: selected ? .happy : .neutral, size: 46)
+                TownieAvatar(t: h, expr: selected ? .happy : .neutral, size: 46, animated: selected || current)
                 Text("\(a?.emoji ?? "") \(a?.name ?? "")").font(.system(size: 13, weight: .heavy, design: .rounded)).foregroundStyle(.white)
                 Text(h.name).font(.custom(Theme.jpFont, size: 11)).foregroundStyle(.white.opacity(0.85))
                 GameBar(value: pct, height: 5).tint(.white).frame(width: 70)
@@ -869,7 +908,9 @@ struct ScenePicker: View {
     func choose(_ w: Int) {
         guard store.state.settings.scene != w else { return }
         SFX.play(.flip)
-        store.update { $0.settings.scene = w }
+        withAnimation(.easeInOut(duration: 0.35)) {
+            store.update { $0.settings.scene = w }
+        }
         Planner.resetVocabOrder()
         plan.invalidate(); plan.ensure()
     }

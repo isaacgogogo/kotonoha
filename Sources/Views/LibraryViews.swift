@@ -265,7 +265,7 @@ struct ReadingLibraryView: View {
                     let pool = filtered.filter { !store.state.readingDone.contains($0.id) }
                     if let p = (pool.isEmpty ? filtered : pool).randomElement() { openPassage(p) }
                 } label: { Label("随机一篇", systemImage: "shuffle") }
-                    .buttonStyle(.game).tint(Theme.matcha).disabled(filtered.isEmpty)
+                    .buttonStyle(.game).tint(Theme.accent).disabled(filtered.isEmpty)
             }
             if let note = Self.kindNote[kindFilter] { Text(note).font(.callout).foregroundStyle(.secondary).readableShadow() }
             let recs = store.state.readingRecords
@@ -278,7 +278,7 @@ struct ReadingLibraryView: View {
             List(filtered) { p in
                 Button { openPassage(p) } label: {
                     HStack {
-                        Pill(text: p.kind, color: Theme.matcha)
+                        Pill(text: p.kind)
                         LevelPill(level: p.jlpt)
                         Text(p.title).font(.custom(Theme.jpFont, size: 16))
                         Text("\(JapaneseText.charCount(p.text)) 字").font(.caption).foregroundStyle(.secondary)
@@ -342,7 +342,7 @@ struct ListeningCenterView: View {
                             return qs.map { .question($0) }
                         }
                     }
-                }.buttonStyle(.game).tint(.purple).disabled(!speech.hasVoiceSource)
+                }.buttonStyle(.game).tint(Theme.accent).disabled(!speech.hasVoiceSource)
             }
             CardBox {
                 VStack(alignment: .leading, spacing: 6) {
@@ -351,7 +351,7 @@ struct ListeningCenterView: View {
                             Label("当前已关闭语音，无法播放听力。请先开启主界面顶部的语音开关。", systemImage: "speaker.slash.fill").foregroundStyle(.orange)
                             Spacer()
                             Button("开启语音") { enableVoice() }
-                                .buttonStyle(.game).tint(Theme.matcha).controlSize(.small)
+                                .buttonStyle(.game).tint(Theme.accent).controlSize(.small)
                         }
                     } else if SpeechService.hasBundledSpeech {
                         Label("已内置离线自然人声语音，未内置内容自动使用系统日语语音。", systemImage: "checkmark.seal.fill").foregroundStyle(.green)
@@ -366,7 +366,7 @@ struct ListeningCenterView: View {
             }
             List(items) { l in
                 HStack {
-                    Pill(text: l.kind, color: .purple)
+                    Pill(text: l.kind)
                     LevelPill(level: l.jlpt)
                     Text(l.title)
                     Spacer()

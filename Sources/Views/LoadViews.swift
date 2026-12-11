@@ -22,7 +22,7 @@ struct MemoryLoadCard: View {
         CardBox(padding: compact ? 16 : 20) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
-                    RibbonTitle(text: "🧠 記憶の負荷", color: Theme.indigo)
+                    RibbonTitle(text: "🧠 記憶の負荷")
                     Spacer()
                     Button(showWhy ? "收起" : "更多") { withAnimation(.easeOut(duration: 0.2)) { showWhy.toggle() } }
                         .buttonStyle(.gameLink)
@@ -40,7 +40,7 @@ struct MemoryLoadCard: View {
                     Chart {
                         ForEach(bars) { b in
                             BarMark(x: .value("日", dayLabel(b.day)), y: .value("分钟", b.minutes))
-                                .foregroundStyle(b.minutes > budget * 1.01 ? Theme.tangerine : Theme.indigo)
+                                .foregroundStyle(b.minutes > budget * 1.01 ? Theme.tangerine : Theme.accent)
                                 .cornerRadius(4)
                         }
                         RuleMark(y: .value("预算", budget))
@@ -129,7 +129,7 @@ struct LoadDetailSection: View {
                     Chart {
                         ForEach(bars) { b in
                             BarMark(x: .value("天", b.day), y: .value("分钟", b.minutes))
-                                .foregroundStyle(b.minutes > budget * 1.01 ? Color.orange : Theme.indigo)
+                                .foregroundStyle(b.minutes > budget * 1.01 ? Color.orange : Theme.accent)
                                 .annotation(position: .top) { if b.count > 0 { Text("\(b.count)").font(.caption2).foregroundStyle(.secondary) } }
                         }
                         RuleMark(y: .value("预算", budget))

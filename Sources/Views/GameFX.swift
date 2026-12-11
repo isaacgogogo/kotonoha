@@ -69,12 +69,13 @@ struct ConfettiView: View {
     }
     @State private var bits: [Bit] = []
     @State private var start = Date()
+    @State private var finished = false
     var duration: Double = 3.2
 
-    static let colors: [Color] = [Theme.accent, Theme.gold, Theme.matcha, .blue, .purple, .pink, .orange, .teal]
+    static let colors: [Color] = [Theme.coral, Theme.gold, Theme.matcha, .blue, .purple, .pink, .orange, .teal]
 
     var body: some View {
-        TimelineView(.animation) { tl in
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: finished)) { tl in
             Canvas { ctx, size in
                 let t = tl.date.timeIntervalSince(start)
                 guard t < duration else { return }
@@ -94,12 +95,14 @@ struct ConfettiView: View {
         .allowsHitTesting(false)
         .onAppear {
             start = Date()
+            finished = false
             bits = (0..<140).map { _ in
                 Bit(x: .random(in: 0.2...0.8), y: .random(in: 0.15...0.35),
                     vx: .random(in: -320...320), vy: .random(in: -520 ... -120),
                     spin: .random(in: -540...540), size: .random(in: 7...13),
                     color: Self.colors.randomElement()!, shape: .random(in: 0...2))
             }
+            DispatchQueue.main.asyncAfter(deadline: .now() + duration + 0.1) { finished = true }
         }
     }
 }
@@ -116,6 +119,7 @@ struct ComboBurst: View {
     let combo: Int
     @State private var shown = false
     @State private var start = Date()
+    @State private var finished = false
     @State private var sparks: [(angle: Double, speed: CGFloat, size: CGFloat, color: Color)] = []
 
     var color: Color { combo >= 10 ? .red : combo >= 5 ? .orange : Theme.gold }
@@ -123,7 +127,7 @@ struct ComboBurst: View {
     var body: some View {
         ZStack {
             // 火花向四周飞散
-            TimelineView(.animation) { tl in
+            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: finished)) { tl in
                 Canvas { ctx, size in
                     let t = tl.date.timeIntervalSince(start)
                     guard t < 1.1 else { return }
@@ -161,32 +165,42 @@ struct ComboBurst: View {
         .allowsHitTesting(false)
         .onAppear {
             start = Date()
+            finished = false
             let cs: [Color] = [Theme.gold, .orange, .red, .yellow, .pink]
             sparks = (0..<(combo >= 10 ? 70 : 44)).map { _ in
                 (Double.random(in: 0..<(2 * .pi)), CGFloat.random(in: 160...360), CGFloat.random(in: 5...11), cs.randomElement()!)
             }
             withAnimation(.spring(response: 0.38, dampingFraction: 0.55)) { shown = true }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { finished = true }
         }
     }
 }
 
-/// 连对 3 题以上时窗口四周发光，连得越多越亮，像“手感火热”
+/// 连对 3 题以上时窗口四周发光，连得越多越亮，像“手感火热”（无全屏 blur，连击升级时闪亮一次）
 struct ComboGlow: View {
     let combo: Int
-    @State private var pulse = false
+    @State private var flash = false
     var body: some View {
         let level = min(1, Double(combo - 2) / 8)   // 3 连 → 0.125，10 连 → 1
         let c: Color = combo >= 10 ? .red : .orange
-        RoundedRectangle(cornerRadius: 14)
-            .strokeBorder(
-                LinearGradient(colors: [c.opacity(0.9), Theme.gold.opacity(0.7), c.opacity(0.9)], startPoint: .topLeading, endPoint: .bottomTrailing),
-                lineWidth: 3 + 5 * level)
-            .blur(radius: 6)
-            .opacity((0.35 + 0.55 * level) * (pulse ? 1 : 0.6))
-            .allowsHitTesting(false)
-            .onAppear {
-                withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { pulse = true }
-            }
+        let grad = LinearGradient(colors: [c.opacity(0.9), Theme.gold.opacity(0.7), c.opacity(0.9)], startPoint: .topLeading, endPoint: .bottomTrailing)
+        ZStack {
+            RoundedRectangle(cornerRadius: 14)
+                .strokeBorder(grad, lineWidth: 6 + 6 * level)
+                .opacity((0.18 + 0.25 * level) * (flash ? 1.35 : 1))
+            RoundedRectangle(cornerRadius: 14)
+                .strokeBorder(grad, lineWidth: 2 + 2.5 * level)
+                .opacity((0.45 + 0.45 * level) * (flash ? 1.15 : 1))
+        }
+        .allowsHitTesting(false)
+        .onAppear { triggerFlash() }
+        .onChange(of: combo) { _, _ in triggerFlash() }
+    }
+    private func triggerFlash() {
+        withAnimation(.easeOut(duration: 0.25)) { flash = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+            withAnimation(.easeInOut(duration: 0.45)) { flash = false }
+        }
     }
 }
 
@@ -234,31 +248,58 @@ struct GamePanelBackground: View {
     }
 }
 
-/// 玻璃质感：实时响应设置中的玻璃透明度滑块
+private struct GlassOpacityKey: EnvironmentKey { static let defaultValue: Double = 0.5 }
+private struct SceneAccentKey: EnvironmentKey { static let defaultValue: Color? = nil }
+
+extension EnvironmentValues {
+    var glassOpacity: Double {
+        get { self[GlassOpacityKey.self] }
+        set { self[GlassOpacityKey.self] = newValue }
+    }
+    var sceneAccent: Color? {
+        get { self[SceneAccentKey.self] }
+        set { self[SceneAccentKey.self] = newValue }
+    }
+}
+
+/// 玻璃质感：通过 Environment 响应玻璃透明度与场景色，不再直接订阅整个 UserStore
 struct GlassShape<S: InsettableShape>: View {
     let shape: S
     var tint: Double = 0.42
     /// 带颜色的玻璃（例如选中项）；nil 是无色玻璃
     var color: Color? = nil
-    @ObservedObject private var store = UserStore.shared
+    @Environment(\.glassOpacity) private var glassOpacity
+    @Environment(\.sceneAccent) private var envAccent
     var body: some View {
-        let op = max(0.08, min(0.96, store.state.settings.glassOpacity))
+        let op = max(0.08, min(0.96, glassOpacity))
+        let sceneAccent = envAccent ?? Theme.accent
         if #available(iOS 26, macOS 26, *) {
             ZStack {
                 Color.clear
-                    .glassEffect(color.map { Glass.regular.tint($0.opacity(0.26)) } ?? .regular, in: shape)
+                    .glassEffect(color.map { Glass.regular.tint($0.opacity(0.26)) } ?? Glass.regular.tint(sceneAccent.opacity(0.08)), in: shape)
                     .opacity(min(1, 0.35 + op * 0.65))
                 shape.fill((color ?? GameColors.glassTint).opacity(op * (color == nil ? 0.56 : 0.30)))
+                if color == nil {
+                    shape.fill(sceneAccent.opacity(0.05))
+                }
             }
         } else {
             ZStack {
                 shape.fill(.ultraThinMaterial).opacity(min(1, 0.30 + op * 0.70))
                 shape.fill(GameColors.glassTint.opacity(op * 0.58))
-                if let color { shape.fill(color.opacity(0.18 + op * 0.18)) }
+                if let color {
+                    shape.fill(color.opacity(0.18 + op * 0.18))
+                } else {
+                    shape.fill(sceneAccent.opacity(0.055))
+                }
                 shape.fill(LinearGradient(colors: [.white.opacity(0.22), .clear, .white.opacity(0.06)],
                                           startPoint: .topLeading, endPoint: .bottomTrailing))
                 shape.strokeBorder(
-                    LinearGradient(colors: [.white.opacity(0.65), .white.opacity(0.14), .white.opacity(0.32)],
+                    LinearGradient(colors: [
+                        color == nil ? sceneAccent.opacity(0.26) : .white.opacity(0.65),
+                        .white.opacity(0.14),
+                        .white.opacity(0.32)
+                    ],
                                    startPoint: .topLeading, endPoint: .bottomTrailing),
                     lineWidth: 0.9
                 )
@@ -268,7 +309,7 @@ struct GlassShape<S: InsettableShape>: View {
     }
 }
 
-/// 跳动的火焰图标：用于今日连胜与答题连击
+/// 火焰图标：出现时轻跳几下，不常驻 120Hz 空转
 struct AnimatedFlame: View {
     var size: CGFloat = 16
     var hot: Bool = false
@@ -276,31 +317,31 @@ struct AnimatedFlame: View {
     var body: some View {
         Text("🔥")
             .font(.system(size: size))
-            .scaleEffect(x: flick ? (hot ? 1.14 : 1.07) : 0.96, y: flick ? (hot ? 1.20 : 1.12) : 0.94, anchor: .bottom)
-            .rotationEffect(.degrees(flick ? (hot ? 7 : 4) : (hot ? -7 : -4)), anchor: .bottom)
-            .shadow(color: (hot ? Color.red : Color.orange).opacity(flick ? 0.65 : 0.25), radius: hot ? 6 : 3)
+            .scaleEffect(x: flick ? (hot ? 1.12 : 1.06) : 1, y: flick ? (hot ? 1.18 : 1.10) : 1, anchor: .bottom)
+            .rotationEffect(.degrees(flick ? (hot ? 6 : 3) : 0), anchor: .bottom)
+            .shadow(color: (hot ? Color.red : Color.orange).opacity(hot ? 0.55 : 0.32), radius: hot ? 5 : 2.5)
             .onAppear {
-                withAnimation(.easeInOut(duration: hot ? 0.36 : 0.58).repeatForever(autoreverses: true)) {
+                withAnimation(.easeInOut(duration: hot ? 0.32 : 0.45).repeatCount(4, autoreverses: true)) {
                     flick = true
                 }
+                DispatchQueue.main.asyncAfter(deadline: .now() + (hot ? 1.3 : 1.8)) { flick = false }
             }
     }
 }
 
-/// 无背景文字加一圈柔和阴影/光晕，在任意壁纸背景上都清晰可读
+/// 无背景文字加一圈柔和阴影/光晕，在任意壁纸背景上都清晰可读（精简至 2 层阴影以降低离屏合成开销）
 struct ReadableShadow: ViewModifier {
     var lightText: Bool = false
     @Environment(\.colorScheme) private var scheme
     func body(content: Content) -> some View {
         if lightText || scheme == .dark {
             content
-                .shadow(color: .black.opacity(0.75), radius: 2.5, x: 0, y: 1)
-                .shadow(color: .black.opacity(0.45), radius: 5, x: 0, y: 0)
+                .shadow(color: .black.opacity(0.92), radius: 1.5, x: 0, y: 0.5)
+                .shadow(color: .black.opacity(0.60), radius: 4.5, x: 0, y: 1)
         } else {
             content
-                .shadow(color: .white.opacity(0.92), radius: 2.5, x: 0, y: 0)
-                .shadow(color: .white.opacity(0.75), radius: 5, x: 0, y: 0)
-                .shadow(color: .black.opacity(0.16), radius: 1.5, x: 0, y: 1)
+                .shadow(color: .white.opacity(0.96), radius: 2.8, x: 0, y: 0)
+                .shadow(color: .black.opacity(0.32), radius: 1.8, x: 0, y: 1)
         }
     }
 }
@@ -418,14 +459,15 @@ struct GameBar: View {
 /// 区块标题：彩色字 + 淡色胶囊底（活力扁平，取代原来的燕尾彩带）
 struct RibbonTitle: View {
     let text: String
-    var color: Color = Theme.accent
+    var color: Color? = nil
     @Environment(\.colorScheme) private var scheme
     var body: some View {
+        let c = color ?? Theme.accent
         Text(text)
             .font(.custom(Theme.jpFont, size: 16).weight(.heavy))
-            .foregroundStyle(scheme == .dark ? Color.white : color)
+            .foregroundStyle(scheme == .dark ? Color.white : c)
             .padding(.horizontal, 12).padding(.vertical, 5)
-            .background(Capsule().fill(color.opacity(scheme == .dark ? 0.85 : 0.14)))
+            .background(Capsule().fill(c.opacity(scheme == .dark ? 0.85 : 0.14)))
             .overlay {
                 if scheme == .dark {
                     Capsule().strokeBorder(.white.opacity(0.22), lineWidth: 1)
@@ -483,7 +525,9 @@ enum DayPhase {
 /// 游戏场景背景：天空渐变 + 太阳/月亮 + 云或星星 + 三层远山 + 山上的小房子（夜里亮灯）
 struct GameBackdrop: View {
     @Environment(\.colorScheme) private var scheme
+    @ObservedObject private var store = UserStore.shared
     var body: some View {
+        let _ = store.state.settings.scene
         // 有首页插画（Assets 里的 home_h / home_v）就铺插画，没有就用几团柔和的彩色光斑，让玻璃面板有东西可透
         GeometryReader { g in
             let portrait = g.size.height > g.size.width
@@ -778,8 +822,8 @@ struct TreasureChest: View {
                         .offset(y: -size * 0.44)
                         .rotationEffect(.degrees(Double(i) * 36))
                 }
-                .rotationEffect(.degrees(spin ? 360 : 0))
-                .animation(.linear(duration: 9).repeatForever(autoreverses: false), value: spin)
+                .rotationEffect(.degrees(spin ? 36 : 0))
+                .animation(.easeOut(duration: 1.4), value: spin)
                 .offset(y: -size * 0.06)
                 Text("🏆").font(.system(size: size * 0.48))
                     .shadow(color: Theme.gold.opacity(0.8), radius: 6)
@@ -880,11 +924,6 @@ struct TreasureChest: View {
                 }
             }
         }
-        .onReceive(Timer.publish(every: 3.2, on: .main, in: .common).autoconnect()) { _ in
-            guard !open else { return }
-            withAnimation(.easeInOut(duration: 0.09).repeatCount(5, autoreverses: true)) { wobble.toggle() }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { withAnimation(.easeOut(duration: 0.1)) { wobble = false } }
-        }
     }
 }
 
@@ -945,7 +984,9 @@ struct GameTextFieldStyle: TextFieldStyle {
 private struct GameFieldBody<F: View>: View {
     let field: F
     @FocusState private var focused: Bool
+    @ObservedObject private var store = UserStore.shared
     var body: some View {
+        let _ = store.state.settings.scene
         field
             .textFieldStyle(.plain)
             .focused($focused)
@@ -954,11 +995,11 @@ private struct GameFieldBody<F: View>: View {
                 RoundedRectangle(cornerRadius: 12, style: .continuous).fill(GameColors.tile)
             }
             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(focused ? Theme.accent : GameColors.rim, lineWidth: focused ? 2.5 : 2))
-                        .animation(.easeOut(duration: 0.15), value: focused)
+            .animation(.easeOut(duration: 0.15), value: focused)
     }
 }
 
-/// 开关：抹茶绿胶囊 + 会滑动的白色圆钮
+/// 开关：跟随当前主题色的胶囊 + 会滑动的白色圆钮
 struct GameToggleStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack {
@@ -969,13 +1010,16 @@ struct GameToggleStyle: ToggleStyle {
                 withAnimation(.spring(response: 0.28, dampingFraction: 0.7)) { configuration.isOn.toggle() }
             } label: {
                 ZStack(alignment: configuration.isOn ? .trailing : .leading) {
-                    Capsule().fill(configuration.isOn ? AnyShapeStyle(Theme.matcha) : AnyShapeStyle(GameColors.track))
-                        .overlay(Capsule().strokeBorder(configuration.isOn ? Theme.matcha.opacity(0.6) : GameColors.rim, lineWidth: 1.5))
+                    Capsule().fill(configuration.isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(GameColors.track))
+                        .overlay(
+                            Capsule().strokeBorder(configuration.isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(GameColors.rim), lineWidth: 1.5)
+                                .opacity(configuration.isOn ? 0.6 : 1)
+                        )
                     Circle().fill(.white)
                         .overlay(Circle().strokeBorder(.black.opacity(0.08), lineWidth: 1))
                         .shadow(color: .black.opacity(0.25), radius: 1, y: 1.5)
                         .padding(3)
-                        .overlay(Text(configuration.isOn ? "✓" : "").font(.system(size: 9, weight: .black)).foregroundStyle(Theme.matcha))
+                        .overlay(Text(configuration.isOn ? "✓" : "").font(.system(size: 9, weight: .black)).foregroundStyle(.tint))
                 }
                 .frame(width: 44, height: 24)
             }

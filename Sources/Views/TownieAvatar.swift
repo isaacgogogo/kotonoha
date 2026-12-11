@@ -6,41 +6,101 @@ enum Expr: Equatable { case neutral, happy, excited, sad, surprised, smug }
 
 /// size ≥ 56 时画全身（宽 size、高 1.5×size）；更小的地方只画胸像（size×size）。
 /// 角色一直在动：呼吸、晃头、眨眼、东张西望、头发飘动，偶尔做自己的小动作；说话时嘴会动。
+/// animated = false 时静态绘制（0 FPS），用于顶部小图标或非当前场景缩略图。
 struct TownieAvatar: View {
     let t: Townie
     var expr: Expr = .neutral
     var size: CGFloat = 64
     /// nil = 按尺寸自动决定
     var fullBody: Bool? = nil
-
-    @State private var start = Date()
-    @State private var reactAt = Date.distantPast
-    @ObservedObject private var voice = TownieVoice.shared
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var animated: Bool = true
 
     var isFull: Bool { fullBody ?? (size >= 56) }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: isFull ? 1.0 / 40 : 1.0 / 20, paused: reduceMotion)) { tl in
-            let pose = Pose(t: tl.date.timeIntervalSince(start), r: tl.date.timeIntervalSince(reactAt),
-                            talking: voice.speakingID == t.id, seed: Pose.seed(t.id))
-            Canvas { ctx, sz in
-                // 四周留一点空，跳起来、举手时不会被裁掉
-                if isFull {
-                    let k = sz.height / 158
-                    ctx.translateBy(x: (sz.width - 100 * k) / 2, y: 6 * k)
-                    ctx.scaleBy(x: k, y: k)
-                } else {
-                    let k = sz.width / 106
-                    ctx.translateBy(x: 3 * k, y: 4 * k)
-                    ctx.scaleBy(x: k, y: k)
-                }
-                AvatarPainter(t: t, expr: expr, pose: pose).draw(&ctx)
+        Group {
+            if animated {
+                AnimatedTownieCanvas(t: t, expr: expr, isFull: isFull)
+            } else {
+                StaticTownieCanvas(t: t, expr: expr, isFull: isFull)
             }
         }
         .frame(width: size, height: isFull ? size * 1.5 : size)
-        .onAppear { reactAt = Date() }
-        .onChange(of: expr) { _, _ in reactAt = Date() }
+    }
+}
+
+private struct StaticTownieCanvas: View {
+    let t: Townie
+    let expr: Expr
+    let isFull: Bool
+
+    var body: some View {
+        Canvas { ctx, sz in
+            TownieAvatarDraw.paint(ctx: &ctx, sz: sz, t: t, expr: expr,
+                                   pose: Pose(t: 0, r: 99, talking: false, seed: Pose.seed(t.id)),
+                                   isFull: isFull)
+        }
+    }
+}
+
+private struct AnimatedTownieCanvas: View {
+    let t: Townie
+    let expr: Expr
+    let isFull: Bool
+
+    @State private var start = Date()
+    @State private var reactAt = Date.distantPast
+    @State private var reacting = false
+    @State private var reactTask: Task<Void, Never>?
+    @ObservedObject private var voice = TownieVoice.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+
+    private var isTalking: Bool { voice.speakingID == t.id }
+    /// 说话或刚切表情时用 28 FPS 保持口型和跳跃丝滑；平时待机呼吸/眨眼/小动作降到 12 FPS（小胸像 8 FPS），兼顾灵动与省电
+    private var frameInterval: TimeInterval {
+        if isTalking || reacting { return 1.0 / 28 }
+        return isFull ? 1.0 / 12 : 1.0 / 8
+    }
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: frameInterval, paused: reduceMotion || scenePhase != .active)) { tl in
+            let pose = Pose(t: tl.date.timeIntervalSince(start), r: tl.date.timeIntervalSince(reactAt),
+                            talking: isTalking, seed: Pose.seed(t.id))
+            Canvas { ctx, sz in
+                TownieAvatarDraw.paint(ctx: &ctx, sz: sz, t: t, expr: expr, pose: pose, isFull: isFull)
+            }
+        }
+        .onAppear { triggerReact() }
+        .onChange(of: expr) { _, _ in triggerReact() }
+        .onDisappear { reactTask?.cancel() }
+    }
+
+    private func triggerReact() {
+        reactAt = Date()
+        reacting = true
+        reactTask?.cancel()
+        reactTask = Task {
+            try? await Task.sleep(nanoseconds: 2_200_000_000)
+            guard !Task.isCancelled else { return }
+            reacting = false
+        }
+    }
+}
+
+private enum TownieAvatarDraw {
+    static func paint(ctx: inout GraphicsContext, sz: CGSize, t: Townie, expr: Expr, pose: Pose, isFull: Bool) {
+        // 四周留一点空，跳起来、举手时不会被裁掉
+        if isFull {
+            let k = sz.height / 158
+            ctx.translateBy(x: (sz.width - 100 * k) / 2, y: 6 * k)
+            ctx.scaleBy(x: k, y: k)
+        } else {
+            let k = sz.width / 106
+            ctx.translateBy(x: 3 * k, y: 4 * k)
+            ctx.scaleBy(x: k, y: k)
+        }
+        AvatarPainter(t: t, expr: expr, pose: pose).draw(&ctx)
     }
 }
 
@@ -69,7 +129,7 @@ struct AvatarPainter {
     let eyeL: CGFloat = 40, eyeR: CGFloat = 60
     let mouthY: CGFloat = 55
 
-    var isGirl: Bool { ["kotone", "shizuku", "minami", "chiyo"].contains(t.id) }
+    var isGirl: Bool { ["kotone", "shizuku", "minami", "chiyo", "sakurai"].contains(t.id) }
     var skinShade: Color { L.skin.mix(.brown, 0.18) }
     var hairShade: Color { L.hair.mix(.black, 0.22) }
     var hairLight: Color { L.hair.mix(.white, 0.35) }
@@ -191,8 +251,11 @@ struct AvatarPainter {
     // MARK: 头发（后层：长发、马尾、双马尾、发髻，都在身体后面）
 
     func backHair(_ c: inout GraphicsContext) {
-        // 后脑勺的头发，让头顶有厚度（寸头更贴合头型）
-        fill(&c, L.style == .buzz ? ellipse(24, 9, 52, 46) : ellipse(22, 7, 56, 50), L.hair)
+        // 后脑勺的头发，让头顶有厚度（寸头更贴合头型，大背头略饱满）
+        let baseHair = L.style == .buzz ? ellipse(24, 9, 52, 46)
+            : L.style == .slickback ? ellipse(21, 5, 58, 48)
+            : ellipse(22, 7, 56, 50)
+        fill(&c, baseHair, L.hair)
         switch L.style {
         case .long:
             var p = Path()
@@ -205,6 +268,18 @@ struct AvatarPainter {
             fill(&c, p, L.hair)
             stroke(&c, Path { $0.move(to: pt(22, 60)); $0.addQuadCurve(to: pt(24, 94), control: pt(19, 80)) }, hairShade, 1)
             stroke(&c, Path { $0.move(to: pt(78, 60)); $0.addQuadCurve(to: pt(76, 94), control: pt(81, 80)) }, hairShade, 1)
+        case .bob:   // 樱井：齐肩内扣波波头
+            var p = Path()
+            let sw = sway * 0.5
+            p.move(to: pt(23, 24))
+            p.addCurve(to: pt(25 + sw, 70), control1: pt(15, 44), control2: pt(16 + sw, 64))
+            p.addQuadCurve(to: pt(50 + sw, 72), control: pt(36 + sw, 74))
+            p.addQuadCurve(to: pt(75 + sw, 70), control: pt(64 + sw, 74))
+            p.addCurve(to: pt(77, 24), control1: pt(84 + sw, 64), control2: pt(85, 44))
+            p.closeSubpath()
+            fill(&c, p, L.hair)
+            stroke(&c, Path { $0.move(to: pt(21, 52)); $0.addQuadCurve(to: pt(28 + sw, 69), control: pt(20, 64)) }, hairShade, 1)
+            stroke(&c, Path { $0.move(to: pt(79, 52)); $0.addQuadCurve(to: pt(72 + sw, 69), control: pt(80, 64)) }, hairShade, 1)
         case .twintails:
             for side in [-1.0, 1.0] as [CGFloat] {
                 let x0: CGFloat = 50 + side * 26
@@ -556,8 +631,19 @@ struct AvatarPainter {
             stroke(&c, ellipse(72, 18.2, 6.2, 6.2), Color.black.opacity(0.22), 0.9)
             fill(&c, poly([(76.5, 21), (82.5, 25.5), (79.5, 27.5), (75, 23)]), L.accent)
             stroke(&c, poly([(76.5, 21), (82.5, 25.5), (79.5, 27.5), (75, 23)]), Color.black.opacity(0.2), 0.7)
-        case .long:   // 雫：齐刘海 + 两侧垂下的长发 + 护士帽
-            fill(&c, cap([(74, 30), (68, 33), (62, 29), (56, 34), (50, 30), (44, 34), (38, 29), (32, 33), (26, 30)]), L.hair)
+        case .long:   // 雫：柔和中分弧形刘海 + 两侧垂下的长发 + 护士帽
+            var p = Path()
+            p.move(to: pt(23, 46))
+            p.addCurve(to: pt(50, 5), control1: pt(19, 18), control2: pt(32, 5))
+            p.addCurve(to: pt(77, 46), control1: pt(68, 5), control2: pt(81, 18))
+            p.addLine(to: pt(74, 35))
+            p.addQuadCurve(to: pt(52, 23), control: pt(66, 33))
+            p.addLine(to: pt(50, 19))
+            p.addLine(to: pt(48, 23))
+            p.addQuadCurve(to: pt(26, 35), control: pt(34, 33))
+            p.closeSubpath()
+            fill(&c, p, L.hair)
+            stroke(&c, line((50, 11), (50, 19)), hairShade, 1)
             lock(&c, side: -1, to: 74, width: 7); lock(&c, side: 1, to: 74, width: 7)
             if t.id == "shizuku" {
                 // 经典白色护士帽 + 粉色饰边 + 红十字
@@ -584,7 +670,7 @@ struct AvatarPainter {
                 fill(&c, ellipse(x - 2.5, 17.5, 5, 5), L.accent.mix(.orange, 0.3))
             }
             star(&c, at: pt(66, 22), r: 4.5, col: .white)
-        case .combover:   // 权田：偏分短发、两鬓斑白
+        case .combover:   // 白石老师：利落偏分短发
             var p = Path()
             p.move(to: pt(23, 46))
             p.addCurve(to: pt(50, 7), control1: pt(19, 18), control2: pt(32, 7))
@@ -598,8 +684,47 @@ struct AvatarPainter {
             for dx in [0.0, 7.0, 14.0] as [CGFloat] {
                 stroke(&c, Path { $0.move(to: pt(42 + dx, 13)); $0.addQuadCurve(to: pt(68, 24 + dx / 3), control: pt(58 + dx / 2, 12)) }, hairLight.opacity(0.6), 0.9)
             }
-            fill(&c, poly([(23, 46), (26, 32), (28, 47)]), Color(white: 0.75))   // 斑白的鬓角
-            fill(&c, poly([(77, 46), (74, 32), (72, 47)]), Color(white: 0.75))
+            fill(&c, poly([(23, 46), (26, 32), (28, 47)]), L.hair)
+            fill(&c, poly([(77, 46), (74, 32), (72, 47)]), L.hair)
+        case .slickback:   // 权田部长：蓬松大背头、两鬓斑白
+            var p = Path()
+            p.move(to: pt(22, 45))
+            p.addCurve(to: pt(50, 3), control1: pt(17, 15), control2: pt(30, 3))
+            p.addCurve(to: pt(78, 45), control1: pt(70, 3), control2: pt(83, 15))
+            p.addLine(to: pt(75, 32))
+            p.addQuadCurve(to: pt(64, 22), control: pt(72, 24))
+            p.addQuadCurve(to: pt(50, 24), control: pt(57, 20))
+            p.addQuadCurve(to: pt(36, 22), control: pt(43, 20))
+            p.addQuadCurve(to: pt(25, 32), control: pt(28, 24))
+            p.closeSubpath()
+            fill(&c, p, L.hair)
+            // 往后梳的背头线条
+            for x in [34.0, 42.0, 50.0, 58.0, 66.0] as [CGFloat] {
+                let lean = (x - 50) * 0.25
+                stroke(&c, Path { $0.move(to: pt(x, 22)); $0.addQuadCurve(to: pt(x + lean, 7.5), control: pt(x + lean * 0.5, 13)) }, hairLight.opacity(0.55), 1.0)
+            }
+            // 斑白的鬓角
+            fill(&c, poly([(22, 45), (26, 31), (28, 46)]), Color(white: 0.78))
+            fill(&c, poly([(78, 45), (74, 31), (72, 46)]), Color(white: 0.78))
+        case .bob:   // 樱井小姐：斜分刘海 + 内扣波波头 + 侧边发夹
+            var p = Path()
+            p.move(to: pt(22, 48))
+            p.addCurve(to: pt(50, 6), control1: pt(18, 18), control2: pt(32, 6))
+            p.addCurve(to: pt(78, 48), control1: pt(68, 6), control2: pt(82, 18))
+            p.addLine(to: pt(74, 35))
+            p.addQuadCurve(to: pt(62, 27), control: pt(70, 28))
+            p.addQuadCurve(to: pt(40, 23), control: pt(52, 22))
+            p.addLine(to: pt(38, 30))
+            p.addQuadCurve(to: pt(26, 36), control: pt(30, 28))
+            p.closeSubpath()
+            fill(&c, p, L.hair)
+            // 两侧自然内扣的鬓发
+            lock(&c, side: -1, to: 65, width: 6.5)
+            lock(&c, side: 1, to: 65, width: 6.5)
+            // 精致的金色侧边发夹
+            let clip = Path(roundedRect: CGRect(x: 27, y: 26.5, width: 10, height: 2.8), cornerRadius: 1.4)
+            fill(&c, clip, L.accent)
+            stroke(&c, clip, L.accent.mix(.black, 0.25), 0.6)
         case .bun:   // 千代：中分、往后梳的银发 + 簪子
             var p = Path()
             p.move(to: pt(23, 46))

@@ -87,21 +87,10 @@ struct SessionView: View {
     }
 
     static func scene(of step: SessionStep) -> Int? {
-        let lib = ContentLibrary.shared
         let w: Int?
         switch step {
         case .question(let q):
-            if let k = q.itemKey {
-                w = lib.vocabItem(k)?.week ?? lib.grammarItem(k)?.week ?? lib.kanjiItem(k)?.week
-            } else if let l = lib.listening.first(where: { $0.id == q.audioSeed }) {
-                w = l.week
-            } else if q.prompt.contains("社長") || q.prompt.contains("部長") || q.prompt.contains("課長") {
-                w = 7
-            } else if q.prompt.contains("医者") || q.prompt.contains("患者") {
-                w = 9
-            } else if q.prompt.contains("先生") {
-                w = 3
-            } else { w = nil }
+            w = q.sceneWeek
         case .card(let c):
             switch c {
             case .vocab(let v): w = v.week
@@ -111,7 +100,7 @@ struct SessionView: View {
             }
         case .reading(let p): w = p.week
         case .story(let ep):
-            w = ep.scenes.compactMap { Cast.byName($0.speaker) }.first.map { Cast.scene(of: $0) }
+            w = ep.week
         default: w = nil
         }
         guard let w, (1...Planner.sceneCount).contains(w) else { return nil }
@@ -290,7 +279,7 @@ struct SessionView: View {
                         .font(.caption.weight(.heavy).monospacedDigit())
                         .foregroundStyle(.white)
                         .padding(.horizontal, 8).padding(.vertical, 3)
-                        .background(Capsule().fill(inGuardianWave ? Color.red : Theme.indigo))
+                        .background(Capsule().fill(inGuardianWave ? Color.red : Theme.accent))
                 }
             }
             if combo >= 3 && !store.state.settings.focusMode {
@@ -344,7 +333,12 @@ struct SessionView: View {
             ReadingStepView(passage: p) { ok, total, cpm in readingDone(p, ok, total, cpm) }
         case .story(let ep):
             StoryView(episode: ep) {
-                store.update { $0.storyUnlocked = max($0.storyUnlocked, ep.day); $0.storySeenToday = UserStore.todayKey }
+                store.update {
+                    let k = String(ep.week)
+                    $0.storyProgress[k] = max($0.storyProgress[k] ?? 0, ep.ep)
+                    $0.storyUnlocked = $0.totalStoriesUnlocked
+                    $0.storySeenToday = UserStore.todayKey
+                }
                 next()
             }
         }
@@ -450,7 +444,7 @@ struct SessionView: View {
         let g = YokaiNamer.make(for: key)
         guardian = (g.0, g.1)
         guardianHP = last.count; guardianMax = last.count
-        showBanner(WaveBannerInfo(title: "WAVE 1", next: "共 \(waveCount) 波 · 最后一波有守关妖怪", color: Theme.indigo), after: 0.4)
+        showBanner(WaveBannerInfo(title: "WAVE 1", next: "共 \(waveCount) 波 · 最后一波有守关妖怪"), after: 0.4)
     }
 
     func showBanner(_ b: WaveBannerInfo, after: Double = 0, hold: Double = 2.0) {
@@ -471,7 +465,7 @@ struct SessionView: View {
         let lastNext = w + 1 == waveCount
         showBanner(WaveBannerInfo(title: "WAVE \(w) CLEAR!", sub: "🎁 \(l.emoji) \(l.text)",
                                   next: lastNext ? "⚠️ 守关妖怪 \(guardian?.emoji ?? "👹")「\(guardian?.name ?? "")」出现！" : "WAVE \(w + 1) START",
-                                  color: lastNext ? .red : Theme.matcha), hold: 2.2)
+                                  color: lastNext ? .red : Theme.accent), hold: 2.2)
     }
 
     /// 守关妖怪：答对砍一刀，答错被反击掉一颗心
@@ -747,7 +741,7 @@ struct StudyCardView: View {
             HStack {
                 Spacer()
                 Button { done() } label: { Text("记住了 ⏎").frame(width: 120) }
-                    .buttonStyle(.game).tint(Theme.matcha).controlSize(.large)
+                    .buttonStyle(.game).tint(Theme.accent).controlSize(.large)
                     .keyboardShortcut(.defaultAction)
             }
         }
@@ -861,7 +855,7 @@ struct StudyCardView: View {
     func grammar(_ g: GrammarItem) -> some View {
         CardBox(padding: 24) {
             VStack(alignment: .leading, spacing: 12) {
-                HStack { Pill(text: "新语法 · \(g.group)", color: Theme.indigo); LevelPill(level: g.jlpt); Spacer(); Pill(text: ContentLibrary.shared.sceneLabel(g.week), color: .secondary) }
+                HStack { Pill(text: "新语法 · \(g.group)"); LevelPill(level: g.jlpt); Spacer(); Pill(text: ContentLibrary.shared.sceneLabel(g.week), color: .secondary) }
                 JPText(text: g.pattern, size: 38)
                 Text(g.meaning).font(.title2)
                 LabeledContent("接续", value: g.connection)
@@ -920,7 +914,7 @@ struct StoryView: View {
             HStack(alignment: .center, spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("📜 今日の物語").font(.title3.bold())
-                    Text("第 \(episode.day) 話「\(episode.title)」")
+                    Text("\(ContentLibrary.shared.sceneLabel(episode.week)) · 第 \(episode.ep) 話「\(episode.title)」")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -933,7 +927,7 @@ struct StoryView: View {
                         Text("日")
                             .font(.caption.weight(.heavy))
                             .padding(.horizontal, 8).padding(.vertical, 5)
-                            .background(Capsule().fill(!showZh ? Theme.indigo : Color.clear))
+                            .background(Capsule().fill(!showZh ? Theme.accent : Color.clear))
                             .foregroundStyle(!showZh ? .white : .secondary)
                         Text("中")
                             .font(.caption.weight(.heavy))
@@ -979,7 +973,7 @@ struct StoryView: View {
                 Spacer()
                 if shown < episode.scenes.count {
                     Button("下一句 ⏎") { withAnimation { shown += 1 } }
-                        .buttonStyle(.game).tint(Theme.indigo).keyboardShortcut(.defaultAction)
+                        .buttonStyle(.game).tint(Theme.accent).keyboardShortcut(.defaultAction)
                 } else {
                     Button("（明日へ続く）完成今日学习 ⏎") { done() }
                         .buttonStyle(.game).tint(Theme.accent).keyboardShortcut(.defaultAction)
@@ -1111,7 +1105,7 @@ struct FatProgressBar: View {
                 Capsule()
                     .fill(onFire
                           ? AnyShapeStyle(LinearGradient(colors: [.orange, .red], startPoint: .leading, endPoint: .trailing))
-                          : AnyShapeStyle(Theme.matcha))
+                          : AnyShapeStyle(Theme.accent))
                     .frame(width: w)
                     .overlay(alignment: .top) {
                         Capsule().fill(.white.opacity(0.35)).frame(height: 4).padding(.horizontal, 8).padding(.top, 3)

@@ -206,7 +206,7 @@ struct LessonResultView: View {
                     }
                     Button { startNext(n) } label: {
                         HStack(spacing: 6) {
-                            TownieAvatar(t: Cast.host(for: n.kind), expr: .happy, size: 26)
+                            TownieAvatar(t: Cast.host(for: n.kind), expr: .happy, size: 26, animated: false)
                             Text("下一关：\(n.kind.emoji) \(n.title)  ⏎")
                         }.frame(minWidth: 220)
                     }
@@ -379,7 +379,7 @@ struct Shine: View {
                 .frame(width: g.size.width * 0.35)
                 .rotationEffect(.degrees(25))
                 .offset(x: go ? g.size.width * 1.2 : -g.size.width * 0.6)
-                .animation(.easeInOut(duration: 0.9).delay(period).repeatForever(autoreverses: false), value: go)
+                .animation(.easeInOut(duration: 0.9).delay(0.4), value: go)
         }
         .allowsHitTesting(false)
         .onAppear { go = true }

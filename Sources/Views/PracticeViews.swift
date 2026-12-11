@@ -65,7 +65,7 @@ struct MockExamView: View {
         Button { router.load("正在组 N\(lv) 试卷…", build: { MockRunner.build(level: lv, full: false) }) { running = $0 } } label: { Label("N\(lv) 迷你模考（约 25 分钟）", systemImage: "timer") }
             .buttonStyle(.gameSecondary).controlSize(.large)
         Button { router.load("正在组 N\(lv) 试卷…", build: { MockRunner.build(level: lv, full: true) }) { running = $0 } } label: { Label("N\(lv) 完整模考（约 70 分钟）", systemImage: "graduationcap.fill") }
-            .buttonStyle(.game).tint(Theme.indigo).controlSize(.large)
+            .buttonStyle(.game).tint(Theme.accent).controlSize(.large)
     }
 
     /// N2、N3 还有按官方题型编排的固定整卷
@@ -111,7 +111,7 @@ struct MockExamView: View {
                 ForEach(ms.reversed()) { m in
                     HStack {
                         Text(m.date.formatted(date: .abbreviated, time: .shortened)).font(.callout)
-                        if let p = m.paper { Pill(text: "第\(p)回", color: Theme.indigo) }
+                        if let p = m.paper { Pill(text: "第\(p)回") }
                         Spacer()
                         if !compact {
                             Text("言語 \(m.language) · 読解 \(m.reading) · 聴解 \(m.skipped ? "跳过" : String(m.listening))").monospacedDigit().font(.callout)
@@ -301,7 +301,7 @@ struct MockRunner: View {
                 CardBox {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
-                            Pill(text: ["言語知識", "読解", "聴解"][a.section], color: Theme.matcha)
+                            Pill(text: ["言語知識", "読解", "聴解"][a.section])
                             Text(a.title).font(.callout).foregroundStyle(.secondary).lineLimit(1)
                             Spacer()
                             Label(a.ok ? "答对" : "答错", systemImage: a.ok ? "checkmark.circle.fill" : "xmark.circle.fill")
@@ -470,8 +470,9 @@ struct StatsView: View {
                             Text("生活力变化").font(.headline)
                             Chart(points.filter { $0.readiness != nil }) { p in
                                 LineMark(x: .value("日", p.date, unit: .day), y: .value("%", (p.readiness ?? 0) * 100))
-                                    .foregroundStyle(Theme.indigo)
+                                    .foregroundStyle(Theme.accent)
                                 PointMark(x: .value("日", p.date, unit: .day), y: .value("%", (p.readiness ?? 0) * 100))
+                                    .foregroundStyle(Theme.accent)
                             }
                             .chartYScale(domain: 0...100)
                             .chartXScale(domain: dayDomain)
@@ -498,7 +499,7 @@ struct StatsView: View {
                         VStack(alignment: .leading) {
                             Text("阅读速度（字/分）").font(.headline)
                             Chart(Array(store.state.readingRecords.enumerated()), id: \.offset) { i, r in
-                                LineMark(x: .value("次", i + 1), y: .value("字/分", r.charsPerMinute)).foregroundStyle(Theme.matcha)
+                                LineMark(x: .value("次", i + 1), y: .value("字/分", r.charsPerMinute)).foregroundStyle(Theme.accent)
                                 RuleMark(y: .value("目标", 400)).foregroundStyle(.red.opacity(0.5)).lineStyle(StrokeStyle(dash: [4]))
                             }.frame(height: 160)
                         }
@@ -531,7 +532,7 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section("学习节奏") {
-                MinutesPicker(minutes: Binding(get: { store.state.settings.dailyMinutes }, set: { v in store.update { $0.settings.dailyMinutes = v } }))
+                MinutesPicker(minutes: Binding(get: { store.state.settings.dailyMinutes }, set: { v in store.update { $0.settings.dailyMinutes = v } }), showPresets: false)
                 Picker("振假名", selection: Binding(get: { store.state.settings.furigana }, set: { v in store.update { $0.settings.furigana = v } })) {
                     Text("全部显示").tag(0); Text("仅未掌握的词").tag(1); Text("不显示").tag(2)
                 }
@@ -580,7 +581,15 @@ struct SettingsView: View {
                 if !speech.lastError.isEmpty { Text(speech.lastError).font(.caption).foregroundStyle(.red) }
             }
             Section("iCloud 同步") {
+                #if os(iOS)
+                Picker("同步方式", selection: $sync.mode) {
+                    Text("随时同步").tag(CloudSync.SyncMode.always)
+                    Text("仅在WIFI环境下同步").tag(CloudSync.SyncMode.wifiOnly)
+                    Text("不同步").tag(CloudSync.SyncMode.off)
+                }
+                #else
                 Toggle("在我的所有设备间同步学习进度", isOn: $sync.enabled)
+                #endif
                 Text(sync.statusText).font(.caption).foregroundStyle(.secondary)
                 Text("同步复习进度、学习记录和设置。")
                     .font(.caption).foregroundStyle(.secondary)
@@ -652,7 +661,7 @@ struct QuickReviewView: View {
                 Text("🔥\(store.state.streak)  到期 \(Planner.dueKeys().count)").font(.caption).foregroundStyle(.secondary)
             }
             ProgressView(value: Double(min(store.today.seconds, store.state.settings.dailyMinutes * 60)), total: Double(store.state.settings.dailyMinutes * 60))
-                .tint(Theme.matcha)
+                .tint(Theme.accent)
             if let q {
                 QuestionView(q: q) { v, ans in
                     if let key = q.itemKey {

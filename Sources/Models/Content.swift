@@ -122,6 +122,8 @@ struct StoryScene: Codable, Hashable {
 
 struct StoryEpisode: Codable, Hashable, Identifiable {
     let day: Int
+    let week: Int
+    let ep: Int
     let title: String
     let scenes: [StoryScene]
     var id: Int { day }
@@ -321,6 +323,8 @@ final class ContentLibrary {
     func area(week: Int) -> TownArea? { areas.first { $0.week == week } ?? areas.last }
     /// 场景短标签，如「🏫 学校」
     func sceneLabel(_ week: Int) -> String { areas.first { $0.week == week }.map { "\($0.emoji) \($0.name)" } ?? "场景 \(week)" }
+    func stories(week: Int) -> [StoryEpisode] { stories.filter { $0.week == week }.sorted { $0.ep < $1.ep } }
+    func story(week: Int, ep: Int) -> StoryEpisode? { stories.first { $0.week == week && $0.ep == ep } }
 
     /// 学习顺序：按周排列的新知识点
 

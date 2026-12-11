@@ -38,13 +38,15 @@ struct GameTile: View {
 struct GameTabBar: View {
     let badge: (NavItem) -> Int
     @ObservedObject private var router = Router.shared
+    @ObservedObject private var store = UserStore.shared
     @State private var showMore = false
-    @State private var activeBounce = false
+    @State private var bounceKick = false
     @Namespace private var ns
     static let dock = GameColors.panel
     static let slot = GameColors.tile
 
     var body: some View {
+        let _ = store.state.settings.scene
         let inMore = ![NavItem.home, .map, .yokai, .grammar].contains(router.nav)
         HStack(alignment: .center, spacing: 2) {
             tab(.map)
@@ -60,11 +62,6 @@ struct GameTabBar: View {
         }
         .padding(.horizontal, 14).padding(.bottom, 6)
         .background(GameColors.bg.opacity(0.001))
-        .onAppear {
-            withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) {
-                activeBounce = true
-            }
-        }
         .sheet(isPresented: $showMore) {
             MoreMenu(badge: badge) { item in showMore = false; go(item) }
                 .presentationDetents([.medium, .large])
@@ -73,13 +70,24 @@ struct GameTabBar: View {
         }
     }
 
+    private func triggerBounce() {
+        withAnimation(.spring(response: 0.22, dampingFraction: 0.45)) { bounceKick = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
+            withAnimation(.spring(response: 0.32, dampingFraction: 0.6)) { bounceKick = false }
+        }
+    }
+
     func go(_ item: NavItem) {
-        guard router.nav != item else { return }
+        if router.nav == item {
+            triggerBounce()
+            return
+        }
         SFX.play(.flip)
         #if os(iOS)
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
         #endif
         withAnimation(.spring(response: 0.35, dampingFraction: 0.62)) { router.nav = item }
+        triggerBounce()
     }
 
     func tab(_ item: NavItem) -> some View {
@@ -119,9 +127,9 @@ struct GameTabBar: View {
                     )
                     .shadow(color: (selected ? color : Color.black).opacity(selected ? 0.45 : 0.18), radius: selected ? 10 : 6, y: 4)
                 NavIcon(glyph: .nav(.home), size: 32)
-                    .scaleEffect(selected ? (activeBounce ? 1.14 : 1.04) : 0.98)
-                    .offset(y: selected ? (activeBounce ? -2.5 : -0.5) : 0)
-                    .rotationEffect(.degrees(selected ? (activeBounce ? 5 : -5) : 0))
+                    .scaleEffect(selected ? (bounceKick ? 1.18 : 1.06) : 0.98)
+                    .offset(y: selected ? (bounceKick ? -3 : -1) : 0)
+                    .rotationEffect(.degrees(selected && bounceKick ? 6 : 0))
             }
             .frame(width: diameter, height: diameter)
             .contentShape(Circle())
@@ -145,7 +153,7 @@ struct GameTabBar: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
-    /// 一体化图标按钮：去掉底部文字，选中时图标弹跳呼吸 + 柔和色底胶囊
+    /// 一体化图标按钮：去掉底部文字，切换时轻快弹跳一次 + 柔和色底胶囊
     func side(glyph: NavGlyph, label: String, color: Color, selected: Bool, badge: Int, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             ZStack {
@@ -157,11 +165,11 @@ struct GameTabBar: View {
                         .matchedGeometryEffect(id: "tabSel", in: ns)
                 }
                 NavIcon(glyph: glyph, size: 26)
-                    .scaleEffect(selected ? (activeBounce ? 1.18 : 1.08) : 0.96)
+                    .scaleEffect(selected ? (bounceKick ? 1.22 : 1.10) : 0.96)
                     .saturation(selected ? 1.05 : 0.82)
-                    .offset(y: selected ? (activeBounce ? -3.5 : -1) : 0)
-                    .rotationEffect(.degrees(selected ? (activeBounce ? 6 : -6) : 0))
-                    .shadow(color: selected ? color.opacity(0.45) : .clear, radius: selected ? 6 : 0, y: 2)
+                    .offset(y: selected ? (bounceKick ? -4 : -1.5) : 0)
+                    .rotationEffect(.degrees(selected && bounceKick ? 7 : 0))
+                    .shadow(color: selected ? color.opacity(0.42) : .clear, radius: selected ? 5 : 0, y: 2)
                     .overlay(alignment: .topTrailing) {
                         if badge > 0 {
                             Text("\(min(badge, 99))")
@@ -189,8 +197,10 @@ struct MoreMenu: View {
     let badge: (NavItem) -> Int
     let pick: (NavItem) -> Void
     @ObservedObject private var router = Router.shared
+    @ObservedObject private var store = UserStore.shared
 
     var body: some View {
+        let _ = store.state.settings.scene
         ScrollView {
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(NavItem.sections, id: \.0) { sec in
@@ -305,6 +315,7 @@ struct NavIcon: View {
             }
         }
         .frame(width: size, height: size)
+        .drawingGroup()
         .accessibilityHidden(true)
     }
 }

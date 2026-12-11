@@ -45,6 +45,48 @@ extension Question {
         if itemKey?.hasPrefix("s:") == true { return nil }
         return "N\(level ?? ContentLibrary.shared.level(forKey: itemKey) ?? 2)"
     }
+
+    /// 这道题所属的生活场景（1〜9）；用于匹配对应的场景 NPC 和背景
+    var sceneWeek: Int? {
+        let lib = ContentLibrary.shared
+        let w: Int?
+        if let k = itemKey,
+           let wk = lib.vocabItem(k)?.week ?? lib.grammarItem(k)?.week ?? lib.kanjiItem(k)?.week {
+            w = wk
+        } else if !audioSeed.isEmpty,
+                  let l = lib.listening.first(where: { $0.id == audioSeed }) {
+            w = l.week
+        } else if !pairs.isEmpty,
+                  let wk = pairs.lazy.compactMap({ p in lib.vocab.first(where: { $0.word == p.left })?.week }).first {
+            w = wk
+        } else {
+            let text = prompt + " " + subPrompt
+            if text.contains("社長") || text.contains("部長") || text.contains("課長") || text.contains("会社") || text.contains("会議") || text.contains("取引先") {
+                w = 7
+            } else if text.contains("医者") || text.contains("患者") || text.contains("病院") || text.contains("診察") || text.contains("症状") {
+                w = 9
+            } else if text.contains("先生") || text.contains("学校") || text.contains("授業") || text.contains("宿題") {
+                w = 3
+            } else if text.contains("コンビニ") || text.contains("レジ") || text.contains("シフト") {
+                w = 4
+            } else if text.contains("メニュー") || text.contains("注文") || text.contains("レストラン") {
+                w = 5
+            } else if text.contains("役所") || text.contains("住民票") || text.contains("手続き") || text.contains("届出") {
+                w = 6
+            } else if text.contains("試着") || text.contains("セール") || text.contains("返品") || text.contains("買い物") {
+                w = 8
+            } else if text.contains("ゴミ") || text.contains("町内") || text.contains("ご近所") {
+                w = 2
+            } else if let ans = answers.first, !ans.isEmpty,
+                      let wk = lib.vocab.first(where: { $0.word == ans || $0.word == prompt })?.week {
+                w = wk
+            } else {
+                w = nil
+            }
+        }
+        guard let w, (1...9).contains(w) else { return nil }
+        return w
+    }
 }
 
 extension Question {

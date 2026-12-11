@@ -125,7 +125,7 @@ struct LifeSkillCard: View {
         let barTarget = lv.next.map { Double(s - lv.floor) / Double(max(1, $0 - lv.floor)) } ?? 1
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
-                RibbonTitle(text: "🌱 生活力", color: Theme.matcha)
+                RibbonTitle(text: "🌱 生活力")
                 Spacer()
                 Text("日本語で暮らす力").font(.custom(Theme.jpFont, size: 11).weight(.bold)).foregroundStyle(.secondary)
             }
@@ -135,7 +135,7 @@ struct LifeSkillCard: View {
                     Text(lv.ja).font(.custom(Theme.jpFont, size: 18).weight(.heavy))
                     Text(lv.zh).font(.caption).foregroundStyle(.secondary)
                     if let n = lv.next {
-                        GameBar(value: shownBar, height: 8).tint(Theme.matcha)
+                        GameBar(value: shownBar, height: 8)
                         Text("再提高 \(n - s) 分就能成为「\(LifeSkill.level(n).ja)」").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
                     }
                 }

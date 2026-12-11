@@ -66,8 +66,8 @@ struct LessonPathView: View {
             HStack(spacing: 12) {
                 ZStack {
                     Circle().stroke(l.kind.color.opacity(0.35), lineWidth: 6).frame(width: 84, height: 84)
-                        .scaleEffect(pulse ? 1.12 : 0.96)
-                        .animation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: pulse)
+                        .scaleEffect(pulse ? 1.10 : 0.98)
+                        .animation(.easeInOut(duration: 0.7).repeatCount(3, autoreverses: true), value: pulse)
                     Circle().fill(l.kind.color).frame(width: 70, height: 70)
                         .shadow(color: l.kind.color.opacity(0.5), radius: 6, y: 3)
                     Text(l.kind.emoji).font(.system(size: 32))
@@ -168,7 +168,7 @@ struct WaveBannerInfo: Equatable {
     var title: String
     var sub: String = ""
     var next: String = ""
-    var color: Color = Theme.accent
+    var color: Color? = nil
 }
 
 /// 波次切换时从中间弹出的大横幅（不挡操作，自动消失）
@@ -177,7 +177,7 @@ struct WaveBanner: View {
     @State private var shown = false
     var body: some View {
         VStack(spacing: 8) {
-            RibbonTitle(text: info.title, color: info.color)
+            RibbonTitle(text: info.title, color: info.color ?? Theme.accent)
                 .scaleEffect(1.6)
                 .padding(.vertical, 10)
             if !info.sub.isEmpty {

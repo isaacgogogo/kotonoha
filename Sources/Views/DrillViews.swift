@@ -227,7 +227,7 @@ struct ExtraTypeGrid: View {
         let voiceOn = store.state.settings.voiceOn
         VStack(alignment: .leading, spacing: 8) {
             Text(title).font(.title3.bold()).readableShadow()
-            Text("每次 10 题。").font(.callout).foregroundStyle(.secondary).readableShadow()
+            Text("每次 10 题。").font(.callout.weight(.medium)).foregroundStyle(GameColors.ink.opacity(0.76)).readableShadow()
             LazyVGrid(columns: [GridItem(.adaptive(minimum: Device.gridMin(200)), spacing: 12)], spacing: 12) {
                 ForEach(types) { t in
                     let noSource = t.needsAudio && !speech.hasVoiceSource

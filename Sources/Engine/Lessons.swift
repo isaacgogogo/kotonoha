@@ -36,7 +36,7 @@ enum LessonKind: String, Codable {
     var color: Color {
         switch self {
         case .review: return .orange
-        case .words: return Theme.accent
+        case .words: return Theme.coral
         case .kanji: return .brown
         case .jlpt: return .teal
         case .grammar: return Theme.indigo
@@ -269,7 +269,7 @@ extension Planner {
             case .card(.kanji(let kk)): words.append(kk.char)
             case .card(.grammar(let g)): words.append(g.pattern)
             case .reading(let p): return "\(p.kind)「\(p.title)」"
-            case .story(let ep): return "第 \(ep.day) 話「\(ep.title)」"
+            case .story(let ep): return "\(ContentLibrary.shared.sceneLabel(ep.week)) · 第 \(ep.ep) 話「\(ep.title)」"
             case .question: q += 1
             default: break
             }

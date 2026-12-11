@@ -72,9 +72,9 @@ struct TadokuView: View {
                 Text("阅读速度变化（第一遍）").font(.headline)
                 Chart(Array(firstPasses.suffix(30).enumerated()), id: \.offset) { i, r in
                     LineMark(x: .value("篇", i + 1), y: .value("字/分", r.charsPerMinute))
-                        .foregroundStyle(Theme.matcha)
+                        .foregroundStyle(Theme.accent)
                     PointMark(x: .value("篇", i + 1), y: .value("字/分", r.charsPerMinute))
-                        .foregroundStyle(Theme.matcha)
+                        .foregroundStyle(Theme.accent)
                 }
                 .chartXAxisLabel("第几篇")
                 .chartYAxisLabel("字/分")
@@ -103,7 +103,7 @@ struct TadokuView: View {
                         let rpool = ContentLibrary.shared.readings.filter { $0.kind == "長文" }
                         if let p = rpool.randomElement() { open = (Tadoku.fromReading(p), 1) }
                     }
-                }.buttonStyle(.game).tint(Theme.matcha)
+                }.buttonStyle(.game).tint(Theme.accent)
             }
         }
     }
@@ -121,7 +121,7 @@ struct TadokuView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(s.title).font(.custom(Theme.jpFont, size: 17).bold())
                             HStack(spacing: 6) {
-                                Pill(text: s.theme, color: Theme.indigo)
+                                Pill(text: s.theme)
                                 Pill(text: Tadoku.levelName(s.level), color: Theme.matcha)
                                 Text("\(s.chars) 字").font(.caption).foregroundStyle(.secondary)
                                 if !rs.isEmpty {
@@ -151,7 +151,7 @@ struct TadokuView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(s.title).font(.custom(Theme.jpFont, size: 17).bold())
                             HStack(spacing: 6) {
-                                Pill(text: s.theme, color: Theme.indigo)
+                                Pill(text: s.theme)
                                 Pill(text: Tadoku.levelName(s.level), color: Theme.matcha)
                                 Text("\(s.chars) 字 · \(s.paragraphs.count) 段").font(.caption).foregroundStyle(.secondary)
                                 if !rs.isEmpty {
@@ -359,7 +359,7 @@ struct TadokuReaderView: View {
             a.link = URL(string: "kotonoha-tadoku://s/\(gi)")
             a.foregroundColor = .primary
             if selected == gi {
-                a.backgroundColor = Theme.matcha.opacity(0.22)
+                a.backgroundColor = Theme.accent.opacity(0.22)
             } else if Tadoku.isMined(s.ja) {
                 a.backgroundColor = Theme.gold.opacity(0.18)
             }
@@ -397,7 +397,7 @@ struct TadokuReaderView: View {
                 Spacer()
             }
             Button("读完了") { finish() }
-                .buttonStyle(.game).tint(Theme.matcha)
+                .buttonStyle(.game).tint(Theme.accent)
         }
         .padding(.horizontal, 20).padding(.vertical, 12)
         .background(GlassShape(shape: Rectangle()))
@@ -480,7 +480,7 @@ struct TadokuReaderView: View {
                 }
                 HStack {
                     Button("再读一遍") { close(pass + 1) }.buttonStyle(.gameSecondary)
-                    Button("回到书架") { close(nil) }.buttonStyle(.game).tint(Theme.matcha)
+                    Button("回到书架") { close(nil) }.buttonStyle(.game).tint(Theme.accent)
                         .disabled(pass == 1 && rated == nil)
                     if pass == 1 && rated == nil { Text("先选一下感受").font(.caption).foregroundStyle(.secondary).readableShadow() }
                 }
@@ -494,7 +494,7 @@ struct TadokuReaderView: View {
     func rateButton(_ v: Int, _ t: String) -> some View {
         Button { rate(v) } label: { Text(t).frame(minWidth: 90) }
             .buttonStyle(.gameSecondary)
-            .tint(rated == v ? Theme.matcha : nil)
+            .tint(rated == v ? Theme.accent : nil)
             .disabled(rated != nil)
     }
 

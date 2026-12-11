@@ -365,10 +365,12 @@ enum Planner {
             steps += trans.map { .question($0) }
         }
 
-        // ⑦ 今日剧情
+        // ⑦ 今日剧情：跟随当前场景解锁对应 NPC 的下一话
+        let sw = currentWeek
+        let unlocked = store.state.unlockedStoryCount(for: sw)
         if store.state.storySeenToday != UserStore.todayKey,
-           store.state.storyUnlocked < storyCap,
-           let ep = lib.stories.first(where: { $0.day == store.state.storyUnlocked + 1 }) {
+           unlocked < storyCap(week: sw),
+           let ep = lib.story(week: sw, ep: unlocked + 1) {
             steps.append(.story(ep))
         }
         _ = area
@@ -459,14 +461,13 @@ enum Planner {
         return out
     }
 
-    /// 剧情按课程进度解锁：每天最多一话，最后两话需模考合格
-    static var storyCap: Int {
-        let gk = lib.orderedVocabKeys
-        let progress = gk.isEmpty ? 0 : Double(gk.filter { store.state.cards[$0] != nil }.count) / Double(gk.count)
-        let n = lib.stories.count
-        var cap = min(n - 2, Int(progress * Double(n - 3)) + 1)
-        if store.state.mocks.contains(where: \.passed) && progress >= 0.95 { cap = lib.stories.count }
-        return cap
+    /// 剧情按对应场景学习进度解锁：每场景 10 话，每天最多一话；第 10 话需该场景进度 ≥ 90% 或通过结业考
+    static func storyCap(week: Int) -> Int {
+        let total = lib.stories(week: week).count
+        guard total > 0 else { return 0 }
+        let progress = sceneProgress(week)
+        if progress >= 0.9 || store.state.bossCleared.contains(week) { return total }
+        return min(total - 1, Int(progress * Double(total - 1)) + 1)
     }
 
     static func nextReading() -> ReadingPassage? {

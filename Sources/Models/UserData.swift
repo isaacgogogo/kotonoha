@@ -239,6 +239,7 @@ struct UserState: Codable {
     var essays: [EssayRecord] = []
     var bossCleared: [Int] = []
     var storyUnlocked: Int = 0
+    var storyProgress: [String: Int] = [:]   // 各场景已解锁剧情话数（场景 week 字符串 → 0...10）
     var storySeenToday: String = ""
     var xp: Int = 0
     var coins: Int = 0
@@ -275,6 +276,9 @@ struct UserState: Codable {
     var resetAt: Date? = nil                 // 最近一次“重置全部进度”
     var stamps: [String: Date] = [:]         // 以“最后修改为准”的字段各自的修改时间（settings、placement…）
     var tombstones: [String: Date] = [:]     // 删除记录：被删的条目 key → 删除时间，防止被其它设备的旧数据带回来
+
+    func unlockedStoryCount(for week: Int) -> Int { storyProgress[String(week)] ?? 0 }
+    var totalStoriesUnlocked: Int { storyProgress.values.reduce(0, +) }
 }
 
 /// 一次答错的错因标签（助词、活用・接续、用词、汉字读写、语法辨析、听辨……）
@@ -358,6 +362,7 @@ extension UserState {
         essays = try c.decodeIfPresent([EssayRecord].self, forKey: .essays) ?? d.essays
         bossCleared = try c.decodeIfPresent([Int].self, forKey: .bossCleared) ?? d.bossCleared
         storyUnlocked = try c.decodeIfPresent(Int.self, forKey: .storyUnlocked) ?? d.storyUnlocked
+        storyProgress = (try? c.decodeIfPresent([String: Int].self, forKey: .storyProgress)) ?? d.storyProgress
         storySeenToday = try c.decodeIfPresent(String.self, forKey: .storySeenToday) ?? d.storySeenToday
         xp = try c.decodeIfPresent(Int.self, forKey: .xp) ?? d.xp
         coins = try c.decodeIfPresent(Int.self, forKey: .coins) ?? d.coins
@@ -489,6 +494,7 @@ final class UserStore: ObservableObject {
         state.readingDone = []
         state.listeningDone = []
         state.storyUnlocked = 0
+        state.storyProgress = [:]
         state.settings.contentVersion = Self.contentVersion
         save()
     }

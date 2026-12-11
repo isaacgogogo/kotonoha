@@ -127,6 +127,9 @@ struct RootView: View {
         .background(GameBackdrop())
         .fontDesign(.rounded)
         .tint(Theme.accent)
+        .environment(\.glassOpacity, store.state.settings.glassOpacity)
+        .environment(\.sceneAccent, Theme.accent)
+        .animation(.easeInOut(duration: 0.35), value: Planner.currentWeek)
         .buttonStyle(.gameSecondary)
         .progressViewStyle(GameProgressStyle())
         .toggleStyle(GameToggleStyle())
@@ -237,6 +240,8 @@ struct RootView: View {
             SessionView(session: s)
                 .id(s.id)   // 换下一关时重置整个会话状态
                 .environmentObject(router)
+                .environment(\.glassOpacity, store.state.settings.glassOpacity)
+                .environment(\.sceneAccent, Theme.accent)
                 .fontDesign(.rounded)
                 .tint(Theme.accent)
                 .buttonStyle(.gameSecondary)
@@ -313,16 +318,9 @@ struct RootView: View {
 // MARK: - 游戏菜单（左侧）
 
 extension NavItem {
-    /// 每个分组一种颜色，图标放在彩色小方块里
-    var color: Color {
-        switch self {
-        case .home, .map, .cast, .yokai: return Theme.accent
-        case .mock: return Color(platform: Color.hex(0xE89B2C))
-        case .vocab, .grammar: return Color(platform: Color.hex(0x3E8ED0))
-        case .stats, .settings: return Color(platform: Color.hex(0x8A8FA8))
-        default: return Theme.matcha
-        }
-    }
+    /// 选中高亮色统一跟随当前场景主题色
+    @MainActor
+    var color: Color { Theme.accent }
 }
 
 struct GameSidebar: View {
@@ -449,7 +447,7 @@ struct GameHUD: View {
 
         let sceneButton = Button { router.nav = .map } label: {
             HUDChip {
-                TownieAvatar(t: Cast.host(scene: scene), expr: .happy, size: compact ? 18 : 22)
+                TownieAvatar(t: Cast.host(scene: scene), expr: .happy, size: compact ? 18 : 22, animated: false)
                 Text("\(area?.emoji ?? "") \(area?.name ?? "")")
             }
         }

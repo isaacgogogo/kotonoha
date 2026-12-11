@@ -4,23 +4,26 @@ import SwiftUI
 struct MinutesPicker: View {
     @Binding var minutes: Int
     var showEstimate = true
+    var showPresets = true
 
     static let presets = [5, 15, 30, 45, 60, 90, 120, 180, 240]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            WrapLayout(spacing: 6) {
-                ForEach(Self.presets, id: \.self) { m in
-                    Button { minutes = m } label: {
-                        Text(Planner.minutesText(m))
-                            .font(.callout)
-                            .lineLimit(1).fixedSize()
-                            .padding(.horizontal, 8).padding(.vertical, 4)
-                            .frame(minWidth: 52)
-                            .background(Capsule().fill(minutes == m ? Theme.accent : Color.secondary.opacity(0.12)))
-                            .foregroundStyle(minutes == m ? Color.white : Color.primary)
+            if showPresets {
+                WrapLayout(spacing: 6) {
+                    ForEach(Self.presets, id: \.self) { m in
+                        Button { minutes = m } label: {
+                            Text(Planner.minutesText(m))
+                                .font(.callout)
+                                .lineLimit(1).fixedSize()
+                                .padding(.horizontal, 8).padding(.vertical, 4)
+                                .frame(minWidth: 52)
+                                .background(Capsule().fill(minutes == m ? Theme.accent : Color.secondary.opacity(0.12)))
+                                .foregroundStyle(minutes == m ? Color.white : Color.primary)
+                        }
+                        .buttonStyle(.gamePlain)
                     }
-                    .buttonStyle(.gamePlain)
                 }
             }
             HStack {

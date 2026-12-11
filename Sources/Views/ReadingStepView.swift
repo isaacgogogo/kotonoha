@@ -34,7 +34,7 @@ struct ReadingStepView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
-                Pill(text: passage.kind, color: Theme.matcha)
+                Pill(text: passage.kind)
                 LevelPill(level: passage.jlpt)
                 Text(passage.title).font(.title2.bold())
                 Spacer()
@@ -58,7 +58,7 @@ struct ReadingStepView: View {
                         phase = passage.questions.isEmpty ? (withSummary ? 2 : 3) : 1
                         if phase == 3 { finish() }
                     }
-                    .buttonStyle(ChunkyButtonStyle(color: Theme.matcha)).keyboardShortcut(.defaultAction)
+                    .buttonStyle(ChunkyButtonStyle(color: Theme.accent)).keyboardShortcut(.defaultAction)
                 }
             } else if phase == 1 {
                 questionView
@@ -104,7 +104,7 @@ struct ReadingStepView: View {
     func bg(_ i: Int) -> Color {
         if awaitingEvidence, evidencePick == i { return Theme.gold.opacity(0.35) }
         if picked != nil && !awaitingEvidence, let ev = passage.questions[safe: qi]?.evidence, ev == i, phase == 1 { return Color.green.opacity(0.25) }
-        if lookup == i && phase == 0 { return Theme.matcha.opacity(0.18) }
+        if lookup == i && phase == 0 { return Theme.accent.opacity(0.18) }
         return .clear
     }
 
@@ -133,7 +133,7 @@ struct ReadingStepView: View {
                     Text("模考中不显示对错，交卷后统一出成绩").font(.caption).foregroundStyle(.secondary)
                     Spacer()
                     Button(qi + 1 < passage.questions.count ? "下一题 ⏎" : "完成 ⏎") { advance() }
-                        .buttonStyle(ChunkyButtonStyle(color: examPick == nil ? .gray : Theme.matcha))
+                        .buttonStyle(ChunkyButtonStyle(color: examPick == nil ? .gray : Theme.accent))
                         .disabled(examPick == nil)
                         .keyboardShortcut(.defaultAction)
                 }
@@ -171,7 +171,7 @@ struct ReadingStepView: View {
                         HStack {
                             Spacer()
                             Button(qi + 1 < passage.questions.count ? "下一题 ⏎" : "完成 ⏎") { advance() }
-                                .buttonStyle(ChunkyButtonStyle(color: Theme.matcha)).keyboardShortcut(.defaultAction)
+                                .buttonStyle(ChunkyButtonStyle(color: Theme.accent)).keyboardShortcut(.defaultAction)
                         }
                     }
                 }
@@ -185,9 +185,9 @@ struct ReadingStepView: View {
         let show = !examMode && picked != nil          // 练习模式答完才显示对错
         let isAns = i == q.answer
         let fill: Color = show ? (isAns ? .green.opacity(0.22) : selected ? .red.opacity(0.2) : GameColors.tile.opacity(0.5))
-            : selected ? Color.blue.opacity(0.18) : GameColors.tile
+            : selected ? Theme.accent.opacity(0.18) : GameColors.tile
         let edge: Color = show ? (isAns ? .green.opacity(0.7) : selected ? .red.opacity(0.7) : Color.primary.opacity(0.08))
-            : selected ? .blue.opacity(0.7) : GameColors.edge
+            : selected ? Theme.accent.opacity(0.7) : GameColors.edge
         return Button { pick(i) } label: {
             HStack {
                 Text("\(pos + 1)").font(.caption.bold())

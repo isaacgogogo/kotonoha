@@ -44,6 +44,7 @@ struct KotonohaApp: App {
 
         #if os(macOS)
         MenuBarExtra {
+            let _ = store.state.settings.scene
             QuickReviewView()
                 .fontDesign(.rounded)
                 .tint(Theme.accent)
@@ -58,6 +59,7 @@ struct KotonohaApp: App {
         .menuBarExtraStyle(.window)
 
         Settings {
+            let _ = store.state.settings.scene
             SettingsView()
                 .fontDesign(.rounded)
                 .tint(Theme.accent)
@@ -75,8 +77,8 @@ struct KotonohaApp: App {
 // MARK: - 主题
 
 enum Theme {
-    // 活力扁平：高饱和纯色，不用渐变和投影
-    static let accent = Color(platform: Color.hex(0xFF4D6D))   // 珊瑚粉
+    // 活力扁平：高饱和纯色；全局主题色 accent 跟随当前场景 NPC 动态切换
+    static let coral = Color(platform: Color.hex(0xFF4D6D))    // 固定珊瑚粉（词汇技能 / 彩带等）
     static let indigo = Color(platform: Color.hex(0x5B5FEF))   // 电光紫
     static let matcha = Color(platform: Color.hex(0x1FC47E))   // 薄荷绿
     static let gold = Color(platform: Color.hex(0xFFB400))     // 向日葵黄
@@ -85,9 +87,30 @@ enum Theme {
     static let paper = Color.textBackground
     static let jpFont = "Hiragino Maru Gothic ProN"   // 圆体：更有游戏感
 
+    /// 全局主题色：跟随当前所在场景的 NPC 配色（区分浅色/暗色模式保证对比度）
+    @MainActor
+    static var accent: Color { sceneColor(for: Planner.currentWeek) }
+
+    /// 9 个生活场景对应的主题色（浅色模式略深保证白字清晰，暗色模式略亮更通透）
+    static func sceneColor(for week: Int) -> Color {
+        let pairs: [(UInt32, UInt32)] = [
+            (0xE83E7D, 0xFF6B9D),   // 1 家庭：玫红
+            (0x559E1F, 0x82CC45),   // 2 邻居：青柠
+            (0x129B5C, 0x2AD184),   // 3 学校：薄荷绿
+            (0x00998C, 0x1FD4C5),   // 4 便利店：青绿
+            (0xE85A2A, 0xFF8257),   // 5 餐厅：橘红
+            (0x256199, 0x4C9AE0),   // 6 役所：市厅蓝
+            (0x5256E6, 0x7A7EFF),   // 7 公司：电光紫
+            (0x933CEB, 0xBE7AFF),   // 8 商场：葡萄紫
+            (0x1D8AE8, 0x52B2FF),   // 9 医院：天蓝
+        ]
+        let pair = pairs[(max(1, week) - 1) % pairs.count]
+        return Color.dyn(Color.hex(pair.0), Color.hex(pair.1))
+    }
+
     static func skillColor(_ s: Skill) -> Color {
         switch s {
-        case .vocab: return accent
+        case .vocab: return coral
         case .kanji: return tangerine
         case .grammar: return indigo
         case .reading: return matcha
@@ -111,12 +134,13 @@ struct CardBox<Content: View>: View {
 
 struct Pill: View {
     let text: String
-    var color: Color = Theme.accent
+    var color: Color? = nil
     var body: some View {
+        let c = color ?? Theme.accent
         Text(text).font(.caption.weight(.heavy))
             .padding(.horizontal, 9).padding(.vertical, 3)
-            .background(Capsule().fill(color.opacity(0.14)))
-            .foregroundStyle(color)
+            .background(Capsule().fill(c.opacity(0.14)))
+            .foregroundStyle(c)
     }
 }
 
@@ -170,14 +194,15 @@ extension Array where Element: Leveled {
 struct RingView: View {
     let value: Double
     var lineWidth: CGFloat = 12
-    var color: Color = Theme.accent
+    var color: Color? = nil
     @State private var animated: Double = 0
     var body: some View {
+        let c = color ?? Theme.accent
         let shown = max(0.001, min(1, animated))
         ZStack {
             Circle().stroke(GameColors.track, lineWidth: lineWidth)
             Circle().trim(from: 0, to: shown)
-                .stroke(AngularGradient(colors: [color.opacity(0.75), color, Theme.gold], center: .center, startAngle: .degrees(0), endAngle: .degrees(360 * shown)),
+                .stroke(AngularGradient(colors: [c.opacity(0.75), c, Theme.gold], center: .center, startAngle: .degrees(0), endAngle: .degrees(360 * shown)),
                         style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
         }
