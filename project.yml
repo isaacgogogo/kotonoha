@@ -28,7 +28,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.isaac.kotonoha
         PRODUCT_NAME: Kotonoha
-        INFOPLIST_KEY_CFBundleDisplayName: 言の場
+        INFOPLIST_KEY_CFBundleDisplayName: 言の葉町
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.education
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSMicrophoneUsageDescription: 口语题需要用麦克风录下你的发音来打分。
@@ -55,7 +55,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.isaac.kotonoha
         PRODUCT_NAME: Kotonoha
         TARGETED_DEVICE_FAMILY: "1,2"
-        INFOPLIST_KEY_CFBundleDisplayName: 言の場
+        INFOPLIST_KEY_CFBundleDisplayName: 言の葉町
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.education
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSMicrophoneUsageDescription: 口语题需要用麦克风录下你的发音来打分。

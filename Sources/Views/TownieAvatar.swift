@@ -983,6 +983,7 @@ struct TownieSays: View {
     var tail: Edge = .leading
     /// 尖角位置：0〜1 是沿边的比例，大于 1 是离起点的点数
     var tailAt: CGFloat = 0.5
+    var speakOnTap = true
 
     var body: some View {
         HStack(alignment: .center, spacing: 4) {
@@ -1000,8 +1001,8 @@ struct TownieSays: View {
             .id(line)
             .transition(.scale(scale: 0.85, anchor: tail == .leading ? .leading : tail == .top ? .top : .bottom).combined(with: .opacity))
             .contentShape(Rectangle())
-            .onTapGesture { TownieVoice.shared.say(t, line) }
-            .help(L10n.tr("townieAvatar.3d6f0ecb", "点一下听{0}说", t.name))
+            .onTapGesture { if speakOnTap { TownieVoice.shared.say(t, line) } }
+            .help(speakOnTap ? L10n.tr("townieAvatar.3d6f0ecb", "点一下听{0}说", t.name) : "")
         }
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: line)
     }

@@ -225,7 +225,7 @@ struct SessionView: View {
         }
         .overlay(alignment: .bottomTrailing) {
             if let c = cheer, !finished, !store.state.settings.focusMode {
-                TownieSays(t: c.0, expr: c.1, line: c.2, size: 72)
+                TownieSays(t: c.0, expr: c.1, line: c.2, size: 72, speakOnTap: false)
                     .frame(maxWidth: 380, alignment: .trailing)
                     .padding(16)
                     .background(GamePanelBackground(radius: 20).shadow(color: .black.opacity(0.2), radius: 8, y: 3))
