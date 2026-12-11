@@ -915,19 +915,50 @@ struct HighlightText: View {
     }
 }
 
-// MARK: - 剧情
+// MARK: - 剧情（逆转裁判风视觉小说舞台）
 
 struct StoryView: View {
     let episode: StoryEpisode
+    var embedded: Bool = true
     var onClose: (() -> Void)? = nil
     let done: () -> Void
+
     @ObservedObject private var store = UserStore.shared
     @Environment(\.sceneAccent) private var envAccent
-    @State private var shown = 1
+    @Environment(\.isCompact) private var compact
+
+    @State private var sceneIdx = 0
+    @State private var showingReply = false
     @State private var showZh = false
+    @State private var showLog = false
     @State private var pickedChoices: [Int: StoryChoice] = [:]
 
+    // 打字机逐字揭示状态（仅在打字期间运行，打完立刻停止，零后台空转）
+    @State private var tokens: [AceToken] = []
+    @State private var revealedCount = 0
+    @State private var typingTask: Task<Void, Never>?
+
     private var accent: Color { envAccent ?? Theme.sceneColor(for: episode.week) }
+
+    private struct AceToken: Identifiable {
+        let id: Int
+        let text: String
+        let ruby: String?
+    }
+
+    private struct LogEntry: Identifiable {
+        let id: String
+        let speaker: String
+        let speakerColor: Color
+        let text: String
+        let zh: String
+        let isPlayerLine: Bool
+        let npc: Townie?
+    }
+
+    private var currentScene: StoryScene? {
+        episode.scenes[safe: sceneIdx]
+    }
 
     private func choiceKey(for idx: Int) -> String {
         "\(episode.week)-\(episode.ep)-\(idx)"
@@ -942,21 +973,853 @@ struct StoryView: View {
         return nil
     }
 
-    private var waitingForChoice: Bool {
-        let idx = shown - 1
-        guard episode.scenes.indices.contains(idx) else { return false }
-        let s = episode.scenes[idx]
-        guard isPlayer(s.speaker) else { return false }
-        return resolvedChoice(for: idx, scene: s, responder: responder(for: idx)) == nil
+    private var currentResponder: Townie {
+        responder(for: sceneIdx)
     }
 
-    private func speakScene(at idx: Int, delay: TimeInterval = 0) {
-        guard store.state.settings.voiceOn, episode.scenes.indices.contains(idx) else { return }
-        let s = episode.scenes[idx]
+    private var currentChoice: StoryChoice? {
+        guard let s = currentScene, isPlayer(s.speaker) else { return nil }
+        return resolvedChoice(for: sceneIdx, scene: s, responder: currentResponder)
+    }
+
+    private var waitingForChoice: Bool {
+        guard let s = currentScene, isPlayer(s.speaker) else { return false }
+        return currentChoice == nil
+    }
+
+    /// 当前舞台中央展示的角色信息（半身立绘，保持全不透明）
+    private var stageCharacter: (npc: Townie?, extraName: String?, expr: Expr) {
+        guard let s = currentScene else {
+            return (Cast.host(scene: episode.week), nil, .neutral)
+        }
         if isPlayer(s.speaker) {
-            let npc = responder(for: idx)
-            if let chosen = resolvedChoice(for: idx, scene: s, responder: npc) {
-                TownieVoice.shared.sayAfter(max(delay, 0.18), npc, Line(chosen.reply, chosen.replyZh))
+            let npc = currentResponder
+            if waitingForChoice {
+                return (npc, nil, .neutral)
+            } else if showingReply {
+                return (npc, nil, .excited)
+            } else {
+                return (npc, nil, .neutral)
+            }
+        }
+        if let t = Cast.byName(s.speaker) {
+            return (t, nil, .happy)
+        }
+        return (nil, s.speaker, .neutral)
+    }
+
+    /// 当前名牌文字与名牌底色
+    private var nameplate: (name: String, role: String?, color: Color) {
+        guard let s = currentScene else { return ("", nil, accent) }
+        if isPlayer(s.speaker) {
+            if waitingForChoice {
+                return ("私", "選択中", accent)
+            } else if showingReply {
+                let npc = currentResponder
+                return (npc.name, npc.role, npc.nameColor)
+            } else {
+                return (s.speaker, nil, accent)
+            }
+        }
+        if let t = Cast.byName(s.speaker) {
+            return (t.name, t.role, t.nameColor)
+        }
+        return (s.speaker, nil, accent)
+    }
+
+    /// 当前对话框显示的日语原文与中文翻译
+    private var currentLine: (ja: String, zh: String) {
+        guard let s = currentScene else { return ("", "") }
+        if isPlayer(s.speaker) {
+            if let chosen = currentChoice {
+                return showingReply ? (chosen.reply, chosen.replyZh) : (chosen.text, chosen.zh)
+            }
+            return ("", "")
+        }
+        return (s.text, s.zh)
+    }
+
+    private var isTyping: Bool {
+        !waitingForChoice && revealedCount < tokens.count
+    }
+
+    private var canGoBack: Bool {
+        sceneIdx > 0 || showingReply
+    }
+
+    private var isLastBeat: Bool {
+        guard let s = currentScene else { return true }
+        if sceneIdx < episode.scenes.count - 1 { return false }
+        if isPlayer(s.speaker) {
+            return showingReply
+        }
+        return true
+    }
+
+    private var currentBeatKey: String {
+        "\(episode.week)-\(episode.ep)-\(sceneIdx)-\(showingReply)-\(currentChoice?.text ?? "wait")"
+    }
+
+    /// 当前是否允许重播语音（玩家「私」不播语音）
+    private var canSpeakCurrent: Bool {
+        guard store.state.settings.voiceOn, let s = currentScene, !waitingForChoice else { return false }
+        if isPlayer(s.speaker) { return showingReply && currentChoice != nil }
+        return true
+    }
+
+    var body: some View {
+        ZStack {
+            // 1. 当前 NPC 所属场景的全幅插画背景 + 电影级上下暗角
+            SceneBackdrop(scene: episode.week)
+            LinearGradient(
+                colors: [
+                    Color.black.opacity(0.42),
+                    Color.black.opacity(0.06),
+                    Color.black.opacity(0.18),
+                    Color.black.opacity(0.62)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .allowsHitTesting(false)
+
+            // 2. 舞台中央半身立绘（紧贴对话框上缘后方，逆转裁判经典站位）
+            VStack(spacing: 0) {
+                Spacer(minLength: compact ? 44 : 52)
+                characterStage
+                Spacer().frame(height: compact ? 118 : 130)
+            }
+            .allowsHitTesting(false)
+
+            // 3. 逆转裁判风居中堆叠选项条（轮到玩家回答且尚未选择时）
+            if waitingForChoice && !showLog, let s = currentScene {
+                choiceOverlay(scene: s, responder: currentResponder)
+                    .zIndex(20)
+            }
+
+            // 4. 顶部悬浮 HUD + 底部逆转裁判对话框
+            VStack(spacing: 0) {
+                topHUD
+                Spacer(minLength: 8)
+                dialogueArea
+            }
+            .zIndex(10)
+
+            // 5. 对话履历（履歴）浮层
+            if showLog {
+                backlogOverlay
+                    .zIndex(40)
+                    .transition(.opacity)
+            }
+
+            // 6. 键盘快捷键（Return / Space 推进台词；Esc 优先关履历再关弹窗）
+            keyboardShortcuts
+        }
+        .frame(maxWidth: .infinity, maxHeight: embedded ? nil : .infinity)
+        .frame(minHeight: embedded ? (compact ? 470 : 520) : nil)
+        .clipShape(RoundedRectangle(cornerRadius: embedded ? 20 : 0, style: .continuous))
+        .overlay {
+            if embedded {
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .strokeBorder(accent.opacity(0.55), lineWidth: 2)
+                    .allowsHitTesting(false)
+            }
+        }
+        .shadow(color: embedded ? Color.black.opacity(0.24) : .clear, radius: embedded ? 14 : 0, y: embedded ? 6 : 0)
+        .onAppear {
+            startBeat(delayVoice: 0.18)
+        }
+        .onChange(of: currentBeatKey) { _, _ in
+            startBeat(delayVoice: 0.0)
+        }
+        .onChange(of: store.state.settings.furigana) { _, _ in
+            rebuildTokens(revealAll: !isTyping)
+        }
+        .onDisappear {
+            typingTask?.cancel()
+            typingTask = nil
+            TownieVoice.shared.stop()
+            SpeechService.shared.stop()
+        }
+    }
+
+    // MARK: - 舞台半身立绘
+
+    private var characterStage: some View {
+        let ch = stageCharacter
+        let avatarSize: CGFloat = compact ? 220 : 276
+        return ZStack {
+            // 角色背后柔和聚光
+            RadialGradient(
+                colors: [
+                    (ch.npc?.nameColor ?? accent).opacity(0.26),
+                    Color.clear
+                ],
+                center: .center,
+                startRadius: 12,
+                endRadius: avatarSize * 0.72
+            )
+            .frame(width: avatarSize * 1.45, height: avatarSize * 1.15)
+
+            if let npc = ch.npc {
+                TownieAvatar(t: npc, expr: ch.expr, size: avatarSize, fullBody: false)
+                    .id("\(npc.id)-\(ch.expr)")
+                    .shadow(color: .black.opacity(0.42), radius: 14, y: 8)
+                    .scaleEffect(showingReply ? 1.03 : 1.0)
+                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
+            } else if let name = ch.extraName {
+                ZStack {
+                    Circle()
+                        .fill(Color(platform: Color.hex(0x161D35)).opacity(0.88))
+                        .frame(width: compact ? 118 : 142, height: compact ? 118 : 142)
+                    Circle()
+                        .strokeBorder(.white.opacity(0.55), lineWidth: 2.5)
+                        .frame(width: compact ? 118 : 142, height: compact ? 118 : 142)
+                    Text(avatar(name))
+                        .font(.system(size: compact ? 58 : 72))
+                }
+                .shadow(color: .black.opacity(0.4), radius: 12, y: 6)
+                .id(name)
+                .transition(.opacity.combined(with: .scale(scale: 0.95)))
+            }
+        }
+        .animation(.spring(response: 0.34, dampingFraction: 0.78), value: ch.npc?.id)
+        .animation(.spring(response: 0.28, dampingFraction: 0.75), value: showingReply)
+    }
+
+    // MARK: - 顶部悬浮 HUD
+
+    private var topHUD: some View {
+        HStack(spacing: 8) {
+            HStack(spacing: 8) {
+                Text("📜")
+                    .font(.system(size: compact ? 14 : 16))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("第 \(episode.ep) 話「\(episode.title)」")
+                        .font(.custom(Theme.jpFont, size: compact ? 12.5 : 14).weight(.heavy))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                    Text("\(ContentLibrary.shared.sceneLabel(episode.week)) · \(min(sceneIdx + 1, max(1, episode.scenes.count)))/\(max(1, episode.scenes.count))")
+                        .font(.system(size: 10.5, weight: .bold, design: .rounded).monospacedDigit())
+                        .foregroundStyle(.white.opacity(0.76))
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(Capsule().fill(Color(platform: Color.hex(0x10162A)).opacity(0.78)))
+            .overlay(Capsule().strokeBorder(.white.opacity(0.22), lineWidth: 1))
+
+            Spacer(minLength: 6)
+
+            // 履歴按钮
+            Button {
+                SFX.play(.tap)
+                withAnimation(.easeInOut(duration: 0.2)) { showLog.toggle() }
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "text.alignleft")
+                        .font(.system(size: 11, weight: .bold))
+                    Text("履歴")
+                        .font(.system(size: 11.5, weight: .heavy, design: .rounded))
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 7)
+                .background(Capsule().fill(showLog ? accent : Color(platform: Color.hex(0x10162A)).opacity(0.78)))
+                .overlay(Capsule().strokeBorder(.white.opacity(0.26), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .help("查看对话记录")
+
+            // 日 / 中 字幕切换
+            Button {
+                SFX.play(.tap)
+                withAnimation(.spring(response: 0.26, dampingFraction: 0.8)) { showZh.toggle() }
+            } label: {
+                HStack(spacing: 2) {
+                    Text("日")
+                        .font(.system(size: 11, weight: .heavy))
+                        .padding(.horizontal, 7).padding(.vertical, 4)
+                        .background(Capsule().fill(!showZh ? accent : Color.clear))
+                        .foregroundStyle(!showZh ? .white : .white.opacity(0.65))
+                    Text("中")
+                        .font(.system(size: 11, weight: .heavy))
+                        .padding(.horizontal, 7).padding(.vertical, 4)
+                        .background(Capsule().fill(showZh ? accent : Color.clear))
+                        .foregroundStyle(showZh ? .white : .white.opacity(0.65))
+                }
+                .padding(3)
+                .background(Capsule().fill(Color(platform: Color.hex(0x10162A)).opacity(0.78)))
+                .overlay(Capsule().strokeBorder(.white.opacity(0.24), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .help(showZh ? "隐藏中文翻译" : "显示中文翻译")
+
+            if let onClose {
+                Button { onClose() } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 11.5, weight: .black))
+                        .foregroundStyle(.white)
+                        .frame(width: 28, height: 28)
+                        .background(Circle().fill(Color(platform: Color.hex(0x10162A)).opacity(0.82)))
+                        .overlay(Circle().strokeBorder(.white.opacity(0.28), lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .help("关闭 (Esc)")
+            }
+        }
+        .padding(.horizontal, compact ? 12 : 18)
+        .padding(.top, compact ? 12 : 14)
+    }
+
+    // MARK: - 逆转裁判底部对话框（附带左上名牌 + 打字机台词 + 底部控制栏）
+
+    private var dialogueArea: some View {
+        let plate = nameplate
+        let line = currentLine
+        return VStack(alignment: .leading, spacing: -1) {
+            // 左上角紧贴对话框的名牌标签
+            HStack(spacing: 6) {
+                Text(plate.name)
+                    .font(.custom(Theme.jpFont, size: compact ? 13.5 : 15).weight(.heavy))
+                    .foregroundStyle(.white)
+                if let role = plate.role, !compact {
+                    Text(role)
+                        .font(.system(size: 10.5, weight: .bold))
+                        .foregroundStyle(.white.opacity(0.82))
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 5.5)
+            .background(
+                UnevenRoundedRectangle(
+                    topLeadingRadius: 10,
+                    bottomLeadingRadius: 0,
+                    bottomTrailingRadius: 0,
+                    topTrailingRadius: 10,
+                    style: .continuous
+                )
+                .fill(
+                    LinearGradient(
+                        colors: [plate.color, plate.color.opacity(0.82)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+            )
+            .overlay(
+                UnevenRoundedRectangle(
+                    topLeadingRadius: 10,
+                    bottomLeadingRadius: 0,
+                    bottomTrailingRadius: 0,
+                    topTrailingRadius: 10,
+                    style: .continuous
+                )
+                .strokeBorder(.white.opacity(0.55), lineWidth: 1.5)
+            )
+            .shadow(color: plate.color.opacity(0.45), radius: 6, y: -1)
+            .zIndex(2)
+
+            // 深蓝半透明逆转裁判主文本框
+            VStack(alignment: .leading, spacing: 8) {
+                if waitingForChoice {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("💬 轮到你回答了 — 选一句回复 \(currentResponder.name)")
+                            .font(.custom(Theme.jpFont, size: compact ? 16 : 18).weight(.bold))
+                            .foregroundStyle(.white)
+                        Text("不同选项会触发不同回应，点击上方选项或按数字键 1 / 2 / 3 选择。")
+                            .font(.caption)
+                            .foregroundStyle(.white.opacity(0.72))
+                    }
+                    .frame(maxWidth: .infinity, minHeight: compact ? 64 : 74, alignment: .topLeading)
+                } else {
+                    VStack(alignment: .leading, spacing: 6) {
+                        typewriterTextView
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        if showZh && !line.zh.isEmpty {
+                            Text(line.zh)
+                                .font(.system(size: compact ? 13 : 14.5, weight: .medium))
+                                .foregroundStyle(Color(platform: Color.hex(0xB8C7E8)))
+                                .fixedSize(horizontal: false, vertical: true)
+                                .transition(.opacity)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, minHeight: compact ? 68 : 78, alignment: .topLeading)
+                }
+
+                // 底部控制条：上一句 / 语音重播 / 进度 / 下一句指示
+                HStack(spacing: 10) {
+                    Button { stepBack() } label: {
+                        HStack(spacing: 3) {
+                            Image(systemName: "chevron.left")
+                                .font(.system(size: 10.5, weight: .black))
+                            Text("前へ")
+                                .font(.system(size: 11, weight: .bold))
+                        }
+                        .foregroundStyle(.white.opacity(canGoBack ? 0.88 : 0.30))
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 5)
+                        .background(Capsule().fill(.white.opacity(canGoBack ? 0.12 : 0.05)))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!canGoBack)
+                    .help("返回上一句")
+
+                    if canSpeakCurrent {
+                        Button { speakCurrentLine() } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: "speaker.wave.2.fill")
+                                    .font(.system(size: 11, weight: .bold))
+                                Text("音声")
+                                    .font(.system(size: 11, weight: .bold))
+                            }
+                            .foregroundStyle(.white.opacity(0.92))
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 5)
+                            .background(Capsule().fill(accent.opacity(0.32)))
+                            .overlay(Capsule().strokeBorder(accent.opacity(0.65), lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                        .help("重播语音")
+                    }
+
+                    Spacer(minLength: 4)
+
+                    if !waitingForChoice {
+                        HStack(spacing: 5) {
+                            Text(isTyping ? "クリックで全文表示" : (isLastBeat ? (onClose != nil ? "閉じる" : "完了") : "次へ"))
+                                .font(.system(size: 11.5, weight: .heavy, design: .rounded))
+                            Image(systemName: isTyping ? "forward.fill" : (isLastBeat ? "checkmark.circle.fill" : "arrowtriangle.right.fill"))
+                                .font(.system(size: 10, weight: .black))
+                        }
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 5.5)
+                        .background(
+                            Capsule().fill(
+                                isTyping
+                                    ? Color.white.opacity(0.16)
+                                    : (isLastBeat ? accent : accent.opacity(0.88))
+                            )
+                        )
+                        .overlay(Capsule().strokeBorder(.white.opacity(0.4), lineWidth: 1))
+                    }
+                }
+            }
+            .padding(.horizontal, compact ? 14 : 20)
+            .padding(.top, compact ? 12 : 15)
+            .padding(.bottom, compact ? 11 : 13)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                UnevenRoundedRectangle(
+                    topLeadingRadius: 0,
+                    bottomLeadingRadius: 14,
+                    bottomTrailingRadius: 14,
+                    topTrailingRadius: 14,
+                    style: .continuous
+                )
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(platform: Color.hex(0x161E38)).opacity(0.93),
+                            Color(platform: Color.hex(0x0D1224)).opacity(0.95)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+            )
+            .overlay(
+                UnevenRoundedRectangle(
+                    topLeadingRadius: 0,
+                    bottomLeadingRadius: 14,
+                    bottomTrailingRadius: 14,
+                    topTrailingRadius: 14,
+                    style: .continuous
+                )
+                .strokeBorder(accent.opacity(0.78), lineWidth: 2)
+            )
+            .overlay(
+                UnevenRoundedRectangle(
+                    topLeadingRadius: 0,
+                    bottomLeadingRadius: 12,
+                    bottomTrailingRadius: 12,
+                    topTrailingRadius: 12,
+                    style: .continuous
+                )
+                .strokeBorder(.white.opacity(0.18), lineWidth: 1)
+                .padding(2)
+            )
+            .shadow(color: .black.opacity(0.5), radius: 14, y: 6)
+            .contentShape(Rectangle())
+            .onTapGesture {
+                handleAdvanceTap()
+            }
+        }
+        .environment(\.colorScheme, .dark)
+        .padding(.horizontal, compact ? 10 : 20)
+        .padding(.bottom, compact ? 10 : 16)
+    }
+
+    // MARK: - 打字机日语渲染（预分词，零重排抖动，振假名清晰不闪烁）
+
+    private var typewriterTextView: some View {
+        let size: CGFloat = compact ? 18 : 21
+        let hasAnyRuby = tokens.contains { $0.ruby != nil }
+        return WrapLayout(spacing: 0) {
+            ForEach(tokens) { tok in
+                let visible = tok.id < revealedCount
+                if hasAnyRuby {
+                    VStack(spacing: 0) {
+                        Text(tok.ruby ?? " ")
+                            .font(.system(size: max(9, size * 0.42)))
+                            .foregroundStyle(Color(platform: Color.hex(0xB8C7E8)))
+                            .lineLimit(1)
+                            .fixedSize()
+                        Text(tok.text)
+                            .font(.custom(Theme.jpFont, size: size))
+                            .foregroundStyle(.white)
+                            .fixedSize()
+                    }
+                    .opacity(visible ? 1 : 0)
+                } else {
+                    Text(tok.text)
+                        .font(.custom(Theme.jpFont, size: size))
+                        .foregroundStyle(.white)
+                        .fixedSize()
+                        .opacity(visible ? 1 : 0)
+                }
+            }
+        }
+    }
+
+    // MARK: - 逆转裁判堆叠选项条
+
+    private func choiceOverlay(scene: StoryScene, responder npc: Townie) -> some View {
+        let options = StoryChoices.options(for: scene, episode: episode, sceneIndex: sceneIdx, responder: npc)
+        return ZStack {
+            Color.black.opacity(0.28)
+                .allowsHitTesting(false)
+            VStack(spacing: 10) {
+                ForEach(Array(options.enumerated()), id: \.offset) { optIdx, opt in
+                    AceChoiceBar(
+                        index: optIdx + 1,
+                        text: opt.text,
+                        zh: showZh ? opt.zh : nil,
+                        accent: accent
+                    ) {
+                        selectChoice(opt, optIdx: optIdx)
+                    }
+                    .keyboardShortcut(KeyEquivalent(Character("\(optIdx + 1)")), modifiers: [])
+                }
+            }
+            .frame(maxWidth: 540)
+            .padding(.horizontal, compact ? 16 : 36)
+            .padding(.bottom, compact ? 130 : 148)
+        }
+        .transition(.opacity.combined(with: .scale(scale: 0.96)))
+    }
+
+    // MARK: - 履歴（对话记录）浮层
+
+    private var backlogEntries: [LogEntry] {
+        var list: [LogEntry] = []
+        let upper = min(sceneIdx, max(0, episode.scenes.count - 1))
+        for i in 0...upper where episode.scenes.indices.contains(i) {
+            let s = episode.scenes[i]
+            if isPlayer(s.speaker) {
+                let npc = responder(for: i)
+                if let chosen = resolvedChoice(for: i, scene: s, responder: npc) {
+                    list.append(LogEntry(
+                        id: "\(i)-p",
+                        speaker: s.speaker,
+                        speakerColor: accent,
+                        text: chosen.text,
+                        zh: chosen.zh,
+                        isPlayerLine: true,
+                        npc: nil
+                    ))
+                    if i < sceneIdx || showingReply {
+                        list.append(LogEntry(
+                            id: "\(i)-r",
+                            speaker: npc.name,
+                            speakerColor: npc.nameColor,
+                            text: chosen.reply,
+                            zh: chosen.replyZh,
+                            isPlayerLine: false,
+                            npc: npc
+                        ))
+                    }
+                }
+            } else {
+                let t = Cast.byName(s.speaker)
+                list.append(LogEntry(
+                    id: "\(i)-n",
+                    speaker: s.speaker,
+                    speakerColor: t?.nameColor ?? accent,
+                    text: s.text,
+                    zh: s.zh,
+                    isPlayerLine: false,
+                    npc: t
+                ))
+            }
+        }
+        return list
+    }
+
+    private var backlogOverlay: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text("📜 会話履歴")
+                    .font(.custom(Theme.jpFont, size: 17).weight(.heavy))
+                    .foregroundStyle(.white)
+                Spacer()
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) { showLog = false }
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 11, weight: .black))
+                        Text("戻る")
+                            .font(.system(size: 12, weight: .bold))
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 6)
+                    .background(Capsule().fill(.white.opacity(0.16)))
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 14)
+            .background(Color.black.opacity(0.28))
+
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 12) {
+                    ForEach(backlogEntries) { item in
+                        VStack(alignment: .leading, spacing: 5) {
+                            HStack(spacing: 8) {
+                                Text(item.speaker)
+                                    .font(.caption.weight(.heavy))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 9)
+                                    .padding(.vertical, 3)
+                                    .background(Capsule().fill(item.speakerColor))
+                                Spacer()
+                                if !item.isPlayerLine && store.state.settings.voiceOn {
+                                    Button {
+                                        if let t = item.npc {
+                                            TownieVoice.shared.say(t, Line(item.text, item.zh))
+                                        } else {
+                                            SpeechService.shared.speak(item.text, speaker: gender(item.speaker), seed: item.text)
+                                        }
+                                    } label: {
+                                        Image(systemName: "speaker.wave.2.fill")
+                                            .font(.caption.weight(.bold))
+                                            .foregroundStyle(.white.opacity(0.85))
+                                            .padding(6)
+                                            .background(Circle().fill(.white.opacity(0.12)))
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                            JPText(text: item.text, size: 17)
+                                .foregroundStyle(.white)
+                            if showZh && !item.zh.isEmpty {
+                                Text(item.zh)
+                                    .font(.callout)
+                                    .foregroundStyle(Color(platform: Color.hex(0xB8C7E8)))
+                            }
+                        }
+                        .padding(13)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.white.opacity(0.08)))
+                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(.white.opacity(0.12), lineWidth: 1))
+                    }
+                }
+                .padding(18)
+            }
+        }
+        .background(Color(platform: Color.hex(0x0B1022)).opacity(0.94))
+        .environment(\.colorScheme, .dark)
+    }
+
+    // MARK: - 键盘快捷键（隐藏按钮承载）
+
+    private var keyboardShortcuts: some View {
+        ZStack {
+            if !showLog && !waitingForChoice {
+                Button("") { handleAdvanceTap() }
+                    .keyboardShortcut(.return, modifiers: [])
+                Button("") { handleAdvanceTap() }
+                    .keyboardShortcut(.space, modifiers: [])
+            }
+            if showLog {
+                Button("") { withAnimation(.easeInOut(duration: 0.2)) { showLog = false } }
+                    .keyboardShortcut(.escape, modifiers: [])
+            } else if let onClose {
+                Button("") { onClose() }
+                    .keyboardShortcut(.escape, modifiers: [])
+            }
+        }
+        .frame(width: 0, height: 0)
+        .opacity(0)
+        .allowsHitTesting(false)
+    }
+
+    // MARK: - 交互逻辑
+
+    private func handleAdvanceTap() {
+        guard !waitingForChoice, !showLog else { return }
+        if isTyping {
+            finishTyping()
+            return
+        }
+        SFX.play(.tap)
+        if let s = currentScene, isPlayer(s.speaker), !showingReply {
+            // 玩家台词读完 -> 切换到 NPC 回应
+            withAnimation(.easeInOut(duration: 0.2)) {
+                showingReply = true
+            }
+            return
+        }
+        if sceneIdx + 1 < episode.scenes.count {
+            withAnimation(.easeInOut(duration: 0.2)) {
+                sceneIdx += 1
+                showingReply = false
+            }
+        } else {
+            done()
+        }
+    }
+
+    private func stepBack() {
+        guard canGoBack else { return }
+        SFX.play(.tap)
+        typingTask?.cancel()
+        TownieVoice.shared.stop()
+        SpeechService.shared.stop()
+        withAnimation(.easeInOut(duration: 0.18)) {
+            if showingReply {
+                showingReply = false
+            } else if sceneIdx > 0 {
+                sceneIdx -= 1
+                if let prev = episode.scenes[safe: sceneIdx],
+                   isPlayer(prev.speaker),
+                   resolvedChoice(for: sceneIdx, scene: prev, responder: responder(for: sceneIdx)) != nil {
+                    showingReply = true
+                } else {
+                    showingReply = false
+                }
+            }
+        }
+    }
+
+    private func selectChoice(_ opt: StoryChoice, optIdx: Int) {
+        SFX.play(.tap)
+        let k = choiceKey(for: sceneIdx)
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+            pickedChoices[sceneIdx] = opt
+            showingReply = false
+        }
+        store.update { $0.storyChoices[k] = optIdx }
+    }
+
+    // MARK: - 打字机与语音
+
+    private func startBeat(delayVoice: TimeInterval) {
+        typingTask?.cancel()
+        typingTask = nil
+        TownieVoice.shared.stop()
+        SpeechService.shared.stop()
+
+        if waitingForChoice {
+            tokens = []
+            revealedCount = 0
+            return
+        }
+
+        rebuildTokens(revealAll: false)
+        speakCurrentLine(delay: delayVoice)
+
+        let total = tokens.count
+        guard total > 0 else { return }
+        typingTask = Task { @MainActor in
+            for i in 1...total {
+                if Task.isCancelled { return }
+                revealedCount = i
+                try? await Task.sleep(nanoseconds: 28_000_000)
+            }
+            typingTask = nil
+        }
+    }
+
+    private func finishTyping() {
+        typingTask?.cancel()
+        typingTask = nil
+        revealedCount = tokens.count
+    }
+
+    private func rebuildTokens(revealAll: Bool) {
+        let text = currentLine.ja
+        let built = makeTokens(for: text)
+        tokens = built
+        if revealAll {
+            revealedCount = built.count
+        } else {
+            revealedCount = min(revealedCount, built.count)
+        }
+    }
+
+    private func makeTokens(for text: String) -> [AceToken] {
+        guard !text.isEmpty else { return [] }
+        let mode = store.state.settings.furigana
+        let useRuby = mode != 2 && JapaneseText.containsKanji(text) && !JapaneseText.looksChinese(text)
+        var result: [AceToken] = []
+        var nextID = 0
+
+        if !useRuby {
+            for ch in text {
+                result.append(AceToken(id: nextID, text: String(ch), ruby: nil))
+                nextID += 1
+            }
+            return result
+        }
+
+        let segs = JapaneseText.rubySegments(text)
+        for seg in segs {
+            let showRuby: Bool = {
+                guard seg.ruby != nil else { return false }
+                if mode == 0 { return true }
+                if let k = seg.key { return store.state.cards[k]?.isMastered != true }
+                return seg.text.contains { ch in
+                    let key = "k:\(ch)"
+                    return ContentLibrary.shared.kanjiMap[key] != nil && store.state.cards[key]?.isMastered != true
+                }
+            }()
+
+            if showRuby, let r = seg.ruby {
+                result.append(AceToken(id: nextID, text: seg.text, ruby: r))
+                nextID += 1
+            } else {
+                for ch in seg.text {
+                    result.append(AceToken(id: nextID, text: String(ch), ruby: nil))
+                    nextID += 1
+                }
+            }
+        }
+        return result
+    }
+
+    private func speakCurrentLine(delay: TimeInterval = 0) {
+        guard store.state.settings.voiceOn, let s = currentScene, !waitingForChoice else { return }
+        if isPlayer(s.speaker) {
+            guard showingReply, let chosen = currentChoice else { return }
+            let npc = currentResponder
+            if delay > 0 {
+                TownieVoice.shared.sayAfter(delay, npc, Line(chosen.reply, chosen.replyZh))
+            } else {
+                TownieVoice.shared.say(npc, Line(chosen.reply, chosen.replyZh))
             }
             return
         }
@@ -980,208 +1843,6 @@ struct StoryView: View {
         }
     }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .center, spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("📜 今日の物語").font(.title3.bold())
-                    Text("\(ContentLibrary.shared.sceneLabel(episode.week)) · 第 \(episode.ep) 話「\(episode.title)」")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 8)
-                Button {
-                    withAnimation(.spring(response: 0.28, dampingFraction: 0.78)) { showZh.toggle() }
-                } label: {
-                    HStack(spacing: 2) {
-                        Text("日")
-                            .font(.caption.weight(.heavy))
-                            .padding(.horizontal, 8).padding(.vertical, 5)
-                            .background(Capsule().fill(!showZh ? accent : Color.clear))
-                            .foregroundStyle(!showZh ? .white : .secondary)
-                        Text("中")
-                            .font(.caption.weight(.heavy))
-                            .padding(.horizontal, 8).padding(.vertical, 5)
-                            .background(Capsule().fill(showZh ? accent : Color.clear))
-                            .foregroundStyle(showZh ? .white : .secondary)
-                    }
-                    .padding(3)
-                    .background(Capsule().fill(Color.secondary.opacity(0.14)))
-                    .overlay(Capsule().strokeBorder(Color.secondary.opacity(0.22), lineWidth: 1))
-                }
-                .buttonStyle(.plain)
-                .help(showZh ? "隐藏中文翻译" : "显示中文翻译")
-                if let onClose {
-                    Button { onClose() } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 12, weight: .black))
-                    }
-                    .buttonStyle(.gameSecondary)
-                    .controlSize(.small)
-                    .keyboardShortcut(.escape, modifiers: [])
-                    .help("关闭")
-                }
-            }
-            ForEach(Array(episode.scenes.prefix(shown).enumerated()), id: \.offset) { idx, s in
-                if isPlayer(s.speaker) {
-                    let npc = responder(for: idx)
-                    if let chosen = resolvedChoice(for: idx, scene: s, responder: npc) {
-                        // 玩家已选的回答（已锁定不可重选，无语音按钮，无性别标识头像）
-                        VStack(alignment: .leading, spacing: 10) {
-                            HStack(alignment: .top, spacing: 12) {
-                                playerAvatar
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(s.speaker).font(.caption.bold()).foregroundStyle(accent)
-                                    JPText(text: chosen.text, size: 19)
-                                    if showZh { Text(chosen.zh).font(.callout).foregroundStyle(.secondary) }
-                                }
-                                .padding(12)
-                                .background(RoundedRectangle(cornerRadius: 12).fill(accent.opacity(0.11)))
-                                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(accent.opacity(0.28), lineWidth: 1))
-                            }
-                            // NPC 根据所选选项给出的差异化回应
-                            HStack(alignment: .center, spacing: 12) {
-                                TownieAvatar(t: npc, expr: .happy, size: 62, fullBody: true)
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(npc.name).font(.caption.bold()).foregroundStyle(npc.nameColor)
-                                    HStack(alignment: .top) {
-                                        JPText(text: chosen.reply, size: 19)
-                                        if store.state.settings.voiceOn {
-                                            Button { TownieVoice.shared.say(npc, Line(chosen.reply, chosen.replyZh)) } label: {
-                                                Image(systemName: "speaker.wave.2.fill")
-                                            }
-                                            .buttonStyle(.gameLink).help("\(npc.name)的语音")
-                                        }
-                                    }
-                                    if showZh { Text(chosen.replyZh).font(.callout).foregroundStyle(.secondary) }
-                                }
-                                .padding(12)
-                                .background(RoundedRectangle(cornerRadius: 12).fill(GameColors.panel.opacity(0.86)))
-                                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(accent.opacity(0.16), lineWidth: 1))
-                            }
-                        }
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                    } else {
-                        // 尚未选择：展示 3 个可选回答卡片
-                        let options = StoryChoices.options(for: s, episode: episode, sceneIndex: idx, responder: npc)
-                        VStack(alignment: .leading, spacing: 10) {
-                            HStack(spacing: 8) {
-                                playerAvatar
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("💬 轮到你回答了").font(.callout.weight(.heavy)).foregroundStyle(accent)
-                                    Text("选一句回复 \(npc.name)（不同选项会有不同回应）").font(.caption).foregroundStyle(.secondary)
-                                }
-                            }
-                            ForEach(Array(options.enumerated()), id: \.offset) { optIdx, opt in
-                                Button {
-                                    SFX.play(.tap)
-                                    withAnimation(.spring(response: 0.32, dampingFraction: 0.78)) {
-                                        pickedChoices[idx] = opt
-                                    }
-                                    let k = choiceKey(for: idx)
-                                    store.update { $0.storyChoices[k] = optIdx }
-                                    if store.state.settings.voiceOn {
-                                        TownieVoice.shared.sayAfter(0.18, npc, Line(opt.reply, opt.replyZh))
-                                    }
-                                } label: {
-                                    HStack(alignment: .top, spacing: 10) {
-                                        Text("\(optIdx + 1)")
-                                            .font(.caption.weight(.heavy))
-                                            .foregroundStyle(.white)
-                                            .frame(width: 22, height: 22)
-                                            .background(Circle().fill(accent))
-                                        VStack(alignment: .leading, spacing: 3) {
-                                            Text(opt.text)
-                                                .font(.custom(Theme.jpFont, size: 17))
-                                                .foregroundStyle(GameColors.ink)
-                                                .multilineTextAlignment(.leading)
-                                            if showZh {
-                                                Text(opt.zh)
-                                                    .font(.caption)
-                                                    .foregroundStyle(.secondary)
-                                                    .multilineTextAlignment(.leading)
-                                            }
-                                        }
-                                        Spacer(minLength: 0)
-                                    }
-                                    .padding(12)
-                                    .contentShape(Rectangle())
-                                }
-                                .buttonStyle(TileButtonStyle(fill: GameColors.tile, edge: accent.opacity(0.32), stroke: accent.opacity(0.45), radius: 12, depth: 3))
-                                .keyboardShortcut(KeyEquivalent(Character("\(optIdx + 1)")), modifiers: [])
-                            }
-                        }
-                        .padding(14)
-                        .background(RoundedRectangle(cornerRadius: 16).fill(accent.opacity(0.07)))
-                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(accent.opacity(0.24), lineWidth: 1.5))
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                    }
-                } else {
-                    HStack(alignment: .center, spacing: 12) {
-                        if let t = Cast.byName(s.speaker) {
-                            TownieAvatar(t: t, expr: .happy, size: 62, fullBody: true)
-                        } else {
-                            Text(avatar(s.speaker)).font(.system(size: 36))
-                        }
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(s.speaker).font(.caption.bold())
-                                .foregroundStyle(Cast.byName(s.speaker)?.nameColor ?? .secondary)
-                            HStack(alignment: .top) {
-                                JPText(text: s.text, size: 19)
-                                if let t = Cast.byName(s.speaker) {
-                                    if store.state.settings.voiceOn {
-                                        Button { TownieVoice.shared.say(t, Line(s.text, s.zh)) } label: { Image(systemName: "speaker.wave.2.fill") }
-                                            .buttonStyle(.gameLink).help("\(t.name)的语音")
-                                    }
-                                } else {
-                                    SpeakButton(text: s.text, speaker: gender(s.speaker))
-                                }
-                            }
-                            if showZh { Text(s.zh).font(.callout).foregroundStyle(.secondary) }
-                        }
-                        .padding(12)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(GameColors.panel.opacity(0.86)))
-                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(accent.opacity(0.16), lineWidth: 1))
-                    }
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
-            }
-            HStack {
-                Spacer()
-                if waitingForChoice {
-                    Text("请先选择一句回答")
-                        .font(.callout.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                } else if shown < episode.scenes.count {
-                    Button("下一句 ⏎") { withAnimation { shown += 1 } }
-                        .buttonStyle(.game).tint(accent).keyboardShortcut(.defaultAction)
-                } else {
-                    Button(onClose != nil ? "关闭 ⏎" : "（明日へ続く）完成今日学习 ⏎") { done() }
-                        .buttonStyle(.game).tint(accent).keyboardShortcut(.defaultAction)
-                }
-            }
-        }
-        .onAppear { speakScene(at: 0, delay: 0.15) }
-        .onChange(of: shown) { _, newVal in speakScene(at: newVal - 1) }
-        .onDisappear {
-            TownieVoice.shared.stop()
-            SpeechService.shared.stop()
-        }
-    }
-
-    /// 无性别标识的玩家圆形徽章头像
-    private var playerAvatar: some View {
-        ZStack {
-            Circle().fill(accent.opacity(0.18))
-            Circle().strokeBorder(accent.opacity(0.55), lineWidth: 2)
-            Text("私")
-                .font(.custom(Theme.jpFont, size: 20).weight(.heavy))
-                .foregroundStyle(accent)
-        }
-        .frame(width: 48, height: 48)
-    }
-
     private func isPlayer(_ speaker: String) -> Bool {
         speaker == "私" || speaker == "わたし"
     }
@@ -1189,7 +1850,7 @@ struct StoryView: View {
     /// 找到当前对话对象 NPC（优先取最近一位已登场的居民，否则取本场景主持 NPC）
     private func responder(for idx: Int) -> Townie {
         for j in stride(from: idx - 1, through: 0, by: -1) {
-            if let t = Cast.byName(episode.scenes[j].speaker) { return t }
+            if episode.scenes.indices.contains(j), let t = Cast.byName(episode.scenes[j].speaker) { return t }
         }
         for j in (idx + 1)..<episode.scenes.count {
             if let t = Cast.byName(episode.scenes[j].speaker) { return t }
@@ -1197,7 +1858,7 @@ struct StoryView: View {
         return Cast.host(scene: episode.week)
     }
 
-    func avatar(_ s: String) -> String {
+    private func avatar(_ s: String) -> String {
         switch s {
         case "コトネ": return "👧"
         default:
@@ -1205,8 +1866,74 @@ struct StoryView: View {
             return list[s.unicodeScalars.reduce(0) { $0 + Int($1.value) } % list.count]
         }
     }
-    func gender(_ s: String) -> String {
+
+    private func gender(_ s: String) -> String {
         ["部長", "課長", "店長", "先輩", "大家さん", "医者", "記者", "教授", "館長", "主人"].contains { s.contains($0) } ? "M" : "F"
+    }
+}
+
+/// 逆转裁判风居中堆叠选项条（支持悬停高亮与数字快捷键）
+private struct AceChoiceBar: View {
+    let index: Int
+    let text: String
+    let zh: String?
+    let accent: Color
+    let action: () -> Void
+    @State private var hover = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(alignment: .center, spacing: 12) {
+                Text("\(index)")
+                    .font(.system(size: 13, weight: .black, design: .rounded))
+                    .foregroundStyle(.white)
+                    .frame(width: 26, height: 26)
+                    .background(Circle().fill(accent))
+                    .overlay(Circle().strokeBorder(.white.opacity(0.65), lineWidth: 1.2))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(text)
+                        .font(.custom(Theme.jpFont, size: 17).weight(.bold))
+                        .foregroundStyle(.white)
+                        .multilineTextAlignment(.leading)
+                    if let zh, !zh.isEmpty {
+                        Text(zh)
+                            .font(.caption)
+                            .foregroundStyle(Color(platform: Color.hex(0xB8C7E8)))
+                            .multilineTextAlignment(.leading)
+                    }
+                }
+                Spacer(minLength: 4)
+                Image(systemName: "play.fill")
+                    .font(.system(size: 11, weight: .black))
+                    .foregroundStyle(hover ? .white : accent)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: hover
+                                ? [accent.opacity(0.92), Color(platform: Color.hex(0x1B2545)).opacity(0.95)]
+                                : [Color(platform: Color.hex(0x16203D)).opacity(0.94), Color(platform: Color.hex(0x0E152B)).opacity(0.96)],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(hover ? Color.white : accent.opacity(0.82), lineWidth: hover ? 2.2 : 1.8)
+            )
+            .shadow(color: (hover ? accent : Color.black).opacity(hover ? 0.55 : 0.42), radius: hover ? 12 : 8, y: 4)
+            .scaleEffect(hover ? 1.02 : 1.0)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { inside in
+            withAnimation(.spring(response: 0.22, dampingFraction: 0.78)) { hover = inside }
+        }
     }
 }
 

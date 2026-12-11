@@ -371,13 +371,12 @@ struct TownMapView: View {
                 }
                 let selWeek = selected ?? cur
                 let sceneEps = lib.stories(week: selWeek)
-                let unlocked = store.state.unlockedStoryCount(for: selWeek)
                 let areaName = lib.area(week: selWeek)?.name ?? ""
                 let selTint = Color(platform: Color.hex(HomeView.areaPalette(selWeek)[0]))
                 CardBox(padding: compact ? 14 : 18) {
                     VStack(alignment: .leading, spacing: 10) {
-                        RibbonTitle(text: "📜 \(areaName)剧情（\(unlocked)/\(sceneEps.count)）", color: selTint)
-                        ForEach(sceneEps.filter { $0.ep <= unlocked }) { ep in
+                        RibbonTitle(text: "📜 \(areaName)剧情（\(sceneEps.count)/\(sceneEps.count)）", color: selTint)
+                        ForEach(sceneEps) { ep in
                             Button { replay = ep } label: {
                                 HStack {
                                     Text("第 \(ep.ep) 話").font(.caption.weight(.heavy)).foregroundStyle(.white)
@@ -393,12 +392,6 @@ struct TownMapView: View {
                                 .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(GameColors.rim, lineWidth: 1.5))
                             }.buttonStyle(.gamePlain)
                         }
-                        if unlocked == 0 {
-                            Text("在「\(areaName)」学习后解锁第 1 话。")
-                                .font(.callout)
-                                .foregroundStyle(GameColors.ink.opacity(0.75))
-                                .padding(.top, 2)
-                        }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -408,25 +401,11 @@ struct TownMapView: View {
         .onChange(of: cur) { _, _ in selected = nil }
         .sheet(item: $replay) { ep in
             let epAccent = Theme.sceneColor(for: ep.week)
-            let dark = scheme == .dark
-            ScrollView {
-                StoryView(episode: ep, onClose: { replay = nil }) { replay = nil }
-                    .pagePadding()
-            }
-            .sheetFrame(width: 700, height: 560)
-            .background(
-                LinearGradient(
-                    colors: dark
-                        ? [epAccent.opacity(0.28), epAccent.opacity(0.12), GameColors.bg.opacity(0.95)]
-                        : [epAccent.opacity(0.18), epAccent.opacity(0.08), Color.white.opacity(0.92)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                .ignoresSafeArea()
-            )
-            .tint(epAccent)
-            .environment(\.sceneAccent, epAccent)
-            .environment(\.sceneErrorAccent, Theme.sceneErrorColor(for: ep.week))
+            StoryView(episode: ep, embedded: false, onClose: { replay = nil }) { replay = nil }
+                .sheetFrame(width: 780, height: 560)
+                .tint(epAccent)
+                .environment(\.sceneAccent, epAccent)
+                .environment(\.sceneErrorAccent, Theme.sceneErrorColor(for: ep.week))
         }
     }
 
