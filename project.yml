@@ -24,6 +24,9 @@ targets:
       - path: Speech
         type: folder
         buildPhase: resources
+      - path: Sprites
+        type: folder
+        buildPhase: resources
     dependencies:
       - target: KotonohaWidget
         embed: true
@@ -54,6 +57,10 @@ targets:
     sources:
       - path: WidgetExtension
       - path: Sources/Shared/WidgetSnapshot.swift
+      - path: Sources/Shared/TownieSprite.swift
+      - path: Sprites
+        type: folder
+        buildPhase: resources
     info:
       path: Config/Info-WidgetMac.plist
       properties:
@@ -77,6 +84,9 @@ targets:
       - path: Resources
         buildPhase: resources
       - path: Speech
+        type: folder
+        buildPhase: resources
+      - path: Sprites
         type: folder
         buildPhase: resources
     dependencies:
@@ -117,6 +127,10 @@ targets:
     sources:
       - path: WidgetExtension
       - path: Sources/Shared/WidgetSnapshot.swift
+      - path: Sources/Shared/TownieSprite.swift
+      - path: Sprites
+        type: folder
+        buildPhase: resources
     info:
       path: Config/Info-WidgetiOS.plist
       properties:

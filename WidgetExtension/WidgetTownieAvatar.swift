@@ -10,12 +10,28 @@ struct WidgetTownieAvatar: View {
     let expr: WidgetExpr
     var size: CGFloat = 64
 
+    private var spriteExprPatch: String? {
+        switch expr {
+        case .neutral: return nil
+        case .happy: return "happy"
+        case .excited: return "excited"
+        case .surprised: return "surprised"
+        case .sad: return "sad"
+        }
+    }
+
     var body: some View {
-        Canvas { ctx, sz in
-            let k = min(sz.width, sz.height) / 100
-            ctx.translateBy(x: (sz.width - 100 * k) / 2, y: (sz.height - 100 * k) / 2)
-            ctx.scaleBy(x: k, y: k)
-            draw(&ctx)
+        Group {
+            if TownieSpriteStore.shared.hasSprite(for: hostID) {
+                TownieSpriteCompositeView(id: hostID, exprPatch: spriteExprPatch)
+            } else {
+                Canvas { ctx, sz in
+                    let k = min(sz.width, sz.height) / 100
+                    ctx.translateBy(x: (sz.width - 100 * k) / 2, y: (sz.height - 100 * k) / 2)
+                    ctx.scaleBy(x: k, y: k)
+                    draw(&ctx)
+                }
+            }
         }
         .frame(width: size, height: size)
     }

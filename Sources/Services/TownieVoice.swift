@@ -13,6 +13,8 @@ final class TownieVoice: NSObject, ObservableObject, AVAudioPlayerDelegate {
     @AppStorage("townieVoiceOn") var enabled = true
     /// 正在说话的角色（头像据此对口型）
     @Published private(set) var speakingID: String?
+    /// 正在播报的日文台词（立绘按假名元音驱动 あいうえお 嘴形）
+    @Published private(set) var speakingText: String = ""
     /// 当前播放或待播语音所属的题目/视图；离开时只停自己的，不误伤新题
     private(set) var owner: UUID?
     private var player: AVAudioPlayer?
@@ -54,6 +56,7 @@ final class TownieVoice: NSObject, ObservableObject, AVAudioPlayerDelegate {
         // 正在放题目录音/朗读时角色不说话，免得盖住听力内容
         guard !SpeechService.shared.isPlaying else { return }
         owner = o
+        speakingText = l.ja
         if let u = localURL(t.id, l.ja) { play(u, id: t.id); return }
         guard UserStore.shared.state.settings.allowSystemVoice else { return }
         let sp = Self.maleIDs.contains(t.id) ? "M" : "F"
@@ -78,7 +81,7 @@ final class TownieVoice: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     func stop() {
         pendingWork?.cancel(); pendingWork = nil
-        player?.stop(); speakingID = nil; owner = nil
+        player?.stop(); speakingID = nil; speakingText = ""; owner = nil
     }
 
     /// 只在当前播放或待播属于 owner 时才停止
@@ -98,7 +101,7 @@ final class TownieVoice: NSObject, ObservableObject, AVAudioPlayerDelegate {
         let ref = ObjectIdentifier(p)
         Task { @MainActor in
             // 只有当前这段播完才算说完（被新台词替换掉的旧播放器不算）
-            if let cur = self.player, ObjectIdentifier(cur) == ref { self.speakingID = nil }
+            if let cur = self.player, ObjectIdentifier(cur) == ref { self.speakingID = nil; self.speakingText = "" }
         }
     }
 }

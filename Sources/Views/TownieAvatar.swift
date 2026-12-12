@@ -19,13 +19,458 @@ struct TownieAvatar: View {
 
     var body: some View {
         Group {
-            if animated {
+            if TownieSpriteStore.shared.hasSprite(for: t.id) {
+                if animated {
+                    AnimatedTownieSpriteView(id: t.id, expr: expr)
+                } else {
+                    TownieSpriteCompositeView(id: t.id, exprPatch: expr.spritePatchName)
+                }
+            } else if animated {
                 AnimatedTownieCanvas(t: t, expr: expr, isFull: isFull)
             } else {
                 StaticTownieCanvas(t: t, expr: expr, isFull: isFull)
             }
         }
-        .frame(width: size, height: isFull ? size * 1.5 : size)
+        .frame(width: size, height: isFull ? size * 1.5 : size, alignment: .bottom)
+    }
+}
+
+private extension Expr {
+    var spritePatchName: String? {
+        switch self {
+        case .neutral: return nil
+        case .happy: return "happy"
+        case .excited: return "excited"
+        case .sad: return "sad"
+        case .surprised: return "surprised"
+        case .smug: return "smug"
+        }
+    }
+}
+
+/// 逆转裁判风格动态立绘：3 帧眨眼 + あいうえお 5 嘴形 + 多帧动作循环 + 切帧冲击与漫画演出
+private struct AnimatedTownieSpriteView: View {
+    let id: String
+    let expr: Expr
+
+    @State private var start = Date()
+    @State private var reactAt = Date.distantPast
+    @State private var reacting = false
+    @State private var reactTask: Task<Void, Never>?
+    @ObservedObject private var voice = TownieVoice.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.lowPowerAppearance) private var lowPowerAppearance
+    @Environment(\.isBackgroundPaused) private var isBackgroundPaused
+    @Environment(\.scenePhase) private var scenePhase
+    #if os(macOS)
+    @Environment(\.controlActiveState) private var controlActiveState
+    #endif
+
+    private var seed: Double { Pose.seed(id) }
+    private var isTalking: Bool { voice.speakingID == id }
+    private var isWindowActive: Bool {
+        #if os(macOS)
+        return scenePhase == .active && controlActiveState != .inactive
+        #else
+        return scenePhase == .active
+        #endif
+    }
+    private var isPowerSaving: Bool {
+        reduceMotion || lowPowerAppearance || ProcessInfo.processInfo.isLowPowerModeEnabled
+    }
+    private var frameInterval: TimeInterval? {
+        guard isWindowActive, !isBackgroundPaused else { return nil }
+        if isPowerSaving {
+            return (isTalking || reacting) ? (1.0 / 24) : nil
+        }
+        return 1.0 / 30
+    }
+
+    var body: some View {
+        Group {
+            if let interval = frameInterval {
+                TimelineView(.animation(minimumInterval: interval)) { tl in
+                    let now = tl.date
+                    let t = now.timeIntervalSince(start)
+                    let r = now.timeIntervalSince(reactAt)
+                    spriteBody(t: t, r: r)
+                }
+            } else {
+                TownieSpriteCompositeView(id: id, exprPatch: expr.spritePatchName)
+            }
+        }
+        .onAppear {
+            if expr != .neutral { triggerReact(duration: 1.5) }
+        }
+        .onChange(of: expr) { _, _ in triggerReact(duration: 1.5) }
+        .onDisappear {
+            reactTask?.cancel()
+            reacting = false
+        }
+    }
+
+    private func spriteBody(t: Double, r: Double) -> some View {
+        let manifest = TownieSpriteStore.shared.manifest(for: id)
+        let allPoses = manifest?.poses ?? []
+        let primaryPoses = allPoses.filter { !$0.hasSuffix("_2") }
+        let hasWink = manifest?.patches["wink"] != nil
+
+        // 按角色自动发现专属动作：有专属动作（如端茶、摇扇、推眼镜、抱胸、比耶）时优先用专属动作，不再千人一面
+        let happyPose: String? = ["pose_tea", "pose_fan", "pose_thumb", "pose_greet", "pose_wave"].first { primaryPoses.contains($0) }
+            ?? primaryPoses.first
+        let emphasisPose: String? = ["pose_glasses", "pose_fist", "pose_arms_crossed", "pose_peace", "pose_tie", "pose_chart", "pose_clipboard", "pose_point"].first { primaryPoses.contains($0) }
+            ?? primaryPoses.first(where: { $0 != happyPose })
+            ?? primaryPoses.first
+
+        // 待机轮换池：包含该角色全部主动作帧 + 可选 wink 微表情
+        var idleChoices: [String] = primaryPoses
+        if hasWink { idleChoices.append("__wink__") }
+
+        let idlePeriod = 8.5 + seed.truncatingRemainder(dividingBy: 1.8)
+        let idleT = t + seed * 1.7
+        let idleSlot = Int(floor(idleT / idlePeriod))
+        let idlePh = idleT - Double(idleSlot) * idlePeriod
+        let chosenIdle: String? = idleChoices.isEmpty ? nil : idleChoices[idleSlot % idleChoices.count]
+
+        // 动作姿势与切入耗时（用于驱动逆转裁判式 0.16s~0.22s 弹性冲击顿挫）
+        let poseInfo: (name: String?, elapsed: Double) = {
+            switch expr {
+            case .excited, .smug:
+                return (emphasisPose, r)
+            case .happy:
+                return (happyPose, r)
+            case .neutral:
+                if isTalking {
+                    let slotLen = 3.2
+                    let st = t + seed
+                    let slot = Int(floor(st / slotLen))
+                    let ph = st - Double(slot) * slotLen
+                    return slot % 2 == 1 ? (emphasisPose, ph) : (nil, 99)
+                }
+                guard idlePh >= 1.8, idlePh < 4.2, let choice = chosenIdle, choice != "__wink__" else {
+                    return (nil, 99)
+                }
+                return (choice, idlePh - 1.8)
+            default:
+                return (nil, 99)
+            }
+        }()
+
+        // 通用双帧动作循环：只要存在 "<pose>_2"（如 pose_wave_2、pose_fan_2），自动来回摆动
+        let resolvedPose: String? = {
+            guard let base = poseInfo.name else { return nil }
+            let secondFrame = "\(base)_2"
+            if allPoses.contains(secondFrame) {
+                let fps = (base == "pose_fan") ? 3.2 : 4.5
+                return Int(floor(t * fps)) % 2 == 1 ? secondFrame : base
+            }
+            return base
+        }()
+
+        // 表情贴片：常态待机轮到 wink 时俏皮眨单眼；得意(smug)无专属贴片时也借用 wink
+        let isIdleWink = (expr == .neutral && !isTalking && chosenIdle == "__wink__" && idlePh >= 2.0 && idlePh < 2.85)
+        let ep: String? = {
+            if isIdleWink { return "wink" }
+            if expr == .smug, manifest?.patches["smug"] == nil, hasWink { return "wink" }
+            return expr.spritePatchName
+        }()
+
+        // 3 帧眨眼：常态与惊讶自动眨眼；其他表情若存在专属 "<expr>_blink" 贴片也自动启用
+        let rawBlink = TownieSpriteTiming.eyePatch(at: t, seed: seed)
+        let eye: String? = {
+            guard let b = rawBlink else { return nil }
+            if ep == nil || expr == .surprised { return b }
+            if let ep, manifest?.patches["\(ep)_blink"] != nil, b == "eye_closed" {
+                return "\(ep)_blink"
+            }
+            return nil
+        }()
+        // 说话时在所有表情下都驱动 あいうえお 5 种嘴形
+        let mouth = TownieSpriteTiming.mouthPatch(talking: isTalking, time: t, text: voice.speakingText, seed: seed)
+
+        // 逆转裁判式动作冲击与节拍顿挫（无虚假拉伸呼吸）
+        var shakeX: CGFloat = 0
+        var offsetY: CGFloat = 0
+        var punchScale: CGFloat = 1.0
+
+        if expr == .surprised && r < 0.38 {
+            shakeX = CGFloat(sin(r * 58) * 5.0 * (1.0 - r / 0.38))
+        }
+        if let activePose = poseInfo.name, poseInfo.elapsed >= 0 {
+            let isStrongPose = (activePose == emphasisPose)
+            let dur = isStrongPose ? 0.16 : 0.22
+            if poseInfo.elapsed < dur {
+                let env = sin((poseInfo.elapsed / dur) * .pi)
+                if isStrongPose { punchScale = 1.0 + CGFloat(env * 0.032) }
+                offsetY -= CGFloat(env * (isStrongPose ? 4.5 : 3.6))
+            }
+        }
+
+        switch expr {
+        case .excited where r < 0.9:
+            offsetY -= CGFloat(abs(sin(r * 8.5)) * 5.5 * (1.0 - r / 0.9))
+        case .sad:
+            let sobPh = t.truncatingRemainder(dividingBy: 2.6)
+            let sob: CGFloat = sobPh < 0.25 ? CGFloat(sin(sobPh / 0.25 * .pi) * 1.4) : 0
+            offsetY += 2.0 + sob
+        default:
+            break
+        }
+
+        // 说话重音极轻顿挫（仅张嘴帧轻点 ~1px，增强音节节奏感）
+        if isTalking, mouth != nil, Int(floor(t * 9.5)) % 3 == 0 {
+            offsetY -= 1.0
+        }
+
+        // 局部胸口自然呼吸（约 3.8 秒一个周期：吸气略快、呼气舒缓，头部与五官纹丝不动）
+        let breathPeriod = 3.8 + seed.truncatingRemainder(dividingBy: 0.6)
+        let breathPhase = ((t + seed) / breathPeriod).truncatingRemainder(dividingBy: 1.0)
+        let chestBreath: Double = isPowerSaving ? 0 : (0.5 - 0.5 * cos(breathPhase * 2.0 * .pi))
+
+        return ZStack {
+            ZStack {
+                TownieSpriteCompositeView(
+                    id: id,
+                    poseName: resolvedPose,
+                    exprPatch: ep,
+                    eyePatch: eye,
+                    mouthPatch: mouth,
+                    chestBreath: chestBreath
+                )
+                if !isPowerSaving, resolvedPose == "pose_tea" {
+                    TownieTeaSteamOverlay(t: t, seed: seed)
+                }
+                if !isPowerSaving, resolvedPose == "pose_glasses", poseInfo.elapsed >= 0.04, poseInfo.elapsed < 0.62 {
+                    TownieGlassesGlintOverlay(elapsed: poseInfo.elapsed)
+                }
+            }
+            .scaleEffect(punchScale, anchor: .bottom)
+            .offset(x: shakeX, y: offsetY)
+
+            if !isPowerSaving {
+                TownieComicFXOverlay(expr: expr, t: t, r: r)
+            }
+        }
+    }
+
+    private func triggerReact(duration: Double) {
+        reactAt = Date()
+        reacting = true
+        reactTask?.cancel()
+        reactTask = Task {
+            try? await Task.sleep(nanoseconds: UInt64(duration * 1_000_000_000))
+            guard !Task.isCancelled else { return }
+            reacting = false
+        }
+    }
+}
+
+/// 捧热茶动作专属：从茶杯液面袅袅升起、左右轻摆并逐渐消散的柔和蒸汽
+private struct TownieTeaSteamOverlay: View {
+    let t: Double
+    let seed: Double
+
+    var body: some View {
+        Canvas { ctx, sz in
+            let s = min(sz.width, sz.height)
+            let ox = (sz.width - s) / 2
+            let oy = sz.height - s
+            // 对齐 pose_tea 茶水液面实测中心 (0.663, 0.675)
+            let cupX = ox + s * 0.663
+            let cupY = oy + s * 0.672
+
+            // 3 缕错开相位的袅袅热气：先柔和晕染底层，再叠一层更纤细的亮丝
+            let wisps: [(dx: CGFloat, period: Double, phase: Double, height: CGFloat, sway: CGFloat, width: CGFloat)] = [
+                (-0.022, 2.7, 0.00, 0.145, 0.015, 0.016),
+                ( 0.004, 3.1, 0.36, 0.170, 0.018, 0.019),
+                ( 0.026, 2.5, 0.71, 0.135, 0.014, 0.015)
+            ]
+
+            ctx.drawLayer { layer in
+                layer.addFilter(.blur(radius: max(1.6, s * 0.012)))
+                for w in wisps {
+                    drawWisp(&layer, baseX: cupX + s * w.dx, baseY: cupY, s: s,
+                             t: t + seed, period: w.period, phase: w.phase,
+                             rise: s * w.height, sway: s * w.sway,
+                             lineWidth: max(2.0, s * w.width), peakAlpha: 0.52)
+                }
+            }
+            ctx.drawLayer { layer in
+                layer.addFilter(.blur(radius: max(0.6, s * 0.004)))
+                for w in wisps {
+                    drawWisp(&layer, baseX: cupX + s * w.dx, baseY: cupY, s: s,
+                             t: t + seed, period: w.period, phase: w.phase,
+                             rise: s * w.height, sway: s * w.sway,
+                             lineWidth: max(1.0, s * w.width * 0.45), peakAlpha: 0.40)
+                }
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
+    private func drawWisp(
+        _ ctx: inout GraphicsContext,
+        baseX: CGFloat, baseY: CGFloat, s: CGFloat,
+        t: Double, period: Double, phase: Double,
+        rise: CGFloat, sway: CGFloat,
+        lineWidth: CGFloat, peakAlpha: Double
+    ) {
+        // 每个周期内 u 从 0→1 向上飘升：刚离杯口淡入，升到高处自然散开消散
+        let u = ((t / period) + phase).truncatingRemainder(dividingBy: 1.0)
+        let fadeIn = min(1.0, u / 0.22)
+        let fadeOut = max(0.0, 1.0 - max(0.0, (u - 0.42) / 0.58))
+        let alpha = fadeIn * fadeOut * peakAlpha
+        guard alpha > 0.01 else { return }
+
+        let segLen = rise * (0.38 + 0.22 * CGFloat(u))
+        let bottomY = baseY - rise * CGFloat(u) * 0.65
+        let drift = sway * CGFloat(sin(t * 1.9 + phase * 6.283))
+
+        var path = Path()
+        let steps = 10
+        for i in 0...steps {
+            let f = CGFloat(i) / CGFloat(steps)
+            let y = bottomY - segLen * f
+            let wave = sin(Double(f) * .pi * 1.65 - t * 2.6 + phase * 6.283)
+            let x = baseX + drift * (0.4 + 0.6 * f) + sway * CGFloat(wave) * (0.35 + 0.65 * f)
+            let pt = CGPoint(x: x, y: y)
+            if i == 0 { path.move(to: pt) } else { path.addLine(to: pt) }
+        }
+
+        ctx.stroke(
+            path,
+            with: .color(Color.white.opacity(alpha)),
+            style: StrokeStyle(lineWidth: lineWidth * (0.75 + 0.55 * CGFloat(u)), lineCap: .round, lineJoin: .round)
+        )
+    }
+}
+
+/// 推眼镜动作专属：逆转裁判式镜片斜向扫光 + 镜框高光星芒
+private struct TownieGlassesGlintOverlay: View {
+    let elapsed: Double
+
+    var body: some View {
+        Canvas { ctx, sz in
+            let s = min(sz.width, sz.height)
+            let ox = (sz.width - s) / 2
+            let oy = sz.height - s
+            let u = max(0.0, min(1.0, (elapsed - 0.04) / 0.56))
+            let alpha = sin(u * .pi)
+            guard alpha > 0.01 else { return }
+
+            // 对齐白石先生双眼镜片区域
+            let lenses = [
+                CGRect(x: ox + s * 0.456, y: oy + s * 0.244, width: s * 0.068, height: s * 0.040),
+                CGRect(x: ox + s * 0.546, y: oy + s * 0.246, width: s * 0.062, height: s * 0.040)
+            ]
+            for rect in lenses {
+                var clipped = ctx
+                clipped.clip(to: Path(roundedRect: rect, cornerRadius: rect.height * 0.28))
+                let sweepX = rect.minX - rect.width * 0.6 + rect.width * 2.2 * CGFloat(u)
+                let bandW = rect.width * 0.36
+                var band = Path()
+                band.move(to: CGPoint(x: sweepX, y: rect.maxY + 2))
+                band.addLine(to: CGPoint(x: sweepX + bandW, y: rect.maxY + 2))
+                band.addLine(to: CGPoint(x: sweepX + bandW + rect.height * 0.55, y: rect.minY - 2))
+                band.addLine(to: CGPoint(x: sweepX + rect.height * 0.55, y: rect.minY - 2))
+                band.closeSubpath()
+                clipped.fill(band, with: .color(.white.opacity(0.72 * alpha)))
+            }
+
+            // 左镜片外上角闪过一颗干脆的 4 角高光星芒
+            let starU = max(0.0, min(1.0, (u - 0.18) / 0.64))
+            let starAlpha = sin(starU * .pi)
+            if starAlpha > 0.02 {
+                let c = CGPoint(x: ox + s * 0.464, y: oy + s * 0.252)
+                let r = s * 0.026 * (0.45 + 0.55 * starAlpha)
+                let inner = r * 0.24
+                var p = Path()
+                for i in 0..<8 {
+                    let ang = Double(i) * .pi / 4.0
+                    let rr = (i % 2 == 0) ? r : inner
+                    let pt = CGPoint(x: c.x + rr * cos(ang), y: c.y + rr * sin(ang))
+                    if i == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
+                }
+                p.closeSubpath()
+                ctx.fill(p, with: .color(.white.opacity(0.92 * starAlpha)))
+            }
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+/// 逆转裁判/日系 AVG 轻量漫画情绪特效层（星光 / 惊讶冲击线 / 开心气泡星）
+private struct TownieComicFXOverlay: View {
+    let expr: Expr
+    let t: Double
+    let r: Double
+
+    var body: some View {
+        Canvas { ctx, sz in
+            let s = min(sz.width, sz.height)
+            let ox = (sz.width - s) / 2
+            let oy = sz.height - s
+
+            switch expr {
+            case .excited:
+                // 闪烁的 4 角动漫星光
+                let p1 = 0.55 + 0.45 * sin(t * 7.2)
+                let p2 = 0.55 + 0.45 * sin(t * 7.2 + 2.1)
+                let p3 = 0.55 + 0.45 * sin(t * 6.0 + 4.2)
+                drawSparkle(&ctx, at: CGPoint(x: ox + s * 0.16, y: oy + s * 0.22), radius: s * 0.042 * p1, color: Theme.gold)
+                drawSparkle(&ctx, at: CGPoint(x: ox + s * 0.84, y: oy + s * 0.18), radius: s * 0.036 * p2, color: Theme.gold)
+                drawSparkle(&ctx, at: CGPoint(x: ox + s * 0.22, y: oy + s * 0.13), radius: s * 0.022 * p3, color: .white)
+
+            case .happy where r >= 0 && r < 1.2:
+                // 开心瞬间右上角轻盈飘起的星光点缀
+                let u = r / 1.2
+                let alpha = sin(u * .pi)
+                let rise = s * 0.06 * u
+                drawSparkle(&ctx, at: CGPoint(x: ox + s * 0.80, y: oy + s * 0.22 - rise), radius: s * 0.030 * (0.7 + 0.3 * alpha), color: Theme.gold.opacity(alpha))
+                drawSparkle(&ctx, at: CGPoint(x: ox + s * 0.86, y: oy + s * 0.30 - rise * 0.7), radius: s * 0.020 * alpha, color: .white.opacity(alpha))
+
+            case .surprised where r >= 0 && r < 0.65:
+                // 惊讶瞬间头顶两侧弹出漫画冲击线
+                let u = r / 0.65
+                let alpha = max(0, 1.0 - max(0, (u - 0.35) / 0.65))
+                let burst = 0.82 + 0.28 * min(1.0, u / 0.22)
+                let col = Color(red: 1.0, green: 0.42, blue: 0.28).opacity(alpha)
+                let rays: [(CGPoint, CGPoint)] = [
+                    (CGPoint(x: 0.17, y: 0.19), CGPoint(x: 0.10, y: 0.11)),
+                    (CGPoint(x: 0.21, y: 0.14), CGPoint(x: 0.18, y: 0.06)),
+                    (CGPoint(x: 0.81, y: 0.16), CGPoint(x: 0.89, y: 0.09)),
+                    (CGPoint(x: 0.85, y: 0.23), CGPoint(x: 0.93, y: 0.20)),
+                ]
+                for (a, b) in rays {
+                    let pA = CGPoint(x: ox + s * a.x, y: oy + s * a.y)
+                    let pB = CGPoint(x: ox + s * (a.x + (b.x - a.x) * burst), y: oy + s * (a.y + (b.y - a.y) * burst))
+                    var path = Path()
+                    path.move(to: pA)
+                    path.addLine(to: pB)
+                    ctx.stroke(path, with: .color(col), style: StrokeStyle(lineWidth: max(2.2, s * 0.014), lineCap: .round))
+                }
+
+            default:
+                break
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
+    private func drawSparkle(_ ctx: inout GraphicsContext, at c: CGPoint, radius r: CGFloat, color: Color) {
+        guard r > 0.5 else { return }
+        var p = Path()
+        let inner = r * 0.28
+        for i in 0..<8 {
+            let angle = Double(i) * .pi / 4.0
+            let rr = (i % 2 == 0) ? r : inner
+            let pt = CGPoint(x: c.x + rr * cos(angle), y: c.y + rr * sin(angle))
+            if i == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
+        }
+        p.closeSubpath()
+        ctx.fill(p, with: .color(color))
+        let core = CGRect(x: c.x - inner * 0.65, y: c.y - inner * 0.65, width: inner * 1.3, height: inner * 1.3)
+        ctx.fill(Path(ellipseIn: core), with: .color(.white.opacity(0.85)))
     }
 }
 

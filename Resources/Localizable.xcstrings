@@ -232,6 +232,9 @@
     "🏮 ようこそ、言の葉町へ" : {
 
     },
+    "👆" : {
+
+    },
     "👑" : {
 
     },
@@ -6898,6 +6901,26 @@
     },
     "Lv %@" : {
 
+    },
+    "Lv %@  →  Lv %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Lv %1$@  →  Lv %2$@"
+          }
+        }
+      }
+    },
+    "Lv %@ / %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Lv %1$@ / %2$@"
+          }
+        }
+      }
     },
     "mobileNav.46e1efeb" : {
       "extractionState" : "manual",
