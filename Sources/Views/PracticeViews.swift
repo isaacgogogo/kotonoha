@@ -497,6 +497,7 @@ struct StatsView: View {
                     tile(L10n.tr("practice.c0d009eb", "学习天数"), L10n.tr("practice.5834f546", "{0} 天", store.state.days.values.filter { $0.seconds > 0 }.count))
                     tile(L10n.tr("practice.d6389cc4", "最长连续"), L10n.tr("practice.5834f546", "{0} 天", store.state.bestStreak))
                     tile(L10n.tr("practice.8a87faab", "最高连击"), "\(store.state.bestCombo)")
+                    tile(L10n.tr("practice.bestTower", "试炼之塔最高"), store.state.bestTowerFloor > 0 ? "\(store.state.bestTowerFloor)F" : "—")
                     tile(L10n.tr("practice.384ca8a2", "已学知识点"), "\(store.state.cards.count)")
                     tile(L10n.tr("library.7c844894", "已掌握"), "\(store.state.cards.values.filter(\.isMastered).count)")
                     tile(L10n.tr("load.a3f72a70", "稳定掌握"), "\(store.state.cards.values.filter(\.isStable).count)")

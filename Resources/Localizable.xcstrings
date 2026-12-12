@@ -1,6 +1,12 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "?" : {
+
+    },
+    "·" : {
+
+    },
     "· %@" : {
 
     },
@@ -66,6 +72,16 @@
         }
       }
     },
+    "%@ / %@ XP" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ / %2$@ XP"
+          }
+        }
+      }
+    },
     "%@ %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -96,6 +112,9 @@
         }
       }
     },
+    "%@ XP" : {
+
+    },
     "%@：%@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -122,6 +141,9 @@
     "%@%%" : {
 
     },
+    "%@F" : {
+
+    },
     "%@x" : {
 
     },
@@ -138,6 +160,9 @@
 
     },
     "⏱ TIME UP!" : {
+
+    },
+    "⚡" : {
 
     },
     "⚡️" : {
@@ -205,6 +230,9 @@
 
     },
     "🏮 ようこそ、言の葉町へ" : {
+
+    },
+    "👑" : {
 
     },
     "📋" : {
@@ -4516,6 +4544,9 @@
     "KOTONOHA NOTEBOOK" : {
 
     },
+    "KOTONOHA RANK BADGE" : {
+
+    },
     "KOTONOHA TOWN · %@" : {
 
     },
@@ -6863,6 +6894,9 @@
       }
     },
     "Lv" : {
+
+    },
+    "Lv %@" : {
 
     },
     "mobileNav.46e1efeb" : {

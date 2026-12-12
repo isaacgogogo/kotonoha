@@ -46,9 +46,9 @@ enum NavItem: String, CaseIterable, Identifiable, Hashable {
     }
     static let sections: [(String, [NavItem])] = [
         (L10n.tr("root.6e73c986", "每日闯关"), [.home, .map, .yokai]),
-        (L10n.tr("root.0aa84966", "模拟考试"), [.mock]),
         (L10n.tr("root.68e16b6c", "资料库"), [.vocab, .grammar]),
         (L10n.tr("root.888168ac", "专项训练"), [.wordDrill, .sentenceDrill, .particles, .readingLib, .tadoku, .listening, .translate]),
+        (L10n.tr("root.0aa84966", "模拟考试"), [.mock]),
         (L10n.tr("root.a82c993d", "我的"), [.notebook, .stats, .settings]),
     ]
 }
@@ -59,6 +59,13 @@ struct StreakModalState: Identifiable, Equatable {
     let fromStreak: Int
     let toStreak: Int
     let celebrating: Bool
+}
+
+/// 升级庆祝动画状态（回到主界面时从 Lv 1 攀升至当前等级并飞向左上角）
+struct LevelUpCelebrationState: Identifiable, Equatable {
+    let id = UUID()
+    let fromLevel: Int
+    let toLevel: Int
 }
 
 /// 全局会话路由（学习会话以全屏覆盖方式进入）
@@ -75,12 +82,49 @@ final class Router: ObservableObject {
     @Published var loading: String?
     /// 连胜火焰弹框
     @Published var streakModal: StreakModalState?
+    /// 等级与经验详情弹框
+    @Published var showLevelModal = false
+    /// 升级庆祝全屏动画
+    @Published var levelUpModal: LevelUpCelebrationState?
+    /// 升级徽章飞回左上角后触发 HUD 弹跳与发光脉冲
+    @Published var levelBadgePulse = UUID()
+    /// 升级徽章落位后在左上角胶囊下方短暂提示「可点击查看详情」
+    @Published var levelBadgeHint = false
     /// 触发今日页滚动到最顶部
     @Published var homeScrollTop = UUID()
+
+    private var hintHideTask: Task<Void, Never>?
 
     func showStreakInfo(_ streak: Int) {
         SFX.play(.tap)
         streakModal = StreakModalState(fromStreak: streak, toStreak: streak, celebrating: false)
+    }
+
+    func showLevelInfo() {
+        SFX.play(.tap)
+        levelBadgeHint = false
+        hintHideTask?.cancel()
+        showLevelModal = true
+    }
+
+    func pulseLevelBadge() {
+        levelBadgePulse = UUID()
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.72)) {
+            levelBadgeHint = true
+        }
+        hintHideTask?.cancel()
+        hintHideTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.3)) {
+                levelBadgeHint = false
+            }
+        }
+    }
+
+    func previewLevelUp(to level: Int) {
+        let target = max(2, level)
+        levelUpModal = LevelUpCelebrationState(fromLevel: max(1, target - 1), toLevel: target)
     }
 
     /// 先显示转圈、让界面刷新，再执行可能较慢的准备工作，完成后交给 then
@@ -117,6 +161,10 @@ struct RootView: View {
     @State private var askGoal = false
     /// 记录上次在主界面看到的连胜天数，做完题回到主界面时若增加则触发庆祝动画
     @State private var lastStreak: Int?
+    /// 记录上次在主界面看到的等级，升级后回到主界面时触发炫酷升级动画
+    @State private var lastLevel: Int?
+    /// 若连胜弹框正在展示，先暂存升级动画，等连胜弹框关闭后自动衔接播放
+    @State private var pendingLevelUp: LevelUpCelebrationState?
     /// 调试：-resultDemo 用假数据预览结算页（不写入学习记录）
     @State private var resultDemo = false
     /// 调试：-lightningDemo 预览守关妖怪、波次横幅和闪电挑战（不写入学习记录）
@@ -201,8 +249,31 @@ struct RootView: View {
                 .zIndex(50)
             }
         }
+        .overlay {
+            if router.showLevelModal && router.session == nil && router.mockExam == nil {
+                LevelDetailModalView(close: { router.showLevelModal = false })
+                    .zIndex(50)
+            }
+        }
+        .overlayPreferenceValue(LevelBadgeAnchorKey.self) { anchor in
+            GeometryReader { geo in
+                if let modal = router.levelUpModal, router.session == nil && router.mockExam == nil {
+                    let rect = anchor.map { geo[$0] }
+                    LevelUpCelebrationView(
+                        fromLevel: modal.fromLevel,
+                        toLevel: modal.toLevel,
+                        targetRect: rect,
+                        onDocked: { router.pulseLevelBadge() },
+                        onFinish: { router.levelUpModal = nil }
+                    )
+                    .id(modal.id)
+                }
+            }
+            .ignoresSafeArea()
+        }
         .onAppear {
             lastStreak = store.state.streak
+            lastLevel = store.level
             CloudSync.shared.start()
             QuestionReporter.shared.flushPendingIfNeeded()
             WidgetBridge.sync()
@@ -259,14 +330,46 @@ struct RootView: View {
             lastStreak = new
             if new > prev { triggerStreakCelebration(from: prev, to: new) }
         }
+        .onChange(of: store.level) { old, new in
+            guard router.session == nil && router.mockExam == nil else { return }
+            let prev = lastLevel ?? old
+            lastLevel = new
+            // 开发模式下在等级详情弹窗内手动切换等级时不打断弹窗
+            guard !router.showLevelModal else { return }
+            if new > prev { scheduleLevelUpCelebration(from: prev, to: new) }
+        }
         .onChange(of: router.session == nil) { _, idle in
             guard idle else { return }
             WidgetBridge.sync()
             syncAppBadge()
-            let prev = lastStreak ?? store.state.streak
-            let cur = store.state.streak
-            lastStreak = cur
-            if cur > prev { triggerStreakCelebration(from: prev, to: cur) }
+            let prevS = lastStreak ?? store.state.streak
+            let curS = store.state.streak
+            lastStreak = curS
+            let streakUp = curS > prevS
+            if streakUp { triggerStreakCelebration(from: prevS, to: curS) }
+
+            let prevL = lastLevel ?? store.level
+            let curL = store.level
+            lastLevel = curL
+            if curL > prevL {
+                if streakUp || router.streakModal != nil {
+                    pendingLevelUp = LevelUpCelebrationState(fromLevel: prevL, toLevel: curL)
+                } else {
+                    scheduleLevelUpCelebration(from: prevL, to: curL)
+                }
+            }
+        }
+        .onChange(of: router.mockExam == nil) { _, idle in
+            guard idle else { return }
+            let prevL = lastLevel ?? store.level
+            let curL = store.level
+            lastLevel = curL
+            if curL > prevL { scheduleLevelUpCelebration(from: prevL, to: curL) }
+        }
+        .onChange(of: router.streakModal == nil) { _, closed in
+            guard closed, let pending = pendingLevelUp else { return }
+            pendingLevelUp = nil
+            scheduleLevelUpCelebration(from: pending.fromLevel, to: pending.toLevel, delay: 0.25)
         }
         #if DEBUG
         .sheet(isPresented: $lightningDemo) {
@@ -339,6 +442,18 @@ struct RootView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.42) {
             guard router.session == nil else { return }
             router.streakModal = StreakModalState(fromStreak: from, toStreak: to, celebrating: true)
+        }
+    }
+
+    /// 升级后回到主界面：稍等过场收起再播放从 Lv 1 攀升至当前等级并飞向左上角的动画
+    func scheduleLevelUpCelebration(from: Int, to: Int, delay: Double = 0.42) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            guard router.session == nil && router.mockExam == nil else { return }
+            if router.streakModal != nil {
+                pendingLevelUp = LevelUpCelebrationState(fromLevel: from, toLevel: to)
+                return
+            }
+            router.levelUpModal = LevelUpCelebrationState(fromLevel: from, toLevel: to)
         }
     }
 
@@ -526,6 +641,9 @@ struct GameHUD: View {
     @State private var xpPop: (n: Int, id: UUID)?
     @State private var barGlow = false
     @State private var lastXP: Int?
+    @State private var levelHover = false
+    @State private var dockBounce = false
+    @State private var dockGlow = false
 
     var body: some View {
         let xp = store.xpForNext
@@ -613,16 +731,8 @@ struct GameHUD: View {
         HStack(alignment: .center, spacing: compact ? 8 : 10) {
             // 等级徽章 + 经验条
             HStack(spacing: compact ? 8 : 10) {
-                ZStack {
-                    Circle().fill(Theme.gold)
-                    VStack(spacing: -3) {
-                        Text("Lv").font(.system(size: 9, weight: .heavy, design: .rounded))
-                        Text("\(store.level)").font(.system(size: 17, weight: .black, design: .rounded))
-                            .contentTransition(.numericText(value: Double(store.level)))
-                    }
-                    .foregroundStyle(.white)
-                }
-                .frame(width: 38, height: 38)
+                LevelTierBadge(tier: store.currentTier, level: store.level, size: 38)
+                    .anchorPreference(key: LevelBadgeAnchorKey.self, value: .bounds) { $0 }
                 VStack(alignment: .leading, spacing: compact ? 4 : 3) {
                     HStack(spacing: 4) {
                         Text(store.levelTitle)
@@ -670,11 +780,92 @@ struct GameHUD: View {
                     GlassShape(shape: Capsule(), tint: 0.5)
                 }
             }
+            .overlay {
+                let glowColor = Color(platform: Color.hex(store.currentTier.colorTop))
+                if compact {
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .strokeBorder(glowColor.opacity(dockGlow ? 0.95 : 0), lineWidth: dockGlow ? 2.6 : 0)
+                        .shadow(color: glowColor.opacity(dockGlow ? 0.85 : 0), radius: 10)
+                } else {
+                    Capsule()
+                        .strokeBorder(glowColor.opacity(dockGlow ? 0.95 : 0), lineWidth: dockGlow ? 2.6 : 0)
+                        .shadow(color: glowColor.opacity(dockGlow ? 0.85 : 0), radius: 10)
+                }
+            }
+            .contentShape(RoundedRectangle(cornerRadius: compact ? 18 : 26, style: .continuous))
+            .scaleEffect(dockBounce ? 1.09 : (levelHover && !compact ? 1.02 : 1))
+            .onHover { h in withAnimation(.easeOut(duration: 0.12)) { levelHover = h } }
+            .onTapGesture { router.showLevelInfo() }
+            .overlay(alignment: .bottomLeading) {
+                if router.levelBadgeHint {
+                    Button { router.showLevelInfo() } label: {
+                        HStack(spacing: 5) {
+                            Text("👆")
+                            Text(L10n.tr("root.levelTapHint", "点击查看等级与称号详情"))
+                                .font(.system(size: 11.5, weight: .heavy, design: .rounded))
+                        }
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 11).padding(.vertical, 6)
+                        .background(
+                            Capsule().fill(
+                                LinearGradient(
+                                    colors: [
+                                        Color(platform: Color.hex(store.currentTier.colorTop)),
+                                        Color(platform: Color.hex(store.currentTier.colorBottom))
+                                    ],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
+                            )
+                        )
+                        .shadow(color: .black.opacity(0.32), radius: 8, y: 4)
+                    }
+                    .buttonStyle(.gamePlain)
+                    .fixedSize()
+                    .offset(x: 6, y: 34)
+                    .transition(.asymmetric(
+                        insertion: .scale(scale: 0.8, anchor: .topLeading).combined(with: .opacity),
+                        removal: .opacity
+                    ))
+                }
+            }
+            .onChange(of: router.levelBadgePulse) { _, _ in
+                SFX.play(.coin)
+                withAnimation(.spring(response: 0.28, dampingFraction: 0.48)) {
+                    dockBounce = true
+                    dockGlow = true
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.24) {
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.65)) {
+                        dockBounce = false
+                    }
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    withAnimation(.easeOut(duration: 0.45)) {
+                        dockGlow = false
+                    }
+                }
+            }
+            .help(L10n.tr("root.levelDetailHelp", "点击查看等级与经验详情"))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel(L10n.tr("root.levelDetailA11y", "等级 Lv {0} {1}，点击查看详情", store.level, store.levelTitle))
 
             if compact {
                 voiceButton
             } else {
                 Spacer(minLength: 8)
+                if store.state.bestTowerFloor > 0 {
+                    Button { router.showLevelInfo() } label: {
+                        HUDChip {
+                            Text("🗼")
+                            Text("\(store.state.bestTowerFloor)F")
+                                .foregroundStyle(LessonKind.tower.color)
+                                .contentTransition(.numericText(value: Double(store.state.bestTowerFloor)))
+                        }
+                    }
+                    .buttonStyle(.gamePlain)
+                    .help(L10n.tr("root.towerBestHelp", "試練の塔 历史最高纪录：{0}F · 点击查看荣誉详情", store.state.bestTowerFloor))
+                }
                 levelBadge
                 streakChip
                 voiceButton

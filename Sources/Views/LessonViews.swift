@@ -8,6 +8,7 @@ struct LessonPathView: View {
     let ready: Bool
     let start: (Lesson) -> Void
 
+    @ObservedObject private var store = UserStore.shared
     @State private var hoverCurrent = false
 
     private struct TimelineEntry: Identifiable {
@@ -364,6 +365,7 @@ struct LessonPathView: View {
     private var footerSection: some View {
         let allDone = upcoming.isEmpty && ready
         let floors = done.filter { $0.kind == LessonKind.tower.rawValue }.count
+        let bestFloor = max(store.state.bestTowerFloor, floors)
 
         return VStack(spacing: 8) {
             // 全部通关宝箱卡
@@ -419,10 +421,32 @@ struct LessonPathView: View {
                                 .fill(allDone ? LessonKind.tower.color.opacity(0.18) : GameColors.track.opacity(0.55))
                         )
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(allDone ? "試練の塔 \(floors + 1)F" : "🔒 試練の塔")
-                            .font(.system(size: 13, weight: .heavy, design: .rounded))
-                            .foregroundStyle(allDone ? LessonKind.tower.color : .secondary)
-                            .lineLimit(1)
+                        HStack(spacing: 6) {
+                            Text(allDone ? "試練の塔 \(floors + 1)F" : "🔒 試練の塔")
+                                .font(.system(size: 13, weight: .heavy, design: .rounded))
+                                .foregroundStyle(allDone ? LessonKind.tower.color : .secondary)
+                                .lineLimit(1)
+                            if bestFloor > 0 {
+                                HStack(spacing: 2) {
+                                    Text("👑").font(.system(size: 9.5))
+                                    Text(L10n.tr("lesson.towerBest", "最高 {0}F", bestFloor))
+                                        .font(.system(size: 10, weight: .black, design: .rounded).monospacedDigit())
+                                }
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 6.5)
+                                .padding(.vertical, 2)
+                                .background(
+                                    Capsule().fill(
+                                        LinearGradient(
+                                            colors: [LessonKind.tower.color, Color(platform: Color.hex(0x9775FA))],
+                                            startPoint: .leading,
+                                            endPoint: .trailing
+                                        )
+                                    )
+                                )
+                                .fixedSize()
+                            }
+                        }
                         Text(allDone
                              ? (floors == 0 ? L10n.tr("lesson.5818d195", "用已学内容继续闯，越往上题越多") : L10n.tr("lesson.59937575", "今天已爬到 {0}F，继续向上！", floors))
                              : L10n.tr("lesson.292ca084", "今日关卡全部通关后开放"))

@@ -1576,6 +1576,870 @@ struct StreakModalView: View {
     }
 }
 
+// MARK: - 等级徽章（每档称号专属配色、纹章轮廓与图标）
+
+/// 纹章轮廓：六角盾形或星芒印章
+struct BadgeCrestShape: Shape {
+    let points: Int
+    let innerRatio: CGFloat   // 1.0 为正多边形，<1.0 为星芒/花瓣印章
+
+    func path(in rect: CGRect) -> Path {
+        let c = CGPoint(x: rect.midX, y: rect.midY)
+        let r = min(rect.width, rect.height) / 2
+        let total = innerRatio < 0.99 ? points * 2 : points
+        var p = Path()
+        for i in 0..<total {
+            let angle = (Double(i) / Double(total)) * 2 * .pi - .pi / 2
+            let rad = (innerRatio < 0.99 && i % 2 == 1) ? r * innerRatio : r
+            let pt = CGPoint(x: c.x + CGFloat(cos(angle)) * rad, y: c.y + CGFloat(sin(angle)) * rad)
+            if i == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
+        }
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// 称号专属徽章：支持纯图标（列表展示）、带等级数字（HUD / 弹窗主徽章）、预览锁定态与神秘问号态
+struct LevelTierBadge: View {
+    let tier: UserStore.LevelTier
+    var level: Int? = nil
+    var size: CGFloat = 38
+    var unlocked: Bool = true
+    var mystery: Bool = false
+
+    private var topColor: Color { Color(platform: Color.hex(tier.colorTop)) }
+    private var bottomColor: Color { Color(platform: Color.hex(tier.colorBottom)) }
+
+    private var fillGradient: LinearGradient {
+        if mystery {
+            return LinearGradient(
+                colors: [Color.secondary.opacity(0.32), Color.secondary.opacity(0.18)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        }
+        if tier.minLevel >= 100 {
+            return LinearGradient(
+                colors: [Color(platform: Color.hex(0xFFD43B)), Color(platform: Color.hex(0xF06595)), Color(platform: Color.hex(0x9775FA))],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        }
+        return LinearGradient(colors: [topColor, bottomColor], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+
+    private var rimColor: Color {
+        if mystery { return Color.secondary.opacity(0.35) }
+        switch tier.frameStyle {
+        case 3: return Color(platform: Color.hex(0xFFF3BF))
+        case 2: return Color(platform: Color.hex(0xFFE066)).opacity(0.9)
+        case 1: return Color.white.opacity(0.65)
+        default: return Color.white.opacity(0.4)
+        }
+    }
+
+    @ViewBuilder
+    private var badgeBackdrop: some View {
+        switch tier.frameStyle {
+        case 3:
+            BadgeCrestShape(points: 10, innerRatio: 0.86)
+                .fill(fillGradient)
+                .overlay(BadgeCrestShape(points: 10, innerRatio: 0.86).stroke(rimColor, lineWidth: max(1.4, size * 0.05)))
+                .overlay(Circle().stroke(.white.opacity(mystery ? 0.12 : 0.35), lineWidth: max(0.8, size * 0.025)).padding(size * 0.16))
+        case 2:
+            BadgeCrestShape(points: 6, innerRatio: 1.0)
+                .fill(fillGradient)
+                .overlay(BadgeCrestShape(points: 6, innerRatio: 1.0).stroke(rimColor, lineWidth: max(1.3, size * 0.048)))
+                .overlay(BadgeCrestShape(points: 6, innerRatio: 1.0).stroke(.white.opacity(mystery ? 0.1 : 0.28), lineWidth: max(0.7, size * 0.022)).padding(size * 0.12))
+        case 1:
+            Circle()
+                .fill(fillGradient)
+                .overlay(Circle().strokeBorder(rimColor, lineWidth: max(1.3, size * 0.05)))
+                .overlay(Circle().strokeBorder(.white.opacity(mystery ? 0.1 : 0.3), lineWidth: max(0.7, size * 0.024)).padding(size * 0.13))
+        default:
+            Circle()
+                .fill(fillGradient)
+                .overlay(Circle().strokeBorder(rimColor, lineWidth: max(1.0, size * 0.04)))
+        }
+    }
+
+    var body: some View {
+        ZStack {
+            badgeBackdrop
+                .shadow(color: mystery ? .clear : bottomColor.opacity(unlocked ? 0.45 : 0.18), radius: size * 0.15, y: size * 0.06)
+
+            // 顶部柔和高光
+            if !mystery {
+                Circle()
+                    .fill(LinearGradient(colors: [.white.opacity(0.35), .clear], startPoint: .top, endPoint: .center))
+                    .padding(size * 0.1)
+            }
+
+            if mystery {
+                Text("?")
+                    .font(.system(size: size * 0.44, weight: .black, design: .rounded))
+                    .foregroundStyle(.secondary.opacity(0.75))
+            } else if let level {
+                // 带等级数字：上方小图标 / Lv，下方大号等级
+                VStack(spacing: -size * 0.06) {
+                    if size >= 54 {
+                        Image(systemName: tier.icon)
+                            .font(.system(size: size * 0.22, weight: .black))
+                            .padding(.bottom, size * 0.03)
+                        Text("Lv \(level)")
+                            .font(.system(size: size * 0.24, weight: .black, design: .rounded).monospacedDigit())
+                            .contentTransition(.numericText(value: Double(level)))
+                    } else {
+                        Text("Lv")
+                            .font(.system(size: max(8, size * 0.23), weight: .heavy, design: .rounded))
+                        Text("\(level)")
+                            .font(.system(size: max(13, size * 0.43), weight: .black, design: .rounded).monospacedDigit())
+                            .contentTransition(.numericText(value: Double(level)))
+                    }
+                }
+                .foregroundStyle(.white)
+                .shadow(color: .black.opacity(0.25), radius: 1, y: 1)
+            } else {
+                // 纯徽章图标
+                Image(systemName: tier.icon)
+                    .font(.system(size: size * 0.44, weight: .bold))
+                    .foregroundStyle(.white)
+                    .shadow(color: .black.opacity(0.25), radius: 1, y: 1)
+            }
+        }
+        .frame(width: size, height: size)
+        .saturation(unlocked || mystery ? 1 : 0.35)
+        .opacity(unlocked || mystery ? 1 : 0.65)
+        .overlay(alignment: .bottomTrailing) {
+            // HUD 紧凑态右下角贴一个迷你称号图标角标
+            if level != nil, size < 54, !mystery {
+                Image(systemName: tier.icon)
+                    .font(.system(size: size * 0.22, weight: .black))
+                    .foregroundStyle(.white)
+                    .frame(width: size * 0.40, height: size * 0.40)
+                    .background(Circle().fill(bottomColor).overlay(Circle().strokeBorder(.white.opacity(0.85), lineWidth: 1)))
+                    .offset(x: 3, y: 3)
+            } else if !unlocked && !mystery {
+                Image(systemName: "lock.fill")
+                    .font(.system(size: max(7, size * 0.22), weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: size * 0.40, height: size * 0.40)
+                    .background(Circle().fill(Color.black.opacity(0.55)).overlay(Circle().strokeBorder(.white.opacity(0.6), lineWidth: 0.8)))
+                    .offset(x: 2, y: 2)
+            }
+        }
+    }
+}
+
+// MARK: - 等级与经验详情弹框
+
+struct LevelDetailModalView: View {
+    let close: () -> Void
+
+    @EnvironmentObject var store: UserStore
+    @Environment(\.isCompact) private var compact
+    @State private var cardIn = false
+    @State private var sharePayload: ShareCardPayload?
+
+    private var xp: (cur: Int, need: Int) { store.xpForNext }
+    private var progress: Double { Double(xp.cur) / Double(max(1, xp.need)) }
+    private var remainingXP: Int { max(0, xp.need - xp.cur) }
+    private var todayXP: Int { store.today.xp ?? 0 }
+    private var currentTier: UserStore.LevelTier { store.currentTier }
+    private var tierAccent: Color { Color(platform: Color.hex(currentTier.colorTop)) }
+
+    private var boostMinutesLeft: Int? {
+        guard store.boostActive, let until = store.state.boostUntil else { return nil }
+        return max(1, Int(ceil(until.timeIntervalSinceNow / 60)))
+    }
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(cardIn ? 0.55 : 0)
+                .ignoresSafeArea()
+                .onTapGesture { dismiss() }
+
+            RadialGradient(
+                colors: [tierAccent.opacity(cardIn ? 0.24 : 0), Color.clear],
+                center: .center,
+                startRadius: 20,
+                endRadius: compact ? 240 : 320
+            )
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+
+            VStack(spacing: 14) {
+                // 顶部徽章 + 关闭按钮
+                HStack {
+                    HStack(spacing: 5) {
+                        Image(systemName: currentTier.icon).font(.caption.weight(.bold))
+                        Text(L10n.tr("level.modalBadge", "等级与经验"))
+                            .font(.system(size: 12, weight: .heavy, design: .rounded))
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 11).padding(.vertical, 5)
+                    .background(
+                        Capsule().fill(
+                            LinearGradient(
+                                colors: [Color(platform: Color.hex(currentTier.colorTop)), Color(platform: Color.hex(currentTier.colorBottom))],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                    )
+                    .shadow(color: tierAccent.opacity(0.45), radius: 6, y: 2)
+
+                    Spacer()
+
+                    #if DEBUG
+                    Button {
+                        let target = store.level
+                        dismiss()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                            Router.shared.previewLevelUp(to: target)
+                        }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "sparkles")
+                            Text("预览升级")
+                        }
+                        .font(.system(size: 11, weight: .heavy, design: .rounded))
+                        .foregroundStyle(Theme.gold)
+                        .padding(.horizontal, 9).padding(.vertical, 5)
+                        .background(Capsule().fill(GameColors.tile))
+                        .overlay(Capsule().strokeBorder(Theme.gold.opacity(0.6), lineWidth: 1))
+                    }
+                    .buttonStyle(.gamePlain)
+                    #endif
+
+                    Button { dismiss() } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 11, weight: .black))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 28, height: 28)
+                            .background(Circle().fill(GameColors.tile))
+                    }
+                    .buttonStyle(.gamePlain)
+                    .keyboardShortcut(.escape, modifiers: [])
+                }
+
+                // 等级徽章 + 称号 + 当前进度条
+                HStack(spacing: 14) {
+                    LevelTierBadge(tier: currentTier, level: store.level, size: 68)
+
+                    VStack(alignment: .leading, spacing: 5) {
+                        HStack(spacing: 7) {
+                            Text(store.levelTitle)
+                                .font(.custom(Theme.jpFont, size: 20).weight(.heavy))
+                                .foregroundStyle(GameColors.ink)
+                            LevelPill(level: Planner.learnerLevel)
+                        }
+                        HStack(spacing: 6) {
+                            Text("\(xp.cur) / \(xp.need) XP")
+                                .font(.system(size: 13, weight: .heavy, design: .rounded).monospacedDigit())
+                                .foregroundStyle(Theme.gold)
+                            Text("·")
+                                .foregroundStyle(.secondary)
+                            Text("\(Int((progress * 100).rounded()))%")
+                                .font(.system(size: 12, weight: .bold, design: .rounded).monospacedDigit())
+                                .foregroundStyle(.secondary)
+                        }
+                        GameBar(value: progress, height: 11).tint(Theme.gold)
+                        Text(L10n.tr("level.nextNeed", "再获 {0} XP 升级至 Lv {1}", remainingXP, store.level + 1))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(GameColors.tile))
+
+                // 双倍经验生效提示
+                if let mins = boostMinutesLeft {
+                    HStack(spacing: 8) {
+                        Text("⚡").font(.callout)
+                        Text(L10n.tr("level.boostActive", "双倍经验生效中 · 剩余约 {0} 分钟", mins))
+                            .font(.caption.weight(.heavy))
+                            .foregroundStyle(Color(platform: Color.hex(0x9E5A00)))
+                        Spacer()
+                    }
+                    .padding(.horizontal, 12).padding(.vertical, 8)
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.gold.opacity(0.24)))
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.gold.opacity(0.65), lineWidth: 1.2))
+                }
+
+                // 核心数据四格（含试炼之塔最高层数）
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: compact ? 2 : 4), spacing: 8) {
+                    statTile(icon: "⭐", title: L10n.tr("level.totalXP", "累计经验"), value: "\(store.state.xp) XP")
+                    statTile(icon: "☀️", title: L10n.tr("level.todayXP", "今日获得"), value: "+\(todayXP) XP")
+                    statTile(icon: "🔥", title: L10n.tr("level.bestCombo", "最高连击"), value: L10n.tr("level.comboUnit", "{0} 连", store.state.bestCombo))
+                    statTile(icon: "🗼", title: L10n.tr("level.bestTower", "试炼最高"), value: store.state.bestTowerFloor > 0 ? "\(store.state.bestTowerFloor)F" : "—")
+                }
+
+                // 称号晋升阶梯
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text(L10n.tr("level.tierLadder", "称号阶梯"))
+                            .font(.caption.weight(.heavy))
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        #if DEBUG
+                        Text("DEBUG · 点击任意等级切换")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(Theme.gold)
+                        #else
+                        Text(L10n.tr("level.xpRule", "答题、复习、通关均可获得 XP"))
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                        #endif
+                    }
+                    .padding(.horizontal, 2)
+
+                    ScrollViewReader { proxy in
+                        let tiers = UserStore.levelTiers
+                        let currentIdx = tiers.firstIndex(where: { $0.contains(store.level) }) ?? 0
+                        ScrollView(.vertical, showsIndicators: true) {
+                            VStack(spacing: 5) {
+                                ForEach(Array(tiers.enumerated()), id: \.element.id) { idx, tier in
+                                    let current = idx == currentIdx
+                                    let unlocked = idx <= currentIdx
+                                    let revealed = idx <= currentIdx + 1
+                                    HStack(spacing: 10) {
+                                        LevelTierBadge(
+                                            tier: tier,
+                                            size: 30,
+                                            unlocked: unlocked,
+                                            mystery: !revealed
+                                        )
+
+                                        Text(revealed ? tier.title : "？？？")
+                                            .font(.custom(Theme.jpFont, size: 13).weight(current ? .heavy : .bold))
+                                            .foregroundStyle(unlocked ? GameColors.ink : (revealed ? .secondary : .secondary.opacity(0.6)))
+                                            .lineLimit(1)
+                                            .minimumScaleFactor(0.85)
+
+                                        if current {
+                                            Text(L10n.tr("level.currentTag", "当前"))
+                                                .font(.system(size: 10, weight: .heavy, design: .rounded))
+                                                .foregroundStyle(.white)
+                                                .padding(.horizontal, 6).padding(.vertical, 2)
+                                                .background(Capsule().fill(Color(platform: Color.hex(tier.colorTop))))
+                                                .fixedSize()
+                                        }
+
+                                        Spacer(minLength: 4)
+
+                                        Text(tier.levelRangeText)
+                                            .font(.system(size: 11, weight: .bold, design: .rounded).monospacedDigit())
+                                            .foregroundStyle(current ? Color(platform: Color.hex(tier.colorTop)) : .secondary)
+                                            .fixedSize()
+
+                                        Text("\(tier.requiredXP) XP")
+                                            .font(.system(size: 11, weight: .semibold, design: .rounded).monospacedDigit())
+                                            .foregroundStyle(.secondary)
+                                            .lineLimit(1)
+                                            .minimumScaleFactor(0.85)
+                                            .frame(width: 86, alignment: .trailing)
+                                    }
+                                    .padding(.horizontal, 10).padding(.vertical, 6)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 11, style: .continuous)
+                                            .fill(current ? Color(platform: Color.hex(tier.colorTop)).opacity(0.16) : GameColors.tile.opacity(unlocked ? 0.9 : 0.5))
+                                    )
+                                    .overlay {
+                                        if current {
+                                            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                                                .strokeBorder(Color(platform: Color.hex(tier.colorTop)).opacity(0.75), lineWidth: 1.3)
+                                        }
+                                    }
+                                    #if DEBUG
+                                    .contentShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+                                    .onTapGesture {
+                                        SFX.play(.levelup)
+                                        withAnimation(.spring(response: 0.35, dampingFraction: 0.78)) {
+                                            store.update { $0.xp = tier.requiredXP }
+                                        }
+                                    }
+                                    #endif
+                                    .id(tier.id)
+                                }
+                            }
+                            .padding(.vertical, 1)
+                        }
+                        .frame(maxHeight: compact ? 200 : 245)
+                        .onAppear {
+                            let cur = tiers[currentIdx]
+                            DispatchQueue.main.async {
+                                proxy.scrollTo(cur.id, anchor: .center)
+                            }
+                        }
+                    }
+                }
+
+                VStack(spacing: 8) {
+                    Button { dismiss() } label: {
+                        Text(L10n.tr("level.btnClose", "我知道了"))
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(ChunkyButtonStyle(color: Theme.gold))
+                    .keyboardShortcut(.defaultAction)
+
+                    Button {
+                        SFX.play(.tap)
+                        let week = Planner.currentWeek
+                        sharePayload = .level(
+                            level: store.level,
+                            tier: currentTier,
+                            jlpt: Planner.learnerLevel,
+                            totalXP: store.state.xp,
+                            bestCombo: store.state.bestCombo,
+                            bestTowerFloor: store.state.bestTowerFloor,
+                            streak: store.state.streak,
+                            host: Cast.host(scene: week),
+                            scene: week
+                        )
+                    } label: {
+                        Label(L10n.tr("level.btnShare", "分享等级名片"), systemImage: "square.and.arrow.up")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.gameSecondary)
+                }
+                .padding(.top, 2)
+            }
+            .padding(compact ? 18 : 22)
+            .frame(maxWidth: 430)
+            .background(GamePanelBackground(radius: 26))
+            .overlay(
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [tierAccent.opacity(0.75), Color(platform: Color.hex(currentTier.colorBottom)).opacity(0.45), tierAccent.opacity(0.25)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 1.6
+                    )
+            )
+            .shadow(color: tierAccent.opacity(0.25), radius: 22, y: 10)
+            .padding(.horizontal, 20)
+            .scaleEffect(cardIn ? 1 : 0.88)
+            .opacity(cardIn ? 1 : 0)
+        }
+        .onAppear {
+            withAnimation(.spring(response: 0.36, dampingFraction: 0.78)) {
+                cardIn = true
+            }
+        }
+        .sheet(item: $sharePayload) { payload in
+            SharePosterSheet(payload: payload) { sharePayload = nil }
+        }
+    }
+
+    private func statTile(icon: String, title: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 4) {
+                Text(icon).font(.caption2)
+                Text(title).font(.caption2.weight(.bold)).foregroundStyle(.secondary)
+            }
+            Text(value)
+                .font(.system(size: 14, weight: .black, design: .rounded).monospacedDigit())
+                .foregroundStyle(GameColors.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .padding(.horizontal, 10).padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(GameColors.tile))
+    }
+
+    private func dismiss() {
+        SFX.play(.tap)
+        withAnimation(.easeOut(duration: 0.18)) {
+            cardIn = false
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
+            close()
+        }
+    }
+}
+
+// MARK: - 升级庆祝动画（Lv 1 一路攀升至当前等级，随后飞向左上角 HUD 徽章）
+
+/// 用于把左上角 GameHUD 中等级徽章的精确屏幕位置传递给 RootView
+struct LevelBadgeAnchorKey: PreferenceKey {
+    static var defaultValue: Anchor<CGRect>? = nil
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = nextValue() ?? value
+    }
+}
+
+struct LevelUpCelebrationView: View {
+    let fromLevel: Int
+    let toLevel: Int
+    let targetRect: CGRect?
+    let onDocked: () -> Void
+    let onFinish: () -> Void
+
+    @Environment(\.isCompact) private var compact
+
+    private enum Phase { case entering, counting, arrived, flying }
+
+    @State private var phase: Phase = .entering
+    @State private var shownLevel: Int = 1
+    @State private var backdropIn = false
+    @State private var raySpin = false
+    @State private var badgePop = false
+    @State private var tierFlash = false
+    @State private var shockwave = false
+    @State private var flyOut = false
+    @State private var badgeFade = false
+    @State private var sparkStart = Date()
+    @State private var sparksDone = false
+    @State private var sparks: [Spark] = []
+    @State private var runTask: Task<Void, Never>?
+    @State private var autoFlyTask: Task<Void, Never>?
+
+    private struct Spark {
+        let angle: Double
+        let speed: CGFloat
+        let size: CGFloat
+        let color: Color
+        let delay: Double
+        let diamond: Bool
+    }
+
+    private var displayTier: UserStore.LevelTier { UserStore.tier(for: shownLevel) }
+    private var tierTop: Color { Color(platform: Color.hex(displayTier.colorTop)) }
+    private var tierBottom: Color { Color(platform: Color.hex(displayTier.colorBottom)) }
+    private var tierUpgraded: Bool { UserStore.tier(for: toLevel).id != UserStore.tier(for: fromLevel).id }
+
+    private let badgeBaseSize: CGFloat = 132
+
+    var body: some View {
+        GeometryReader { geo in
+            let center = CGPoint(x: geo.size.width / 2, y: geo.size.height / 2)
+            let dest = targetRect.map { CGPoint(x: $0.midX, y: $0.midY) }
+                ?? CGPoint(x: compact ? 38 : 276, y: compact ? 34 : 36)
+            let destScale = (targetRect?.width ?? 38) / badgeBaseSize
+            let showStage = backdropIn && !flyOut
+
+            ZStack {
+                // 深色幕布 + 随当前称号变色的环境光晕
+                Color.black.opacity(showStage ? 0.68 : 0)
+                    .ignoresSafeArea()
+                    .contentShape(Rectangle())
+                    .onTapGesture { handleTap() }
+
+                RadialGradient(
+                    colors: [
+                        tierTop.opacity(showStage ? (phase == .arrived ? 0.46 : 0.28) : 0),
+                        tierBottom.opacity(showStage ? 0.14 : 0),
+                        Color.clear
+                    ],
+                    center: .center,
+                    startRadius: 16,
+                    endRadius: compact ? 260 : 380
+                )
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+                .animation(.easeInOut(duration: 0.28), value: displayTier.id)
+
+                // 到达目标等级时的全屏彩带
+                if phase == .arrived && !flyOut {
+                    ConfettiView(duration: 2.2)
+                        .ignoresSafeArea()
+                }
+
+                // 中央舞台背景特效（光芒 + 冲击波 + 粒子）
+                ZStack {
+                    // 12 道旋转光芒
+                    ZStack {
+                        ForEach(0..<12, id: \.self) { i in
+                            Capsule()
+                                .fill(
+                                    LinearGradient(
+                                        colors: [tierTop.opacity(phase == .arrived ? 0.72 : 0.36), tierTop.opacity(0)],
+                                        startPoint: .bottom,
+                                        endPoint: .top
+                                    )
+                                )
+                                .frame(width: phase == .arrived ? 11 : 8, height: phase == .arrived ? 118 : 88)
+                                .offset(y: phase == .arrived ? -84 : -66)
+                                .rotationEffect(.degrees(Double(i) * 30))
+                        }
+                    }
+                    .rotationEffect(.degrees(raySpin ? 360 : 0))
+                    .scaleEffect(showStage ? 1 : 0.4)
+
+                    // 称号进阶瞬间的闪光环
+                    Circle()
+                        .stroke(tierTop.opacity(tierFlash ? 0.85 : 0), lineWidth: tierFlash ? 6 : 1)
+                        .frame(width: 148, height: 148)
+                        .scaleEffect(tierFlash ? 1.55 : 0.9)
+
+                    // 到达最终等级时的双层扩散冲击波
+                    if phase == .arrived {
+                        Circle()
+                            .stroke(
+                                LinearGradient(colors: [Theme.gold, tierTop, tierBottom], startPoint: .top, endPoint: .bottom),
+                                lineWidth: shockwave ? 1.5 : 9
+                            )
+                            .frame(width: 136, height: 136)
+                            .scaleEffect(shockwave ? 2.8 : 0.55)
+                            .opacity(shockwave ? 0 : 0.95)
+
+                        Circle()
+                            .stroke(Theme.gold.opacity(0.85), lineWidth: shockwave ? 1 : 5)
+                            .frame(width: 112, height: 112)
+                            .scaleEffect(shockwave ? 2.3 : 0.65)
+                            .opacity(shockwave ? 0 : 0.85)
+                    }
+
+                    // 飞溅的星芒粒子
+                    if !sparks.isEmpty {
+                        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: sparksDone)) { tl in
+                            Canvas { ctx, size in
+                                let elapsed = tl.date.timeIntervalSince(sparkStart)
+                                guard elapsed < 2.2 else { return }
+                                let c = CGPoint(x: size.width / 2, y: size.height / 2)
+                                for s in sparks {
+                                    let t = elapsed - s.delay
+                                    guard t > 0, t < 1.5 else { continue }
+                                    let p = t / 1.5
+                                    let dist = s.speed * CGFloat(t) * (1.2 - 0.35 * CGFloat(p))
+                                    let x = c.x + cos(s.angle) * dist
+                                    let y = c.y + sin(s.angle) * dist
+                                    let sz = s.size * CGFloat(max(0.2, 1 - p * 0.75))
+                                    var g = ctx
+                                    g.opacity = max(0, (1 - p) * (p < 0.12 ? p / 0.12 : 1))
+                                    if s.diamond {
+                                        g.translateBy(x: x, y: y)
+                                        g.rotate(by: .degrees(45 + t * 200))
+                                        g.fill(Path(CGRect(x: -sz / 2, y: -sz / 2, width: sz, height: sz)), with: .color(s.color))
+                                    } else {
+                                        g.fill(Path(ellipseIn: CGRect(x: x - sz / 2, y: y - sz / 2, width: sz, height: sz)), with: .color(s.color))
+                                    }
+                                }
+                            }
+                        }
+                        .frame(width: 380, height: 380)
+                        .allowsHitTesting(false)
+                    }
+                }
+                .position(x: center.x, y: center.y - 26)
+                .opacity(showStage ? 1 : 0)
+                .allowsHitTesting(false)
+
+                // 上方 LEVEL UP! 标题横幅
+                VStack(spacing: 6) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "sparkles")
+                        Text(phase == .arrived && tierUpgraded ? L10n.tr("level.tierUpBanner", "称号晋升！") : "LEVEL UP!")
+                        Image(systemName: "sparkles")
+                    }
+                    .font(.system(size: 16, weight: .black, design: .rounded))
+                    .tracking(2)
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 18).padding(.vertical, 7)
+                    .background(
+                        Capsule().fill(
+                            LinearGradient(colors: [Theme.gold, tierTop], startPoint: .leading, endPoint: .trailing)
+                        )
+                    )
+                    .shadow(color: tierTop.opacity(0.6), radius: 12, y: 4)
+
+                    Text("Lv \(fromLevel)  →  Lv \(toLevel)")
+                        .font(.system(size: 13, weight: .heavy, design: .rounded).monospacedDigit())
+                        .foregroundStyle(.white.opacity(0.85))
+                }
+                .position(x: center.x, y: center.y - 148)
+                .scaleEffect(showStage ? 1 : 0.7)
+                .opacity(showStage ? 1 : 0)
+                .allowsHitTesting(false)
+
+                // 下方称号名 + 进度 + 提示
+                VStack(spacing: 8) {
+                    Text(displayTier.title)
+                        .font(.custom(Theme.jpFont, size: 30).weight(.heavy))
+                        .foregroundStyle(.white)
+                        .shadow(color: tierTop.opacity(0.7), radius: 12, y: 2)
+                        .id(displayTier.id)
+                        .transition(.asymmetric(
+                            insertion: .scale(scale: 0.78).combined(with: .opacity),
+                            removal: .opacity
+                        ))
+
+                    if phase == .arrived {
+                        Text(tierUpgraded
+                             ? L10n.tr("level.unlockedNewTier", "解锁新称号徽章 · Lv {0}", toLevel)
+                             : L10n.tr("level.reachedLevel", "已晋升至 Lv {0}！", toLevel))
+                            .font(.callout.weight(.bold))
+                            .foregroundStyle(Theme.gold)
+                            .transition(.scale(scale: 0.8).combined(with: .opacity))
+
+                        Text(L10n.tr("level.tapToContinue", "即将收纳至左上角 · 轻点任意处跳过"))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.white.opacity(0.65))
+                            .padding(.top, 6)
+                            .transition(.opacity)
+                    } else {
+                        Text("Lv \(shownLevel) / \(toLevel)")
+                            .font(.system(size: 13, weight: .bold, design: .rounded).monospacedDigit())
+                            .foregroundStyle(.white.opacity(0.75))
+                    }
+                }
+                .position(x: center.x, y: center.y + 106)
+                .opacity(showStage ? 1 : 0)
+                .allowsHitTesting(false)
+
+                // 主角：大号等级徽章（最终缩小并精准飞入左上角 HUD 徽章位置）
+                LevelTierBadge(tier: displayTier, level: shownLevel, size: badgeBaseSize)
+                    .shadow(color: tierTop.opacity(flyOut ? 0.85 : 0.55), radius: flyOut ? 14 : 24, y: 4)
+                    .scaleEffect(flyOut ? destScale : (badgePop ? 1.24 : (backdropIn ? 1.0 : 0.3)))
+                    .position(flyOut ? dest : CGPoint(x: center.x, y: center.y - 26))
+                    .opacity(badgeFade ? 0 : 1)
+                    .allowsHitTesting(false)
+            }
+        }
+        .onAppear(perform: startSequence)
+        .onDisappear {
+            runTask?.cancel()
+            autoFlyTask?.cancel()
+        }
+    }
+
+    private func startSequence() {
+        shownLevel = 1
+        withAnimation(.spring(response: 0.36, dampingFraction: 0.76)) {
+            backdropIn = true
+        }
+        withAnimation(.linear(duration: 12).repeatForever(autoreverses: false)) {
+            raySpin = true
+        }
+
+        runTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 280_000_000)
+            guard !Task.isCancelled else { return }
+            phase = .counting
+
+            let target = max(1, toLevel)
+            if target > 1 {
+                let steps = target - 1
+                // 总攀升时长：低等级约 0.9s，中高等级约 1.4s–2.1s，越接近目标越放缓制造期待感
+                let totalSec = min(2.1, max(0.85, Double(steps) * 0.115))
+                let weights = (1...steps).map { i -> Double in
+                    let p = Double(i) / Double(steps)
+                    return 0.32 + 1.85 * pow(p, 2.3)
+                }
+                let weightSum = weights.reduce(0, +)
+
+                for i in 1...steps {
+                    let stepSec = totalSec * (weights[i - 1] / weightSum)
+                    try? await Task.sleep(nanoseconds: UInt64(max(0.018, stepSec) * 1_000_000_000))
+                    guard !Task.isCancelled else { return }
+                    let nextLv = 1 + i
+                    let crossedTier = UserStore.tier(for: nextLv).id != UserStore.tier(for: nextLv - 1).id
+                    withAnimation(.spring(response: 0.22, dampingFraction: 0.7)) {
+                        shownLevel = nextLv
+                    }
+                    if crossedTier {
+                        SFX.play(.coin)
+                        withAnimation(.easeOut(duration: 0.16)) { tierFlash = true; badgePop = true }
+                        try? await Task.sleep(nanoseconds: 140_000_000)
+                        guard !Task.isCancelled else { return }
+                        withAnimation(.easeIn(duration: 0.18)) { tierFlash = false; badgePop = false }
+                    } else if steps <= 20 || i % max(1, steps / 18) == 0 {
+                        SFX.play(.tap)
+                    }
+                }
+            }
+
+            arriveAtTarget()
+        }
+    }
+
+    private func arriveAtTarget() {
+        guard phase != .arrived && phase != .flying else { return }
+        shownLevel = max(1, toLevel)
+        let finalTier = UserStore.tier(for: shownLevel)
+        let colors: [Color] = [
+            Theme.gold,
+            Color(platform: Color.hex(finalTier.colorTop)),
+            Color(platform: Color.hex(finalTier.colorBottom)),
+            .white,
+            .orange
+        ]
+        sparks = (0..<64).map { _ in
+            Spark(
+                angle: Double.random(in: 0..<(2 * .pi)),
+                speed: CGFloat.random(in: 95...240),
+                size: CGFloat.random(in: 5...11),
+                color: colors.randomElement()!,
+                delay: Double.random(in: 0...0.16),
+                diamond: Bool.random()
+            )
+        }
+        sparkStart = Date()
+        sparksDone = false
+        SFX.play(tierUpgraded ? .victory : .levelup)
+        #if os(iOS)
+        let gen = UINotificationFeedbackGenerator()
+        gen.notificationOccurred(.success)
+        #endif
+
+        withAnimation(.spring(response: 0.36, dampingFraction: 0.56)) {
+            phase = .arrived
+            badgePop = true
+        }
+        withAnimation(.easeOut(duration: 0.85)) {
+            shockwave = true
+        }
+
+        autoFlyTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 280_000_000)
+            guard !Task.isCancelled else { return }
+            withAnimation(.spring(response: 0.36, dampingFraction: 0.68)) {
+                badgePop = false
+            }
+            try? await Task.sleep(nanoseconds: 1_450_000_000)
+            guard !Task.isCancelled else { return }
+            sparksDone = true
+            startFlyToCorner()
+        }
+    }
+
+    private func handleTap() {
+        switch phase {
+        case .entering, .counting:
+            runTask?.cancel()
+            arriveAtTarget()
+        case .arrived:
+            autoFlyTask?.cancel()
+            sparksDone = true
+            startFlyToCorner()
+        case .flying:
+            break
+        }
+    }
+
+    private func startFlyToCorner() {
+        guard phase != .flying else { return }
+        phase = .flying
+        withAnimation(.spring(response: 0.58, dampingFraction: 0.8)) {
+            flyOut = true
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.50) {
+            onDocked()
+            withAnimation(.easeOut(duration: 0.16)) {
+                badgeFade = true
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.68) {
+            onFinish()
+        }
+    }
+}
+
 
 
 

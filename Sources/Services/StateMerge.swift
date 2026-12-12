@@ -109,6 +109,7 @@ enum StateMerge {
         m.questTotal = max(local.questTotal, remote.questTotal)
         m.bestStreak = max(local.bestStreak, remote.bestStreak)
         m.bestCombo = max(local.bestCombo, remote.bestCombo)
+        m.bestTowerFloor = max(local.bestTowerFloor, remote.bestTowerFloor)
         m.storyProgress = maxMerge(local.storyProgress, remote.storyProgress)
         m.storyChoices = local.storyChoices.merging(remote.storyChoices) { a, _ in a }
         m.storyUnlocked = max(local.storyUnlocked, remote.storyUnlocked, m.totalStoriesUnlocked)

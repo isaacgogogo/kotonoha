@@ -13,6 +13,7 @@ enum ShareCardPayload: Identifiable {
     case lesson(title: String, kindEmoji: String, stars: Int, rank: String, correct: Int, answered: Int, xp: Int, bestCombo: Int, host: Townie, scene: Int, dayDone: Bool)
     case mock(level: Int, total: Int, passLine: Int, passed: Bool, language: Int, reading: Int, listening: Int, skippedListening: Bool, paper: Int?, host: Townie, scene: Int)
     case notebook(unlocked: Int, total: Int, latestTicket: TownTicket?, host: Townie, scene: Int)
+    case level(level: Int, tier: UserStore.LevelTier, jlpt: Int, totalXP: Int, bestCombo: Int, bestTowerFloor: Int, streak: Int, host: Townie, scene: Int)
 
     var id: String {
         switch self {
@@ -20,6 +21,7 @@ enum ShareCardPayload: Identifiable {
         case .lesson(let t, _, let s, _, _, _, let xp, _, _, _, _): return "lesson-\(t)-\(s)-\(xp)"
         case .mock(let lv, let tot, _, _, _, _, _, _, let p, _, _): return "mock-\(lv)-\(tot)-\(p ?? 0)"
         case .notebook(let u, let tot, _, _, _): return "notebook-\(u)-\(tot)"
+        case .level(let lv, _, _, let xp, _, let tower, _, _, _): return "level-\(lv)-\(xp)-\(tower)"
         }
     }
 
@@ -28,7 +30,8 @@ enum ShareCardPayload: Identifiable {
         case .streak(_, _, _, _, let s),
              .lesson(_, _, _, _, _, _, _, _, _, let s, _),
              .mock(_, _, _, _, _, _, _, _, _, _, let s),
-             .notebook(_, _, _, _, let s):
+             .notebook(_, _, _, _, let s),
+             .level(_, _, _, _, _, _, _, _, let s):
             return s
         }
     }
@@ -38,7 +41,8 @@ enum ShareCardPayload: Identifiable {
         case .streak(_, _, _, let h, _),
              .lesson(_, _, _, _, _, _, _, _, let h, _, _),
              .mock(_, _, _, _, _, _, _, _, _, let h, _),
-             .notebook(_, _, _, let h, _):
+             .notebook(_, _, _, let h, _),
+             .level(_, _, _, _, _, _, _, let h, _):
             return h
         }
     }
@@ -49,6 +53,7 @@ enum ShareCardPayload: Identifiable {
         case .lesson(let t, _, _, let r, _, _, _, _, _, _, _): return L10n.tr("shareCard.c6862f11", "言の葉町 · {0} 评级 {1}", t, r)
         case .mock(let lv, let tot, _, let ok, _, _, _, _, _, _, _): return L10n.tr("shareCard.1a8333cb", "言の葉町 · JLPT N{0} 模考 {1}/180{2}", lv, tot, ok ? L10n.tr("shareCard.478262a2", " 合格") : "")
         case .notebook(let u, let tot, _, _, _): return L10n.tr("shareCard.66772824", "言の葉手账 · 已收集 {0}/{1} 张票根", u, tot)
+        case .level(let lv, let tier, _, _, _, _, _, _, _): return L10n.tr("shareCard.levelTitle", "言の葉町 · Lv {0} {1}", lv, tier.title)
         }
     }
 }
@@ -200,6 +205,14 @@ struct SharePosterView: View {
                 : Line("次はきっと合格できますよ！", L10n.tr("shareCard.2c7dd8b3", "下次一定能合格的，继续加油！"))
         case .notebook(let u, let tot, _, _, _):
             return Line("町の思い出、\(u)/\(tot)集まったよ！", L10n.tr("shareCard.511bd661", "小镇回忆已经收集到 {0}/{1} 张啦！", u, tot))
+        case .level(let lv, let tier, _, _, _, let tower, _, _, _):
+            if lv >= 50 {
+                return Line("「\(tier.title)」やなんて…町の伝説やで！", L10n.tr("shareCard.levelQuoteHigh", "Lv {0}「{1}」，已经是小镇传说级人物啦！", lv, tier.title))
+            }
+            if tower >= 10 {
+                return Line("Lv\(lv)に試練の塔\(tower)F！ほんまに頼もしい！", L10n.tr("shareCard.levelQuoteTower", "Lv {0} 再加上试炼之塔 {1}F，太强了！", lv, tower))
+            }
+            return Line("「\(tier.title)」まで成長したね！これからも一緒やで！", L10n.tr("shareCard.levelQuote", "已经成长为「{0}」啦！继续一起加油吧！", tier.title))
         }
     }
 
@@ -214,6 +227,8 @@ struct SharePosterView: View {
                 mockContent(level: level, total: total, passLine: passLine, passed: passed, lang: lang, read: read, listen: listen, skipped: skipped, paper: paper)
             case .notebook(let unlocked, let total, let latestTicket, _, _):
                 notebookContent(unlocked: unlocked, total: total, latestTicket: latestTicket)
+            case .level(let level, let tier, let jlpt, let totalXP, let bestCombo, let bestTowerFloor, let streak, _, _):
+                levelContent(level: level, tier: tier, jlpt: jlpt, totalXP: totalXP, bestCombo: bestCombo, bestTowerFloor: bestTowerFloor, streak: streak)
             }
         }
         .padding(20)
@@ -372,6 +387,36 @@ struct SharePosterView: View {
                 .padding(12)
                 .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.08)))
                 .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(accent.opacity(0.5), lineWidth: 1))
+            }
+        }
+    }
+
+    private func levelContent(level: Int, tier: UserStore.LevelTier, jlpt: Int, totalXP: Int, bestCombo: Int, bestTowerFloor: Int, streak: Int) -> some View {
+        VStack(spacing: 12) {
+            Text("KOTONOHA RANK BADGE")
+                .font(.system(size: 10.5, weight: .heavy, design: .rounded))
+                .tracking(1.8)
+                .foregroundStyle(Theme.gold)
+
+            LevelTierBadge(tier: tier, level: level, size: 96)
+
+            HStack(spacing: 8) {
+                Text(tier.title)
+                    .font(.custom(Theme.jpFont, size: 24).weight(.heavy))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                LevelPill(level: jlpt)
+            }
+
+            HStack(spacing: 10) {
+                posterStat(L10n.tr("level.totalXP", "累计经验"), "\(totalXP) XP", Theme.gold)
+                posterStat(L10n.tr("level.bestCombo", "最高连击"), L10n.tr("level.comboUnit", "{0} 连", bestCombo), .orange)
+                if bestTowerFloor > 0 {
+                    posterStat(L10n.tr("level.bestTower", "试炼最高"), "\(bestTowerFloor)F", Color(platform: Color.hex(0xB14DFF)))
+                } else {
+                    posterStat(L10n.tr("shareCard.streakDays", "连续学习"), L10n.tr("streak.daysCount", "{0} 天", streak), Theme.matcha)
+                }
             }
         }
     }

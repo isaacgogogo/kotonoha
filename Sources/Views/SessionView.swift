@@ -918,6 +918,13 @@ struct SessionView: View {
             d.lessons = d.lessonList + [LessonRecord(kind: k.rawValue, title: session.title, stars: stars,
                                                       xp: xpGained, correct: correct, total: answered)]
             store.today = d
+            if k == .tower {
+                let todayFloors = d.lessonList.filter { $0.kind == LessonKind.tower.rawValue }.count
+                if todayFloors > store.state.bestTowerFloor {
+                    store.update { $0.bestTowerFloor = todayFloors }
+                    loot.append(L10n.tr("session.towerNewBest", "🗼 試練の塔 新纪录！最高登顶 {0}F", todayFloors))
+                }
+            }
             LessonPlan.shared.rebuildNow()
             nextLesson = LessonPlan.shared.next
             dayDone = nextLesson == nil && !wasComplete

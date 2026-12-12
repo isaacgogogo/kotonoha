@@ -264,6 +264,7 @@ struct UserState: Codable {
     var bestStreak: Int = 0
     var lastStudyDay: String = ""
     var bestCombo: Int = 0
+    var bestTowerFloor: Int = 0              // 试炼之塔历史最高登顶层数
     var settings = AppSettings()
     var readingDone: [String] = []
     var listeningDone: [String] = []
@@ -397,6 +398,7 @@ extension UserState {
         bestStreak = try c.decodeIfPresent(Int.self, forKey: .bestStreak) ?? d.bestStreak
         lastStudyDay = try c.decodeIfPresent(String.self, forKey: .lastStudyDay) ?? d.lastStudyDay
         bestCombo = try c.decodeIfPresent(Int.self, forKey: .bestCombo) ?? d.bestCombo
+        bestTowerFloor = (try? c.decodeIfPresent(Int.self, forKey: .bestTowerFloor)) ?? d.bestTowerFloor
         settings = try c.decodeIfPresent(AppSettings.self, forKey: .settings) ?? d.settings
         readingDone = try c.decodeIfPresent([String].self, forKey: .readingDone) ?? d.readingDone
         listeningDone = try c.decodeIfPresent([String].self, forKey: .listeningDone) ?? d.listeningDone
@@ -502,6 +504,9 @@ final class UserStore: ObservableObject {
         for (k, d) in state.days where d.xp == nil && (d.correct > 0 || d.newItems > 0) {
             var nd = d; nd.xp = d.correct * 10 + d.newItems * 2; state.days[k] = nd
         }
+        // 回填历史试炼之塔最高层数
+        let histTowerMax = state.days.values.map { $0.lessonList.filter { $0.kind == LessonKind.tower.rawValue }.count }.max() ?? 0
+        if histTowerMax > state.bestTowerFloor { state.bestTowerFloor = histTowerMax }
         FSRS.desiredRetention = state.settings.targetRetention
         migrateContent()
         migrateSceneOrder()
@@ -675,17 +680,52 @@ final class UserStore: ObservableObject {
         if c > (d.maxCombo ?? 0) { d.maxCombo = c; state.days[Self.todayKey] = d }
     }
 
-    var level: Int { Int(sqrt(Double(state.xp) / 50.0)) + 1 }
-    var levelTitle: String {
-        switch level {
-        case ..<4: return "見習い"
-        case 4..<8: return "町の新顔"
-        case 8..<13: return "町の住人"
-        case 13..<19: return "頼れる先輩"
-        case 19..<26: return "ベテラン"
-        default: return "言の葉マスター"
+    struct LevelTier: Identifiable {
+        let minLevel: Int
+        let maxLevel: Int?   // nil 表示最高档（无上限）
+        let title: String
+        let icon: String
+        let colorTop: UInt32
+        let colorBottom: UInt32
+        /// 徽章外框档次：0 圆形 / 1 双环勋章 / 2 六角纹章 / 3 星芒圣徽
+        let frameStyle: Int
+        var id: Int { minLevel }
+        /// 达到该称号所需的最低累计经验
+        var requiredXP: Int { (minLevel - 1) * (minLevel - 1) * 50 }
+        var levelRangeText: String {
+            if let maxLevel { return "Lv \(minLevel)–\(maxLevel)" }
+            return "Lv \(minLevel)+"
+        }
+        func contains(_ level: Int) -> Bool {
+            if let maxLevel { return level >= minLevel && level <= maxLevel }
+            return level >= minLevel
         }
     }
+
+    static let levelTiers: [LevelTier] = [
+        LevelTier(minLevel: 1, maxLevel: 3, title: "見習い", icon: "leaf.fill", colorTop: 0x69DB7C, colorBottom: 0x2F9E44, frameStyle: 0),
+        LevelTier(minLevel: 4, maxLevel: 6, title: "町の新顔", icon: "bell.fill", colorTop: 0xFFA94D, colorBottom: 0xE8590C, frameStyle: 0),
+        LevelTier(minLevel: 7, maxLevel: 10, title: "町の散歩者", icon: "safari.fill", colorTop: 0x4DABF7, colorBottom: 0x1C7ED6, frameStyle: 0),
+        LevelTier(minLevel: 11, maxLevel: 14, title: "町の住人", icon: "house.fill", colorTop: 0xFF8787, colorBottom: 0xD9480F, frameStyle: 0),
+        LevelTier(minLevel: 15, maxLevel: 19, title: "常連さん", icon: "cup.and.saucer.fill", colorTop: 0x94D82D, colorBottom: 0x5C940D, frameStyle: 1),
+        LevelTier(minLevel: 20, maxLevel: 25, title: "頼れる先輩", icon: "medal.fill", colorTop: 0xFFD43B, colorBottom: 0xE67700, frameStyle: 1),
+        LevelTier(minLevel: 26, maxLevel: 32, title: "町の案内人", icon: "map.fill", colorTop: 0x3BC9DB, colorBottom: 0x0B7285, frameStyle: 1),
+        LevelTier(minLevel: 33, maxLevel: 40, title: "ベテラン", icon: "rosette", colorTop: 0x748FFC, colorBottom: 0x364FC7, frameStyle: 1),
+        LevelTier(minLevel: 41, maxLevel: 49, title: "言葉の匠", icon: "paintbrush.pointed.fill", colorTop: 0x9775FA, colorBottom: 0x5F3DC4, frameStyle: 2),
+        LevelTier(minLevel: 50, maxLevel: 59, title: "言の葉の語り部", icon: "book.closed.fill", colorTop: 0xF06595, colorBottom: 0xA61E4D, frameStyle: 2),
+        LevelTier(minLevel: 60, maxLevel: 70, title: "町の賢者", icon: "moon.stars.fill", colorTop: 0x5C7CFA, colorBottom: 0x1E2A78, frameStyle: 2),
+        LevelTier(minLevel: 71, maxLevel: 83, title: "言の葉の達人", icon: "flame.fill", colorTop: 0xFF6B6B, colorBottom: 0xB81D24, frameStyle: 3),
+        LevelTier(minLevel: 84, maxLevel: 99, title: "言の葉マスター", icon: "crown.fill", colorTop: 0xFFE066, colorBottom: 0xC27803, frameStyle: 3),
+        LevelTier(minLevel: 100, maxLevel: nil, title: "伝説の言霊使い", icon: "sparkles", colorTop: 0xD0BFFF, colorBottom: 0xAE3EC9, frameStyle: 3),
+    ]
+
+    static func tier(for level: Int) -> LevelTier {
+        levelTiers.first { $0.contains(level) } ?? levelTiers.last!
+    }
+
+    var level: Int { Int(sqrt(Double(state.xp) / 50.0)) + 1 }
+    var currentTier: LevelTier { Self.tier(for: level) }
+    var levelTitle: String { currentTier.title }
     var xpForNext: (cur: Int, need: Int) {
         let l = Double(level)
         let lo = Int((l - 1) * (l - 1) * 50), hi = Int(l * l * 50)
