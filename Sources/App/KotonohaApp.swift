@@ -357,3 +357,25 @@ struct SpeakButton: View {
         }
     }
 }
+
+/// 通用收藏按钮（词汇 / 语法 / 汉字）
+struct BookmarkButton: View {
+    let itemKey: String
+    var lightOnDark: Bool = false
+    @ObservedObject private var store = UserStore.shared
+
+    var body: some View {
+        let on = store.isBookmarked(itemKey)
+        Button {
+            store.toggleBookmark(itemKey)
+        } label: {
+            Image(systemName: on ? "star.fill" : "star")
+                .imageScale(.medium)
+                .foregroundStyle(on ? Theme.gold : (lightOnDark ? Color.white.opacity(0.75) : Color.secondary))
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .contentShape(Rectangle().inset(by: -8))
+        .help(on ? L10n.tr("bookmark.remove", "取消收藏") : L10n.tr("bookmark.add", "加入收藏本"))
+    }
+}

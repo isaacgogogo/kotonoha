@@ -12,7 +12,7 @@ extension NavItem {
         case .yokai: return L10n.tr("mobileNav.e1502c70", "错题")
         case .grammar: return L10n.tr("questions.b3e49bde", "语法")
         case .mock: return L10n.tr("mobileNav.c3e40617", "模考")
-        case .notebook: return L10n.tr("mobileNav.79e331fd", "手账")
+        case .notebook: return L10n.tr("mobileNav.favorites", "收藏")
         default: return label
         }
     }

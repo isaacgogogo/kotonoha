@@ -116,6 +116,7 @@ enum StateMerge {
         m.minutesAskedDay = max(local.minutesAskedDay, remote.minutesAskedDay)
         m.boostUntil = maxDate(local.boostUntil, remote.boostUntil)
         m.tickets = local.tickets.merging(remote.tickets) { min($0, $1) }
+        m.bookmarks = local.bookmarks.merging(remote.bookmarks) { max($0, $1) }
         m.bulletinReadDay = max(local.bulletinReadDay, remote.bulletinReadDay)
         if remote.cameoDay > local.cameoDay {
             m.cameoDay = remote.cameoDay
@@ -140,6 +141,10 @@ enum StateMerge {
         if !tomb.isEmpty {
             m.mistakes.removeAll { t in tomb["m:\(t.id.uuidString)"].map { $0 >= t.date } ?? false }
             m.mined.removeAll { t in tomb[t.key].map { $0 >= t.date } ?? false }
+            for (k, d) in tomb where k.hasPrefix("b:") {
+                let itemKey = String(k.dropFirst(2))
+                if let added = m.bookmarks[itemKey], d >= added { m.bookmarks[itemKey] = nil }
+            }
             for (k, d) in tomb where k.hasPrefix("s:") {
                 if let c = m.cards[k], d >= c.learnedAt { m.cards[k] = nil }
                 if let y = m.yokai[k], d >= y.born { m.yokai[k] = nil }

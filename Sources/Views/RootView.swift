@@ -19,7 +19,7 @@ enum NavItem: String, CaseIterable, Identifiable, Hashable {
         case .listening: return L10n.tr("library.86107ccf", "听力训练")
         case .translate: return L10n.tr("root.81dedddd", "翻译工坊")
         case .mock: return L10n.tr("root.4fe8959a", "JLPT 模考")
-        case .notebook: return L10n.tr("notebook.a3280539", "言の葉手账")
+        case .notebook: return L10n.tr("notebook.favoritesTitle", "收藏本")
         case .stats: return L10n.tr("practice.158430f2", "学习统计")
         case .settings: return L10n.tr("root.7debf9cb", "设置")
         }
@@ -39,7 +39,7 @@ enum NavItem: String, CaseIterable, Identifiable, Hashable {
         case .listening: return "headphones"
         case .translate: return "character.bubble.fill"
         case .mock: return "graduationcap.fill"
-        case .notebook: return "book.pages.fill"
+        case .notebook: return "star.fill"
         case .stats: return "chart.xyaxis.line"
         case .settings: return "gearshape.fill"
         }

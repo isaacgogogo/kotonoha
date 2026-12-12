@@ -32,6 +32,11 @@ struct QuestionView: View {
     private var usesTheaterMode: Bool {
         !examMode && !store.state.settings.focusMode && Self.supportsTheater(q)
     }
+    private var bookmarkableKey: String? {
+        guard !examMode, let k = q.itemKey,
+              k.hasPrefix("v:") || k.hasPrefix("g:") || k.hasPrefix("k:") else { return nil }
+        return k
+    }
     @Environment(\.sceneAccent) private var envAccent
     @Environment(\.sceneErrorAccent) private var envErrorAccent
     private var accent: Color { envAccent ?? Theme.accent }
@@ -148,6 +153,10 @@ struct QuestionView: View {
                 .overlay(Capsule().strokeBorder(.white.opacity(0.22), lineWidth: 1))
 
                 Spacer(minLength: 4)
+
+                if let bk = bookmarkableKey {
+                    BookmarkButton(itemKey: bk, lightOnDark: true)
+                }
 
                 if verdict == nil {
                     if !q.hint.isEmpty {
@@ -959,6 +968,9 @@ struct QuestionView: View {
     }
 
     @ViewBuilder var headerButtons: some View {
+        if let bk = bookmarkableKey {
+            BookmarkButton(itemKey: bk)
+        }
         if !examMode && verdict == nil {
             Button { reveal() } label: { Label(compact ? L10n.tr("question.8784e21f", "答案") : L10n.tr("question.44060bb0", "显示答案"), systemImage: "eye") }
                 .buttonStyle(.gameLink).foregroundStyle(.secondary)

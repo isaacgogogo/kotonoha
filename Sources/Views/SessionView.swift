@@ -957,6 +957,7 @@ struct StudyCardView: View {
                                     .background(Capsule().fill(Color(platform: Color.hex(0x10162A)).opacity(0.84)))
                                     .overlay(Capsule().strokeBorder(.white.opacity(0.22), lineWidth: 1))
                             }
+                            BookmarkButton(itemKey: card.key, lightOnDark: true)
                         }
                         .padding(.bottom, 4)
                     }
@@ -1246,6 +1247,7 @@ struct StudyCardView: View {
                     if UserStore.shared.state.cards[v.key]?.isLeech == true { Pill(text: L10n.tr("session.21effc01", "难点重学 · {0}", v.pos), color: .orange) }
                     else { Pill(text: L10n.tr("session.635d2ebd", "新词 · {0}", v.pos)) }
                     LevelPill(level: v.jlpt); Spacer(); Pill(text: ContentLibrary.shared.sceneLabel(v.week), color: .secondary)
+                    BookmarkButton(itemKey: v.key)
                 }
                 Text(v.reading).font(.title3).foregroundStyle(.secondary)
                 HStack(alignment: .center, spacing: 12) {
@@ -1276,6 +1278,7 @@ struct StudyCardView: View {
                     Pill(text: L10n.tr("session.3944f36c", "难点 · 易混辨析"), color: .orange)
                     Pill(text: g.group, color: .secondary)
                     Spacer()
+                    BookmarkButton(itemKey: g.key)
                 }
                 Text(L10n.tr("session.21056216", "「{0}」已经错了好几次。和同组容易混的放在一起，看清区别再做题。", g.pattern))
                     .font(.callout).foregroundStyle(.secondary)
@@ -1317,7 +1320,11 @@ struct StudyCardView: View {
                 }
                 .frame(maxWidth: compact ? .infinity : nil)
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(k.meaning).font(.title2.bold())
+                    HStack(alignment: .center) {
+                        Text(k.meaning).font(.title2.bold())
+                        Spacer()
+                        BookmarkButton(itemKey: k.key)
+                    }
                     LabeledContent(L10n.tr("session.b2c06877", "音读"), value: k.on.isEmpty ? L10n.tr("session.7e87c663", "—（国字）") : k.on)
                     LabeledContent(L10n.tr("session.ac4b9638", "训读"), value: k.kun.isEmpty ? "—" : k.kun)
                     if !k.parts.isEmpty { LabeledContent(L10n.tr("session.85b4a3ec", "部件"), value: k.parts) }
@@ -1348,7 +1355,7 @@ struct StudyCardView: View {
     func grammar(_ g: GrammarItem) -> some View {
         CardBox(padding: 24) {
             VStack(alignment: .leading, spacing: 12) {
-                HStack { Pill(text: L10n.tr("session.6a85e9ca", "新语法 · {0}", g.group)); LevelPill(level: g.jlpt); Spacer(); Pill(text: ContentLibrary.shared.sceneLabel(g.week), color: .secondary) }
+                HStack { Pill(text: L10n.tr("session.6a85e9ca", "新语法 · {0}", g.group)); LevelPill(level: g.jlpt); Spacer(); Pill(text: ContentLibrary.shared.sceneLabel(g.week), color: .secondary); BookmarkButton(itemKey: g.key) }
                 JPText(text: g.pattern, size: 38)
                 Text(g.meaning).font(.title2)
                 LabeledContent(L10n.tr("session.58aaebd0", "接续"), value: g.connection)

@@ -136,7 +136,10 @@ struct VocabLibraryView: View {
                         }
                         Spacer(minLength: 0)
                         let npc = Cast.host(scene: v.week)
-                        SpeakButton(text: v.word, speaker: npc.voiceSpeaker, voice: npc.id)
+                        HStack(spacing: 12) {
+                            BookmarkButton(itemKey: v.key)
+                            SpeakButton(text: v.word, speaker: npc.voiceSpeaker, voice: npc.id)
+                        }
                     }
                     .padding(.vertical, 2)
                     .listRowBackground(Color.clear)
@@ -155,8 +158,11 @@ struct VocabLibraryView: View {
                     TableColumn(L10n.tr("library.3c937221", "熟练度")) { v in masteryView(store.state.cards[v.key]) }.width(90)
                     TableColumn("") { v in
                         let npc = Cast.host(scene: v.week)
-                        SpeakButton(text: v.word, speaker: npc.voiceSpeaker, voice: npc.id)
-                    }.width(30)
+                        HStack(spacing: 10) {
+                            BookmarkButton(itemKey: v.key)
+                            SpeakButton(text: v.word, speaker: npc.voiceSpeaker, voice: npc.id)
+                        }
+                    }.width(64)
                 }
                 .id(curPage)
                 .plainTableRows()

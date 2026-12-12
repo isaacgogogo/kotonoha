@@ -210,7 +210,7 @@ struct HomeView: View {
     func heroBanner(week: Int, area: TownArea?, today: DayLog, rep: ReadinessReport) -> some View {
         let c = Color(platform: Color.hex(Self.areaPalette(week)[0]))
         let sched = TownSchedule.status(for: Planner.sceneHost)
-        let ticketsGot = TownLife.unlockedCount()
+        let bookmarkCount = store.totalBookmarksCount
         return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .center, spacing: 14) {
                 Text(area?.emoji ?? "🏮").font(.system(size: compact ? 34 : 44))
@@ -234,13 +234,13 @@ struct HomeView: View {
                 Spacer(minLength: 4)
                 Button { router.nav = .notebook } label: {
                     HUDChip {
-                        Text("🎫")
-                        Text(compact ? "\(ticketsGot)/\(TownLife.tickets.count)" : L10n.tr("home.dbb66b77", "手账 {0}/{1}", ticketsGot, TownLife.tickets.count))
+                        Text("⭐")
+                        Text(compact ? "\(bookmarkCount)" : "收藏本 \(bookmarkCount)")
                             .foregroundStyle(c)
                     }
                 }
                 .buttonStyle(.gamePlain)
-                .help(L10n.tr("home.be602cc3", "查看言の葉手账票根收集"))
+                .help("打开收藏本")
             }
             RPGDialog(t: Planner.sceneHost, expr: today.completedSession ? .excited : .happy, text: kotoneLine(today: today, rep: rep))
             // 开始按钮放在首屏：红色主按钮，打开 App 不用滚动就能点
@@ -349,6 +349,7 @@ struct TownMapView: View {
     @State private var selected: Int?
     @State private var hovered: Int?
     @State private var poke: [String: (Expr, Line)] = [:]
+    @State private var selectedTicket: TownTicket?
     @Environment(\.isCompact) private var compact
     @Environment(\.colorScheme) private var scheme
 
@@ -386,7 +387,10 @@ struct TownMapView: View {
                 AdaptiveRow {
                     PageTitle(.map, "言の葉町マップ")
                     Spacer()
-                    HUDChip { Text("🎓"); Text(L10n.tr("home.e02fcbba", "结业 {0}/{1}", store.state.bossCleared.count, lib.areas.count)) }
+                    HStack(spacing: 8) {
+                        HUDChip { Text("🎫"); Text("徽章 \(TownLife.unlockedCount())/\(TownLife.tickets.count)") }
+                        HUDChip { Text("🎓"); Text(L10n.tr("home.e02fcbba", "结业 {0}/{1}", store.state.bossCleared.count, lib.areas.count)) }
+                    }
                 }
                 mapBoard(lib: lib, cur: cur)
                 if let a = lib.areas.first(where: { $0.week == (selected ?? cur) }) {
@@ -434,7 +438,9 @@ struct TownMapView: View {
             }
             .pagePadding()
         }
-        .onChange(of: cur) { _, _ in selected = nil }
+        .onAppear { TownLife.syncTickets() }
+        .onChange(of: cur) { _, _ in selected = nil; selectedTicket = nil }
+        .onChange(of: selected) { _, _ in selectedTicket = nil }
         .sheet(item: $replay) { ep in
             let epAccent = Theme.sceneColor(for: ep.week)
             StoryView(episode: ep, embedded: false, onClose: { replay = nil }) { replay = nil }
@@ -663,6 +669,24 @@ struct TownMapView: View {
                     .font(.system(size: 10.5, weight: .bold).monospacedDigit())
                     .foregroundStyle(.secondary)
             }
+            let sceneTickets = TownLife.tickets.filter { $0.scene == a.week }
+            HStack(spacing: 6) {
+                ForEach(sceneTickets) { t in
+                    let got = store.state.tickets[t.id] != nil
+                    HStack(spacing: 3) {
+                        Text(got ? t.emoji : "🔒")
+                            .font(.system(size: 11))
+                        Text(t.tier.label)
+                            .font(.system(size: 9.5, weight: .bold))
+                            .foregroundStyle(got ? tint : .secondary)
+                    }
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(Capsule().fill(got ? tint.opacity(0.14) : GameColors.track.opacity(0.6)))
+                    .opacity(got ? 1 : 0.65)
+                }
+                Spacer(minLength: 0)
+            }
         }
         .padding(.horizontal, 11)
         .padding(.vertical, 9)
@@ -730,6 +754,8 @@ struct TownMapView: View {
             if unlocked && compact { bossButton }
             if unlocked {
                 Divider()
+                sceneBadgesSection(week: a.week, tint: tint)
+                Divider()
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(alignment: .center, spacing: 12) {
                         Button { tapResident(host) } label: {
@@ -770,6 +796,107 @@ struct TownMapView: View {
         .padding(.bottom, 5)
         .id(a.week)
         .transition(.opacity.combined(with: .scale(scale: 0.97)))
+    }
+
+    @ViewBuilder
+    func sceneBadgesSection(week: Int, tint: Color) -> some View {
+        let list = TownLife.tickets.filter { $0.scene == week }
+        let gotCount = list.filter { store.state.tickets[$0.id] != nil }.count
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Text("🎫 场景徽章")
+                    .font(.caption.weight(.heavy))
+                    .foregroundStyle(tint)
+                Text("\(gotCount)/\(list.count)")
+                    .font(.caption2.weight(.heavy).monospacedDigit())
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Text("点击查看详情")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+            HStack(spacing: 8) {
+                ForEach(list) { t in
+                    let unlockedAt = store.state.tickets[t.id]
+                    let got = unlockedAt != nil
+                    let isSel = selectedTicket?.id == t.id
+                    Button {
+                        SFX.play(.tap)
+                        withAnimation(.spring(response: 0.25, dampingFraction: 0.78)) {
+                            selectedTicket = isSel ? nil : t
+                        }
+                    } label: {
+                        HStack(spacing: 6) {
+                            Text(got ? t.emoji : "🔒")
+                                .font(.system(size: 16))
+                                .grayscale(got ? 0 : 1)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(t.tier.label)
+                                    .font(.caption.weight(.heavy))
+                                    .foregroundStyle(got ? GameColors.ink : .secondary)
+                                Text(got ? t.titleZh : t.tier.hint)
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                            }
+                            Spacer(minLength: 0)
+                            if got {
+                                SealStamp(text: t.tier.stamp, color: tint, size: 9)
+                                    .rotationEffect(.degrees(-8))
+                            }
+                        }
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 7)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .fill(got ? tint.opacity(isSel ? 0.18 : 0.09) : GameColors.tile.opacity(0.65))
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .strokeBorder(isSel ? tint : (got ? tint.opacity(0.42) : GameColors.rim), lineWidth: isSel ? 1.8 : 1)
+                        )
+                    }
+                    .buttonStyle(.gamePlain)
+                }
+            }
+            if let t = selectedTicket, t.scene == week {
+                let unlockedAt = store.state.tickets[t.id]
+                let got = unlockedAt != nil
+                HStack(alignment: .center, spacing: 10) {
+                    Text(got ? t.emoji : "🔒")
+                        .font(.system(size: 26))
+                        .frame(width: 40, height: 40)
+                        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(got ? tint.opacity(0.16) : GameColors.track.opacity(0.6)))
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 6) {
+                            Text(got ? t.titleJa : "？？？")
+                                .font(.custom(Theme.jpFont, size: 13.5).weight(.heavy))
+                                .foregroundStyle(got ? GameColors.ink : .secondary)
+                            if got {
+                                Text("· \(t.titleZh)")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer(minLength: 4)
+                            if let d = unlockedAt {
+                                Text(d.formatted(date: .numeric, time: .omitted))
+                                    .font(.system(size: 10, design: .monospaced))
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        Text(got ? t.memo : t.tier.hint)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(10)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(GameColors.tile.opacity(0.9)))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(tint.opacity(0.35), lineWidth: 1))
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
     }
 
     func tapResident(_ t: Townie) {
