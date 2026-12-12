@@ -64,10 +64,13 @@ enum ParticleDrill {
 
     struct Source { let ja: String; let zh: String; let key: String? }
 
+    @MainActor
     static func sources() -> [Source] {
         let lib = ContentLibrary.shared
-        var s = lib.vocab.filter { !$0.exJa.isEmpty }.map { Source(ja: $0.exJa, zh: $0.exZh, key: nil) }
-        for g in lib.grammar { for e in g.examples { s.append(Source(ja: e.ja, zh: e.zh, key: nil)) } }
+        var s = lib.vocab.filter { !$0.exJa.isEmpty && Planner.sceneOK($0.week) }.map { Source(ja: $0.exJa, zh: $0.exZh, key: nil) }
+        for g in lib.grammar where Planner.sceneOK(g.week) {
+            for e in g.examples { s.append(Source(ja: e.ja, zh: e.zh, key: nil)) }
+        }
         return s
     }
 
@@ -93,10 +96,11 @@ enum ParticleDrill {
                         choices: ([p] + ds).shuffled(), answers: [p], explanation: explain, xp: 8)
     }
 
+    @MainActor
     static func drill(count n: Int, input: Bool) -> [Question] {
         var out: [Question] = []
         for s in sources().shuffled() {
-            if let q = question(s, input: input) { out.append(q) }
+            if let q = question(s, input: input), Planner.questionSceneOK(q) { out.append(q) }
             if out.count >= n { break }
         }
         return out
@@ -107,8 +111,11 @@ enum ParticleDrill {
     static let compounds = ["について", "に対して", "によって", "による", "として", "にとって", "に関して", "をめぐって", "にわたって",
                             "を通じて", "を通して", "とともに", "において", "に沿って", "に基づいて", "をもとに", "にかけて", "に応じて", "をはじめ", "に先立って", "にしたがって", "につれて", "に伴って"]
 
+    @MainActor
     static func compoundDrill(count n: Int) -> [Question] {
-        let gs = ContentLibrary.shared.grammar.filter { g in compounds.contains { g.pattern.contains($0) } && !g.examples.isEmpty }
+        let gs = ContentLibrary.shared.grammar.filter { g in
+            Planner.sceneOK(g.week) && compounds.contains { g.pattern.contains($0) } && !g.examples.isEmpty
+        }
         var rng = SystemRandomNumberGenerator()
         var out: [Question] = []
         while out.count < n && !gs.isEmpty {

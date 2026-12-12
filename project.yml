@@ -24,21 +24,50 @@ targets:
       - path: Speech
         type: folder
         buildPhase: resources
+    dependencies:
+      - target: KotonohaWidget
+        embed: true
+    info:
+      path: Config/Info-macOS.plist
+      properties:
+        CFBundleDisplayName: 言の葉町
+        LSApplicationCategoryType: public.app-category.education
+        NSMicrophoneUsageDescription: 口语题需要用麦克风录下你的发音来打分。
+        NSSpeechRecognitionUsageDescription: 没有配置 Azure 时，用系统语音识别判断你说得对不对。
+        CFBundleURLTypes:
+          - CFBundleURLName: com.isaac.kotonoha
+            CFBundleURLSchemes:
+              - kotonoha
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.isaac.kotonoha
         PRODUCT_NAME: Kotonoha
-        INFOPLIST_KEY_CFBundleDisplayName: 言の葉町
-        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.education
-        GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_NSMicrophoneUsageDescription: 口语题需要用麦克风录下你的发音来打分。
-        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: 没有配置 Azure 时，用系统语音识别判断你说得对不对。
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_IDENTITY: $(KOTONOHA_MAC_IDENTITY_$(KOTONOHA_ICLOUD))
         CODE_SIGN_STYLE: $(KOTONOHA_MAC_STYLE_$(KOTONOHA_ICLOUD))
         CODE_SIGN_ENTITLEMENTS: $(KOTONOHA_ENT_$(KOTONOHA_ICLOUD))
         ENABLE_HARDENED_RUNTIME: NO
         ENABLE_APP_SANDBOX: NO
+  KotonohaWidget:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: WidgetExtension
+      - path: Sources/Shared/WidgetSnapshot.swift
+    info:
+      path: Config/Info-WidgetMac.plist
+      properties:
+        CFBundleDisplayName: 言の葉町小组件
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.isaac.kotonoha.widget
+        PRODUCT_NAME: KotonohaWidget
+        CODE_SIGN_IDENTITY: $(KOTONOHA_MAC_IDENTITY_$(KOTONOHA_ICLOUD))
+        CODE_SIGN_STYLE: $(KOTONOHA_MAC_STYLE_$(KOTONOHA_ICLOUD))
+        CODE_SIGN_ENTITLEMENTS: $(KOTONOHA_WIDGET_MAC_ENT_$(KOTONOHA_ICLOUD))
+        SKIP_INSTALL: YES
   KotonohaiOS:
     type: application
     platform: iOS
@@ -50,19 +79,53 @@ targets:
       - path: Speech
         type: folder
         buildPhase: resources
+    dependencies:
+      - target: KotonohaWidgetiOS
+        embed: true
+    info:
+      path: Config/Info-iOS.plist
+      properties:
+        CFBundleDisplayName: 言の葉町
+        LSApplicationCategoryType: public.app-category.education
+        NSMicrophoneUsageDescription: 口语题需要用麦克风录下你的发音来打分。
+        NSSpeechRecognitionUsageDescription: 没有配置 Azure 时，用系统语音识别判断你说得对不对。
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        CFBundleURLTypes:
+          - CFBundleURLName: com.isaac.kotonoha
+            CFBundleURLSchemes:
+              - kotonoha
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.isaac.kotonoha
         PRODUCT_NAME: Kotonoha
         TARGETED_DEVICE_FAMILY: "1,2"
-        INFOPLIST_KEY_CFBundleDisplayName: 言の葉町
-        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.education
-        GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_NSMicrophoneUsageDescription: 口语题需要用麦克风录下你的发音来打分。
-        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: 没有配置 Azure 时，用系统语音识别判断你说得对不对。
-        INFOPLIST_KEY_UILaunchScreen_Generation: YES
-        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
-        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_ENTITLEMENTS: $(KOTONOHA_ENT_$(KOTONOHA_ICLOUD))
+  KotonohaWidgetiOS:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: WidgetExtension
+      - path: Sources/Shared/WidgetSnapshot.swift
+    info:
+      path: Config/Info-WidgetiOS.plist
+      properties:
+        CFBundleDisplayName: 言の葉町小组件
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.isaac.kotonoha.widget
+        PRODUCT_NAME: KotonohaWidgetiOS
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_ENTITLEMENTS: $(KOTONOHA_WIDGET_ENT_$(KOTONOHA_ICLOUD))
+        SKIP_INSTALL: YES

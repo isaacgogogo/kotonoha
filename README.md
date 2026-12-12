@@ -15,7 +15,7 @@
 - **错题本与封印机制**：答错的题目自动记入错题本并生成待封印条目，连续答对 3 次即可封印；支持按错因分类统计（助词、活用・接续、汉字读写、语法辨析等）。
 
 ### 9 大生活场景与小镇伙伴
-每个生活场景对应一位原创 NPC、专属主题色、场景背景图、Boss 战、NPC 对话任务与作文题目，支持角色羁绊（Lv1–Lv6）、串门彩蛋与町内回览板：
+每个生活场景对应一位原创 NPC、专属主题色、场景背景图与 Boss 战，支持角色羁绊（Lv1–Lv6）、串门彩蛋与町内回览板：
 
 | 场景 | 地点 | 主持伙伴 | Boss 战 | 主题 |
 |---|---|---|---|---|
@@ -82,22 +82,6 @@ KOTONOHA_ICLOUD = YES
 
 ---
 
-## 可选 AI 服务（自带 API Key）
-
-不配置 API Key 也能完整离线使用所有核心学习、语音与模考功能；在「设置 → AI 老师」中配置后，可解锁以下进阶能力：
-
-- 翻译题 / 改错题的 AI 评分与修改建议（未配置时使用离线文节相似度评估）
-- 场景作文批改（300–400 字说明/议论文打分与逐条纠错）
-- 9 大场景 NPC 角色扮演对话与实时纠错
-- 错题追问解析与句子精解
-- AI 生成原创阅读文章、听力对话、词汇与多读故事
-
-**支持的 AI 服务商**：Claude（Anthropic）、OpenAI（ChatGPT）、Gemini（Google）、智谱 GLM、DeepSeek、通义千问（阿里云百炼）、Kimi（Moonshot）、豆包（火山方舟）、Grok（xAI），以及任意兼容 OpenAI `/v1/chat/completions` 的自定义接口。
-
-API Key 存储在系统钥匙串（服务名 `app.kotonoha.n2`），开启 iCloud 同步后也会随同步状态在个人设备间共享。
-
----
-
 ## 构建与运行
 
 ### 环境要求
@@ -131,7 +115,6 @@ ditto build/Build/Products/Debug/Kotonoha.app /Applications/Kotonoha.app
 |---|---|
 | 本地学习进度 | `~/Library/Application Support/Kotonoha/state.json`（iOS 位于 App 沙盒 `Application Support/Kotonoha/state.json`） |
 | iCloud 同步文件 | iCloud 容器 `iCloud.com.isaac.kotonoha` 下的 `Sync/state-<设备ID>.json` |
-| API 密钥 | 系统钥匙串，服务名 `app.kotonoha.n2` |
 | 本机开关与语言覆盖 | `UserDefaults`（如语音/口语暂缓时间、同步模式、`appLanguage` 等） |
 
 `state.json` 采用容错解码，版本升级或新增字段时旧存档可平滑迁移；替换安装或手动编辑前建议先备份。
@@ -150,7 +133,7 @@ Kotonoha/
 │   ├── Engine/                  学习引擎：FSRS、StudyLoad、Planner、Lessons、Questions、MoreQuestions、
 │   │                            JLPTQuestions、MockPaper、WordBank、Particles、Tadoku、N3、
 │   │                            Cast、TownLife、LifeSkill、League、Motivation、JapaneseText、NumberReading
-│   ├── Services/                SpeechService、TownieVoice、SpeakingCoach、ClaudeService、
+│   ├── Services/                SpeechService、TownieVoice、SpeakingCoach、
 │   │                            CloudSync、StateMerge、Reminders
 │   └── Views/                   RootView、HomeView、MobileNav、SessionView、QuestionView、
 │                                LessonViews、ResultViews、ReadingStepView、TadokuView、

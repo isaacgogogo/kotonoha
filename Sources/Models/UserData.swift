@@ -554,6 +554,7 @@ final class UserStore: ObservableObject {
             guard let self, !Task.isCancelled else { return }
             if let d = try? JSONEncoder.iso.encode(self.state) { try? d.write(to: self.file, options: .atomic) }
             CloudSync.shared.schedulePush()
+            WidgetBridge.sync()
         }
     }
 

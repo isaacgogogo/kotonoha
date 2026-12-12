@@ -11,7 +11,7 @@ struct WordDrillView: View {
 
     var body: some View {
         let st = store.state
-        let vocabKeys = lib.orderedVocabKeys
+        let vocabKeys = Planner.autoScene ? lib.orderedVocabKeys : lib.orderedVocabKeys.filter { lib.vocabItem($0)?.week == Planner.currentWeek }
         let unlearned = vocabKeys.filter { st.cards[$0] == nil }.count
         let now = Date()
         let due = vocabKeys.filter { (st.cards[$0]?.due ?? .distantFuture) <= now }.count
@@ -146,7 +146,7 @@ struct SentenceDrillView: View {
     @State private var onlyLearned = true
 
     var body: some View {
-        let learnedG = ContentLibrary.shared.grammar.filter { store.state.cards[$0.key] != nil }.count
+        let learnedG = ContentLibrary.shared.grammar.filter { Planner.sceneOK($0.week) && store.state.cards[$0.key] != nil }.count
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 PageTitle(.sentenceDrill, L10n.tr("drill.c802b5d0", "排列句子"))
@@ -182,8 +182,9 @@ struct SentenceDrillView: View {
                 var rng = SystemRandomNumberGenerator()
                 let lib = ContentLibrary.shared
                 let st = UserStore.shared.state
-                let fit = lib.grammar.filter { !$0.examples.isEmpty && Planner.levelOK($0.jlpt) }
-                var pool = fit.isEmpty ? lib.grammar.filter { !$0.examples.isEmpty } : fit
+                let inScene = lib.grammar.filter { !$0.examples.isEmpty && Planner.sceneOK($0.week) }
+                let fit = inScene.filter { Planner.levelOK($0.jlpt) }
+                var pool = fit.isEmpty ? inScene : fit
                 if learnedOnly {
                     let l = pool.filter { st.cards[$0.key] != nil }
                     if l.count >= 5 { pool = l }

@@ -23,6 +23,7 @@
 		18DB9C4E4039CA8EEFBF4A88 /* tadoku.json in Resources */ = {isa = PBXBuildFile; fileRef = E1DA96F8E7DC394DA3567B09 /* tadoku.json */; };
 		1A77804AD17885C509EDD0CF /* start.wav in Resources */ = {isa = PBXBuildFile; fileRef = 643EF19BE0A1728E8F666EF1 /* start.wav */; };
 		1A9E1064AF00061A1B6DE61C /* victory.wav in Resources */ = {isa = PBXBuildFile; fileRef = AE99F823D6E8588503510D58 /* victory.wav */; };
+		1B63FFC4E7368D39F362BA09 /* L10n.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47350D202EA0B9ACB5EDF63D /* L10n.swift */; };
 		1CA25EC2ED53092E1595C1D4 /* MobileNav.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF4B4542394D94E6B0E8D0A4 /* MobileNav.swift */; };
 		1E4E343D9B40AAE18457D5B4 /* listening.json in Resources */ = {isa = PBXBuildFile; fileRef = 281C5F558E48D80271792CD4 /* listening.json */; };
 		1EF603B92E212E6FB92E825D /* DailyGoalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1469CBC6C8BCF2D060F27AA /* DailyGoalView.swift */; };
@@ -31,8 +32,12 @@
 		2386ECF6C678B1E0BAE0CB0B /* n3_jlpt.json in Resources */ = {isa = PBXBuildFile; fileRef = 7A533A4369FC5F773D8D60CD /* n3_jlpt.json */; };
 		23E253F19326CE7E9AAFC094 /* StateMerge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 243E9CBA35DA867A425024C3 /* StateMerge.swift */; };
 		25061697FD792FEE3CC36F89 /* victory.wav in Resources */ = {isa = PBXBuildFile; fileRef = AE99F823D6E8588503510D58 /* victory.wav */; };
+		26EB5F9CC04C02F21747F8A4 /* QuestionReportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 346BC69810790CC08F706404 /* QuestionReportSheet.swift */; };
+		2C6ACAF4E27A50AF7CBB863F /* WidgetTownieAvatar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68A27932917B1823C483BEEF /* WidgetTownieAvatar.swift */; };
 		2C80C75CD263B58D06C421CF /* Lessons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6262A83A1927214207E7082A /* Lessons.swift */; };
+		2FE00F21E2CF7DE4003748E2 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 59E024D4BE06F62F2C477B92 /* Localizable.xcstrings */; };
 		31141E1B89C9188FF63DA250 /* DailyGoalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1469CBC6C8BCF2D060F27AA /* DailyGoalView.swift */; };
+		34136BF8B6670B977DCDEDF1 /* QuestionReportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 346BC69810790CC08F706404 /* QuestionReportSheet.swift */; };
 		35E213785C46B49053F04AFF /* SpeakingCoach.swift in Sources */ = {isa = PBXBuildFile; fileRef = 625E6D6CCA1F70715CC692D6 /* SpeakingCoach.swift */; };
 		3BD17B2BC10A34C5FD6A7ADC /* NotebookView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8796D8D74B0B2B1DCC416E24 /* NotebookView.swift */; };
 		3C1CC5AE20E1A2045A6CA69B /* coin.wav in Resources */ = {isa = PBXBuildFile; fileRef = 5642C9DAA94DBCDAC9219AAB /* coin.wav */; };
@@ -57,20 +62,24 @@
 		59E4A3C90A79C5F6434610C7 /* start.wav in Resources */ = {isa = PBXBuildFile; fileRef = 643EF19BE0A1728E8F666EF1 /* start.wav */; };
 		5A4AB345D33576C385AAAFE3 /* PracticeViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 082860650F501B7A75F9BE02 /* PracticeViews.swift */; };
 		5A539DB0D6936CC9A2B18021 /* LessonViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7BEABCDFCD7F57239BA878D /* LessonViews.swift */; };
+		5B70E4508EEBE2A0E39CCAE2 /* WidgetBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A27921852E8C336C315E24E7 /* WidgetBridge.swift */; };
 		5C67F31E6ADA4155D8EF83E0 /* ExtraViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B88466AAC96C977BE01CEF37 /* ExtraViews.swift */; };
 		5D863318F93144E1F4AC3C59 /* UserData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 790334AD04313B6DA79D82DE /* UserData.swift */; };
 		5E8A89CB540B6754A5A12C98 /* LessonViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7BEABCDFCD7F57239BA878D /* LessonViews.swift */; };
 		5EC3A187645806789EA89806 /* n3_jlpt.json in Resources */ = {isa = PBXBuildFile; fileRef = 7A533A4369FC5F773D8D60CD /* n3_jlpt.json */; };
 		675ACABF3556455357A6E666 /* JapaneseText.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA60207B5E842E6978A68431 /* JapaneseText.swift */; };
+		6E90D005A11D5B17B21AD765 /* ShareCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB821879B59D40C4FB12A33C /* ShareCardView.swift */; };
 		6F6CBCE0DA22FE0DCBF59C08 /* grammar.json in Resources */ = {isa = PBXBuildFile; fileRef = 042FB0FBF14B58AEE8E1D02E /* grammar.json */; };
 		7085276BAA7309FD7FE5D2FA /* TownLife.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B8DCB2880CD93EE536A9035 /* TownLife.swift */; };
 		71EF3D8DFECCE7DCDB37B486 /* correct.wav in Resources */ = {isa = PBXBuildFile; fileRef = C803156ACF3E3FB1BE7B364D /* correct.wav */; };
+		72C0F16DC9D5D6EAD66157D8 /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8255F9D241E0892F2DF11539 /* WidgetSnapshot.swift */; };
 		73C63EC8D1D86B5D3CF4F1FC /* TownieVoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B23E280109DF1B61D234D07 /* TownieVoice.swift */; };
 		75BAE013080E64EAC621E90A /* jlpt_vocab.json in Resources */ = {isa = PBXBuildFile; fileRef = E56533CE4A719AE6C5D5CC7C /* jlpt_vocab.json */; };
 		776D089165093F040E9DCD6E /* match.wav in Resources */ = {isa = PBXBuildFile; fileRef = 72D76719C076F77D9ECD6293 /* match.wav */; };
 		7795B7B3AE0E46BA61A50648 /* seal.wav in Resources */ = {isa = PBXBuildFile; fileRef = 07A9EEDC9B2B3DBF1D716A06 /* seal.wav */; };
 		7B23144CD4E1F2189777E285 /* StudyLoad.swift in Sources */ = {isa = PBXBuildFile; fileRef = A14D7BEAA99B7E46A280FDC4 /* StudyLoad.swift */; };
 		7BB1577FF3E798015810A6C5 /* QuestionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95A3C387DC4EC40B214ABFE5 /* QuestionView.swift */; };
+		7F47F79EADC1AF8AC21F8218 /* KotonohaWidgetiOS.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C89A75E7288D7189332C1A46 /* KotonohaWidgetiOS.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		807E52A050E963B9A19FED23 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 27BAFDCD566E050341ABBAB5 /* Assets.xcassets */; };
 		8351583C92E79FB1462C0091 /* reading.json in Resources */ = {isa = PBXBuildFile; fileRef = F81200102860C501A23578DC /* reading.json */; };
 		854408D1367CC9190832ABE8 /* JLPTQuestions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77B7A701F68C2080D18C7A78 /* JLPTQuestions.swift */; };
@@ -81,10 +90,12 @@
 		8B7C89CD00D0D97685C1D2B6 /* ExtraViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B88466AAC96C977BE01CEF37 /* ExtraViews.swift */; };
 		8C0270BEE6A251D8DF7D1CFA /* bosshit.wav in Resources */ = {isa = PBXBuildFile; fileRef = 472F65F18BA99FE7F6A7E123 /* bosshit.wav */; };
 		8C20727F970D4D8E3BC28497 /* wrong.wav in Resources */ = {isa = PBXBuildFile; fileRef = 67B78615345E1650E3B6814B /* wrong.wav */; };
+		8CC05DF5A4BA54C1E721A49F /* KotonohaWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5C529B7D5330B5D04F9B6FFF /* KotonohaWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		8F41C469836F9FDF0DDBED96 /* keigo.json in Resources */ = {isa = PBXBuildFile; fileRef = 91E918D4ADA891EC006BC493 /* keigo.json */; };
 		9010E527F361F7927DCFA6CD /* reading.json in Resources */ = {isa = PBXBuildFile; fileRef = F81200102860C501A23578DC /* reading.json */; };
 		91278D76CAE72D2CD8FA72EB /* Reminders.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78F0EB5E6DAA854E65E9F620 /* Reminders.swift */; };
 		91784550161C206B26F3A448 /* vocab.tsv in Resources */ = {isa = PBXBuildFile; fileRef = F11D79A6035B8BDCB6D8FCA6 /* vocab.tsv */; };
+		9206478C92532CF4D73B2303 /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8255F9D241E0892F2DF11539 /* WidgetSnapshot.swift */; };
 		92354ACAF4BBBC973D120DFA /* grammar.json in Resources */ = {isa = PBXBuildFile; fileRef = 042FB0FBF14B58AEE8E1D02E /* grammar.json */; };
 		9292333E0EC752003F0011FF /* MoreQuestions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C4FCBBB78F7B30ADC2741D3 /* MoreQuestions.swift */; };
 		9360CF7F1BE04059B5AEC142 /* LibraryViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCD0358D05C19DF82F3F7D52 /* LibraryViews.swift */; };
@@ -99,24 +110,24 @@
 		9BAED5587DB0DAFBF0F069EC /* WordBank.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0451228E4B2430E4AFA19AA /* WordBank.swift */; };
 		9CBA65853C0C335298FD96E7 /* GameFX.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E57BA4A0C4C399C397E648B /* GameFX.swift */; };
 		9D5A2863ACAEF51DA9818B5B /* KotonohaApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 977EF51B5C714D92A791E138 /* KotonohaApp.swift */; };
-		A1B2C3D4E5F60123456789AC /* L10n.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60123456789AB /* L10n.swift */; };
-		A1B2C3D4E5F60123456789AD /* L10n.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60123456789AB /* L10n.swift */; };
-		B1B2C3D4E5F60123456789AF /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = B1B2C3D4E5F60123456789AE /* Localizable.xcstrings */; };
-		B1B2C3D4E5F60123456789B0 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = B1B2C3D4E5F60123456789AE /* Localizable.xcstrings */; };
 		9F3275EC2CC3303D4B1D253D /* TownLife.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B8DCB2880CD93EE536A9035 /* TownLife.swift */; };
 		9F5A9D90F71D4F997C097F62 /* ClaudeService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE82750D2C4F7D2D152CCF2B /* ClaudeService.swift */; };
 		A0196994BDEB7B30452B6BCB /* NumberReading.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD3B82E6D3473F41FD9CB2E9 /* NumberReading.swift */; };
 		A0B43F8C60AC74F2EECC6A65 /* QuestionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95A3C387DC4EC40B214ABFE5 /* QuestionView.swift */; };
 		A29BD93759D28BEC88EFD55A /* Platform.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BA2F065B3A1B97176C50DF2 /* Platform.swift */; };
 		A40E3AD517C9AD8074EFCD65 /* levelup.wav in Resources */ = {isa = PBXBuildFile; fileRef = AFBA56C750C1E2454355B8C1 /* levelup.wav */; };
+		A5C947DB16195790ADD12CB6 /* ShareCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB821879B59D40C4FB12A33C /* ShareCardView.swift */; };
 		A655DE21150A7F651AF809E0 /* seal.wav in Resources */ = {isa = PBXBuildFile; fileRef = 07A9EEDC9B2B3DBF1D716A06 /* seal.wav */; };
 		A6ECFD0D554D965E9AFB2B19 /* MoreQuestions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C4FCBBB78F7B30ADC2741D3 /* MoreQuestions.swift */; };
 		A71C13D204578E955AB9A3D4 /* TownieAvatar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05747B24FF12F740959B7F8C /* TownieAvatar.swift */; };
+		A76ECED9B8E3B928A4EF770E /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 59E024D4BE06F62F2C477B92 /* Localizable.xcstrings */; };
+		A7E20E7E8221664C2A18ED09 /* KotonohaWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C3C2CF4A4B34DB653886CC3 /* KotonohaWidget.swift */; };
 		A8197E4CA1EB4DF1AC85408A /* DrillViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F18E0867C7551BAEC2B5C77 /* DrillViews.swift */; };
 		A99B93DA708B47721A7492A4 /* TownieVoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B23E280109DF1B61D234D07 /* TownieVoice.swift */; };
 		AA85FD9BA848DE122EC00EA1 /* LoadViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10192CDC5F7F39AE1B4CC377 /* LoadViews.swift */; };
 		AB6E51082038B79D93382296 /* combo.wav in Resources */ = {isa = PBXBuildFile; fileRef = 05876B077E699B9F32016BC2 /* combo.wav */; };
 		AC15346A81AFC0420ED9E839 /* Lessons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6262A83A1927214207E7082A /* Lessons.swift */; };
+		ADE59C0A34DA27EF8A738013 /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8255F9D241E0892F2DF11539 /* WidgetSnapshot.swift */; };
 		AF9B7C4F19A605C2C5B9FCC6 /* SpeakingCoach.swift in Sources */ = {isa = PBXBuildFile; fileRef = 625E6D6CCA1F70715CC692D6 /* SpeakingCoach.swift */; };
 		B1B117A4B95AC5E8F65E02B8 /* flip.wav in Resources */ = {isa = PBXBuildFile; fileRef = 34DE62528F986568370DD387 /* flip.wav */; };
 		B2EB5DB01A0DCEE8076513FD /* jlpt_vocab.json in Resources */ = {isa = PBXBuildFile; fileRef = E56533CE4A719AE6C5D5CC7C /* jlpt_vocab.json */; };
@@ -125,13 +136,16 @@
 		B714B511F998773A97E19664 /* wrong.wav in Resources */ = {isa = PBXBuildFile; fileRef = 67B78615345E1650E3B6814B /* wrong.wav */; };
 		B7C87430DFDBA5DCC4FFE9F8 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 27BAFDCD566E050341ABBAB5 /* Assets.xcassets */; };
 		B80A847EF230153DCB000660 /* SceneBackdrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30C5EA270251CEF2B78731C6 /* SceneBackdrop.swift */; };
+		BB8F77D3944F8A623A31710C /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8255F9D241E0892F2DF11539 /* WidgetSnapshot.swift */; };
 		BCEF40ACFD6EB6E8610772D2 /* ResultViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4574F8FD62A6F4A50B30687 /* ResultViews.swift */; };
+		C0EAD6A4FE0E6046FD9F724A /* WidgetTownieAvatar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68A27932917B1823C483BEEF /* WidgetTownieAvatar.swift */; };
 		C31BDD56BB269A443A8C25A1 /* CastView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EFE8E700425120DCCB23F1B /* CastView.swift */; };
 		C5B2B3C8C9808E027DE67EAF /* Cast.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4B1C9C7803BDE7373E928E5 /* Cast.swift */; };
 		C5B6F220639BC857B2EAF05D /* tap.wav in Resources */ = {isa = PBXBuildFile; fileRef = B2DFD2C3890519AA70E17672 /* tap.wav */; };
 		C85C25A21172011B68D2AD10 /* PracticeViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 082860650F501B7A75F9BE02 /* PracticeViews.swift */; };
 		C9AF047F9B6A4765178DAC10 /* LoadViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10192CDC5F7F39AE1B4CC377 /* LoadViews.swift */; };
 		CBADC015AA1DF24DC9C55399 /* Cast.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4B1C9C7803BDE7373E928E5 /* Cast.swift */; };
+		CC16341F9B301C2DA69F8908 /* KotonohaWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C3C2CF4A4B34DB653886CC3 /* KotonohaWidget.swift */; };
 		CD425478AA1AC9DC1A4A5594 /* match.wav in Resources */ = {isa = PBXBuildFile; fileRef = 72D76719C076F77D9ECD6293 /* match.wav */; };
 		D0690A8977459C10AC73518A /* UserData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 790334AD04313B6DA79D82DE /* UserData.swift */; };
 		D28B05C246A1EEB4C8983971 /* TadokuView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D30B4327AF68B1DB367458C /* TadokuView.swift */; };
@@ -146,9 +160,13 @@
 		DDC19BED16A1A9E1812350A0 /* tadoku.json in Resources */ = {isa = PBXBuildFile; fileRef = E1DA96F8E7DC394DA3567B09 /* tadoku.json */; };
 		DFA95EEE32C9CD375012AFF7 /* Planner.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9D0CBCAF6DAF662ACFA3EA5 /* Planner.swift */; };
 		E44F509AEC47263DE99C4D7B /* NumberReading.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD3B82E6D3473F41FD9CB2E9 /* NumberReading.swift */; };
+		E49BEDCC7DAF010E8A7FDB97 /* L10n.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47350D202EA0B9ACB5EDF63D /* L10n.swift */; };
 		E5B69576E9E95CB76CC588F3 /* tap.wav in Resources */ = {isa = PBXBuildFile; fileRef = B2DFD2C3890519AA70E17672 /* tap.wav */; };
 		E84261A952D2B20272B26E6B /* Questions.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCA3AD77B2EBCDF828E2C7ED /* Questions.swift */; };
+		E847CA02B05BA0B674A26324 /* QuestionReporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F3C110255BCEB88B125DB84 /* QuestionReporter.swift */; };
 		E9842BD257B01B95CA9B0013 /* JLPTQuestions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77B7A701F68C2080D18C7A78 /* JLPTQuestions.swift */; };
+		EA7CEC19FC32626E4CBD1A2F /* WidgetBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A27921852E8C336C315E24E7 /* WidgetBridge.swift */; };
+		EB105E459C9C84A79CB34095 /* QuestionReporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F3C110255BCEB88B125DB84 /* QuestionReporter.swift */; };
 		EC400651661FD01AF8F0F53B /* Speech in Resources */ = {isa = PBXBuildFile; fileRef = BD3492F9015E745874A76970 /* Speech */; };
 		EE6B4F4B1AADBE2C961C7B2F /* League.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1ABD4E2835489B294B3811AF /* League.swift */; };
 		EE70BF6E91FFDF3CF47813BA /* CloudSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BD9FEA3304BADB6B69EE4DE /* CloudSync.swift */; };
@@ -163,12 +181,55 @@
 		FD2C29F7F3B4FCC0025DE234 /* KotonohaApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 977EF51B5C714D92A791E138 /* KotonohaApp.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		BA085682AC14E2E0A4C22E31 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C1C8E01F77A67995FC48D11A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7259DB9F7E42875D41A898BC;
+			remoteInfo = KotonohaWidgetiOS;
+		};
+		F47E46EED7813A178A83CAD9 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C1C8E01F77A67995FC48D11A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 33F6132084D95643CC58B8CC;
+			remoteInfo = KotonohaWidget;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		537E9A4748AA21733CD87DF5 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				7F47F79EADC1AF8AC21F8218 /* KotonohaWidgetiOS.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CE658A3263F2CE23951BE720 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				8CC05DF5A4BA54C1E721A49F /* KotonohaWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		042FB0FBF14B58AEE8E1D02E /* grammar.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = grammar.json; sourceTree = "<group>"; };
 		05747B24FF12F740959B7F8C /* TownieAvatar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TownieAvatar.swift; sourceTree = "<group>"; };
 		05876B077E699B9F32016BC2 /* combo.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = combo.wav; sourceTree = "<group>"; };
 		07A9EEDC9B2B3DBF1D716A06 /* seal.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = seal.wav; sourceTree = "<group>"; };
 		082860650F501B7A75F9BE02 /* PracticeViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeViews.swift; sourceTree = "<group>"; };
+		0C3C2CF4A4B34DB653886CC3 /* KotonohaWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KotonohaWidget.swift; sourceTree = "<group>"; };
 		10192CDC5F7F39AE1B4CC377 /* LoadViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoadViews.swift; sourceTree = "<group>"; };
 		144DC4492EBEC5C9F7ABCE84 /* ReadingStepView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingStepView.swift; sourceTree = "<group>"; };
 		1ABD4E2835489B294B3811AF /* League.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = League.swift; sourceTree = "<group>"; };
@@ -180,21 +241,26 @@
 		281C5F558E48D80271792CD4 /* listening.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = listening.json; sourceTree = "<group>"; };
 		30C5EA270251CEF2B78731C6 /* SceneBackdrop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneBackdrop.swift; sourceTree = "<group>"; };
 		33E6DAE9FA4EDE1CF25A09AF /* LifeSkill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LifeSkill.swift; sourceTree = "<group>"; };
+		346BC69810790CC08F706404 /* QuestionReportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuestionReportSheet.swift; sourceTree = "<group>"; };
 		34DE62528F986568370DD387 /* flip.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = flip.wav; sourceTree = "<group>"; };
 		38258C30CAA224037A06CC14 /* Kotonoha.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Kotonoha.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		3BA2F065B3A1B97176C50DF2 /* Platform.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Platform.swift; sourceTree = "<group>"; };
 		3E57BA4A0C4C399C397E648B /* GameFX.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameFX.swift; sourceTree = "<group>"; };
 		472F65F18BA99FE7F6A7E123 /* bosshit.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = bosshit.wav; sourceTree = "<group>"; };
+		47350D202EA0B9ACB5EDF63D /* L10n.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = L10n.swift; sourceTree = "<group>"; };
 		4B55DCAFDFE77859EA8EFB81 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		5642C9DAA94DBCDAC9219AAB /* coin.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = coin.wav; sourceTree = "<group>"; };
+		59E024D4BE06F62F2C477B92 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		59F464D22E621804B9098938 /* MockPaper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockPaper.swift; sourceTree = "<group>"; };
 		5BD9FEA3304BADB6B69EE4DE /* CloudSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSync.swift; sourceTree = "<group>"; };
+		5C529B7D5330B5D04F9B6FFF /* KotonohaWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = KotonohaWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		5E7358A273BE92FF2F61E4E5 /* Content.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Content.swift; sourceTree = "<group>"; };
 		6024E049067FC60B23F366D5 /* FSRS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FSRS.swift; sourceTree = "<group>"; };
 		625E6D6CCA1F70715CC692D6 /* SpeakingCoach.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeakingCoach.swift; sourceTree = "<group>"; };
 		6262A83A1927214207E7082A /* Lessons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lessons.swift; sourceTree = "<group>"; };
 		643EF19BE0A1728E8F666EF1 /* start.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = start.wav; sourceTree = "<group>"; };
 		67B78615345E1650E3B6814B /* wrong.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = wrong.wav; sourceTree = "<group>"; };
+		68A27932917B1823C483BEEF /* WidgetTownieAvatar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetTownieAvatar.swift; sourceTree = "<group>"; };
 		6B8DCB2880CD93EE536A9035 /* TownLife.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TownLife.swift; sourceTree = "<group>"; };
 		6D30B4327AF68B1DB367458C /* TadokuView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TadokuView.swift; sourceTree = "<group>"; };
 		6F18E0867C7551BAEC2B5C77 /* DrillViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrillViews.swift; sourceTree = "<group>"; };
@@ -205,14 +271,15 @@
 		7A1E4E1CF9E39683BD64A39B /* areas.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = areas.json; sourceTree = "<group>"; };
 		7A533A4369FC5F773D8D60CD /* n3_jlpt.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = n3_jlpt.json; sourceTree = "<group>"; };
 		7C4FCBBB78F7B30ADC2741D3 /* MoreQuestions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoreQuestions.swift; sourceTree = "<group>"; };
+		7F3C110255BCEB88B125DB84 /* QuestionReporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuestionReporter.swift; sourceTree = "<group>"; };
+		8255F9D241E0892F2DF11539 /* WidgetSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshot.swift; sourceTree = "<group>"; };
 		8796D8D74B0B2B1DCC416E24 /* NotebookView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotebookView.swift; sourceTree = "<group>"; };
 		91E918D4ADA891EC006BC493 /* keigo.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = keigo.json; sourceTree = "<group>"; };
 		95A3C387DC4EC40B214ABFE5 /* QuestionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuestionView.swift; sourceTree = "<group>"; };
 		977EF51B5C714D92A791E138 /* KotonohaApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KotonohaApp.swift; sourceTree = "<group>"; };
-		A1B2C3D4E5F60123456789AB /* L10n.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = L10n.swift; sourceTree = "<group>"; };
-		B1B2C3D4E5F60123456789AE /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		9EFE8E700425120DCCB23F1B /* CastView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CastView.swift; sourceTree = "<group>"; };
 		A14D7BEAA99B7E46A280FDC4 /* StudyLoad.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyLoad.swift; sourceTree = "<group>"; };
+		A27921852E8C336C315E24E7 /* WidgetBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetBridge.swift; sourceTree = "<group>"; };
 		A2903AB97EB112C454E8B3A6 /* KotonohaiOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = KotonohaiOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A4574F8FD62A6F4A50B30687 /* ResultViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultViews.swift; sourceTree = "<group>"; };
 		A4B1C9C7803BDE7373E928E5 /* Cast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Cast.swift; sourceTree = "<group>"; };
@@ -227,11 +294,13 @@
 		BD3492F9015E745874A76970 /* Speech */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Speech; sourceTree = SOURCE_ROOT; };
 		BFFC1A62DDAF731E85447B8F /* Particles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Particles.swift; sourceTree = "<group>"; };
 		C803156ACF3E3FB1BE7B364D /* correct.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = correct.wav; sourceTree = "<group>"; };
+		C89A75E7288D7189332C1A46 /* KotonohaWidgetiOS.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = KotonohaWidgetiOS.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		CD3B82E6D3473F41FD9CB2E9 /* NumberReading.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NumberReading.swift; sourceTree = "<group>"; };
 		CF4096576559C9CE9E8AD6F1 /* Motivation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Motivation.swift; sourceTree = "<group>"; };
 		D1872710146B6B03651159FA /* Tadoku.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tadoku.swift; sourceTree = "<group>"; };
 		D7BEABCDFCD7F57239BA878D /* LessonViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonViews.swift; sourceTree = "<group>"; };
 		DA60207B5E842E6978A68431 /* JapaneseText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JapaneseText.swift; sourceTree = "<group>"; };
+		DB821879B59D40C4FB12A33C /* ShareCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareCardView.swift; sourceTree = "<group>"; };
 		DCD0358D05C19DF82F3F7D52 /* LibraryViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryViews.swift; sourceTree = "<group>"; };
 		DF4B4542394D94E6B0E8D0A4 /* MobileNav.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobileNav.swift; sourceTree = "<group>"; };
 		E1DA96F8E7DC394DA3567B09 /* tadoku.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = tadoku.json; sourceTree = "<group>"; };
@@ -247,6 +316,14 @@
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
+		01A3343F9B9BFE38E277CB4B /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				8255F9D241E0892F2DF11539 /* WidgetSnapshot.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
 		07439B6916AE38A0C7184C6C /* Engine */ = {
 			isa = PBXGroup;
 			children = (
@@ -278,11 +355,13 @@
 			children = (
 				AE82750D2C4F7D2D152CCF2B /* ClaudeService.swift */,
 				5BD9FEA3304BADB6B69EE4DE /* CloudSync.swift */,
+				7F3C110255BCEB88B125DB84 /* QuestionReporter.swift */,
 				78F0EB5E6DAA854E65E9F620 /* Reminders.swift */,
 				625E6D6CCA1F70715CC692D6 /* SpeakingCoach.swift */,
 				AEB476B123201C9AF554014E /* SpeechService.swift */,
 				243E9CBA35DA867A425024C3 /* StateMerge.swift */,
 				1B23E280109DF1B61D234D07 /* TownieVoice.swift */,
+				A27921852E8C336C315E24E7 /* WidgetBridge.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -310,7 +389,7 @@
 			isa = PBXGroup;
 			children = (
 				27BAFDCD566E050341ABBAB5 /* Assets.xcassets */,
-				B1B2C3D4E5F60123456789AE /* Localizable.xcstrings */,
+				59E024D4BE06F62F2C477B92 /* Localizable.xcstrings */,
 				D075D2C86722BFC88EEFB689 /* Content */,
 				16124E4B266A1648EFDEE197 /* Sounds */,
 			);
@@ -332,12 +411,14 @@
 				DF4B4542394D94E6B0E8D0A4 /* MobileNav.swift */,
 				8796D8D74B0B2B1DCC416E24 /* NotebookView.swift */,
 				082860650F501B7A75F9BE02 /* PracticeViews.swift */,
+				346BC69810790CC08F706404 /* QuestionReportSheet.swift */,
 				95A3C387DC4EC40B214ABFE5 /* QuestionView.swift */,
 				144DC4492EBEC5C9F7ABCE84 /* ReadingStepView.swift */,
 				A4574F8FD62A6F4A50B30687 /* ResultViews.swift */,
 				F0A3C2A7D9A393CB34289A9C /* RootView.swift */,
 				30C5EA270251CEF2B78731C6 /* SceneBackdrop.swift */,
 				E5B2745928B81A18A749D6E4 /* SessionView.swift */,
+				DB821879B59D40C4FB12A33C /* ShareCardView.swift */,
 				6D30B4327AF68B1DB367458C /* TadokuView.swift */,
 				05747B24FF12F740959B7F8C /* TownieAvatar.swift */,
 			);
@@ -349,6 +430,8 @@
 			children = (
 				38258C30CAA224037A06CC14 /* Kotonoha.app */,
 				A2903AB97EB112C454E8B3A6 /* KotonohaiOS.app */,
+				5C529B7D5330B5D04F9B6FFF /* KotonohaWidget.appex */,
+				C89A75E7288D7189332C1A46 /* KotonohaWidgetiOS.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -368,6 +451,7 @@
 				83FDB526C3B597A31F405665 /* Config */,
 				290F5BA3255763BC8508F275 /* Resources */,
 				95C29EF5BDBA0FEDCE03D2FC /* Sources */,
+				D1E459D739EE18B1E5E2FD0F /* WidgetExtension */,
 				72A7838A09A6C6D4BC895FBA /* Products */,
 			);
 			sourceTree = "<group>";
@@ -379,6 +463,7 @@
 				07439B6916AE38A0C7184C6C /* Engine */,
 				BD042B9F646F5963E5AEFE70 /* Models */,
 				0BAF5B6A6C1EED6409D637D0 /* Services */,
+				01A3343F9B9BFE38E277CB4B /* Shared */,
 				2E9E4CE577132E271CC65406 /* Views */,
 			);
 			path = Sources;
@@ -397,7 +482,7 @@
 			isa = PBXGroup;
 			children = (
 				977EF51B5C714D92A791E138 /* KotonohaApp.swift */,
-				A1B2C3D4E5F60123456789AB /* L10n.swift */,
+				47350D202EA0B9ACB5EDF63D /* L10n.swift */,
 				3BA2F065B3A1B97176C50DF2 /* Platform.swift */,
 			);
 			path = App;
@@ -421,6 +506,15 @@
 			path = Content;
 			sourceTree = "<group>";
 		};
+		D1E459D739EE18B1E5E2FD0F /* WidgetExtension */ = {
+			isa = PBXGroup;
+			children = (
+				0C3C2CF4A4B34DB653886CC3 /* KotonohaWidget.swift */,
+				68A27932917B1823C483BEEF /* WidgetTownieAvatar.swift */,
+			);
+			path = WidgetExtension;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -430,10 +524,12 @@
 			buildPhases = (
 				F8D19879ECDA7606EE3867C2 /* Sources */,
 				09406B1EAE16A935538A9E4C /* Resources */,
+				537E9A4748AA21733CD87DF5 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				CA837B8009643FAA3B61AB2E /* PBXTargetDependency */,
 			);
 			name = KotonohaiOS;
 			packageProductDependencies = (
@@ -448,10 +544,12 @@
 			buildPhases = (
 				2D90F7F81D118E1A13EDDFB5 /* Sources */,
 				E67BDB039EA3F41CDEE74B18 /* Resources */,
+				CE658A3263F2CE23951BE720 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				EE1E8D5C0AC6FCF0A8F620BC /* PBXTargetDependency */,
 			);
 			name = Kotonoha;
 			packageProductDependencies = (
@@ -459,6 +557,40 @@
 			productName = Kotonoha;
 			productReference = 38258C30CAA224037A06CC14 /* Kotonoha.app */;
 			productType = "com.apple.product-type.application";
+		};
+		33F6132084D95643CC58B8CC /* KotonohaWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 40C28DE45396A8E6747B16D7 /* Build configuration list for PBXNativeTarget "KotonohaWidget" */;
+			buildPhases = (
+				4F8A81F4042323929BCCB7EB /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = KotonohaWidget;
+			packageProductDependencies = (
+			);
+			productName = KotonohaWidget;
+			productReference = 5C529B7D5330B5D04F9B6FFF /* KotonohaWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		7259DB9F7E42875D41A898BC /* KotonohaWidgetiOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FA5A23C536533CE5A0BF0C74 /* Build configuration list for PBXNativeTarget "KotonohaWidgetiOS" */;
+			buildPhases = (
+				3CD764DFF5E7815F539CBBEE /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = KotonohaWidgetiOS;
+			packageProductDependencies = (
+			);
+			productName = KotonohaWidgetiOS;
+			productReference = C89A75E7288D7189332C1A46 /* KotonohaWidgetiOS.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -476,6 +608,14 @@
 					271C1C84CDDC61F093B3EDDD = {
 						DevelopmentTeam = "";
 						ProvisioningStyle = "$(KOTONOHA_MAC_STYLE_$(KOTONOHA_ICLOUD))";
+					};
+					33F6132084D95643CC58B8CC = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = "$(KOTONOHA_MAC_STYLE_$(KOTONOHA_ICLOUD))";
+					};
+					7259DB9F7E42875D41A898BC = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
 					};
 				};
 			};
@@ -495,7 +635,9 @@
 			projectRoot = "";
 			targets = (
 				271C1C84CDDC61F093B3EDDD /* Kotonoha */,
+				33F6132084D95643CC58B8CC /* KotonohaWidget */,
 				178AB261CC9B7E27FCEA1AD8 /* KotonohaiOS */,
+				7259DB9F7E42875D41A898BC /* KotonohaWidgetiOS */,
 			);
 		};
 /* End PBXProject section */
@@ -506,7 +648,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B7C87430DFDBA5DCC4FFE9F8 /* Assets.xcassets in Resources */,
-				B1B2C3D4E5F60123456789B0 /* Localizable.xcstrings in Resources */,
+				A76ECED9B8E3B928A4EF770E /* Localizable.xcstrings in Resources */,
 				EC400651661FD01AF8F0F53B /* Speech in Resources */,
 				40102104C3AE1CC14F2EBEB1 /* areas.json in Resources */,
 				8C0270BEE6A251D8DF7D1CFA /* bosshit.wav in Resources */,
@@ -539,7 +681,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				807E52A050E963B9A19FED23 /* Assets.xcassets in Resources */,
-				B1B2C3D4E5F60123456789AF /* Localizable.xcstrings in Resources */,
+				2FE00F21E2CF7DE4003748E2 /* Localizable.xcstrings in Resources */,
 				F856B132641C33F58CE53AEB /* Speech in Resources */,
 				3C81A7D6430742AF949CB629 /* areas.json in Resources */,
 				0D34BDC42B195D08E0CBC7DB /* bosshit.wav in Resources */,
@@ -588,7 +730,7 @@
 				854408D1367CC9190832ABE8 /* JLPTQuestions.swift in Sources */,
 				675ACABF3556455357A6E666 /* JapaneseText.swift in Sources */,
 				FD2C29F7F3B4FCC0025DE234 /* KotonohaApp.swift in Sources */,
-				A1B2C3D4E5F60123456789AC /* L10n.swift in Sources */,
+				1B63FFC4E7368D39F362BA09 /* L10n.swift in Sources */,
 				89942B9103A26A96F74E37CA /* League.swift in Sources */,
 				5A539DB0D6936CC9A2B18021 /* LessonViews.swift in Sources */,
 				2C80C75CD263B58D06C421CF /* Lessons.swift in Sources */,
@@ -606,6 +748,8 @@
 				8A7FFB264B1C329986FFE4A2 /* Planner.swift in Sources */,
 				A29BD93759D28BEC88EFD55A /* Platform.swift in Sources */,
 				5A4AB345D33576C385AAAFE3 /* PracticeViews.swift in Sources */,
+				26EB5F9CC04C02F21747F8A4 /* QuestionReportSheet.swift in Sources */,
+				EB105E459C9C84A79CB34095 /* QuestionReporter.swift in Sources */,
 				A0B43F8C60AC74F2EECC6A65 /* QuestionView.swift in Sources */,
 				E84261A952D2B20272B26E6B /* Questions.swift in Sources */,
 				D33A69793E2A23D456B6CE79 /* ReadingStepView.swift in Sources */,
@@ -614,6 +758,7 @@
 				FAE515A57011F71F20E33F22 /* RootView.swift in Sources */,
 				B80A847EF230153DCB000660 /* SceneBackdrop.swift in Sources */,
 				4E33E6DEDE8364E19C444747 /* SessionView.swift in Sources */,
+				A5C947DB16195790ADD12CB6 /* ShareCardView.swift in Sources */,
 				35E213785C46B49053F04AFF /* SpeakingCoach.swift in Sources */,
 				D489DA72C02ECF919137E7DA /* SpeechService.swift in Sources */,
 				23E253F19326CE7E9AAFC094 /* StateMerge.swift in Sources */,
@@ -624,7 +769,29 @@
 				44F1A0B6E6771B3D5B48EF12 /* TownieAvatar.swift in Sources */,
 				73C63EC8D1D86B5D3CF4F1FC /* TownieVoice.swift in Sources */,
 				5D863318F93144E1F4AC3C59 /* UserData.swift in Sources */,
+				5B70E4508EEBE2A0E39CCAE2 /* WidgetBridge.swift in Sources */,
+				9206478C92532CF4D73B2303 /* WidgetSnapshot.swift in Sources */,
 				490C9675D403AE93B84F63E4 /* WordBank.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		3CD764DFF5E7815F539CBBEE /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A7E20E7E8221664C2A18ED09 /* KotonohaWidget.swift in Sources */,
+				BB8F77D3944F8A623A31710C /* WidgetSnapshot.swift in Sources */,
+				2C6ACAF4E27A50AF7CBB863F /* WidgetTownieAvatar.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4F8A81F4042323929BCCB7EB /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CC16341F9B301C2DA69F8908 /* KotonohaWidget.swift in Sources */,
+				72C0F16DC9D5D6EAD66157D8 /* WidgetSnapshot.swift in Sources */,
+				C0EAD6A4FE0E6046FD9F724A /* WidgetTownieAvatar.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -646,7 +813,7 @@
 				E9842BD257B01B95CA9B0013 /* JLPTQuestions.swift in Sources */,
 				41E38E6566E1CAF52ACA1F20 /* JapaneseText.swift in Sources */,
 				9D5A2863ACAEF51DA9818B5B /* KotonohaApp.swift in Sources */,
-				A1B2C3D4E5F60123456789AD /* L10n.swift in Sources */,
+				E49BEDCC7DAF010E8A7FDB97 /* L10n.swift in Sources */,
 				EE6B4F4B1AADBE2C961C7B2F /* League.swift in Sources */,
 				5E8A89CB540B6754A5A12C98 /* LessonViews.swift in Sources */,
 				AC15346A81AFC0420ED9E839 /* Lessons.swift in Sources */,
@@ -664,6 +831,8 @@
 				DFA95EEE32C9CD375012AFF7 /* Planner.swift in Sources */,
 				9B46F584BAE869728DE0F64A /* Platform.swift in Sources */,
 				C85C25A21172011B68D2AD10 /* PracticeViews.swift in Sources */,
+				34136BF8B6670B977DCDEDF1 /* QuestionReportSheet.swift in Sources */,
+				E847CA02B05BA0B674A26324 /* QuestionReporter.swift in Sources */,
 				7BB1577FF3E798015810A6C5 /* QuestionView.swift in Sources */,
 				B5C0BDCEAC7A52290AD415F2 /* Questions.swift in Sources */,
 				0A9B8621DF5C602B06C935EF /* ReadingStepView.swift in Sources */,
@@ -672,6 +841,7 @@
 				5067E5250DEFB5059696C710 /* RootView.swift in Sources */,
 				D5DB3FEA4879A176071D2C16 /* SceneBackdrop.swift in Sources */,
 				41B16405912490F56DD6BF09 /* SessionView.swift in Sources */,
+				6E90D005A11D5B17B21AD765 /* ShareCardView.swift in Sources */,
 				AF9B7C4F19A605C2C5B9FCC6 /* SpeakingCoach.swift in Sources */,
 				87E2CF5FB35DA23C932A29E8 /* SpeechService.swift in Sources */,
 				2277DDA6142FD15FE413BC46 /* StateMerge.swift in Sources */,
@@ -682,11 +852,26 @@
 				A71C13D204578E955AB9A3D4 /* TownieAvatar.swift in Sources */,
 				A99B93DA708B47721A7492A4 /* TownieVoice.swift in Sources */,
 				D0690A8977459C10AC73518A /* UserData.swift in Sources */,
+				EA7CEC19FC32626E4CBD1A2F /* WidgetBridge.swift in Sources */,
+				ADE59C0A34DA27EF8A738013 /* WidgetSnapshot.swift in Sources */,
 				9BAED5587DB0DAFBF0F069EC /* WordBank.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		CA837B8009643FAA3B61AB2E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7259DB9F7E42875D41A898BC /* KotonohaWidgetiOS */;
+			targetProxy = BA085682AC14E2E0A4C22E31 /* PBXContainerItemProxy */;
+		};
+		EE1E8D5C0AC6FCF0A8F620BC /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 33F6132084D95643CC58B8CC /* KotonohaWidget */;
+			targetProxy = F47E46EED7813A178A83CAD9 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		322CED8A63CCD905D7BF0429 /* Release */ = {
@@ -755,14 +940,7 @@
 				CODE_SIGN_ENTITLEMENTS = "$(KOTONOHA_ENT_$(KOTONOHA_ICLOUD))";
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "言の場";
-				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "口语题需要用麦克风录下你的发音来打分。";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "没有配置 Azure 时，用系统语音识别判断你说得对不对。";
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				INFOPLIST_FILE = "Config/Info-iOS.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -850,11 +1028,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "言の場";
-				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "口语题需要用麦克风录下你的发音来打分。";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "没有配置 Azure 时，用系统语音识别判断你说得对不对。";
+				INFOPLIST_FILE = "Config/Info-macOS.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -872,14 +1046,7 @@
 				CODE_SIGN_ENTITLEMENTS = "$(KOTONOHA_ENT_$(KOTONOHA_ICLOUD))";
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "言の場";
-				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "口语题需要用麦克风录下你的发音来打分。";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "没有配置 Azure 时，用系统语音识别判断你说得对不对。";
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				INFOPLIST_FILE = "Config/Info-iOS.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -891,6 +1058,65 @@
 			};
 			name = Debug;
 		};
+		68F694C8FB0CEA56E2DA305B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "$(KOTONOHA_WIDGET_MAC_ENT_$(KOTONOHA_ICLOUD))";
+				CODE_SIGN_IDENTITY = "$(KOTONOHA_MAC_IDENTITY_$(KOTONOHA_ICLOUD))";
+				CODE_SIGN_STYLE = "$(KOTONOHA_MAC_STYLE_$(KOTONOHA_ICLOUD))";
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = "Config/Info-WidgetMac.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.isaac.kotonoha.widget;
+				PRODUCT_NAME = KotonohaWidget;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		7DDD2AC74CB6C28296E7C2F1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "$(KOTONOHA_WIDGET_MAC_ENT_$(KOTONOHA_ICLOUD))";
+				CODE_SIGN_IDENTITY = "$(KOTONOHA_MAC_IDENTITY_$(KOTONOHA_ICLOUD))";
+				CODE_SIGN_STYLE = "$(KOTONOHA_MAC_STYLE_$(KOTONOHA_ICLOUD))";
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = "Config/Info-WidgetMac.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.isaac.kotonoha.widget;
+				PRODUCT_NAME = KotonohaWidget;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		BB3547685A766BD4DB489AD5 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "$(KOTONOHA_WIDGET_ENT_$(KOTONOHA_ICLOUD))";
+				CODE_SIGN_STYLE = Automatic;
+				INFOPLIST_FILE = "Config/Info-WidgetiOS.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.isaac.kotonoha.widget;
+				PRODUCT_NAME = KotonohaWidgetiOS;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 		C1AE061E2308A5514AC8A991 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -901,11 +1127,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "言の場";
-				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "口语题需要用麦克风录下你的发音来打分。";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "没有配置 Azure 时，用系统语音识别判断你说得对不对。";
+				INFOPLIST_FILE = "Config/Info-macOS.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -916,6 +1138,25 @@
 			};
 			name = Release;
 		};
+		F1ADB7CE25DFBB13C9948085 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "$(KOTONOHA_WIDGET_ENT_$(KOTONOHA_ICLOUD))";
+				CODE_SIGN_STYLE = Automatic;
+				INFOPLIST_FILE = "Config/Info-WidgetiOS.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.isaac.kotonoha.widget;
+				PRODUCT_NAME = KotonohaWidgetiOS;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -924,6 +1165,15 @@
 			buildConfigurations = (
 				66C2BA33900A52503D3D9C44 /* Debug */,
 				38E04447342D79EF9B7D88CF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		40C28DE45396A8E6747B16D7 /* Build configuration list for PBXNativeTarget "KotonohaWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				68F694C8FB0CEA56E2DA305B /* Debug */,
+				7DDD2AC74CB6C28296E7C2F1 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
@@ -942,6 +1192,15 @@
 			buildConfigurations = (
 				5C88586620E1DA9C485685B0 /* Debug */,
 				C1AE061E2308A5514AC8A991 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		FA5A23C536533CE5A0BF0C74 /* Build configuration list for PBXNativeTarget "KotonohaWidgetiOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F1ADB7CE25DFBB13C9948085 /* Debug */,
+				BB3547685A766BD4DB489AD5 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

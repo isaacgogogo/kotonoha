@@ -152,12 +152,19 @@ def speech_jobs():
             if ch in "。！？!?\n":
                 add(nid, cur.strip()); cur = ""
         add(nid, cur.strip())
+    # 多读故事逐句朗读（TadokuReaderView 默认使用女声 F）
+    tadoku_path = os.path.join(CONTENT, "tadoku.json")
+    if os.path.exists(tadoku_path):
+        for st in json.load(open(tadoku_path, encoding="utf-8")):
+            for para in st.get("paragraphs", []):
+                for sent in para:
+                    add("F", sent.get("ja", ""))
     for k in json.load(open(os.path.join(CONTENT, "kanji.json"), encoding="utf-8")):
         nid = SCENE_NPC[k["week"]]
         for w in k.get("words", []):
             add(nid, w["word"])
     # 故事里不是 NPC 的配角（和 SessionView.gender 一致；主角「私」无语音，跳过）
-    cast = set(re.findall(r'name: "([^"]+)"', open(os.path.join(ROOT, "Sources", "Engine", "Cast.swift"), encoding="utf-8").read()))
+    cast = set(re.findall(r'name:\s*' + _SWIFT_STR, open(os.path.join(ROOT, "Sources", "Engine", "Cast.swift"), encoding="utf-8").read()))
     for ep in json.load(open(os.path.join(CONTENT, "story.json"), encoding="utf-8")):
         for sc in ep["scenes"]:
             sp = sc["speaker"]
@@ -186,6 +193,10 @@ def speech_jobs():
     return jobs
 
 
+# 兼容普通字符串字面量与 L10n.tr("key", "原文")
+_SWIFT_STR = r'(?:L10n\.tr\("[^"]*",\s*)?"([^"]+)"\)?'
+
+
 def townlife_npc_jobs():
     """从 Sources/Engine/TownLife.swift 提取所有会播放的 NPC 台词：
     1) TownSchedule 时段作息台词（CastView 点击头像）
@@ -206,19 +217,19 @@ def townlife_npc_jobs():
             nid = bm.group(1)
             if nid not in NPC_SPECS:
                 continue
-            for ja in re.findall(r'Line\("([^"]+)"', bm.group(2)):
+            for ja in re.findall(r'Line\(\s*' + _SWIFT_STR, bm.group(2)):
                 pairs.append((nid, ja))
 
     # 2) TownLife.cameos: CameoLine(speakerId: "nid", ja: "...")
-    for nid, ja in re.findall(r'CameoLine\(speakerId:\s*"(\w+)",\s*ja:\s*"([^"]+)"', src):
+    for nid, ja in re.findall(r'CameoLine\(speakerId:\s*"(\w+)",\s*ja:\s*' + _SWIFT_STR, src):
         if nid in NPC_SPECS:
             pairs.append((nid, ja))
 
     # 3) TownLife.bulletins: TownBulletin(... senderId: "nid" ... ja: "...")
-    for bm in re.finditer(r'TownBulletin\((.*?)\)', src, re.S):
-        body = bm.group(1)
+    for body in re.split(r'TownBulletin\(', src)[1:]:
+        body = body.split("\n        ),", 1)[0]
         sm = re.search(r'senderId:\s*"(\w+)"', body)
-        jm = re.search(r'\bja:\s*"([^"]+)"', body)
+        jm = re.search(r'\bja:\s*' + _SWIFT_STR, body)
         if sm and jm and sm.group(1) in NPC_SPECS:
             pairs.append((sm.group(1), jm.group(1)))
 
@@ -229,7 +240,7 @@ def townlife_npc_jobs():
             nid = bm.group(1)
             if nid not in NPC_SPECS:
                 continue
-            for ja in re.findall(r'\("([^"]+)",\s*"[^"]+"\)', bm.group(2)):
+            for ja in re.findall(r'\(\s*' + _SWIFT_STR + r',\s*(?:L10n\.tr\("[^"]*",\s*)?"[^"]+"\)?\)', bm.group(2)):
                 pairs.append((nid, ja))
 
     # 4b) StoryChoices.alternativePairs: case "nid": ... reply: "ja"
@@ -239,7 +250,7 @@ def townlife_npc_jobs():
             nid = bm.group(1)
             if nid not in NPC_SPECS:
                 continue
-            for ja in re.findall(r'reply:\s*"([^"]+)"', bm.group(2)):
+            for ja in re.findall(r'reply:\s*' + _SWIFT_STR, bm.group(2)):
                 pairs.append((nid, ja))
 
     return pairs
@@ -256,12 +267,12 @@ def npc_jobs():
             jobs.setdefault(f"v_{nid}_{sha16(nid + '|' + c)}", (nid, c))
 
     for block in re.split(r"static let \w+ = Townie\(", src)[1:]:
-        m = re.search(r'id: "(\w+)", name: "([^"]+)"', block)
+        m = re.search(r'id:\s*"(\w+)",\s*name:\s*' + _SWIFT_STR, block)
         if not m:
             continue
         nid, name = m.group(1), m.group(2)
         names[name] = nid
-        for ja in re.findall(r'Line\("([^"]+)"', block):
+        for ja in re.findall(r'Line\(\s*' + _SWIFT_STR, block):
             add_npc(nid, ja)
     for ep in json.load(open(os.path.join(CONTENT, "story.json"), encoding="utf-8")):
         for sc in ep["scenes"]:

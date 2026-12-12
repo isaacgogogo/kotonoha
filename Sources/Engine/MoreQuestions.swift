@@ -272,7 +272,10 @@ extension QuestionFactory {
     @MainActor
     static func drill(_ t: ExtraType, count n: Int) -> [Question] {
         if t.isGrammar {
-            if t == .keigoChoice { return lib.keigo.shuffled().compactMap(keigoChoice).prefix(n).map { $0 } }
+            if t == .keigoChoice {
+                let pool = Planner.autoScene ? lib.keigo : Planner.keigoPool(forWeek: Planner.currentWeek)
+                return Array(pool.shuffled().lazy.compactMap(keigoChoice).filter { Planner.questionSceneOK($0) }.prefix(n))
+            }
             let gs = grammarPool(n * 2)
             let make: (GrammarItem) -> Question? = {
                 switch t {
@@ -285,8 +288,9 @@ extension QuestionFactory {
         }
         if t.isKanji {
             let st = UserStore.shared.state
-            let fit = lib.kanji.filter { Planner.levelOK($0.jlpt) }
-            let base = fit.isEmpty ? lib.kanji : fit
+            let inScene = lib.kanji.filter { Planner.sceneOK($0.week) }
+            let fit = inScene.filter { Planner.levelOK($0.jlpt) }
+            let base = fit.isEmpty ? inScene : fit
             let learned = base.filter { st.cards[$0.key] != nil }.shuffled()
             let rest = Planner.kanjiOrder.compactMap { lib.kanjiItem($0) }.filter { st.cards[$0.key] == nil }
             let ordered = Planner.interleaveByLevel(learned + rest, jlpt: \.jlpt)

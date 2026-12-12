@@ -196,6 +196,8 @@ struct RootView: View {
         .onAppear {
             lastStreak = store.state.streak
             CloudSync.shared.start()
+            QuestionReporter.shared.flushPendingIfNeeded()
+            WidgetBridge.sync()
             syncAppBadge()
             DispatchQueue.main.async { checkDailyGoal()
             #if DEBUG
@@ -231,10 +233,13 @@ struct RootView: View {
         } }
         .onReceive(NotificationCenter.default.publisher(for: appWillResignActive)) { _ in
             CloudSync.shared.pushNow()
+            WidgetBridge.sync()
             syncAppBadge()
         }
         .onReceive(NotificationCenter.default.publisher(for: appDidBecomeActive)) { _ in
             CloudSync.shared.pull()
+            QuestionReporter.shared.flushPendingIfNeeded()
+            WidgetBridge.sync()
             checkDailyGoal()
             syncAppBadge()
         }
@@ -248,6 +253,7 @@ struct RootView: View {
         }
         .onChange(of: router.session == nil) { _, idle in
             guard idle else { return }
+            WidgetBridge.sync()
             syncAppBadge()
             let prev = lastStreak ?? store.state.streak
             let cur = store.state.streak
@@ -541,9 +547,9 @@ struct GameHUD: View {
         } label: {
             let corner: CGFloat = compact ? 16 : 12
             Image(systemName: voiceOn ? "speaker.wave.2.fill" : "speaker.slash.fill")
-                .font(.system(size: compact ? 17 : 15, weight: .bold))
+                .font(.system(size: compact ? 22 : 20, weight: .bold))
                 .foregroundStyle(voiceOn ? Theme.matcha : .secondary)
-                .frame(width: compact ? 48 : 42, height: compact ? 50 : 36)
+                .frame(width: compact ? 50 : 44, height: compact ? 50 : 38)
                 .background {
                     GlassShape(shape: RoundedRectangle(cornerRadius: corner, style: .continuous), tint: 0.5)
                 }

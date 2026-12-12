@@ -24,6 +24,7 @@ struct LessonResultView: View {
 
     @EnvironmentObject var store: UserStore
     @Environment(\.sceneAccent) private var envAccent
+    @Environment(\.isCompact) private var compact
     @State private var shownStars = 0
     @State private var shownXP = 0
     @State private var bounce = false
@@ -31,6 +32,11 @@ struct LessonResultView: View {
     @State private var hostLine: Line?
     @State private var shownAcc = 0
     @State private var stamp = false
+    @State private var sharePayload: ShareCardPayload?
+
+    private var theaterMode: Bool { !store.state.settings.focusMode }
+    private var accent: Color { envAccent ?? host.nameColor }
+    private var hostExpr: Expr { stars == 3 || dayDone ? .excited : stars == 2 ? .happy : .smug }
 
     /// 评级：全对 S，三星 A，两星 B，其余 C
     var rank: (String, Color) {
@@ -52,6 +58,330 @@ struct LessonResultView: View {
     }
 
     var body: some View {
+        Group {
+            if theaterMode {
+                theaterBody
+            } else {
+                classicBody
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, theaterMode ? 2 : 6)
+        .overlay(alignment: .top) {
+            if stars == 3 || dayDone || milestone {
+                ConfettiView().frame(height: 700).offset(y: -40)
+            }
+        }
+        .onAppear(perform: animateIn)
+        .sheet(item: $sharePayload) { payload in
+            SharePosterSheet(payload: payload) { sharePayload = nil }
+        }
+    }
+
+    // MARK: - 逆转裁判剧场风结算舞台
+
+    private var theaterBody: some View {
+        let avatarSize: CGFloat = compact ? 176 : 214
+        return VStack(spacing: compact ? 12 : 16) {
+            // 1. 当前场景 NPC 半身立绘紧贴深蓝裁判对话框
+            VStack(spacing: 0) {
+                TownieAvatar(t: host, expr: hostExpr, size: avatarSize, fullBody: false)
+                    .clipped()
+                    .background {
+                        RadialGradient(
+                            colors: [host.nameColor.opacity(0.34), .clear],
+                            center: .center,
+                            startRadius: 10,
+                            endRadius: avatarSize * 0.72
+                        )
+                        .frame(width: avatarSize * 1.45, height: avatarSize * 1.15)
+                    }
+                    .scaleEffect(bounce ? 1.03 : 1.0, anchor: .bottom)
+                    .animation(.easeInOut(duration: 0.4).repeatCount(3, autoreverses: true), value: bounce)
+                    .allowsHitTesting(false)
+                    .padding(.bottom, compact ? -28 : -31)
+                    .zIndex(0)
+
+                theaterDialogueBox
+                    .zIndex(1)
+            }
+
+            // 2. 四项战绩卡片（深蓝剧场风）
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: compact ? 132 : 146), spacing: 10)], spacing: 10) {
+                theaterStat(L10n.tr("practice.8dc15950", "正确率"), accText, .green)
+                theaterStat(L10n.tr("result.e4b6477e", "用时"), timeText, .blue)
+                theaterStat(L10n.tr("result.1cb43828", "连续正确"), "\(bestCombo)", .orange)
+                theaterStat(L10n.tr("result.dd5a3ee9", "经验"), "+\(shownXP)", Theme.gold)
+            }
+
+            if !sealed.isEmpty {
+                HStack(spacing: 8) {
+                    Text("✅")
+                    Text(L10n.tr("result.eba30146", "✅ 掌握了错题：").replacingOccurrences(of: "✅ ", with: "") + sealed.joined(separator: "、"))
+                        .font(.callout.weight(.bold))
+                        .foregroundStyle(.white)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(platform: Color.hex(0x121930)).opacity(0.92)))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.green.opacity(0.55), lineWidth: 1.5))
+            }
+
+            if !loot.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(L10n.tr("result.d916382a", "🎁 本关收获"))
+                        .font(.subheadline.weight(.heavy))
+                        .foregroundStyle(Theme.gold)
+                    ForEach(Array(loot.enumerated()), id: \.offset) { _, l in
+                        Text(l)
+                            .font(.callout.weight(.semibold))
+                            .foregroundStyle(.white.opacity(0.92))
+                    }
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(platform: Color.hex(0x121930)).opacity(0.92)))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.gold.opacity(0.5), lineWidth: 1.5))
+            }
+
+            if streakExtended {
+                theaterStreakCard.reveal(stage >= 1, pop: true)
+            }
+
+            if cameo != nil {
+                HStack(spacing: 6) {
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(Theme.gold)
+                    Text("有人来串门了 · 结算完成后触发小剧场")
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                        .foregroundStyle(Color(platform: Color.hex(0xDCE6FF)))
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(Capsule().fill(Color(platform: Color.hex(0x151E3B)).opacity(0.9)))
+                .overlay(Capsule().strokeBorder(Theme.gold.opacity(0.55), lineWidth: 1.2))
+            }
+
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) { actionButtons(stacked: false) }
+                VStack(spacing: 10) { actionButtons(stacked: true) }
+            }
+            .padding(.top, 2)
+
+            if next != nil {
+                Text(L10n.tr("result.d692bd28", "趁热打铁！按 ⏎ 直接进入下一关"))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.75))
+            }
+        }
+        .environment(\.colorScheme, .dark)
+    }
+
+    private var theaterDialogueBox: some View {
+        VStack(alignment: .leading, spacing: -1) {
+            // 顶部名牌 + 关卡标签
+            HStack(alignment: .bottom, spacing: 8) {
+                HStack(spacing: 6) {
+                    Text(host.name)
+                        .font(.custom(Theme.jpFont, size: compact ? 13.5 : 15).weight(.heavy))
+                        .foregroundStyle(.white)
+                    if !compact {
+                        Text(host.role)
+                            .font(.system(size: 10.5, weight: .bold))
+                            .foregroundStyle(.white.opacity(0.84))
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 5.5)
+                .background(
+                    UnevenRoundedRectangle(
+                        topLeadingRadius: 10, bottomLeadingRadius: 0,
+                        bottomTrailingRadius: 0, topTrailingRadius: 10, style: .continuous
+                    )
+                    .fill(LinearGradient(colors: [host.nameColor, host.nameColor.opacity(0.82)], startPoint: .top, endPoint: .bottom))
+                )
+                .overlay(
+                    UnevenRoundedRectangle(
+                        topLeadingRadius: 10, bottomLeadingRadius: 0,
+                        bottomTrailingRadius: 0, topTrailingRadius: 10, style: .continuous
+                    )
+                    .strokeBorder(.white.opacity(0.55), lineWidth: 1.5)
+                )
+
+                Spacer(minLength: 4)
+
+                Text(kind.emoji + " " + title)
+                    .font(.system(size: 11, weight: .heavy, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.92))
+                    .lineLimit(1)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4.5)
+                    .background(Capsule().fill(Color(platform: Color.hex(0x10162A)).opacity(0.84)))
+                    .overlay(Capsule().strokeBorder(.white.opacity(0.24), lineWidth: 1))
+                    .padding(.bottom, 4)
+            }
+            .zIndex(2)
+
+            // 深蓝主结算文本框
+            VStack(spacing: compact ? 10 : 12) {
+                // 星级 + 印章
+                HStack(alignment: .center, spacing: compact ? 10 : 16) {
+                    HStack(spacing: compact ? 6 : 10) {
+                        ForEach(0..<3, id: \.self) { i in
+                            let got = i < shownStars
+                            let starSize: CGFloat = i == 1 ? (compact ? 38 : 46) : (compact ? 30 : 36)
+                            ZStack {
+                                Image(systemName: "star.fill")
+                                    .font(.system(size: starSize))
+                                    .foregroundStyle(.white.opacity(0.14))
+                                Image(systemName: "star.fill")
+                                    .font(.system(size: starSize))
+                                    .foregroundStyle(LinearGradient(colors: [Color(red: 1, green: 0.9, blue: 0.5), Theme.gold, Color(red: 0.85, green: 0.5, blue: 0.1)], startPoint: .top, endPoint: .bottom))
+                                    .overlay(Image(systemName: "star").font(.system(size: starSize, weight: .bold)).foregroundStyle(Color(red: 0.6, green: 0.35, blue: 0.05)))
+                                    .shadow(color: Theme.gold.opacity(0.85), radius: got ? 10 : 0)
+                                    .scaleEffect(got ? 1 : 2.2)
+                                    .rotationEffect(.degrees(got ? 0 : -150))
+                                    .offset(y: got ? 0 : -90)
+                                    .opacity(got ? 1 : 0)
+                            }
+                            .offset(y: i == 1 ? -6 : 0)
+                        }
+                    }
+
+                    Spacer(minLength: 4)
+
+                    SealStamp(text: rank.0, color: rank.1, size: compact ? 28 : 34)
+                        .background(Circle().fill(Color(platform: Color.hex(0x0D1224)).opacity(0.9)).padding(-5))
+                        .rotationEffect(.degrees(stamp ? -8 : -40))
+                        .scaleEffect(stamp ? 1 : 2.6)
+                        .opacity(stamp ? 1 : 0)
+                }
+
+                Text(headline)
+                    .font(.custom(Theme.jpFont, size: compact ? 22 : 26).weight(.heavy))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .shadow(color: Theme.gold.opacity(0.45), radius: 4, y: 1)
+
+                if let l = hostLine {
+                    HStack(alignment: .top, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            JPText(text: l.ja, size: compact ? 16 : 18)
+                                .foregroundStyle(.white.opacity(0.96))
+                            Text(l.zh)
+                                .font(.system(size: compact ? 12.5 : 14, weight: .medium))
+                                .foregroundStyle(Color(platform: Color.hex(0xB8C7E8)))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 4)
+                        if store.state.settings.voiceOn {
+                            Button {
+                                TownieVoice.shared.say(host, l)
+                            } label: {
+                                Image(systemName: "speaker.wave.2.fill")
+                                    .font(.system(size: 17, weight: .bold))
+                                    .foregroundStyle(.white)
+                                    .frame(width: 38, height: 38)
+                                    .background(Circle().fill(accent.opacity(0.36)))
+                                    .overlay(Circle().strokeBorder(accent.opacity(0.75), lineWidth: 1))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.top, 2)
+                }
+            }
+            .padding(.horizontal, compact ? 15 : 22)
+            .padding(.vertical, compact ? 14 : 18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                UnevenRoundedRectangle(
+                    topLeadingRadius: 0, bottomLeadingRadius: 16,
+                    bottomTrailingRadius: 16, topTrailingRadius: 16, style: .continuous
+                )
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(platform: Color.hex(0x161E38)).opacity(0.94),
+                            Color(platform: Color.hex(0x0D1224)).opacity(0.96)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+            )
+            .overlay(
+                UnevenRoundedRectangle(
+                    topLeadingRadius: 0, bottomLeadingRadius: 16,
+                    bottomTrailingRadius: 16, topTrailingRadius: 16, style: .continuous
+                )
+                .strokeBorder(accent.opacity(0.82), lineWidth: 2)
+            )
+            .overlay(
+                UnevenRoundedRectangle(
+                    topLeadingRadius: 0, bottomLeadingRadius: 14,
+                    bottomTrailingRadius: 14, topTrailingRadius: 14, style: .continuous
+                )
+                .strokeBorder(.white.opacity(0.16), lineWidth: 1)
+                .padding(2)
+            )
+            .shadow(color: .black.opacity(0.45), radius: 14, y: 6)
+        }
+    }
+
+    private func theaterStat(_ t: String, _ v: String, _ c: Color) -> some View {
+        VStack(spacing: 4) {
+            Text(t)
+                .font(.caption.weight(.heavy))
+                .foregroundStyle(c.opacity(0.95))
+                .lineLimit(1)
+            Text(v)
+                .font(.system(size: compact ? 20 : 22, weight: .black, design: .rounded).monospacedDigit())
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .contentTransition(.numericText())
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 11)
+        .background(
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .fill(Color(platform: Color.hex(0x121930)).opacity(0.92))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .strokeBorder(c.opacity(0.68), lineWidth: 1.8)
+        )
+        .shadow(color: .black.opacity(0.28), radius: 6, y: 3)
+    }
+
+    private var theaterStreakCard: some View {
+        let n = store.state.streak
+        return HStack(spacing: 14) {
+            AnimatedFlame(size: 44, hot: true)
+                .scaleEffect(stage >= 1 ? 1 : 0.3)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(milestone ? L10n.tr("result.1595af66", "连续学习 {0} 天里程碑！", n) : L10n.tr("result.f5f16a3c", "连续学习 {0} 天！", n))
+                    .font(.title3.bold())
+                    .foregroundStyle(.orange)
+                Text(StreakInfo.message(n))
+                    .font(.callout)
+                    .foregroundStyle(Color(platform: Color.hex(0xB8C7E8)))
+                WeekDots().padding(.top, 2)
+            }
+            Spacer()
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(platform: Color.hex(0x19162B)).opacity(0.93)))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.orange.opacity(0.62), lineWidth: 1.8))
+    }
+
+    // MARK: - 经典结算布局（专注模式保留）
+
+    private var classicBody: some View {
         VStack(spacing: 20) {
             // 主持角色上台评价
             // 宽屏头像和气泡并排；窄屏（iPhone）头像在上、气泡在下，避免互相遮挡
@@ -116,9 +446,6 @@ struct LessonResultView: View {
                 .frame(maxWidth: 460, alignment: .leading)
                 .background(GamePanelBackground(radius: 16, fill: GameColors.tile))
             }
-            if let cameo {
-                CameoCard(event: cameo)
-            }
 
             // 所有卡片一开始就参与布局（先透明占位），窗口高度一次到位；之后只做淡入动画，不再撑高窗口
             if streakExtended { streakCard.reveal(stage >= 1, pop: true) }
@@ -132,14 +459,6 @@ struct LessonResultView: View {
                 Text(L10n.tr("result.d692bd28", "趁热打铁！按 ⏎ 直接进入下一关")).font(.caption).foregroundStyle(.secondary)
             }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 6)
-        .overlay(alignment: .top) {
-            if stars == 3 || dayDone || milestone {
-                ConfettiView().frame(height: 700).offset(y: -40)
-            }
-        }
-        .onAppear(perform: animateIn)
     }
 
     func animateIn() {
@@ -193,7 +512,7 @@ struct LessonResultView: View {
     }
 
     var hostAvatar: some View {
-        TownieAvatar(t: host, expr: stars == 3 || dayDone ? .excited : stars == 2 ? .happy : .smug, size: 110)
+        TownieAvatar(t: host, expr: hostExpr, size: 110)
             .offset(y: bounce ? -10 : 0)
             .animation(.easeInOut(duration: 0.35).repeatCount(5, autoreverses: true), value: bounce)
     }
@@ -202,12 +521,37 @@ struct LessonResultView: View {
         if let l = hostLine { TownieSays(t: host, line: l, size: 64, showAvatar: false, tail: tail) }
     }
 
+    private var shareButton: some View {
+        Button {
+            SFX.play(.tap)
+            sharePayload = .lesson(
+                title: title,
+                kindEmoji: kind.emoji,
+                stars: stars,
+                rank: rank.0,
+                correct: correct,
+                answered: answered,
+                xp: xp,
+                bestCombo: bestCombo,
+                host: host,
+                scene: Cast.scene(of: host),
+                dayDone: dayDone
+            )
+        } label: {
+            Label("分享战绩图", systemImage: "square.and.arrow.up")
+        }
+        .buttonStyle(.gameSecondary)
+        .controlSize(.large)
+    }
+
     /// stacked（竖排，手机）时下一关在上、休息一下在下
     @ViewBuilder func actionButtons(stacked: Bool) -> some View {
                 if let n = next {
                     if !stacked {
                         Button { close() } label: { Text(L10n.tr("result.e8907986", "休息一下")).frame(width: 110) }
+                            .buttonStyle(.gameSecondary)
                             .controlSize(.large)
+                        shareButton
                     }
                     Button { startNext(n) } label: {
                         HStack(spacing: 6) {
@@ -218,13 +562,19 @@ struct LessonResultView: View {
                     .buttonStyle(ChunkyButtonStyle(color: n.kind.color))
                     .keyboardShortcut(.defaultAction)
                     if stacked {
-                        Button { close() } label: { Text(L10n.tr("result.e8907986", "休息一下")).frame(width: 110) }
-                            .controlSize(.large)
+                        HStack(spacing: 10) {
+                            Button { close() } label: { Text(L10n.tr("result.e8907986", "休息一下")).frame(width: 110) }
+                                .buttonStyle(.gameSecondary)
+                                .controlSize(.large)
+                            shareButton
+                        }
                     }
                 } else {
+                    if !stacked { shareButton }
                     Button { close() } label: { Text(L10n.tr("result.8ff04912", "回到首页 ⏎")).frame(width: 160) }
                         .buttonStyle(ChunkyButtonStyle(color: envAccent ?? Theme.accent))
                         .keyboardShortcut(.defaultAction)
+                    if stacked { shareButton }
                 }
     }
 

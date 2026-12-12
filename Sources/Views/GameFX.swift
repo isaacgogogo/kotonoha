@@ -757,6 +757,7 @@ private struct GamePlainBody: View {
     @Environment(\.isEnabled) private var enabled
     var body: some View {
         configuration.label
+            .contentShape(Rectangle())
             .scaleEffect(configuration.isPressed && enabled ? 0.97 : 1)
             .animation(.easeOut(duration: 0.08), value: configuration.isPressed)
     }
@@ -1084,6 +1085,7 @@ struct StreakModalView: View {
     @State private var emberStart = Date()
     @State private var embersDone = false
     @State private var embers: [Ember] = []
+    @State private var sharePayload: ShareCardPayload?
 
     private struct Ember {
         let angle: Double
@@ -1375,20 +1377,40 @@ struct StreakModalView: View {
                     }
                 }
 
-                // 主操作按钮
-                Button {
-                    if !studied, let goStudy {
-                        dismiss()
-                        goStudy()
-                    } else {
-                        dismiss()
+                // 主操作按钮 + 分享战绩图
+                VStack(spacing: 8) {
+                    Button {
+                        if !studied, let goStudy {
+                            dismiss()
+                            goStudy()
+                        } else {
+                            dismiss()
+                        }
+                    } label: {
+                        Text(buttonTitle)
+                            .frame(maxWidth: .infinity)
                     }
-                } label: {
-                    Text(buttonTitle)
-                        .frame(maxWidth: .infinity)
+                    .buttonStyle(ChunkyButtonStyle(color: studied ? .orange : Theme.accent))
+                    .keyboardShortcut(.defaultAction)
+
+                    if studied && max(toStreak, store.state.streak) > 0 {
+                        Button {
+                            SFX.play(.tap)
+                            let week = Planner.currentWeek
+                            sharePayload = .streak(
+                                days: max(toStreak, store.state.streak),
+                                best: max(store.state.bestStreak, toStreak),
+                                weekStudied: currentWeekStudiedFlags(store: store),
+                                host: Cast.host(scene: week),
+                                scene: week
+                            )
+                        } label: {
+                            Label("生成连胜战绩图", systemImage: "square.and.arrow.up")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.gameSecondary)
+                    }
                 }
-                .buttonStyle(ChunkyButtonStyle(color: studied ? .orange : Theme.accent))
-                .keyboardShortcut(.defaultAction)
                 .padding(.top, 2)
             }
             .padding(compact ? 18 : 22)
@@ -1413,6 +1435,9 @@ struct StreakModalView: View {
             .opacity(cardIn ? 1 : 0)
         }
         .onAppear(perform: startAnimation)
+        .sheet(item: $sharePayload) { payload in
+            SharePosterSheet(payload: payload) { sharePayload = nil }
+        }
     }
 
     private var flameScale: CGFloat {

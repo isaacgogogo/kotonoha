@@ -213,6 +213,7 @@ enum Cast {
 
     /// 每个场景由一位 NPC 主持：当前场景的 NPC 负责所有关卡
     @MainActor static func host(for kind: LessonKind) -> Townie {
+        if !Planner.autoScene { return Planner.sceneHost }
         switch kind {
         case .translate: return gonda
         case .jlpt: return shiraishi
@@ -221,6 +222,7 @@ enum Cast {
     }
     @MainActor static func host(for skill: Skill) -> Townie { Planner.sceneHost }
     @MainActor static func host(for q: Question) -> Townie {
+        if !Planner.autoScene { return Planner.sceneHost }
         if let w = q.sceneWeek { return host(scene: w) }
         return host(for: q.skill)
     }

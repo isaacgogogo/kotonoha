@@ -9,6 +9,7 @@ struct MockExamView: View {
     @EnvironmentObject var router: Router
     @Environment(\.isCompact) private var compact
     @State private var running: MockRunner.Exam?
+    @State private var sharePayload: ShareCardPayload?
     @AppStorage("mockLevel") private var level = 2
 
     static let about: [Int: String] = [
@@ -57,6 +58,9 @@ struct MockExamView: View {
                 }
                 running = nil
             }.sheetMinFrame(minWidth: 860, minHeight: 680)
+        }
+        .sheet(item: $sharePayload) {
+            SharePosterSheet(payload: $0) { sharePayload = nil }
         }
     }
 
@@ -118,6 +122,27 @@ struct MockExamView: View {
                         }
                         Text("\(m.total)/180").bold().monospacedDigit()
                         Pill(text: m.passed ? L10n.tr("practice.4fd078e9", "合格") : L10n.tr("practice.0efa0f59", "不合格"), color: m.passed ? .green : .red)
+                        Button {
+                            SFX.play(.tap)
+                            sharePayload = .mock(
+                                level: m.jlpt,
+                                total: m.total,
+                                passLine: m.passLine,
+                                passed: m.passed,
+                                language: m.language,
+                                reading: m.reading,
+                                listening: m.listening,
+                                skippedListening: m.skipped,
+                                paper: m.paper,
+                                host: Cast.shiraishi,
+                                scene: 3
+                            )
+                        } label: {
+                            Image(systemName: "square.and.arrow.up")
+                                .font(.caption.weight(.bold))
+                        }
+                        .buttonStyle(.gameLink)
+                        .help("生成本次模考成绩图")
                     }
                     .padding(.vertical, 8)
                     Divider()
@@ -144,6 +169,9 @@ struct MockRunner: View {
     @State private var log: [MockAnswer] = []
     @State private var reviewing = false
     @State private var reviewIndex = 0
+    @State private var sharePayload: ShareCardPayload?
+    @State private var reportTarget: MockAnswer?
+    @ObservedObject private var reporter = QuestionReporter.shared
 
     /// 按等级随机组卷（N5〜N1）。某一级内容不够时，从相邻等级补
     static func build(level: Int, full: Bool) -> Exam {
@@ -264,12 +292,34 @@ struct MockRunner: View {
                 }
             }
             Text(r.combinedLanguage ? L10n.tr("practice.858f78f6", "合格基准（N{0}）：总分 {1} 分以上，言語知識・読解合计不低于 38 分，聴解不低于 19 分。", exam.level, r.passLine) : L10n.tr("practice.24bc576b", "合格基准（N{0}）：总分 {1} 分以上，且各科不低于 19 分。", exam.level, r.passLine)).foregroundStyle(.secondary)
-            HStack(spacing: 14) {
+            HStack(spacing: 12) {
                 Button { reviewIndex = log.firstIndex { !$0.ok } ?? 0; reviewing = true } label: {
                     Label(L10n.tr("practice.756e67c6", "逐题看对错和解析"), systemImage: "list.bullet.clipboard")
                 }.disabled(log.isEmpty)
+                Button {
+                    SFX.play(.tap)
+                    sharePayload = .mock(
+                        level: exam.level,
+                        total: r.total,
+                        passLine: r.passLine,
+                        passed: r.passed,
+                        language: r.language,
+                        reading: r.reading,
+                        listening: r.listening,
+                        skippedListening: r.skipped,
+                        paper: r.paper,
+                        host: Cast.shiraishi,
+                        scene: 3
+                    )
+                } label: {
+                    Label("分享成绩单", systemImage: "square.and.arrow.up")
+                }
+                .buttonStyle(.gameSecondary)
                 Button(L10n.tr("practice.d3a38e49", "保存成绩")) { done(r) }.buttonStyle(.game).keyboardShortcut(.defaultAction)
             }
+        }
+        .sheet(item: $sharePayload) {
+            SharePosterSheet(payload: $0) { sharePayload = nil }
         }
     }
 
@@ -335,7 +385,37 @@ struct MockRunner: View {
                         if !a.explanation.isEmpty {
                             Text(L10n.tr("practice.077bc03d", "解析：{0}", a.explanation)).font(.callout).foregroundStyle(.secondary)
                         }
+                        HStack {
+                            Spacer()
+                            let reported = reporter.isReported(itemKey: a.itemKey, title: a.title, prompt: a.prompt)
+                            Button {
+                                SFX.play(.tap)
+                                reportTarget = a
+                            } label: {
+                                Label(reported ? "已反馈 ✓" : "题目有误？", systemImage: reported ? "checkmark.circle" : "flag")
+                                    .font(.caption.weight(.semibold))
+                            }
+                            .buttonStyle(.gameLink)
+                            .foregroundStyle(.secondary)
+                            .disabled(reported)
+                        }
                     }
+                }
+                .sheet(item: $reportTarget) { target in
+                    QuestionReportSheet(
+                        itemKey: target.itemKey,
+                        kind: "mock_\(target.section)",
+                        title: target.title,
+                        skill: ["language", "reading", "listening"][safe: target.section] ?? "mock",
+                        levelTag: "N\(exam.level)",
+                        prompt: target.prompt,
+                        subPrompt: target.evidence,
+                        correctAnswer: target.answer,
+                        userAnswer: target.mine,
+                        choices: target.choices,
+                        explanation: target.explanation,
+                        host: Cast.shiraishi
+                    ) { reportTarget = nil }
                 }
             }
             HStack {
@@ -351,7 +431,9 @@ struct MockRunner: View {
 }
 
 /// 模考里一道题的作答记录
-struct MockAnswer {
+struct MockAnswer: Identifiable {
+    let id = UUID()
+    var itemKey: String? = nil
     var section: Int
     var title: String
     var prompt: String
@@ -363,6 +445,7 @@ struct MockAnswer {
     var evidence = ""
 
     init(question q: Question, section: Int, mine: String, verdict v: Verdict) {
+        self.itemKey = q.itemKey
         self.section = section
         title = q.title
         prompt = q.kind == .match ? q.pairs.map { "\($0.left) ＝ \($0.right)" }.joined(separator: "\n") : q.prompt
@@ -666,7 +749,7 @@ struct QuickReviewView: View {
     @State private var count = 0
 
     var body: some View {
-        let week = q?.sceneWeek ?? Planner.currentWeek
+        let week = Planner.autoScene ? (q?.sceneWeek ?? Planner.currentWeek) : Planner.currentWeek
         let accent = Theme.sceneColor(for: week)
         let host = Cast.host(scene: week)
         let dark = scheme == .dark

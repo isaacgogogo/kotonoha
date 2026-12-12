@@ -104,6 +104,14 @@ enum Planner {
     static var startLevel: Int { (1...5).contains(store.state.settings.startLevel) ? store.state.settings.startLevel : 5 }
     static func levelOK(_ jlpt: Int) -> Bool { jlpt >= hardestAllowed && jlpt <= easiestAllowed }
     static var autoScene: Bool { !(1...sceneCount).contains(store.state.settings.scene) }
+    /// 是否属于当前指定的场景（自动轮换模式时不限制）
+    static func sceneOK(_ week: Int) -> Bool { autoScene || week == currentWeek }
+    /// 题目是否匹配当前指定的 NPC（自动轮换时放行；无特定场景归属的通用题归当前 NPC）
+    static func questionSceneOK(_ q: Question) -> Bool {
+        guard !autoScene else { return true }
+        guard let w = q.sceneWeek else { return true }
+        return w == currentWeek
+    }
 
     /// 按 80% 当前等级 + 最多各 10% 上下相邻等级交错（10 题为一个周期：8 当前 + 1 降一级 + 1 升一级）
     static func interleaveByLevel<T>(_ items: [T], jlpt: (T) -> Int) -> [T] {
@@ -316,18 +324,18 @@ enum Planner {
             let pool: [Question]
             let label: String
             if learnerLevel == 3 && (!j3.iikae.isEmpty || !j3.youhou.isEmpty) {
-                var n3Pool: [Question] = j3.iikae.shuffled().prefix(30).map { QuestionFactory.iikae($0, &rng, level: 3) }
-                n3Pool += j3.youhou.shuffled().prefix(30).map { QuestionFactory.youhou($0, &rng, level: 3) }
-                var n2Pool: [Question] = j2.goukei.shuffled().prefix(10).map { QuestionFactory.goukei($0, &rng, level: 2) }
-                n2Pool += j2.iikae.shuffled().prefix(10).map { QuestionFactory.iikae($0, &rng, level: 2) }
-                n2Pool += j2.youhou.shuffled().prefix(10).map { QuestionFactory.youhou($0, &rng, level: 2) }
+                var n3Pool: [Question] = Array(j3.iikae.shuffled().lazy.map { QuestionFactory.iikae($0, &rng, level: 3) }.filter { questionSceneOK($0) }.prefix(30))
+                n3Pool += Array(j3.youhou.shuffled().lazy.map { QuestionFactory.youhou($0, &rng, level: 3) }.filter { questionSceneOK($0) }.prefix(30))
+                var n2Pool: [Question] = Array(j2.goukei.shuffled().lazy.map { QuestionFactory.goukei($0, &rng, level: 2) }.filter { questionSceneOK($0) }.prefix(10))
+                n2Pool += Array(j2.iikae.shuffled().lazy.map { QuestionFactory.iikae($0, &rng, level: 2) }.filter { questionSceneOK($0) }.prefix(10))
+                n2Pool += Array(j2.youhou.shuffled().lazy.map { QuestionFactory.youhou($0, &rng, level: 2) }.filter { questionSceneOK($0) }.prefix(10))
                 let ordered = interleaveByLevel(freshFirst(n3Pool.shuffled()) + freshFirst(n2Pool.shuffled()), jlpt: { $0.level ?? 2 })
                 pool = ordered
                 label = L10n.tr("planner.3e409b3c", "N3 真题形式：言い換え類義・用法")
             } else {
-                var n2Pool: [Question] = j2.goukei.shuffled().prefix(30).map { QuestionFactory.goukei($0, &rng, level: 2) }
-                n2Pool += j2.iikae.shuffled().prefix(30).map { QuestionFactory.iikae($0, &rng, level: 2) }
-                n2Pool += j2.youhou.shuffled().prefix(30).map { QuestionFactory.youhou($0, &rng, level: 2) }
+                var n2Pool: [Question] = Array(j2.goukei.shuffled().lazy.map { QuestionFactory.goukei($0, &rng, level: 2) }.filter { questionSceneOK($0) }.prefix(30))
+                n2Pool += Array(j2.iikae.shuffled().lazy.map { QuestionFactory.iikae($0, &rng, level: 2) }.filter { questionSceneOK($0) }.prefix(30))
+                n2Pool += Array(j2.youhou.shuffled().lazy.map { QuestionFactory.youhou($0, &rng, level: 2) }.filter { questionSceneOK($0) }.prefix(30))
                 pool = freshFirst(n2Pool.shuffled())
                 label = L10n.tr("planner.0acebc93", "N2 真题形式：語形成・言い換え類義・用法")
             }
@@ -383,8 +391,8 @@ enum Planner {
                 let makers: [(GrammarItem) -> Question?] = [{ QuestionFactory.grammarZhJa($0) }, { QuestionFactory.grammarJaZh($0) }, { QuestionFactory.grammarErrorFix($0) }]
                 if let q = makers.shuffled().lazy.compactMap({ $0(g) }).first { cand.append(q) }
             }
-            if let k = keigoPool(forWeek: currentWeek).randomElement() {
-                cand.insert((Bool.random() ? QuestionFactory.keigoChoice(k) : nil) ?? QuestionFactory.keigo(k), at: min(2, cand.count))
+            if let q = keigoPool(forWeek: currentWeek).shuffled().lazy.map({ (Bool.random() ? QuestionFactory.keigoChoice($0) : nil) ?? QuestionFactory.keigo($0) }).first(where: { questionSceneOK($0) }) {
+                cand.insert(q, at: min(2, cand.count))
             }
             let budget = Planner.lessonSeconds * max(1, Int((scale * 1.5).rounded()))
             trans = fill(freshFirst(cand), seconds: min(budget, 3 * Planner.lessonSeconds))

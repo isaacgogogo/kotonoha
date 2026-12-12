@@ -18,6 +18,10 @@ KOTONOHA_ICLOUD = NO
 // ---- 以下按 KOTONOHA_ICLOUD 自动切换，一般不用改 ----
 KOTONOHA_ENT_YES = Config/Kotonoha.entitlements
 KOTONOHA_ENT_NO =
+KOTONOHA_WIDGET_ENT_YES = Config/KotonohaWidget.entitlements
+KOTONOHA_WIDGET_ENT_NO =
+KOTONOHA_WIDGET_MAC_ENT_YES = Config/KotonohaWidgetMac.entitlements
+KOTONOHA_WIDGET_MAC_ENT_NO =
 KOTONOHA_MAC_IDENTITY_YES = Apple Development
 KOTONOHA_MAC_IDENTITY_NO = -
 KOTONOHA_MAC_STYLE_YES = Automatic

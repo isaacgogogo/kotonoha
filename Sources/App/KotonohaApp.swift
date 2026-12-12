@@ -24,6 +24,9 @@ struct KotonohaApp: App {
                     let s = store.state.settings
                     Reminders.schedule(hour: s.reminderHour, minute: s.reminderMinute, on: s.remindersOn)
                 }
+                .onOpenURL { url in
+                    handleWidgetURL(url)
+                }
         }
         #if os(macOS)
         .windowStyle(.hiddenTitleBar)
@@ -71,6 +74,27 @@ struct KotonohaApp: App {
                 .frame(width: 560, height: 620)
         }
         #endif
+    }
+
+    @MainActor
+    private func handleWidgetURL(_ url: URL) {
+        guard url.scheme == "kotonoha" else { return }
+        switch url.host {
+        case "review":
+            Router.shared.nav = .home
+            let keys = StudyLoad.reviewQueue() + Planner.dueKeys()
+            var seen = Set<String>()
+            let unique = keys.filter { seen.insert($0).inserted }.prefix(12)
+            if !unique.isEmpty {
+                let title = "到期复习"
+                let list = Array(unique)
+                Router.shared.start(.quick, title) {
+                    list.compactMap { Planner.question(for: $0) }.map { .question($0) }
+                }
+            }
+        default:
+            Router.shared.nav = .home
+        }
     }
 }
 
@@ -324,7 +348,7 @@ struct SpeakButton: View {
         if store.state.settings.voiceOn && !JapaneseText.looksChinese(text) {
             Button { speech.speak(text, speaker: speaker, voice: voice, seed: text) } label: {
                 Image(systemName: "speaker.wave.2.fill")
-                    .imageScale(.small)
+                    .imageScale(.large)
             }
             .buttonStyle(.gameLink)
             .fixedSize()

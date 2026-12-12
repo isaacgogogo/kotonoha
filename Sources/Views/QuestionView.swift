@@ -19,7 +19,19 @@ struct QuestionView: View {
     @State private var praise = ""
     @State private var hostLine: Line?
     @State private var skippedAudio = false
+    @State private var showReport = false
+    @ObservedObject private var reporter = QuestionReporter.shared
+    @ObservedObject private var store = UserStore.shared
     @Environment(\.host) private var envHost
+
+    /// 所有答题题型统一启用逆转裁判剧场风（模考和专注模式保留经典排版）
+    static func supportsTheater(_ q: Question) -> Bool {
+        true
+    }
+
+    private var usesTheaterMode: Bool {
+        !examMode && !store.state.settings.focusMode && Self.supportsTheater(q)
+    }
     @Environment(\.sceneAccent) private var envAccent
     @Environment(\.sceneErrorAccent) private var envErrorAccent
     private var accent: Color { envAccent ?? Theme.accent }
@@ -45,6 +57,48 @@ struct QuestionView: View {
     @State private var wrongFlash: String?
 
     var body: some View {
+        Group {
+            if usesTheaterMode {
+                theaterBody
+            } else {
+                classicBody
+            }
+        }
+        .sheet(isPresented: $showReport) {
+            QuestionReportSheet(
+                itemKey: q.itemKey,
+                kind: q.kind.rawValue,
+                title: q.title,
+                skill: q.skill.rawValue,
+                levelTag: q.levelTag,
+                prompt: q.prompt,
+                subPrompt: q.subPrompt,
+                correctAnswer: q.answerText,
+                userAnswer: input,
+                choices: q.choices,
+                explanation: q.explanation,
+                host: host
+            ) { showReport = false }
+            .environment(\.sceneAccent, accent)
+        }
+        .onAppear {
+            if lockedHost == nil { lockedHost = envHost ?? Cast.host(for: q) }
+            shuffledRight = q.pairs.map(\.right).shuffled()
+            if bankTiles == nil { bankTiles = WordBank.tiles(for: q) }
+            // 不是每题都说话，免得啰嗦：大约一半的题目有开场白
+            if hostLine == nil, !host.intro.isEmpty, q.id.hashValue & 1 == 0 {
+                hostLine = host.intro.randomElement()
+                // 听力 / 听写题要放题目录音，开场白就不出声了
+                if !examMode, q.kind != .listen, q.kind != .dictation, q.kind != .speak, let l = hostLine { TownieVoice.shared.say(host, l, owner: q.id) }
+            }
+            if q.kind == .listen || q.kind == .dictation { playAudio() }
+            if q.kind == .speak && !examMode { speech.speak(q.prompt, speaker: host.voiceSpeaker, voice: host.id, seed: q.prompt) }   // 先听一遍标准发音
+            focusInput()
+        }
+        .onDisappear { speech.stop(owner: q.id); TownieVoice.shared.stop(owner: q.id) }
+    }
+
+    private var classicBody: some View {
         VStack(alignment: .leading, spacing: 18) {
             if compact {
                 // 手机：NPC 和开场白单独占一行，题型标签和按钮放在下一行
@@ -65,21 +119,398 @@ struct QuestionView: View {
             if let v = verdict { feedback(v) }
             Spacer(minLength: 0)
         }
-        .onAppear {
-            if lockedHost == nil { lockedHost = envHost ?? Cast.host(for: q) }
-            shuffledRight = q.pairs.map(\.right).shuffled()
-            if bankTiles == nil { bankTiles = WordBank.tiles(for: q) }
-            // 不是每题都说话，免得啰嗦：大约一半的题目有开场白
-            if hostLine == nil, !host.intro.isEmpty, q.id.hashValue & 1 == 0 {
-                hostLine = host.intro.randomElement()
-                // 听力 / 听写题要放题目录音，开场白就不出声了
-                if !examMode, q.kind != .listen, q.kind != .dictation, q.kind != .speak, let l = hostLine { TownieVoice.shared.say(host, l, owner: q.id) }
+    }
+
+    // MARK: - 逆转裁判剧场风答题舞台（单选 / 听力 / 排序 / 口语）
+
+    private var theaterBody: some View {
+        let borderTint: Color = {
+            guard let v = verdict else { return accent }
+            if skippedAudio { return .secondary }
+            if v.ok { return .green }
+            return revealed ? .orange : errorAccent
+        }()
+        return VStack(spacing: compact ? 10 : 12) {
+            // 1. 顶部精简信息条：题型 + 等级（左） / 提示 + 看答案（右）
+            HStack(spacing: 8) {
+                HStack(spacing: 6) {
+                    Text(q.title)
+                        .font(.system(size: compact ? 12 : 13, weight: .heavy, design: .rounded))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                    if let t = q.levelTag {
+                        LevelPill(text: t)
+                    }
+                }
+                .padding(.horizontal, 11)
+                .padding(.vertical, 6)
+                .background(Capsule().fill(Color(platform: Color.hex(0x10162A)).opacity(0.80)))
+                .overlay(Capsule().strokeBorder(.white.opacity(0.22), lineWidth: 1))
+
+                Spacer(minLength: 4)
+
+                if verdict == nil {
+                    if !q.hint.isEmpty {
+                        Button {
+                            SFX.play(.tap)
+                            withAnimation(.easeInOut(duration: 0.2)) { showHint = true }
+                        } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: "lightbulb.fill")
+                                    .font(.system(size: 10.5, weight: .bold))
+                                    .foregroundStyle(.yellow)
+                                Text(L10n.tr("question.32eacc54", "提示"))
+                                    .font(.system(size: 11.5, weight: .heavy))
+                            }
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(Capsule().fill(Color(platform: Color.hex(0x10162A)).opacity(0.80)))
+                            .overlay(Capsule().strokeBorder(.white.opacity(0.24), lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                        .keyboardShortcut("/", modifiers: .command)
+                    }
+                    Button {
+                        reveal()
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "eye")
+                                .font(.system(size: 10.5, weight: .bold))
+                            Text(L10n.tr("question.8784e21f", "答案"))
+                                .font(.system(size: 11.5, weight: .heavy))
+                        }
+                        .foregroundStyle(.white.opacity(0.86))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(Capsule().fill(Color(platform: Color.hex(0x10162A)).opacity(0.80)))
+                        .overlay(Capsule().strokeBorder(.white.opacity(0.22), lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .help(L10n.tr("question.d9958f70", "直接看答案，本题记为答错"))
+                    .keyboardShortcut("e", modifiers: .command)
+                }
             }
-            if q.kind == .listen || q.kind == .dictation { playAudio() }
-            if q.kind == .speak && !examMode { speech.speak(q.prompt, speaker: host.voiceSpeaker, voice: host.id, seed: q.prompt) }   // 先听一遍标准发音
-            focusInput()
+
+            // 2. 舞台中央：NPC 半身立绘 + 逆转裁判对话框（半身下沿紧贴对话框上边框，零悬空）
+            VStack(spacing: 0) {
+                let avatarSize: CGFloat = compact ? 176 : 214
+                TownieAvatar(t: host, expr: hostExpr, size: avatarSize, fullBody: false)
+                    .clipped()
+                    .background {
+                        RadialGradient(
+                            colors: [borderTint.opacity(0.32), Color.clear],
+                            center: .center,
+                            startRadius: 10,
+                            endRadius: avatarSize * 0.72
+                        )
+                        .frame(width: avatarSize * 1.45, height: avatarSize * 1.15)
+                    }
+                    .id("\(host.id)-\(hostExpr)")
+                    .scaleEffect(verdict?.ok == true ? 1.04 : 1.0, anchor: .bottom)
+                    .animation(.spring(response: 0.3, dampingFraction: 0.72), value: hostExpr)
+                    .allowsHitTesting(false)
+                    .padding(.bottom, compact ? -28 : -31)
+                    .zIndex(0)
+
+                // 3. 逆转裁判对话框：题干（直出零延迟） / 判分后切换为 NPC 反应与继续按钮
+                theaterDialogueBox(borderTint: borderTint)
+                    .zIndex(1)
+            }
+
+            // 4. 作答区（选项条 / 排序 / 口语）
+            theaterAnswerTray
+                .modifier(Shake(animatableData: shake))
+
+            // 5. 判分后的详细解析与纠错卡
+            if let v = verdict {
+                theaterExplanationCard(v, borderTint: borderTint)
+            }
+
+            Spacer(minLength: 0)
         }
-        .onDisappear { speech.stop(owner: q.id); TownieVoice.shared.stop(owner: q.id) }
+        .environment(\.colorScheme, .dark)
+    }
+
+    private func theaterDialogueBox(borderTint: Color) -> some View {
+        let nameColor: Color = verdict == nil ? host.nameColor : borderTint
+        return VStack(alignment: .leading, spacing: -1) {
+            // 左上角紧贴对话框的名牌
+            HStack(spacing: 6) {
+                Text(host.name)
+                    .font(.custom(Theme.jpFont, size: compact ? 13 : 14.5).weight(.heavy))
+                    .foregroundStyle(.white)
+                if !compact {
+                    Text(host.role)
+                        .font(.system(size: 10.5, weight: .bold))
+                        .foregroundStyle(.white.opacity(0.82))
+                }
+                if let s = verdict?.score {
+                    Text("\(s) 分")
+                        .font(.system(size: 10.5, weight: .black, design: .rounded).monospacedDigit())
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 1.5)
+                        .background(Capsule().fill(.black.opacity(0.26)))
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 5)
+            .background(
+                UnevenRoundedRectangle(
+                    topLeadingRadius: 10, bottomLeadingRadius: 0,
+                    bottomTrailingRadius: 0, topTrailingRadius: 10,
+                    style: .continuous
+                )
+                .fill(LinearGradient(colors: [nameColor, nameColor.opacity(0.82)], startPoint: .top, endPoint: .bottom))
+            )
+            .overlay(
+                UnevenRoundedRectangle(
+                    topLeadingRadius: 10, bottomLeadingRadius: 0,
+                    bottomTrailingRadius: 0, topTrailingRadius: 10,
+                    style: .continuous
+                )
+                .strokeBorder(.white.opacity(0.55), lineWidth: 1.5)
+            )
+            .shadow(color: nameColor.opacity(0.45), radius: 6, y: -1)
+            .zIndex(2)
+
+            // 深蓝主对话框
+            VStack(alignment: .leading, spacing: 10) {
+                if let v = verdict {
+                    let line = revealed
+                        ? Line("答えはこちら", L10n.tr("question.cb263723", "答案在这里，记住它"))
+                        : (hostLine ?? Line(praise, ""))
+                    let showAnswer = !v.ok && !revealed && !q.answerText.isEmpty && !v.feedback.contains(q.answerText)
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: v.ok ? "checkmark.circle.fill" : (revealed ? "eye.circle.fill" : "xmark.circle.fill"))
+                            .font(.system(size: 22, weight: .bold))
+                            .foregroundStyle(borderTint)
+                            .padding(.top, 2)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(line.ja)
+                                .font(.custom(Theme.jpFont, size: compact ? 19 : 21).weight(.heavy))
+                                .foregroundStyle(.white)
+                                .fixedSize(horizontal: false, vertical: true)
+                            if !line.zh.isEmpty {
+                                Text(line.zh)
+                                    .font(.system(size: 13, weight: .medium))
+                                    .foregroundStyle(Color(platform: Color.hex(0xB8C7E8)))
+                            }
+                            if showAnswer {
+                                HStack(spacing: 4) {
+                                    Text(L10n.tr("question.b7674753", "正确答案："))
+                                        .font(.callout)
+                                        .foregroundStyle(.white.opacity(0.72))
+                                    Text(q.answerText)
+                                        .font(.custom(Theme.jpFont, size: 17).bold())
+                                        .foregroundStyle(.white)
+                                        .textSelection(.enabled)
+                                }
+                                .padding(.top, 2)
+                            }
+                        }
+                        Spacer(minLength: 4)
+                    }
+
+                    HStack {
+                        Text(L10n.tr("question.theaterTapNext", "点对话框或按回车继续"))
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.55))
+                        Spacer()
+                        Button { onFinish(v, input) } label: {
+                            HStack(spacing: 5) {
+                                Text(v.ok ? L10n.tr("question.1fc1afc5", "继续") : L10n.tr("question.cb63c62e", "知道了"))
+                                    .font(.system(size: 13, weight: .heavy, design: .rounded))
+                                Image(systemName: "arrowtriangle.right.fill")
+                                    .font(.system(size: 10, weight: .black))
+                            }
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 7)
+                            .background(Capsule().fill(borderTint))
+                            .overlay(Capsule().strokeBorder(.white.opacity(0.45), lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                        .keyboardShortcut(.defaultAction)
+                    }
+                } else {
+                    if let l = hostLine {
+                        Text("「\(l.ja)」")
+                            .font(.custom(Theme.jpFont, size: 12.5).weight(.semibold))
+                            .foregroundStyle(Color(platform: Color.hex(0xB8C7E8)))
+                    }
+                    promptArea
+                    if showHint && !q.hint.isEmpty {
+                        HStack(spacing: 6) {
+                            Image(systemName: "lightbulb.fill")
+                                .font(.caption)
+                                .foregroundStyle(.yellow)
+                            Text(q.hint)
+                                .font(.callout)
+                                .foregroundStyle(.yellow.opacity(0.95))
+                        }
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(.yellow.opacity(0.14)))
+                        .transition(.opacity)
+                    }
+                }
+            }
+            .padding(.horizontal, compact ? 14 : 18)
+            .padding(.vertical, compact ? 13 : 15)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                UnevenRoundedRectangle(
+                    topLeadingRadius: 0, bottomLeadingRadius: 14,
+                    bottomTrailingRadius: 14, topTrailingRadius: 14,
+                    style: .continuous
+                )
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(platform: Color.hex(0x161E38)).opacity(0.94),
+                            Color(platform: Color.hex(0x0D1224)).opacity(0.96)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+            )
+            .overlay(
+                UnevenRoundedRectangle(
+                    topLeadingRadius: 0, bottomLeadingRadius: 14,
+                    bottomTrailingRadius: 14, topTrailingRadius: 14,
+                    style: .continuous
+                )
+                .strokeBorder(borderTint.opacity(0.82), lineWidth: 2)
+            )
+            .overlay(
+                UnevenRoundedRectangle(
+                    topLeadingRadius: 0, bottomLeadingRadius: 12,
+                    bottomTrailingRadius: 12, topTrailingRadius: 12,
+                    style: .continuous
+                )
+                .strokeBorder(.white.opacity(0.16), lineWidth: 1)
+                .padding(2)
+            )
+            .shadow(color: .black.opacity(0.45), radius: 12, y: 5)
+            .contentShape(Rectangle())
+            .onTapGesture {
+                if let v = verdict {
+                    onFinish(v, input)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var theaterAnswerTray: some View {
+        switch q.kind {
+        case .choice, .listen:
+            VStack(spacing: 9) {
+                ForEach(Array(q.choices.enumerated()), id: \.offset) { i, c in
+                    let state: TheaterChoiceBar.ChoiceState = {
+                        guard let v = verdict else { return .normal }
+                        if q.answers.contains(c) { return .correct }
+                        if input == c && !v.ok { return .wrong }
+                        return .dimmed
+                    }()
+                    TheaterChoiceBar(index: i + 1, text: c, accent: accent, state: state) {
+                        submit(c)
+                    }
+                    .disabled(verdict != nil)
+                    .keyboardShortcut(KeyEquivalent(Character("\(i + 1)")), modifiers: [])
+                }
+            }
+        default:
+            VStack(alignment: .leading, spacing: 10) {
+                answerArea
+            }
+            .padding(compact ? 14 : 16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(Color(platform: Color.hex(0x0E152B)).opacity(0.90))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(.white.opacity(0.16), lineWidth: 1.2)
+            )
+        }
+    }
+
+    private func theaterExplanationCard(_ v: Verdict, borderTint: Color) -> some View {
+        let reported = reporter.isReported(itemKey: q.itemKey, title: q.title, prompt: q.prompt)
+        return VStack(alignment: .leading, spacing: 8) {
+            if !v.feedback.isEmpty {
+                Text(v.feedback)
+                    .font(.callout)
+                    .foregroundStyle(.white.opacity(0.92))
+                    .textSelection(.enabled)
+            }
+            if !v.corrected.isEmpty && v.corrected != input {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(L10n.tr("question.02583750", "建议："))
+                        .font(.caption.bold())
+                        .foregroundStyle(Color(platform: Color.hex(0xB8C7E8)))
+                    HStack(alignment: .center, spacing: 4) {
+                        JPText(text: v.corrected, size: 17).layoutPriority(1)
+                        SpeakButton(text: v.corrected, speaker: host.voiceSpeaker, voice: host.id)
+                            .font(.title3)
+                    }
+                }
+            }
+            if !q.explanation.isEmpty {
+                if !v.feedback.isEmpty || (!v.corrected.isEmpty && v.corrected != input) {
+                    Divider().overlay(.white.opacity(0.14))
+                }
+                Text(q.explanation)
+                    .font(.callout)
+                    .foregroundStyle(Color(platform: Color.hex(0xB8C7E8)))
+                    .textSelection(.enabled)
+            }
+            HStack(spacing: 12) {
+                if !v.ok && !revealed && !(useWordBank && !examMode && bankTiles != nil) && (q.kind == .translateZhJa || q.kind == .translateJaZh || q.kind == .errorFix || q.kind == .input) {
+                    Button {
+                        if logsMistakes { UserStore.shared.forgiveMistake(q) }
+                        var nv = v; nv.ok = true; nv.assisted = true; onFinish(nv, input)
+                    } label: {
+                        Text(L10n.tr("question.6f882978", "我的答案其实也对"))
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(Capsule().fill(.white.opacity(0.14)))
+                    }
+                    .buttonStyle(.plain)
+                    .help(L10n.tr("question.ed0936ae", "自评为正确（用于说法不同或输入法差异）"))
+                }
+                Button {
+                    SFX.play(.tap)
+                    showReport = true
+                } label: {
+                    Label(reported ? "已反馈 ✓" : "题目有误？", systemImage: reported ? "checkmark.circle" : "flag")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.white.opacity(0.68))
+                }
+                .buttonStyle(.plain)
+                .disabled(reported)
+                .help("发现题目、读音、翻译或答案有误？点这里反馈")
+                Spacer()
+            }
+            .padding(.top, 2)
+        }
+        .padding(compact ? 13 : 15)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(Color(platform: Color.hex(0x0D1326)).opacity(0.90))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(borderTint.opacity(0.36), lineWidth: 1.2)
+        )
+        .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 
     /// 进入新题时让输入框拿到焦点。切题有过场动画，窗口还没把新输入框挂上时设焦点会落空，所以分几次补一下。
@@ -164,7 +595,7 @@ struct QuestionView: View {
                             .layoutPriority(1)
                         if !revealsAnswer, Self.speakable(q.prompt) {
                             SpeakButton(text: q.prompt, speaker: host.voiceSpeaker, voice: host.id)
-                                .font(.footnote)
+                                .font(.title3)
                         }
                     }
                 }
@@ -316,7 +747,7 @@ struct QuestionView: View {
                         .keyboardShortcut(.delete, modifiers: [])
                         .disabled(picked.isEmpty)
                     Spacer()
-                    Button { submit(picked.map { b.all[$0] }.joined()) } label: { Text(L10n.tr("question.279fc47b", "检查 ⏎")).frame(minWidth: 90) }
+                    Button { submit(picked.map { b.all[$0] }.joined(), fromWordBank: true) } label: { Text(L10n.tr("question.279fc47b", "检查 ⏎")).frame(minWidth: 90) }
                         .buttonStyle(ChunkyButtonStyle(color: picked.isEmpty ? .gray : accent))
                         .disabled(picked.isEmpty)
                         .keyboardShortcut(.defaultAction)
@@ -438,13 +869,25 @@ struct QuestionView: View {
 
     // MARK: 判分
 
-    func submit(_ answer: String) {
+    func submit(_ answer: String, fromWordBank: Bool = false) {
         guard verdict == nil else { return }
         input = answer
         switch q.kind {
         case .translateZhJa, .translateJaZh, .errorFix:
-            if !q.reference.isEmpty, JapaneseText.normalize(answer) == JapaneseText.normalize(q.reference) {
-                finishVerdict(Verdict(ok: true, score: 100, feedback: L10n.tr("question.b9c29cae", "完全正确！"))); return
+            let normIn = JapaneseText.normalize(answer)
+            let ref = q.reference.isEmpty ? (q.answers.first ?? "") : q.reference
+            let exactRef = !ref.isEmpty && normIn == JapaneseText.normalize(ref)
+            let exactBank = fromWordBank && (bankTiles.map { normIn == JapaneseText.normalize($0.answer.joined()) } ?? false)
+            if exactRef || exactBank {
+                finishVerdict(Verdict(ok: true, score: 100, feedback: L10n.tr("question.b9c29cae", "完全正确！")))
+                return
+            }
+            if fromWordBank {
+                let fb = ref.isEmpty
+                    ? L10n.tr("question.wordBankWrong", "词块拼写不完全正确，请对照正确答案。")
+                    : L10n.tr("questions.4d66f1cf", "正确答案：{0}", ref)
+                finishVerdict(Verdict(ok: false, score: 0, feedback: fb, corrected: ref))
+                return
             }
             finishVerdict(Checker.offlineTranslation(q, input: answer))
         default:
@@ -574,7 +1017,7 @@ struct QuestionView: View {
                         HStack(alignment: .center, spacing: 4) {
                             JPText(text: v.corrected, size: 17).layoutPriority(1)
                             SpeakButton(text: v.corrected, speaker: host.voiceSpeaker, voice: host.id)
-                                .font(.footnote)
+                                .font(.title3)
                         }
                     }
                 }
@@ -582,13 +1025,25 @@ struct QuestionView: View {
                     Divider()
                     Text(q.explanation).font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
                 }
-                HStack {
-                    if !v.ok && !revealed && (q.kind == .translateZhJa || q.kind == .translateJaZh || q.kind == .errorFix || q.kind == .input) {
+                HStack(spacing: 10) {
+                    if !v.ok && !revealed && !(useWordBank && !examMode && bankTiles != nil) && (q.kind == .translateZhJa || q.kind == .translateJaZh || q.kind == .errorFix || q.kind == .input) {
                         Button(L10n.tr("question.6f882978", "我的答案其实也对")) {
                             if logsMistakes { UserStore.shared.forgiveMistake(q) }
                             var nv = v; nv.ok = true; nv.assisted = true; onFinish(nv, input)
                         }.help(L10n.tr("question.ed0936ae", "自评为正确（用于说法不同或输入法差异）"))
                     }
+                    let reported = reporter.isReported(itemKey: q.itemKey, title: q.title, prompt: q.prompt)
+                    Button {
+                        SFX.play(.tap)
+                        showReport = true
+                    } label: {
+                        Label(reported ? "已反馈 ✓" : "题目有误？", systemImage: reported ? "checkmark.circle" : "flag")
+                            .font(.caption.weight(.semibold))
+                    }
+                    .buttonStyle(.gameLink)
+                    .foregroundStyle(.secondary)
+                    .disabled(reported)
+                    .help("发现题目、读音、翻译或答案有误？点这里反馈")
                     Spacer()
                     if !compact {
                         Button { onFinish(v, input) } label: { Text(v.ok ? L10n.tr("question.30bad715", "继续 ⏎") : L10n.tr("question.8c78df40", "知道了 ⏎")).frame(minWidth: 110) }
@@ -712,7 +1167,7 @@ struct SpeakAnswerView: View {
                 if compact {
                     VStack(alignment: .leading, spacing: 10) {
                         WrapLayout(spacing: 12) {
-                            Button { speech.speak(q.prompt, speaker: host.voiceSpeaker, voice: host.id, seed: q.prompt) } label: { Label(L10n.tr("question.dd037db5", "标准发音"), systemImage: "speaker.wave.2.fill") }
+                            Button { speech.speak(q.prompt, speaker: host.voiceSpeaker, voice: host.id, seed: q.prompt) } label: { Label(L10n.tr("question.dd037db5", "标准发音"), systemImage: "speaker.wave.2.fill").imageScale(.large) }
                             Button { speech.speak(q.prompt, speaker: host.voiceSpeaker, voice: host.id, seed: q.prompt, slow: true) } label: { Label(L10n.tr("question.a4187e69", "慢速"), systemImage: "tortoise.fill") }
                             if coach.hasRecording && coach.phase == .idle && result != nil {
                                 Button { coach.playBack() } label: { Label(L10n.tr("question.3d53ad1e", "听自己的录音"), systemImage: "person.wave.2.fill") }
@@ -730,7 +1185,7 @@ struct SpeakAnswerView: View {
                     .buttonStyle(.gameLink)
                 } else {
                     HStack(spacing: 14) {
-                        Button { speech.speak(q.prompt, speaker: host.voiceSpeaker, voice: host.id, seed: q.prompt) } label: { Label(L10n.tr("question.dd037db5", "标准发音"), systemImage: "speaker.wave.2.fill") }
+                        Button { speech.speak(q.prompt, speaker: host.voiceSpeaker, voice: host.id, seed: q.prompt) } label: { Label(L10n.tr("question.dd037db5", "标准发音"), systemImage: "speaker.wave.2.fill").imageScale(.large) }
                         Button { speech.speak(q.prompt, speaker: host.voiceSpeaker, voice: host.id, seed: q.prompt, slow: true) } label: { Label(L10n.tr("question.a4187e69", "慢速"), systemImage: "tortoise.fill") }
                         if coach.hasRecording && coach.phase == .idle && result != nil {
                             Button { coach.playBack() } label: { Label(L10n.tr("question.3d53ad1e", "听自己的录音"), systemImage: "person.wave.2.fill") }
@@ -821,5 +1276,104 @@ struct Waveform: View {
             }
         }
         .animation(.linear(duration: 0.05), value: levels)
+    }
+}
+
+/// 剧场模式下的逆转裁判风选项条
+private struct TheaterChoiceBar: View {
+    enum ChoiceState { case normal, correct, wrong, dimmed }
+    let index: Int
+    let text: String
+    let accent: Color
+    let state: ChoiceState
+    let action: () -> Void
+    @State private var hover = false
+
+    private var badgeColor: Color {
+        switch state {
+        case .normal: return accent
+        case .correct: return .green
+        case .wrong: return .red
+        case .dimmed: return .white.opacity(0.20)
+        }
+    }
+
+    private var strokeColor: Color {
+        switch state {
+        case .normal: return hover ? .white : accent.opacity(0.78)
+        case .correct: return .green
+        case .wrong: return .red
+        case .dimmed: return .white.opacity(0.14)
+        }
+    }
+
+    private var fillColors: [Color] {
+        switch state {
+        case .normal:
+            return hover
+                ? [accent.opacity(0.88), Color(platform: Color.hex(0x1B2545)).opacity(0.95)]
+                : [Color(platform: Color.hex(0x16203D)).opacity(0.94), Color(platform: Color.hex(0x0E152B)).opacity(0.96)]
+        case .correct:
+            return [Color.green.opacity(0.36), Color(platform: Color.hex(0x0E241C)).opacity(0.95)]
+        case .wrong:
+            return [Color.red.opacity(0.34), Color(platform: Color.hex(0x281016)).opacity(0.95)]
+        case .dimmed:
+            return [Color(platform: Color.hex(0x121930)).opacity(0.55), Color(platform: Color.hex(0x0B1020)).opacity(0.60)]
+        }
+    }
+
+    var body: some View {
+        Button(action: action) {
+            HStack(alignment: .center, spacing: 12) {
+                Text("\(index)")
+                    .font(.system(size: 13, weight: .black, design: .rounded))
+                    .foregroundStyle(.white)
+                    .frame(width: 26, height: 26)
+                    .background(Circle().fill(badgeColor))
+                    .overlay(Circle().strokeBorder(.white.opacity(state == .dimmed ? 0.25 : 0.65), lineWidth: 1.2))
+
+                Text(text)
+                    .font(.custom(Theme.jpFont, size: 17).weight(.bold))
+                    .foregroundStyle(.white.opacity(state == .dimmed ? 0.45 : 1))
+                    .multilineTextAlignment(.leading)
+
+                Spacer(minLength: 4)
+
+                switch state {
+                case .normal:
+                    Image(systemName: "play.fill")
+                        .font(.system(size: 10.5, weight: .black))
+                        .foregroundStyle(hover ? .white : accent)
+                case .correct:
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 18, weight: .bold))
+                        .foregroundStyle(.green)
+                case .wrong:
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 18, weight: .bold))
+                        .foregroundStyle(.red)
+                case .dimmed:
+                    EmptyView()
+                }
+            }
+            .padding(.horizontal, 15)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(LinearGradient(colors: fillColors, startPoint: .leading, endPoint: .trailing))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(strokeColor, lineWidth: state == .normal && !hover ? 1.6 : 2.1)
+            )
+            .shadow(color: (hover && state == .normal ? accent : Color.black).opacity(hover && state == .normal ? 0.5 : 0.36), radius: hover && state == .normal ? 10 : 6, y: 3)
+            .scaleEffect(hover && state == .normal ? 1.015 : 1.0)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { inside in
+            withAnimation(.spring(response: 0.22, dampingFraction: 0.78)) { hover = inside }
+        }
     }
 }

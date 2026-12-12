@@ -339,41 +339,60 @@ struct ReadingLibraryView: View {
         "情報検索": L10n.tr("library.f3ec9e6f", "問題14：从通知、广告中快速找出需要的信息"),
     ]
 
+    static func levelTarget(_ lv: Int) -> String? {
+        switch lv {
+        case 5: return L10n.tr("library.targetN5", "（N5 目标：约 200 字/分、75%）")
+        case 4: return L10n.tr("library.targetN4", "（N4 目标：约 260 字/分、75%）")
+        case 3: return L10n.tr("library.targetN3", "（N3 目标：约 330 字/分、80%）")
+        case 2: return L10n.tr("library.targetN2", "（N2 目标：约 400 字/分、80%）")
+        case 1: return L10n.tr("library.targetN1", "（N1 目标：约 500 字/分、80%）")
+        default: return nil
+        }
+    }
+
+    var sceneReadings: [ReadingPassage] {
+        ContentLibrary.shared.readings.filter { Planner.sceneOK($0.week) }
+    }
+
     var filtered: [ReadingPassage] {
-        ContentLibrary.shared.readings.level(lv)
+        sceneReadings.level(lv)
             .filter { kindFilter == L10n.tr("kotonohaApp.778fc8f9", "全部") || $0.kind == kindFilter }
             .filter { !unreadOnly || !store.state.readingDone.contains($0.id) }
             .sorted { ($0.week, $0.id.count, $0.id) < ($1.week, $1.id.count, $1.id) }
     }
 
     var body: some View {
-        let lib = ContentLibrary.shared
+        let allReadings = sceneReadings
+        let doneCount = allReadings.filter { store.state.readingDone.contains($0.id) }.count
         VStack(alignment: .leading, spacing: 12) {
             AdaptiveRow {
                 PageTitle(.readingLib, L10n.tr("library.bafdde9a", "阅读训练"))
-                Text(L10n.tr("library.2ee8c2b4", "共 {0} 篇 · {1} 题 · 已读 {2}", lib.readings.count, lib.readings.reduce(0) { $0 + $1.questions.count }, store.state.readingDone.count)).foregroundStyle(.secondary).readableShadow()
+                Text(L10n.tr("library.2ee8c2b4", "共 {0} 篇 · {1} 题 · 已读 {2}", allReadings.count, allReadings.reduce(0) { $0 + $1.questions.count }, doneCount)).foregroundStyle(.secondary).readableShadow()
                 Spacer()
             }
-            AdaptiveRow {
+            VStack(alignment: .leading, spacing: 8) {
                 GameSegmented(selection: $kindFilter, options: Self.kinds.map { k in
-                    (k == L10n.tr("kotonohaApp.778fc8f9", "全部") ? k : "\(k) \(lib.readings.filter { $0.kind == k }.count)", k)
+                    (k == L10n.tr("kotonohaApp.778fc8f9", "全部") ? k : "\(k) \(allReadings.filter { $0.kind == k }.count)", k)
                 })
-                .frame(maxWidth: 600)
-                LevelFilter(level: $lv)
-                Toggle(isOn: $unreadOnly) { Text(L10n.tr("library.e5038d19", "只看未读")).readableShadow() }
-                Spacer()
-                Button {
-                    let pool = filtered.filter { !store.state.readingDone.contains($0.id) }
-                    if let p = (pool.isEmpty ? filtered : pool).randomElement() { openPassage(p) }
-                } label: { Label(L10n.tr("library.56dad6a2", "随机一篇"), systemImage: "shuffle") }
-                    .buttonStyle(.game).tint(Theme.accent).disabled(filtered.isEmpty)
+                .frame(maxWidth: 680)
+                AdaptiveRow {
+                    LevelFilter(level: $lv)
+                    Toggle(isOn: $unreadOnly) { Text(L10n.tr("library.e5038d19", "只看未读")).readableShadow() }
+                    Spacer()
+                    Button {
+                        let pool = filtered.filter { !store.state.readingDone.contains($0.id) }
+                        if let p = (pool.isEmpty ? filtered : pool).randomElement() { openPassage(p) }
+                    } label: { Label(L10n.tr("library.56dad6a2", "随机一篇"), systemImage: "shuffle") }
+                        .buttonStyle(.game).tint(Theme.accent).disabled(filtered.isEmpty)
+                }
             }
             if let note = Self.kindNote[kindFilter] { Text(note).font(.callout).foregroundStyle(.secondary).readableShadow() }
             let recs = store.state.readingRecords
             if !recs.isEmpty {
-                Text(String(format: L10n.tr("library.ac747926", "已读 %d 篇 · 平均速度 %.0f 字/分 · 平均正确率 %.0f%%（N2 目标：约 400 字/分、80%%）"),
-                            recs.count, recs.map(\.charsPerMinute).reduce(0, +) / Double(recs.count),
-                            recs.map(\.accuracy).reduce(0, +) / Double(recs.count) * 100))
+                let base = String(format: L10n.tr("library.readingStatsBase", "已读 %d 篇 · 平均速度 %.0f 字/分 · 平均正确率 %.0f%%"),
+                                  recs.count, recs.map(\.charsPerMinute).reduce(0, +) / Double(recs.count),
+                                  recs.map(\.accuracy).reduce(0, +) / Double(recs.count) * 100)
+                Text(base + (Self.levelTarget(lv) ?? ""))
                     .foregroundStyle(.secondary).readableShadow()
             }
             List(filtered) { p in
@@ -387,7 +406,10 @@ struct ReadingLibraryView: View {
                         Text(ContentLibrary.shared.sceneLabel(p.week)).font(.caption).foregroundStyle(.secondary)
                         if store.state.readingDone.contains(p.id) { Image(systemName: "checkmark.seal.fill").foregroundStyle(.green) }
                     }
-                }.buttonStyle(.gamePlain)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.gamePlain)
             }
             .gamePanelList()
         }
@@ -409,7 +431,7 @@ struct ListeningCenterView: View {
     @State private var showVoiceAlert = false
     @State private var pendingAction: (() -> Void)?
 
-    var items: [ListeningItem] { ContentLibrary.shared.listening.level(lv) }
+    var items: [ListeningItem] { ContentLibrary.shared.listening.filter { Planner.sceneOK($0.week) }.level(lv) }
 
     func runListening(_ action: @escaping () -> Void) {
         if !store.state.settings.voiceOn {
@@ -512,12 +534,15 @@ struct TranslateWorkshopView: View {
                 mode("🇨🇳→🇯🇵", L10n.tr("library.95be0129", "汉译日（指定语法）"), L10n.tr("library.1e71b26c", "用学过的语法把中文译成日语")) { learnedGrammar().compactMap { QuestionFactory.grammarZhJa($0) } }
                 mode("🇯🇵→🇨🇳", L10n.tr("questions.7351aa6a", "日译汉"), L10n.tr("library.9d37bf12", "体会语法的细微语感")) { learnedGrammar().compactMap { QuestionFactory.grammarJaZh($0) } }
                 mode("🔧", L10n.tr("questions.f8fdc246", "改错题"), L10n.tr("library.e47ce510", "找出并改正语法错误")) {
-                    let all = ContentLibrary.shared.grammar.filter { $0.mistake != nil }
+                    let all = ContentLibrary.shared.grammar.filter { $0.mistake != nil && Planner.sceneOK($0.week) }
                     let fit = all.filter { Planner.levelOK($0.jlpt) }
                     let pool = Planner.interleaveByLevel((fit.isEmpty ? all : fit).shuffled(), jlpt: \.jlpt)
                     return pool.prefix(8).compactMap { QuestionFactory.grammarErrorFix($0) }
                 }
-                mode("🙇", L10n.tr("questions.6357409d", "敬语转换"), L10n.tr("library.cda107c4", "尊敬语・谦让语・丁宁语")) { ContentLibrary.shared.keigo.shuffled().prefix(10).map { QuestionFactory.keigo($0) } }
+                mode("🙇", L10n.tr("questions.6357409d", "敬语转换"), L10n.tr("library.cda107c4", "尊敬语・谦让语・丁宁语")) {
+                    let pool = Planner.autoScene ? ContentLibrary.shared.keigo : Planner.keigoPool(forWeek: Planner.currentWeek)
+                    return Array(pool.shuffled().lazy.map { QuestionFactory.keigo($0) }.filter { Planner.questionSceneOK($0) }.prefix(10))
+                }
                 mode("📝", L10n.tr("library.153fedb8", "例句汉译日"), L10n.tr("library.0992261e", "用新学的词汇翻译句子")) { learnedVocab().compactMap { QuestionFactory.vocabZhJa($0) } }
             }
         }
@@ -526,15 +551,17 @@ struct TranslateWorkshopView: View {
     }
 
     func learnedGrammar() -> [GrammarItem] {
-        let fit = ContentLibrary.shared.grammar.filter { !$0.examples.isEmpty && Planner.levelOK($0.jlpt) }
-        let base = fit.isEmpty ? ContentLibrary.shared.grammar.filter { !$0.examples.isEmpty } : fit
+        let inScene = ContentLibrary.shared.grammar.filter { !$0.examples.isEmpty && Planner.sceneOK($0.week) }
+        let fit = inScene.filter { Planner.levelOK($0.jlpt) }
+        let base = fit.isEmpty ? inScene : fit
         let l = base.filter { store.state.cards[$0.key] != nil }
         let pool = l.isEmpty ? base : l
         return Array(Planner.interleaveByLevel(pool.shuffled(), jlpt: \.jlpt).prefix(8))
     }
     func learnedVocab() -> [VocabItem] {
-        let fit = ContentLibrary.shared.vocab.filter { !$0.exJa.isEmpty && !$0.exZh.isEmpty && Planner.levelOK($0.jlpt) }
-        let base = fit.isEmpty ? ContentLibrary.shared.vocab.filter { !$0.exJa.isEmpty && !$0.exZh.isEmpty } : fit
+        let inScene = ContentLibrary.shared.vocab.filter { !$0.exJa.isEmpty && !$0.exZh.isEmpty && Planner.sceneOK($0.week) }
+        let fit = inScene.filter { Planner.levelOK($0.jlpt) }
+        let base = fit.isEmpty ? inScene : fit
         let l = base.filter { store.state.cards[$0.key] != nil }
         let pool = l.isEmpty ? base : l
         return Array(Planner.interleaveByLevel(pool.shuffled(), jlpt: \.jlpt).prefix(8))

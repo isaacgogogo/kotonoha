@@ -85,7 +85,7 @@ struct DailyBulletinCard: View {
                         HStack(alignment: .top, spacing: 10) {
                             TownieAvatar(t: sender, expr: .happy, size: 42, animated: false)
                             VStack(alignment: .leading, spacing: 4) {
-                                HStack(alignment: .top, spacing: 6) {
+                                HStack(alignment: .center, spacing: 6) {
                                     Text(b.ja)
                                         .font(.custom(Theme.jpFont, size: 14).weight(.semibold))
                                         .foregroundStyle(GameColors.ink)
@@ -95,7 +95,7 @@ struct DailyBulletinCard: View {
                                             TownieVoice.shared.say(sender, Line(b.ja, b.zh))
                                         } label: {
                                             Image(systemName: "speaker.wave.2.fill")
-                                                .font(.caption)
+                                                .font(.system(size: 17, weight: .semibold))
                                         }
                                         .buttonStyle(.gameLink)
                                         .help(L10n.tr("notebook.958dda57", "朗读回览板内容"))
@@ -205,7 +205,7 @@ struct CameoCard: View {
                                         TownieVoice.shared.say(sp, Line(line.ja, line.zh))
                                     } label: {
                                         Image(systemName: "speaker.wave.2.fill")
-                                            .font(.caption2)
+                                            .font(.system(size: 16, weight: .semibold))
                                     }
                                     .buttonStyle(.gameLink)
                                 }
@@ -239,6 +239,7 @@ struct NotebookView: View {
     @EnvironmentObject var store: UserStore
     @Environment(\.isCompact) private var compact
     @State private var filterScene: Int = 0   // 0 全部，1–9 对应场景
+    @State private var sharePayload: ShareCardPayload?
 
     private var columns: [GridItem] {
         [GridItem(.adaptive(minimum: compact ? 155 : 230), spacing: 12)]
@@ -252,10 +253,30 @@ struct NotebookView: View {
                 AdaptiveRow {
                     PageTitle(.notebook, L10n.tr("notebook.a3280539", "言の葉手账"))
                     Spacer()
-                    HUDChip {
-                        Text("🎫")
-                        Text(L10n.tr("notebook.b04a0cf8", "已收集 {0}/{1}", unlocked, total))
-                            .foregroundStyle(Theme.accent)
+                    HStack(spacing: 8) {
+                        HUDChip {
+                            Text("🎫")
+                            Text(L10n.tr("notebook.b04a0cf8", "已收集 {0}/{1}", unlocked, total))
+                                .foregroundStyle(Theme.accent)
+                        }
+                        Button {
+                            SFX.play(.tap)
+                            let latest = TownLife.tickets
+                                .filter { store.state.tickets[$0.id] != nil }
+                                .max { (store.state.tickets[$0.id] ?? .distantPast) < (store.state.tickets[$1.id] ?? .distantPast) }
+                            let scene = latest?.scene ?? Planner.currentWeek
+                            sharePayload = .notebook(
+                                unlocked: unlocked,
+                                total: total,
+                                latestTicket: latest,
+                                host: Cast.host(scene: scene),
+                                scene: scene
+                            )
+                        } label: {
+                            Label("分享手账", systemImage: "square.and.arrow.up")
+                        }
+                        .buttonStyle(.gameSecondary)
+                        .controlSize(.small)
                     }
                 }
 
@@ -317,6 +338,9 @@ struct NotebookView: View {
         }
         .onAppear {
             TownLife.syncTickets()
+        }
+        .sheet(item: $sharePayload) {
+            SharePosterSheet(payload: $0) { sharePayload = nil }
         }
     }
 

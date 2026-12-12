@@ -253,12 +253,13 @@ extension QuestionFactory {
 
     // MARK: 按题型批量出题（专项练习用）
 
-    /// 词汇池：按当前等级（80% 当前级 + 各 ≤10% 上下一级），优先已学过的词，不够时按学习顺序补足
+    /// 词汇池：按当前等级（80% 当前级 + 各 ≤10% 上下一级），优先已学过的词，不够时按学习顺序补足；指定 NPC 时仅限该场景
     @MainActor
     static func vocabPool(_ n: Int, where ok: (VocabItem) -> Bool) -> [VocabItem] {
         let st = UserStore.shared.state
-        let fit = lib.vocab.filter { ok($0) && Planner.levelOK($0.jlpt) }
-        let base = fit.isEmpty ? lib.vocab.filter(ok) : fit
+        let inScene = lib.vocab.filter { ok($0) && Planner.sceneOK($0.week) }
+        let fit = inScene.filter { Planner.levelOK($0.jlpt) }
+        let base = fit.isEmpty ? inScene : fit
         let learned = base.filter { st.cards[$0.key] != nil }.shuffled()
         let rest = Planner.vocabOrder.compactMap { lib.vocabItem($0) }.filter { ok($0) && st.cards[$0.key] == nil }
         let combined = learned + rest
@@ -268,8 +269,9 @@ extension QuestionFactory {
     @MainActor
     static func grammarPool(_ n: Int) -> [GrammarItem] {
         let st = UserStore.shared.state
-        let fit = lib.grammar.filter { !$0.examples.isEmpty && Planner.levelOK($0.jlpt) }
-        let base = fit.isEmpty ? lib.grammar.filter { !$0.examples.isEmpty } : fit
+        let inScene = lib.grammar.filter { !$0.examples.isEmpty && Planner.sceneOK($0.week) }
+        let fit = inScene.filter { Planner.levelOK($0.jlpt) }
+        let base = fit.isEmpty ? inScene : fit
         let learned = base.filter { st.cards[$0.key] != nil }.shuffled()
         let rest = Planner.grammarOrder.compactMap { lib.grammarItem($0) }.filter { st.cards[$0.key] == nil && !$0.examples.isEmpty }
         let combined = learned + rest
@@ -285,23 +287,24 @@ extension QuestionFactory {
         case .kanjiYomi: return vocabPool(n, where: withKanjiInEx).map { kanjiYomi($0, &rng) }
         case .hyouki: return vocabPool(n, where: withKanjiInEx).map { hyouki($0, &rng) }
         case .bunmyaku: return vocabPool(n, where: { $0.exJa.contains($0.word) }).map { bunmyaku($0, &rng) }
-        case .goukei: return lib.jlpt.goukei.shuffled().prefix(n).map { goukei($0, &rng, level: 2) }
+        case .goukei:
+            return Array(lib.jlpt.goukei.shuffled().lazy.map { goukei($0, &rng, level: 2) }.filter { Planner.questionSceneOK($0) }.prefix(n))
         case .iikae:
             if lv >= 3 && !lib.n3.jlpt.iikae.isEmpty {
                 let n2Cap = max(0, n / 10)
-                let n3Part = lib.n3.jlpt.iikae.shuffled().prefix(n - n2Cap).map { iikae($0, &rng, level: 3) }
-                let n2Part = lib.jlpt.iikae.shuffled().prefix(n2Cap).map { iikae($0, &rng, level: 2) }
+                let n3Part = Array(lib.n3.jlpt.iikae.shuffled().lazy.map { iikae($0, &rng, level: 3) }.filter { Planner.questionSceneOK($0) }.prefix(n - n2Cap))
+                let n2Part = Array(lib.jlpt.iikae.shuffled().lazy.map { iikae($0, &rng, level: 2) }.filter { Planner.questionSceneOK($0) }.prefix(n2Cap))
                 return (n3Part + n2Part).shuffled(using: &rng)
             }
-            return lib.jlpt.iikae.shuffled().prefix(n).map { iikae($0, &rng, level: 2) }
+            return Array(lib.jlpt.iikae.shuffled().lazy.map { iikae($0, &rng, level: 2) }.filter { Planner.questionSceneOK($0) }.prefix(n))
         case .youhou:
             if lv >= 3 && !lib.n3.jlpt.youhou.isEmpty {
                 let n2Cap = max(0, n / 10)
-                let n3Part = lib.n3.jlpt.youhou.shuffled().prefix(n - n2Cap).map { youhou($0, &rng, level: 3) }
-                let n2Part = lib.jlpt.youhou.shuffled().prefix(n2Cap).map { youhou($0, &rng, level: 2) }
+                let n3Part = Array(lib.n3.jlpt.youhou.shuffled().lazy.map { youhou($0, &rng, level: 3) }.filter { Planner.questionSceneOK($0) }.prefix(n - n2Cap))
+                let n2Part = Array(lib.jlpt.youhou.shuffled().lazy.map { youhou($0, &rng, level: 2) }.filter { Planner.questionSceneOK($0) }.prefix(n2Cap))
                 return (n3Part + n2Part).shuffled(using: &rng)
             }
-            return lib.jlpt.youhou.shuffled().prefix(n).map { youhou($0, &rng, level: 2) }
+            return Array(lib.jlpt.youhou.shuffled().lazy.map { youhou($0, &rng, level: 2) }.filter { Planner.questionSceneOK($0) }.prefix(n))
         case .bunpou: return grammarPool(n).map { bunpou($0, &rng) }
         case .kumitate: return grammarPool(n).map { kumitate($0, &rng) }
         case .star: return grammarPool(n).map { star($0, &rng) }

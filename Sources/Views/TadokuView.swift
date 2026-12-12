@@ -10,6 +10,11 @@ struct TadokuView: View {
 
     @State private var open: (story: TadokuStory, pass: Int)?
     @State private var showMined = false
+    @State private var lv = 0
+
+    var filteredBuiltinStories: [TadokuStory] {
+        lv == 0 ? Tadoku.builtinStories : Tadoku.builtinStories.filter { Tadoku.jlptLevel($0.level) == lv }
+    }
 
     var log: [TadokuRecord] { store.state.tadokuLog }
     var firstPasses: [TadokuRecord] { log.filter { $0.pass == 1 } }
@@ -92,15 +97,15 @@ struct TadokuView: View {
                 Text(L10n.tr("tadoku.f9ea6280", "已内置 {0} 篇分段故事（带逐句中文翻译），离线也能直接读。", Tadoku.builtinStories.count))
                     .font(.callout).foregroundStyle(.secondary)
                 Button(L10n.tr("tadoku.f17c2056", "随机读一篇精选故事")) {
-                    let pool = Tadoku.builtinStories
+                    let pool = filteredBuiltinStories.isEmpty ? Tadoku.builtinStories : filteredBuiltinStories
                     if !pool.isEmpty {
                         let unread = pool.filter { s in !log.contains { $0.storyID == s.id } }
                         let cands = unread.isEmpty ? pool : unread
-                        let lv = store.state.tadokuLevel
-                        let near = cands.filter { abs($0.level - lv) <= 1.0 }
+                        let target = store.state.tadokuLevel
+                        let near = lv == 0 ? cands.filter { abs($0.level - target) <= 1.0 } : cands
                         if let s = (near.isEmpty ? cands : near).randomElement() { open = (s, 1) }
                     } else {
-                        let rpool = ContentLibrary.shared.readings.filter { $0.kind == "長文" }
+                        let rpool = ContentLibrary.shared.readings.filter { $0.kind == "長文" && Planner.sceneOK($0.week) }
                         if let p = rpool.randomElement() { open = (Tadoku.fromReading(p), 1) }
                     }
                 }.buttonStyle(.game).tint(Theme.accent)
@@ -141,9 +146,14 @@ struct TadokuView: View {
     }
 
     var builtinShelf: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(L10n.tr("tadoku.82beea66", "内置精选故事（{0} 篇）", Tadoku.builtinStories.count)).font(.headline).readableShadow()
-            ForEach(Tadoku.builtinStories) { s in
+        let list = filteredBuiltinStories
+        return VStack(alignment: .leading, spacing: 10) {
+            AdaptiveRow {
+                Text(L10n.tr("tadoku.82beea66", "内置精选故事（{0} 篇）", list.count)).font(.headline).readableShadow()
+                Spacer()
+                LevelFilter(level: $lv)
+            }
+            ForEach(list) { s in
                 let rs = log.filter { $0.storyID == s.id }
                 let best = rs.map(\.charsPerMinute).max() ?? 0
                 CardBox(padding: 12) {
@@ -151,8 +161,8 @@ struct TadokuView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(s.title).font(.custom(Theme.jpFont, size: 17).bold())
                             HStack(spacing: 6) {
+                                LevelPill(level: Tadoku.jlptLevel(s.level))
                                 Pill(text: s.theme)
-                                Pill(text: Tadoku.levelName(s.level), color: Theme.matcha)
                                 Text(L10n.tr("tadoku.4292598f", "{0} 字 · {1} 段", s.chars, s.paragraphs.count)).font(.caption).foregroundStyle(.secondary)
                                 if !rs.isEmpty {
                                     Text(L10n.tr("tadoku.f54b7195", "· 读过 {0} 遍 · 最快 {1} 字/分", rs.count, Int(best))).font(.caption).foregroundStyle(.secondary)
@@ -325,15 +335,7 @@ struct TadokuReaderView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: fontSize * 1.15) {
                     ForEach(story.paragraphs.indices, id: \.self) { p in
-                        Text(paragraph(p))
-                            .font(.custom(Theme.jpFont, size: fontSize))
-                            .lineSpacing(fontSize * 0.55)
-                            .tint(.primary)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .environment(\.openURL, OpenURLAction { url in
-                                if let i = Int(url.lastPathComponent) { selected = selected == i ? nil : i }
-                                return .handled
-                            })
+                        paragraphView(p)
                     }
                 }
                 .padding(Device.isPhone ? 20 : 32)
@@ -346,6 +348,93 @@ struct TadokuReaderView: View {
             Divider()
             bottomBar
         }
+    }
+
+    private struct RubyUnit {
+        let text: String
+        let ruby: String?
+        let sentenceIndex: Int?
+        let isMined: Bool
+    }
+
+    @ViewBuilder
+    private func paragraphView(_ p: Int) -> some View {
+        let hasRuby = story.paragraphs[p].indices.contains { showReading.contains(offsets[p] + $0) }
+        if !hasRuby {
+            Text(paragraph(p))
+                .font(.custom(Theme.jpFont, size: fontSize))
+                .lineSpacing(fontSize * 0.55)
+                .tint(.primary)
+                .fixedSize(horizontal: false, vertical: true)
+                .environment(\.openURL, OpenURLAction { url in
+                    if let i = Int(url.lastPathComponent) { selected = selected == i ? nil : i }
+                    return .handled
+                })
+        } else {
+            let units = paragraphRubyUnits(p)
+            let rubySize = max(9, fontSize * 0.42)
+            WrapLayout(spacing: 0) {
+                ForEach(Array(units.enumerated()), id: \.offset) { _, u in
+                    VStack(spacing: 0) {
+                        Text(u.ruby ?? " ")
+                            .font(.system(size: rubySize))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .fixedSize()
+                        Text(u.text)
+                            .font(.custom(Theme.jpFont, size: fontSize))
+                            .foregroundStyle(.primary)
+                            .fixedSize()
+                    }
+                    .padding(.bottom, fontSize * 0.22)
+                    .background(unitBackground(u))
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        if let gi = u.sentenceIndex {
+                            selected = selected == gi ? nil : gi
+                        }
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func paragraphRubyUnits(_ p: Int) -> [RubyUnit] {
+        var units: [RubyUnit] = []
+        if let first = story.paragraphs[p].first?.ja, !first.hasPrefix("「"), !first.hasPrefix("『"), !first.hasPrefix("　") {
+            units.append(RubyUnit(text: "　", ruby: nil, sentenceIndex: nil, isMined: false))
+        }
+        for (j, s) in story.paragraphs[p].enumerated() {
+            let gi = offsets[p] + j
+            let mined = Tadoku.isMined(s.ja)
+            if showReading.contains(gi) {
+                for seg in JapaneseText.rubySegments(s.ja) {
+                    if let r = seg.ruby, !r.isEmpty {
+                        units.append(RubyUnit(text: seg.text, ruby: r, sentenceIndex: gi, isMined: mined))
+                    } else {
+                        for ch in seg.text {
+                            units.append(RubyUnit(text: String(ch), ruby: nil, sentenceIndex: gi, isMined: mined))
+                        }
+                    }
+                }
+            } else {
+                for ch in s.ja {
+                    units.append(RubyUnit(text: String(ch), ruby: nil, sentenceIndex: gi, isMined: mined))
+                }
+            }
+        }
+        return units
+    }
+
+    private func unitBackground(_ u: RubyUnit) -> Color {
+        if let gi = u.sentenceIndex, selected == gi {
+            return Theme.accent.opacity(0.22)
+        }
+        if u.isMined {
+            return Theme.gold.opacity(0.18)
+        }
+        return .clear
     }
 
     func paragraph(_ p: Int) -> AttributedString {
@@ -372,13 +461,11 @@ struct TadokuReaderView: View {
         HStack(alignment: .center, spacing: 12) {
             if let i = selected, let s = sentences[safe: i] {
                 VStack(alignment: .leading, spacing: 4) {
-                    if showReading.contains(i) {
-                        Text(JapaneseText.reading(of: s.ja)).font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
-                    }
                     if showZh.contains(i) {
                         Text(s.zh).font(.callout).textSelection(.enabled)
-                    }
-                    if !showReading.contains(i) && !showZh.contains(i) {
+                    } else if showReading.contains(i) {
+                        Text(L10n.tr("tadoku.rubyAnnotated", "已为该句汉字标上假名")).font(.caption).foregroundStyle(.secondary)
+                    } else {
                         Text(L10n.tr("tadoku.50abd00d", "尽量靠上下文猜，实在卡住再看提示")).font(.caption).foregroundStyle(.tertiary)
                     }
                 }

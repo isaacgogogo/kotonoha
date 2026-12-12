@@ -66,18 +66,23 @@ final class TadokuShelf: ObservableObject {
 // MARK: - 难度
 
 enum Tadoku {
-    static let levelNames = ["", L10n.tr("tadoku.caa9b753", "N4 入门"), "N3 轻松", "N3+ 稍难", "N2 标准", "N2+ 挑战"]
+    static let levelNames = ["", L10n.tr("tadoku.lvN5", "N5 入门"), L10n.tr("tadoku.lvN4", "N4 基础"), L10n.tr("tadoku.lvN3", "N3 进阶"), L10n.tr("tadoku.lvN2", "N2 标准"), L10n.tr("tadoku.lvN1", "N1 挑战")]
 
     static func levelName(_ l: Double) -> String { levelNames[min(5, max(1, Int(l.rounded())))] }
+
+    /// 将多读难度（1–5）映射为 JLPT 等级（5–1，对应 N5–N1）
+    static func jlptLevel(_ l: Double) -> Int {
+        6 - min(5, max(1, Int(l.rounded())))
+    }
 
     /// 写给 AI 的难度说明
     static func levelSpec(_ l: Double) -> String {
         switch Int(l.rounded()) {
-        case ...1: return L10n.tr("tadoku.168b6606", "JLPT N4 水平：只用最基础的词汇和语法，句子短（20 字以内），です・ます体为主")
-        case 2: return L10n.tr("tadoku.13fca5f2", "JLPT N3 水平：常用词汇，句子较短，少量 N3 语法，几乎不用 N2 词汇")
-        case 3: return L10n.tr("tadoku.d283ddaf", "JLPT N3 到 N2 之间：以 N3 为主，适度加入 N2 词汇和语法")
+        case ...1: return L10n.tr("tadoku.specN5", "JLPT N5 水平：只用最基础的日常词汇和句型，句子简短（15 字左右），です・ます体")
+        case 2: return L10n.tr("tadoku.168b6606", "JLPT N4 水平：常用基础词汇和语法，句子简短自然，です・ます体为主")
+        case 3: return L10n.tr("tadoku.13fca5f2", "JLPT N3 水平：日常与叙事词汇，自然使用 N3 语法，情节完整")
         case 4: return L10n.tr("tadoku.6d159413", "JLPT N2 水平：正常使用 N2 词汇和语法，句子长短自然")
-        default: return L10n.tr("tadoku.eab7a418", "JLPT N2 上限：较多 N2 词汇、书面表达和较长的复句")
+        default: return L10n.tr("tadoku.specN1", "JLPT N1 水平：丰富书面语、精准词汇和复杂长句，富有文学或思辨色彩")
         }
     }
 

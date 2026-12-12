@@ -1126,7 +1126,7 @@ struct ScenePicker: View {
                         LazyHStack(spacing: 10) {
                             autoTile(on: auto).id(0)
                             ForEach(1...Planner.sceneCount, id: \.self) { w in
-                                tile(w, selected: !auto && w == cur, current: auto && w == cur).id(w)
+                                tile(w, selected: !auto && w == cur).id(w)
                             }
                         }
                         .padding(.vertical, 6).padding(.horizontal, 4)
@@ -1171,26 +1171,25 @@ struct ScenePicker: View {
         .help(L10n.tr("home.6dd2add6", "按学习进度自动选择还没学完的场景"))
     }
 
-    func tile(_ w: Int, selected: Bool, current: Bool = false) -> some View {
+    func tile(_ w: Int, selected: Bool) -> some View {
         let a = ContentLibrary.shared.area(week: w)
         let h = Cast.host(scene: w)
         let pal = HomeView.areaPalette(w).map { Color(platform: Color.hex($0)) }
         let pct = Planner.sceneProgress(w)
         return Button { choose(w) } label: {
             VStack(spacing: 4) {
-                TownieAvatar(t: h, expr: selected ? .happy : .neutral, size: 46, animated: false)
+                ZStack(alignment: .topTrailing) {
+                    TownieAvatar(t: h, expr: selected ? .happy : .neutral, size: 46, animated: false)
+                    if selected {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 18, weight: .bold))
+                            .foregroundStyle(Theme.gold, .white)
+                            .offset(x: 10, y: -4)
+                    }
+                }
                 Text("\(a?.emoji ?? "") \(a?.name ?? "")").font(.system(size: 13, weight: .heavy, design: .rounded)).foregroundStyle(.white)
                 Text(h.name).font(.custom(Theme.jpFont, size: 11)).foregroundStyle(.white.opacity(0.85))
                 GameBar(value: pct, height: 5).tint(.white).frame(width: 70)
-            }
-            .overlay(alignment: .topTrailing) {
-                if current {
-                    Text(L10n.tr("home.25e74dce", "当前")).font(.system(size: 10, weight: .heavy)).foregroundStyle(.white)
-                        .padding(.horizontal, 6).padding(.vertical, 2)
-                        .background(Capsule().fill(Color(platform: Color.hex(0x1D2033)).opacity(0.88)))
-                        .overlay(Capsule().strokeBorder(.white.opacity(0.45), lineWidth: 1))
-                        .offset(x: 6, y: -4)
-                }
             }
             .padding(.horizontal, 10).padding(.vertical, 8)
             .frame(width: 104)

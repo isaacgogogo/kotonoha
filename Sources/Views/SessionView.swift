@@ -57,6 +57,8 @@ struct SessionView: View {
     @State private var banner: WaveBannerInfo?
     @State private var loot: [String] = []
     @State private var cameo: CameoEvent? = nil
+    @State private var activeCameo: CameoEvent? = nil
+    @State private var pendingAfterCameo: (() -> Void)? = nil
     @State private var lightning: [VocabItem] = []
     @State private var inLightning = false
     @State private var lightningDone = false
@@ -81,6 +83,8 @@ struct SessionView: View {
 
     /// 当前这一步属于哪个场景；本步看不出来（如摘句、故事）就沿用前面最近一题的场景，再不行用当前学习场景
     var currentScene: Int {
+        if case .boss(let w) = session.mode { return w }
+        if !Planner.autoScene && session.mode != .placement { return Planner.currentWeek }
         guard !steps.isEmpty else { return Planner.currentWeek }
         let i = min(max(index, 0), steps.count - 1)
         for j in stride(from: i, through: 0, by: -1) { if let w = Self.scene(of: steps[j]) { return w } }
@@ -127,30 +131,52 @@ struct SessionView: View {
                 .zIndex(1)
             ScrollView {
                 Group {
-                    if (finished || steps.isEmpty), case .lesson(let k) = session.mode {
+                    if let cameoEvent = activeCameo {
+                        StoryView(
+                            episode: cameoEvent.asStoryEpisode,
+                            embedded: true,
+                            onClose: { finishCameoPlayback() },
+                            done: { finishCameoPlayback() }
+                        )
+                        .id(cameoEvent.id)
+                        .padding(.bottom, 5)
+                    } else if (finished || steps.isEmpty), case .lesson(let k) = session.mode {
+                        let theaterResult = !store.state.settings.focusMode
                         LessonResultView(kind: k, title: session.title, stars: stars, correct: correct, answered: answered,
                                          xp: xpGained, bestCombo: maxCombo, sealed: sealed,
                                          seconds: frozenSeconds ?? Int(Date().timeIntervalSince(start)),
                                          next: nextLesson, dayDone: dayDone,
                                          streakExtended: streakExtended, milestone: milestone,
                                          rankBefore: rankBefore, rankAfter: rankAfter, events: events,
-                                         host: Planner.sceneHost, affinityUp: affinityUp, loot: loot, cameo: cameo,
-                                         close: { router.session = nil },
+                                         host: host, affinityUp: affinityUp, loot: loot, cameo: cameo,
+                                         close: { finishResultAndProceed { router.session = nil } },
                                          startNext: { l in
-                                             router.session = ActiveSession(mode: .lesson(l.kind), title: l.title, steps: l.steps)
+                                             finishResultAndProceed {
+                                                 router.session = ActiveSession(mode: .lesson(l.kind), title: l.title, steps: l.steps)
+                                             }
                                          })
-                        .padding(compact ? 16 : 26)
-                        .background(GamePanelBackground(radius: 24))
+                        .padding(theaterResult ? (compact ? 4 : 8) : (compact ? 16 : 26))
+                        .background {
+                            if !theaterResult {
+                                GamePanelBackground(radius: 24)
+                            }
+                        }
                         .padding(.bottom, 5)
                     } else if finished || steps.isEmpty {
+                        let theaterResult = !store.state.settings.focusMode
                         SessionResultView(session: session, correct: correct, answered: answered, xp: xpGained,
                                           newItems: newItems, sealed: sealed, seconds: frozenSeconds ?? Int(Date().timeIntervalSince(start)),
                                           readinessBefore: readinessBefore, bossWon: isBoss ? bossWon : nil,
-                                          placementStoppedLevel: session.mode == .placement ? placementStoppedLevel : nil) {
+                                          placementStoppedLevel: session.mode == .placement ? placementStoppedLevel : nil,
+                                          host: host) {
                             router.session = nil
                         }
-                        .padding(compact ? 16 : 26)
-                        .background(GamePanelBackground(radius: 24))
+                        .padding(theaterResult ? (compact ? 4 : 8) : (compact ? 16 : 26))
+                        .background {
+                            if !theaterResult {
+                                GamePanelBackground(radius: 24)
+                            }
+                        }
                         .padding(.bottom, 5)
                     } else if inLightning {
                         LightningRound(pool: lightning) { c, t, b in lightningEnded(c, t, b) }
@@ -158,6 +184,14 @@ struct SessionView: View {
                             .background(GamePanelBackground(radius: 24))
                             .padding(.bottom, 5)
                     } else {
+                        let theaterStep: Bool = {
+                            guard !store.state.settings.focusMode, steps.indices.contains(index) else { return false }
+                            switch steps[index] {
+                            case .question(let q): return QuestionView.supportsTheater(q)
+                            case .card: return true
+                            default: return false
+                            }
+                        }()
                         VStack(alignment: .leading, spacing: 12) {
                             if inGuardianWave, let g = guardian {
                                 GuardianBar(name: g.name, emoji: g.emoji, hp: guardianHP, maxHP: guardianMax, hearts: hearts, fled: guardianFled)
@@ -177,9 +211,13 @@ struct SessionView: View {
                             stepView(steps[index]).id(steps[index].id)
                                 .environment(\.host, host)
                         }
-                        .padding(compact ? 16 : 26)
+                        .padding(theaterStep ? (compact ? 4 : 8) : (compact ? 16 : 26))
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(GamePanelBackground(radius: 24))
+                        .background {
+                            if !theaterStep {
+                                GamePanelBackground(radius: 24)
+                            }
+                        }
                         .overlay {
                             if isGolden {
                                 RoundedRectangle(cornerRadius: 24, style: .continuous)
@@ -198,11 +236,32 @@ struct SessionView: View {
             .scrollIndicators(.never)
         }
         .background {
+            let theaterStep: Bool = {
+                guard !finished, !inLightning, !store.state.settings.focusMode, steps.indices.contains(index) else { return false }
+                switch steps[index] {
+                case .question(let q): return QuestionView.supportsTheater(q)
+                case .card: return true
+                default: return false
+                }
+            }()
+            let theaterResult = (finished || steps.isEmpty) && activeCameo == nil && !store.state.settings.focusMode
             ZStack(alignment: .bottomLeading) {
-                SceneBackdrop(scene: currentScene)
-                // 宽窗口时，场景 NPC 站在画面左下角，像真的在店里/教室里对话
+                SceneBackdrop(scene: activeCameo?.scene ?? currentScene)
+                if theaterStep || theaterResult {
+                    LinearGradient(
+                        colors: [
+                            Color.black.opacity(0.38),
+                            Color.black.opacity(0.16),
+                            Color.black.opacity(0.58)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .allowsHitTesting(false)
+                }
+                // 宽窗口时，非剧场题由场景 NPC 站在画面左下角陪伴
                 GeometryReader { g in
-                    if g.size.width > 1180, !finished {
+                    if g.size.width > 1180, !finished, !theaterStep {
                         TownieAvatar(t: host, expr: .neutral, size: 170, animated: false)
                             .position(x: 120, y: g.size.height - 130)
                             .transition(.opacity)
@@ -251,11 +310,45 @@ struct SessionView: View {
 
     var bossWon: Bool { answered > 0 && Double(correct) / Double(answered) >= 0.7 && playerHP > 0 }
 
+    private func finishResultAndProceed(_ action: @escaping () -> Void) {
+        TownieVoice.shared.stop()
+        if let c = cameo {
+            cameo = nil
+            pendingAfterCameo = action
+            withAnimation(.easeInOut(duration: 0.25)) {
+                activeCameo = c
+            }
+        } else {
+            action()
+        }
+    }
+
+    private func finishCameoPlayback() {
+        TownieVoice.shared.stop()
+        SpeechService.shared.stop()
+        let act = pendingAfterCameo
+        pendingAfterCameo = nil
+        activeCameo = nil
+        if let act {
+            act()
+        } else {
+            router.session = nil
+        }
+    }
+
     // MARK: 顶栏
 
     var header: some View {
         HStack(spacing: 14) {
-            Button { if finished { router.session = nil } else { confirmQuit = true } } label: { Image(systemName: "xmark").font(.system(size: 12, weight: .black)) }
+            Button {
+                if activeCameo != nil {
+                    finishCameoPlayback()
+                } else if finished {
+                    router.session = nil
+                } else {
+                    confirmQuit = true
+                }
+            } label: { Image(systemName: "xmark").font(.system(size: 12, weight: .black)) }
                 .buttonStyle(.gameSecondary).controlSize(.small).keyboardShortcut(.escape, modifiers: [])
             if !compact {
                 Text(session.title).font(.custom(Theme.jpFont, size: 16).weight(.heavy))
@@ -741,11 +834,394 @@ struct SectionIntro: View {
 struct StudyCardView: View {
     let card: StudyCard
     let done: () -> Void
+    @EnvironmentObject var store: UserStore
     @EnvironmentObject var speech: SpeechService
     @Environment(\.isCompact) private var compact
     @Environment(\.sceneAccent) private var envAccent
 
+    private var theaterMode: Bool { !store.state.settings.focusMode }
+    private var cardWeek: Int {
+        switch card {
+        case .vocab(let v): return v.week
+        case .kanji(let k): return k.week
+        case .grammar(let g): return g.week
+        case .contrast(let g, _): return g.week
+        }
+    }
+    private var cardHost: Townie { Planner.autoScene ? Cast.host(scene: cardWeek) : Planner.sceneHost }
+    private var accent: Color { envAccent ?? cardHost.nameColor }
+
+    private var cardBadge: (text: String, color: Color, level: Int?) {
+        switch card {
+        case .vocab(let v):
+            let leech = store.state.cards[v.key]?.isLeech == true
+            return (leech ? L10n.tr("session.21effc01", "难点重学 · {0}", v.pos) : L10n.tr("session.635d2ebd", "新词 · {0}", v.pos),
+                    leech ? .orange : accent, v.jlpt)
+        case .kanji(let k):
+            return (L10n.tr("session.248d2018", "汉字卡牌"), .orange, k.jlpt)
+        case .grammar(let g):
+            return (L10n.tr("session.6a85e9ca", "新语法 · {0}", g.group), accent, g.jlpt)
+        case .contrast(let g, _):
+            return (L10n.tr("session.3944f36c", "难点 · 易混辨析"), .orange, g.jlpt)
+        }
+    }
+
     var body: some View {
+        Group {
+            if theaterMode {
+                theaterBody
+            } else {
+                classicBody
+            }
+        }
+        .onAppear {
+            if case .vocab(let v) = card, speech.naturalAvailable {
+                let npc = Cast.host(scene: v.week)
+                speech.speak(v.word, speaker: npc.voiceSpeaker, voice: npc.id, seed: v.id)
+            }
+        }
+    }
+
+    // MARK: - 逆转裁判剧场风学习卡
+
+    private var theaterBody: some View {
+        let avatarSize: CGFloat = compact ? 176 : 214
+        let badge = cardBadge
+        return VStack(alignment: .leading, spacing: compact ? 12 : 16) {
+            // 1. 当前场景 NPC 半身立绘紧贴深蓝裁判学习框
+            VStack(spacing: 0) {
+                TownieAvatar(t: cardHost, expr: .happy, size: avatarSize, fullBody: false)
+                    .clipped()
+                    .background {
+                        RadialGradient(
+                            colors: [cardHost.nameColor.opacity(0.32), .clear],
+                            center: .center,
+                            startRadius: 10,
+                            endRadius: avatarSize * 0.72
+                        )
+                        .frame(width: avatarSize * 1.45, height: avatarSize * 1.15)
+                    }
+                    .allowsHitTesting(false)
+                    .padding(.bottom, compact ? -28 : -31)
+                    .zIndex(0)
+
+                VStack(alignment: .leading, spacing: -1) {
+                    // 顶部名牌 + 词条类型/级别/场景标签
+                    HStack(alignment: .bottom, spacing: 6) {
+                        HStack(spacing: 6) {
+                            Text(cardHost.name)
+                                .font(.custom(Theme.jpFont, size: compact ? 13.5 : 15).weight(.heavy))
+                                .foregroundStyle(.white)
+                            if !compact {
+                                Text(cardHost.role)
+                                    .font(.system(size: 10.5, weight: .bold))
+                                    .foregroundStyle(.white.opacity(0.84))
+                            }
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 5.5)
+                        .background(
+                            UnevenRoundedRectangle(
+                                topLeadingRadius: 10, bottomLeadingRadius: 0,
+                                bottomTrailingRadius: 0, topTrailingRadius: 10, style: .continuous
+                            )
+                            .fill(LinearGradient(colors: [cardHost.nameColor, cardHost.nameColor.opacity(0.82)], startPoint: .top, endPoint: .bottom))
+                        )
+                        .overlay(
+                            UnevenRoundedRectangle(
+                                topLeadingRadius: 10, bottomLeadingRadius: 0,
+                                bottomTrailingRadius: 0, topTrailingRadius: 10, style: .continuous
+                            )
+                            .strokeBorder(.white.opacity(0.55), lineWidth: 1.5)
+                        )
+
+                        Spacer(minLength: 4)
+
+                        HStack(spacing: 5) {
+                            Text(badge.text)
+                                .font(.system(size: 10.5, weight: .heavy, design: .rounded))
+                                .foregroundStyle(.white)
+                                .lineLimit(1)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(Capsule().fill(badge.color.opacity(0.88)))
+                            if let lv = badge.level {
+                                LevelPill(level: lv)
+                            }
+                            if !compact {
+                                Text(ContentLibrary.shared.sceneLabel(cardWeek))
+                                    .font(.system(size: 10.5, weight: .bold))
+                                    .foregroundStyle(.white.opacity(0.88))
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 4)
+                                    .background(Capsule().fill(Color(platform: Color.hex(0x10162A)).opacity(0.84)))
+                                    .overlay(Capsule().strokeBorder(.white.opacity(0.22), lineWidth: 1))
+                            }
+                        }
+                        .padding(.bottom, 4)
+                    }
+                    .zIndex(2)
+
+                    // 深蓝裁判主学习文本框
+                    VStack(alignment: .leading, spacing: 12) {
+                        switch card {
+                        case .vocab(let v): theaterVocab(v)
+                        case .kanji(let k): theaterKanji(k)
+                        case .grammar(let g): theaterGrammar(g)
+                        case .contrast(let g, let o): theaterContrast(g, o)
+                        }
+                    }
+                    .padding(.horizontal, compact ? 15 : 22)
+                    .padding(.vertical, compact ? 15 : 20)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(
+                        UnevenRoundedRectangle(
+                            topLeadingRadius: 0, bottomLeadingRadius: 16,
+                            bottomTrailingRadius: 16, topTrailingRadius: 16, style: .continuous
+                        )
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    Color(platform: Color.hex(0x161E38)).opacity(0.94),
+                                    Color(platform: Color.hex(0x0D1224)).opacity(0.96)
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
+                    )
+                    .overlay(
+                        UnevenRoundedRectangle(
+                            topLeadingRadius: 0, bottomLeadingRadius: 16,
+                            bottomTrailingRadius: 16, topTrailingRadius: 16, style: .continuous
+                        )
+                        .strokeBorder(accent.opacity(0.82), lineWidth: 2)
+                    )
+                    .overlay(
+                        UnevenRoundedRectangle(
+                            topLeadingRadius: 0, bottomLeadingRadius: 14,
+                            bottomTrailingRadius: 14, topTrailingRadius: 14, style: .continuous
+                        )
+                        .strokeBorder(.white.opacity(0.16), lineWidth: 1)
+                        .padding(2)
+                    )
+                    .shadow(color: .black.opacity(0.45), radius: 14, y: 6)
+                }
+                .zIndex(1)
+            }
+
+            HStack {
+                Spacer()
+                Button { done() } label: {
+                    Text(L10n.tr("session.44a55e7a", "记住了 ⏎"))
+                        .frame(minWidth: compact ? 140 : 150)
+                }
+                .buttonStyle(ChunkyButtonStyle(color: accent))
+                .controlSize(.large)
+                .keyboardShortcut(.defaultAction)
+            }
+        }
+        .environment(\.colorScheme, .dark)
+    }
+
+    private func theaterVocab(_ v: VocabItem) -> some View {
+        let npc = Cast.host(scene: v.week)
+        return VStack(alignment: .leading, spacing: 10) {
+            if !v.reading.isEmpty {
+                Text(v.reading)
+                    .font(.system(size: compact ? 15 : 17, weight: .semibold))
+                    .foregroundStyle(Color(platform: Color.hex(0xB8C7E8)))
+            }
+            HStack(alignment: .center, spacing: 12) {
+                JPText(text: v.word, size: compact ? 38 : 48)
+                    .foregroundStyle(.white)
+                SpeakButton(text: v.word, speaker: npc.voiceSpeaker, voice: npc.id)
+                    .font(.title2)
+            }
+            Text(v.meaning)
+                .font(.system(size: compact ? 18 : 21, weight: .bold))
+                .foregroundStyle(.white.opacity(0.95))
+                .fixedSize(horizontal: false, vertical: true)
+            if !v.exJa.isEmpty {
+                Rectangle()
+                    .fill(.white.opacity(0.14))
+                    .frame(height: 1)
+                    .padding(.vertical, 2)
+                HStack(alignment: .center, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        JPText(text: v.exJa, size: compact ? 16.5 : 19)
+                            .foregroundStyle(.white.opacity(0.95))
+                        Text(v.exZh)
+                            .font(.system(size: compact ? 13 : 14.5, weight: .medium))
+                            .foregroundStyle(Color(platform: Color.hex(0xB8C7E8)))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 4)
+                    SpeakButton(text: v.exJa, speaker: npc.voiceSpeaker, voice: npc.id)
+                }
+            }
+        }
+    }
+
+    private func theaterKanji(_ k: KanjiItem) -> some View {
+        let npc = Cast.host(scene: k.week)
+        return AdaptiveStack(spacing: compact ? 14 : 26, alignment: .top) {
+            VStack(spacing: 6) {
+                Text(k.char)
+                    .font(.custom(Theme.jpFont, size: compact ? 76 : 108).weight(.bold))
+                    .foregroundStyle(.white)
+                    .shadow(color: accent.opacity(0.45), radius: 8, y: 2)
+            }
+            .frame(maxWidth: compact ? .infinity : nil)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(k.meaning)
+                    .font(.title2.bold())
+                    .foregroundStyle(.white)
+                theaterMetaRow(L10n.tr("session.b2c06877", "音读"), k.on.isEmpty ? L10n.tr("session.7e87c663", "—（国字）") : k.on)
+                theaterMetaRow(L10n.tr("session.ac4b9638", "训读"), k.kun.isEmpty ? "—" : k.kun)
+                if !k.parts.isEmpty {
+                    theaterMetaRow(L10n.tr("session.85b4a3ec", "部件"), k.parts)
+                }
+                if !k.story.isEmpty {
+                    Text("💡 " + k.story)
+                        .font(.callout)
+                        .foregroundStyle(Color(platform: Color.hex(0xB8C7E8)))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Rectangle().fill(.white.opacity(0.14)).frame(height: 1).padding(.vertical, 2)
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(k.words, id: \.word) { w in
+                        HStack(alignment: .center, spacing: 10) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                    JPText(text: w.word, size: 17)
+                                        .foregroundStyle(.white)
+                                    Text(w.reading)
+                                        .font(.callout)
+                                        .foregroundStyle(Color(platform: Color.hex(0xB8C7E8)))
+                                }
+                                Text(w.meaning)
+                                    .font(.callout)
+                                    .foregroundStyle(.white.opacity(0.84))
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            Spacer(minLength: 4)
+                            SpeakButton(text: w.word, speaker: npc.voiceSpeaker, voice: npc.id)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func theaterGrammar(_ g: GrammarItem) -> some View {
+        let npc = Cast.host(scene: g.week)
+        return VStack(alignment: .leading, spacing: 10) {
+            JPText(text: g.pattern, size: compact ? 30 : 36)
+                .foregroundStyle(.white)
+            Text(g.meaning)
+                .font(.system(size: compact ? 18 : 21, weight: .bold))
+                .foregroundStyle(.white.opacity(0.95))
+            theaterMetaRow(L10n.tr("session.58aaebd0", "接续"), g.connection)
+            if !g.nuance.isEmpty {
+                Text(g.nuance)
+                    .font(.callout)
+                    .foregroundStyle(Color(platform: Color.hex(0xB8C7E8)))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Rectangle().fill(.white.opacity(0.14)).frame(height: 1).padding(.vertical, 2)
+            ForEach(g.examples, id: \.ja) { e in
+                HStack(alignment: .center, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        HighlightText(text: e.ja, hit: e.hit, size: compact ? 16.5 : 18.5)
+                            .foregroundStyle(.white)
+                        Text(e.zh)
+                            .font(.callout)
+                            .foregroundStyle(Color(platform: Color.hex(0xB8C7E8)))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 4)
+                    SpeakButton(text: e.ja, speaker: npc.voiceSpeaker, voice: npc.id)
+                }
+                .padding(.vertical, 2)
+            }
+            if !similar(g).isEmpty {
+                Rectangle().fill(.white.opacity(0.14)).frame(height: 1).padding(.vertical, 2)
+                Text(L10n.tr("session.be0935ca", "容易混淆：") + similar(g).map { "\($0.pattern)（\($0.meaning)）" }.joined(separator: "　"))
+                    .font(.callout)
+                    .foregroundStyle(Color(platform: Color.hex(0xB8C7E8)))
+            }
+        }
+    }
+
+    private func theaterContrast(_ g: GrammarItem, _ others: [GrammarItem]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(L10n.tr("session.21056216", "「{0}」已经错了好几次。和同组容易混的放在一起，看清区别再做题。", g.pattern))
+                .font(.callout)
+                .foregroundStyle(Color(platform: Color.hex(0xB8C7E8)))
+                .fixedSize(horizontal: false, vertical: true)
+            ForEach([g] + others, id: \.id) { x in
+                let isTarget = x.id == g.id
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        JPText(text: x.pattern, size: isTarget ? 22 : 19)
+                            .foregroundStyle(.white)
+                        Text(x.meaning)
+                            .font(.headline)
+                            .foregroundStyle(.white.opacity(0.94))
+                        if isTarget {
+                            Pill(text: L10n.tr("session.d50b33c1", "本题"), color: .orange)
+                        }
+                    }
+                    Text(L10n.tr("questions.84975bd0", "接续：{0}", x.connection))
+                        .font(.callout)
+                        .foregroundStyle(.white.opacity(0.86))
+                    if !x.nuance.isEmpty {
+                        Text(x.nuance)
+                            .font(.callout)
+                            .foregroundStyle(Color(platform: Color.hex(0xB8C7E8)))
+                    }
+                    if let ex = x.examples.first {
+                        let npc = Cast.host(scene: x.week)
+                        HStack(alignment: .center, spacing: 8) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                JPText(text: ex.ja, size: 16.5)
+                                    .foregroundStyle(.white.opacity(0.95))
+                                Text(ex.zh)
+                                    .font(.callout)
+                                    .foregroundStyle(Color(platform: Color.hex(0xB8C7E8)))
+                            }
+                            Spacer(minLength: 4)
+                            SpeakButton(text: ex.ja, speaker: npc.voiceSpeaker, voice: npc.id)
+                        }
+                    }
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(isTarget ? Color.orange.opacity(0.16) : Color.white.opacity(0.06)))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(isTarget ? Color.orange.opacity(0.7) : Color.white.opacity(0.14), lineWidth: isTarget ? 1.6 : 1))
+            }
+        }
+    }
+
+    private func theaterMetaRow(_ label: String, _ value: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(label)
+                .font(.caption.weight(.heavy))
+                .foregroundStyle(Color(platform: Color.hex(0xB8C7E8)))
+                .padding(.horizontal, 7)
+                .padding(.vertical, 2)
+                .background(Capsule().fill(.white.opacity(0.10)))
+            Text(value)
+                .font(.callout.weight(.semibold))
+                .foregroundStyle(.white.opacity(0.92))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    // MARK: - 经典学习卡（专注模式保留）
+
+    private var classicBody: some View {
         VStack(alignment: .leading, spacing: 16) {
             switch card {
             case .vocab(let v): vocab(v)
@@ -790,7 +1266,6 @@ struct StudyCardView: View {
                 }
             }
         }
-        .onAppear { if speech.naturalAvailable { speech.speak(v.word, speaker: npc.voiceSpeaker, voice: npc.id, seed: v.id) } }
     }
 
     /// 易混对比卡：老是错的语法和同组的几个并排看
@@ -944,12 +1419,94 @@ struct StoryView: View {
     @State private var revealedCount = 0
     @State private var typingTask: Task<Void, Never>?
 
+    // 手机端「本句学习助手」状态（每次切台词时计算一次，打字期间零重算）
+    @State private var studyItems: [StoryStudyItem] = []
+    @State private var selectedStudyKey: String? = nil
+
     private var accent: Color { envAccent ?? Theme.sceneColor(for: episode.week) }
 
     private struct AceToken: Identifiable {
         let id: Int
         let text: String
         let ruby: String?
+    }
+
+    private enum StoryStudyItem: Identifiable, Equatable {
+        case vocab(VocabItem)
+        case kanji(KanjiItem)
+        case grammar(GrammarItem)
+
+        var id: String { key }
+        var key: String {
+            switch self {
+            case .vocab(let v): return v.key
+            case .kanji(let k): return k.key
+            case .grammar(let g): return g.key
+            }
+        }
+        var title: String {
+            switch self {
+            case .vocab(let v): return v.word
+            case .kanji(let k): return k.char
+            case .grammar(let g): return g.pattern
+            }
+        }
+        var reading: String {
+            switch self {
+            case .vocab(let v): return v.reading
+            case .kanji(let k): return [k.on, k.kun].filter { !$0.isEmpty }.joined(separator: " / ")
+            case .grammar(let g): return g.connection
+            }
+        }
+        var meaning: String {
+            switch self {
+            case .vocab(let v): return v.meaning
+            case .kanji(let k): return k.meaning
+            case .grammar(let g): return g.meaning
+            }
+        }
+        var jlpt: Int {
+            switch self {
+            case .vocab(let v): return v.jlpt
+            case .kanji(let k): return k.jlpt
+            case .grammar(let g): return g.jlpt
+            }
+        }
+        var badge: String {
+            switch self {
+            case .vocab(let v): return v.pos.isEmpty ? "词汇" : v.pos
+            case .kanji: return "汉字"
+            case .grammar: return "语法"
+            }
+        }
+        var speakText: String? {
+            switch self {
+            case .vocab(let v): return v.word
+            case .kanji(let k): return k.words.first?.word
+            case .grammar(let g): return g.examples.first?.ja
+            }
+        }
+        var speakSeed: String {
+            switch self {
+            case .vocab(let v): return v.id
+            case .kanji(let k): return k.words.first?.word ?? k.char
+            case .grammar(let g): return g.examples.first?.ja ?? g.id
+            }
+        }
+        var exampleJa: String? {
+            switch self {
+            case .vocab(let v): return v.exJa.isEmpty ? nil : v.exJa
+            case .kanji(let k): return k.words.first.map { "\($0.word)（\($0.reading)）\($0.meaning)" }
+            case .grammar(let g): return g.examples.first?.ja
+            }
+        }
+        var exampleZh: String? {
+            switch self {
+            case .vocab(let v): return v.exZh.isEmpty ? nil : v.exZh
+            case .kanji: return nil
+            case .grammar(let g): return g.examples.first?.zh
+            }
+        }
     }
 
     private struct LogEntry: Identifiable {
@@ -1079,37 +1636,54 @@ struct StoryView: View {
             SceneBackdrop(scene: episode.week)
             LinearGradient(
                 colors: [
-                    Color.black.opacity(0.42),
-                    Color.black.opacity(0.06),
-                    Color.black.opacity(0.18),
-                    Color.black.opacity(0.62)
+                    Color.black.opacity(0.45),
+                    Color.black.opacity(0.08),
+                    Color.black.opacity(0.22),
+                    Color.black.opacity(compact ? 0.78 : 0.62)
                 ],
                 startPoint: .top,
                 endPoint: .bottom
             )
             .allowsHitTesting(false)
 
-            // 2. 舞台中央半身立绘（紧贴对话框上缘后方，逆转裁判经典站位）
-            VStack(spacing: 0) {
-                Spacer(minLength: compact ? 44 : 52)
-                characterStage
-                Spacer().frame(height: compact ? 118 : 130)
+            if compact {
+                // 手机竖屏：上舞台（全身立绘）+ 中对话框 + 下「本句学习助手」，充分利用竖屏高度
+                VStack(spacing: 0) {
+                    topHUD
+                    episodeProgressBar
+                    Spacer(minLength: 4)
+                    characterStage
+                        .allowsHitTesting(false)
+                        .padding(.bottom, -14)
+                    dialogueArea
+                    if !waitingForChoice {
+                        studyAssistantPanel
+                            .transition(.opacity.combined(with: .move(edge: .bottom)))
+                    }
+                }
+                .zIndex(10)
+            } else {
+                // 桌面/宽屏：保留经典逆转裁判舞台构图
+                VStack(spacing: 0) {
+                    Spacer(minLength: 52)
+                    characterStage
+                    Spacer().frame(height: 130)
+                }
+                .allowsHitTesting(false)
+
+                VStack(spacing: 0) {
+                    topHUD
+                    Spacer(minLength: 8)
+                    dialogueArea
+                }
+                .zIndex(10)
             }
-            .allowsHitTesting(false)
 
             // 3. 逆转裁判风居中堆叠选项条（轮到玩家回答且尚未选择时）
             if waitingForChoice && !showLog, let s = currentScene {
                 choiceOverlay(scene: s, responder: currentResponder)
                     .zIndex(20)
             }
-
-            // 4. 顶部悬浮 HUD + 底部逆转裁判对话框
-            VStack(spacing: 0) {
-                topHUD
-                Spacer(minLength: 8)
-                dialogueArea
-            }
-            .zIndex(10)
 
             // 5. 对话履历（履歴）浮层
             if showLog {
@@ -1122,7 +1696,7 @@ struct StoryView: View {
             keyboardShortcuts
         }
         .frame(maxWidth: .infinity, maxHeight: embedded ? nil : .infinity)
-        .frame(minHeight: embedded ? (compact ? 470 : 520) : nil)
+        .frame(minHeight: embedded ? (compact ? 580 : 520) : nil)
         .clipShape(RoundedRectangle(cornerRadius: embedded ? 20 : 0, style: .continuous))
         .overlay {
             if embedded {
@@ -1149,26 +1723,276 @@ struct StoryView: View {
         }
     }
 
-    // MARK: - 舞台半身立绘
+    // MARK: - 手机端顶部细进度条
+
+    private var episodeProgressBar: some View {
+        let total = max(1, episode.scenes.count)
+        let progress = Double(min(sceneIdx + 1, total)) / Double(total)
+        return GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(.white.opacity(0.16))
+                Capsule()
+                    .fill(LinearGradient(colors: [accent, accent.opacity(0.75)], startPoint: .leading, endPoint: .trailing))
+                    .frame(width: max(12, geo.size.width * progress))
+                    .animation(.spring(response: 0.35, dampingFraction: 0.8), value: progress)
+            }
+        }
+        .frame(height: 4)
+        .padding(.horizontal, 14)
+        .padding(.top, 8)
+    }
+
+    // MARK: - 手机端「本句学习助手」（自动提取本句生词/汉字/语法，可听发音、一键加复习）
+
+    private var studyAssistantPanel: some View {
+        let selected = studyItems.first { $0.key == selectedStudyKey } ?? studyItems.first
+        let unmasteredCount = studyItems.filter { store.state.cards[$0.key]?.isMastered != true }.count
+        let prevEntry: LogEntry? = backlogEntries.count >= 2 ? backlogEntries[backlogEntries.count - 2] : nil
+
+        return VStack(alignment: .leading, spacing: 8) {
+            // 标题栏
+            HStack(spacing: 6) {
+                Image(systemName: "book.closed.fill")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(accent)
+                Text(L10n.tr("session.studyHelper.title", "本句学习助手"))
+                    .font(.system(size: 12, weight: .heavy, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.92))
+                if !studyItems.isEmpty {
+                    Text(unmasteredCount > 0 ? "未掌握 \(unmasteredCount)/\(studyItems.count)" : "共 \(studyItems.count) 项 · 已掌握")
+                        .font(.system(size: 10, weight: .bold, design: .rounded))
+                        .foregroundStyle(unmasteredCount > 0 ? Color.orange : Color.green)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill((unmasteredCount > 0 ? Color.orange : Color.green).opacity(0.18)))
+                }
+                Spacer(minLength: 4)
+                if !studyItems.isEmpty {
+                    Text("点词查看")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.48))
+                }
+            }
+
+            if let item = selected {
+                // 可横向滚动的词句胶囊列表
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(studyItems) { entry in
+                            let isSel = entry.key == item.key
+                            let mastered = store.state.cards[entry.key]?.isMastered == true
+                            let inReview = store.state.cards[entry.key] != nil
+                            Button {
+                                SFX.play(.tap)
+                                withAnimation(.spring(response: 0.24, dampingFraction: 0.8)) {
+                                    selectedStudyKey = entry.key
+                                }
+                            } label: {
+                                HStack(spacing: 4) {
+                                    Circle()
+                                        .fill(mastered ? Color.green : (inReview ? accent : Color.orange))
+                                        .frame(width: 6, height: 6)
+                                    Text(entry.title)
+                                        .font(.custom(Theme.jpFont, size: 12.5).weight(isSel ? .heavy : .semibold))
+                                        .foregroundStyle(.white)
+                                }
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(
+                                    Capsule().fill(isSel ? accent.opacity(0.88) : Color.white.opacity(0.10))
+                                )
+                                .overlay(
+                                    Capsule().strokeBorder(isSel ? Color.white.opacity(0.75) : Color.white.opacity(0.18), lineWidth: 1)
+                                )
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.vertical, 1)
+                }
+
+                // 当前选中项的轻量学习卡
+                studyItemDetailCard(item)
+            } else if let prev = prevEntry {
+                // 本句无词库匹配（如「はい！」「ありがとう！」）：显示上一句上下文回顾，保持竖屏节奏饱满
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(spacing: 6) {
+                        Text("上一句")
+                            .font(.system(size: 10, weight: .heavy))
+                            .foregroundStyle(.white.opacity(0.75))
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Capsule().fill(.white.opacity(0.14)))
+                        Text(prev.speaker)
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(prev.speakerColor)
+                        Spacer()
+                    }
+                    Text(prev.text)
+                        .font(.custom(Theme.jpFont, size: 13.5).weight(.semibold))
+                        .foregroundStyle(.white.opacity(0.88))
+                        .lineLimit(2)
+                    if !prev.zh.isEmpty {
+                        Text(prev.zh)
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(Color(platform: Color.hex(0xB8C7E8)).opacity(0.88))
+                            .lineLimit(1)
+                    }
+                }
+                .padding(10)
+                .frame(maxWidth: .infinity, minHeight: 88, alignment: .topLeading)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.white.opacity(0.07)))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(.white.opacity(0.12), lineWidth: 1))
+            } else {
+                // 首句且无词库匹配时的兜底提示
+                HStack(spacing: 8) {
+                    Text("✨")
+                    Text("本句为日常口语表达，可点击右上角「中」对照译文，或点击对话框继续。")
+                        .font(.system(size: 12))
+                        .foregroundStyle(Color(platform: Color.hex(0xB8C7E8)))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, minHeight: 88, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.white.opacity(0.07)))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(.white.opacity(0.12), lineWidth: 1))
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(Color(platform: Color.hex(0x0D1326)).opacity(0.90))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(.white.opacity(0.16), lineWidth: 1)
+        )
+        .padding(.horizontal, 10)
+        .padding(.bottom, 10)
+        .environment(\.colorScheme, .dark)
+    }
+
+    private func studyItemDetailCard(_ item: StoryStudyItem) -> some View {
+        let card = store.state.cards[item.key]
+        let inReview = card != nil
+        let mastered = card?.isMastered == true
+        let npc = Cast.host(scene: episode.week)
+
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .center, spacing: 6) {
+                Text(item.title)
+                    .font(.custom(Theme.jpFont, size: 17).weight(.heavy))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                if !item.reading.isEmpty {
+                    Text(item.reading)
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundStyle(Color(platform: Color.hex(0xB8C7E8)))
+                        .lineLimit(1)
+                }
+                Text("N\(item.jlpt)")
+                    .font(.system(size: 9.5, weight: .black, design: .rounded))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 5.5)
+                    .padding(.vertical, 2)
+                    .background(Capsule().fill(accent.opacity(0.75)))
+                Text(item.badge)
+                    .font(.system(size: 9.5, weight: .bold))
+                    .foregroundStyle(.white.opacity(0.8))
+                    .padding(.horizontal, 5.5)
+                    .padding(.vertical, 2)
+                    .background(Capsule().fill(.white.opacity(0.12)))
+                Spacer(minLength: 4)
+                if let speakText = item.speakText, store.state.settings.voiceOn {
+                    Button {
+                        SpeechService.shared.speak(speakText, speaker: npc.voiceSpeaker, voice: npc.id, seed: item.speakSeed)
+                    } label: {
+                        Image(systemName: "speaker.wave.2.fill")
+                            .font(.system(size: 16, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 34, height: 34)
+                            .background(Circle().fill(accent.opacity(0.38)))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+            HStack(alignment: .center, spacing: 8) {
+                Text(item.meaning)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.92))
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 4)
+                Button {
+                    guard !inReview else { return }
+                    SFX.play(.flip)
+                    store.update { $0.cards[item.key] = SRSCard() }
+                } label: {
+                    HStack(spacing: 3) {
+                        Image(systemName: mastered ? "star.fill" : (inReview ? "checkmark.circle.fill" : "plus.circle.fill"))
+                            .font(.system(size: 10.5, weight: .bold))
+                        Text(mastered ? "已掌握" : (inReview ? "已在复习" : "加复习"))
+                            .font(.system(size: 10.5, weight: .heavy))
+                    }
+                    .foregroundStyle(mastered ? Color.green : (inReview ? Color(platform: Color.hex(0xB8C7E8)) : .white))
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 5)
+                    .background(
+                        Capsule().fill(
+                            mastered
+                                ? Color.green.opacity(0.18)
+                                : (inReview ? Color.white.opacity(0.10) : accent)
+                        )
+                    )
+                }
+                .buttonStyle(.plain)
+                .disabled(inReview)
+            }
+
+            if let exJa = item.exampleJa {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(exJa)
+                        .font(.custom(Theme.jpFont, size: 12))
+                        .foregroundStyle(.white.opacity(0.76))
+                        .lineLimit(1)
+                    if let exZh = item.exampleZh, !exZh.isEmpty {
+                        Text(exZh)
+                            .font(.system(size: 11))
+                            .foregroundStyle(Color(platform: Color.hex(0xB8C7E8)).opacity(0.75))
+                            .lineLimit(1)
+                    }
+                }
+            }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, minHeight: 88, alignment: .topLeading)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.white.opacity(0.07)))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(accent.opacity(0.32), lineWidth: 1))
+    }
+
+    // MARK: - 舞台立绘（手机竖屏用全身像填满中景，桌面端保持半身像）
 
     private var characterStage: some View {
         let ch = stageCharacter
-        let avatarSize: CGFloat = compact ? 220 : 276
+        let avatarSize: CGFloat = compact ? (embedded ? 168 : 196) : 276
+        let useFullBody = compact
         return ZStack {
             // 角色背后柔和聚光
             RadialGradient(
                 colors: [
-                    (ch.npc?.nameColor ?? accent).opacity(0.26),
+                    (ch.npc?.nameColor ?? accent).opacity(0.28),
                     Color.clear
                 ],
                 center: .center,
                 startRadius: 12,
-                endRadius: avatarSize * 0.72
+                endRadius: avatarSize * (useFullBody ? 0.85 : 0.72)
             )
-            .frame(width: avatarSize * 1.45, height: avatarSize * 1.15)
+            .frame(width: avatarSize * 1.45, height: avatarSize * (useFullBody ? 1.45 : 1.15))
 
             if let npc = ch.npc {
-                TownieAvatar(t: npc, expr: ch.expr, size: avatarSize, fullBody: false)
+                TownieAvatar(t: npc, expr: ch.expr, size: avatarSize, fullBody: useFullBody)
                     .id("\(npc.id)-\(ch.expr)")
                     .scaleEffect(showingReply ? 1.03 : 1.0)
                     .transition(.opacity.combined(with: .scale(scale: 0.96)))
@@ -1197,10 +2021,12 @@ struct StoryView: View {
     private var topHUD: some View {
         HStack(spacing: 8) {
             HStack(spacing: 8) {
-                Text("📜")
+                Text(episode.ep == 0 ? "✨" : "📜")
                     .font(.system(size: compact ? 14 : 16))
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(L10n.tr("session.bd1a4f5a", "第 {0} 話「{1}」", episode.ep, episode.title))
+                    Text(episode.ep == 0
+                         ? "串門小劇場「\(episode.title)」"
+                         : L10n.tr("session.bd1a4f5a", "第 {0} 話「{1}」", episode.ep, episode.title))
                         .font(.custom(Theme.jpFont, size: compact ? 12.5 : 14).weight(.heavy))
                         .foregroundStyle(.white)
                         .lineLimit(1)
@@ -1374,7 +2200,7 @@ struct StoryView: View {
                         Button { speakCurrentLine() } label: {
                             HStack(spacing: 4) {
                                 Image(systemName: "speaker.wave.2.fill")
-                                    .font(.system(size: 11, weight: .bold))
+                                    .font(.system(size: 15, weight: .bold))
                                 Text("音声")
                                     .font(.system(size: 11, weight: .bold))
                             }
@@ -1620,9 +2446,9 @@ struct StoryView: View {
                                         }
                                     } label: {
                                         Image(systemName: "speaker.wave.2.fill")
-                                            .font(.caption.weight(.bold))
+                                            .font(.system(size: 16, weight: .bold))
                                             .foregroundStyle(.white.opacity(0.85))
-                                            .padding(6)
+                                            .padding(8)
                                             .background(Circle().fill(.white.opacity(0.12)))
                                     }
                                     .buttonStyle(.plain)
@@ -1741,10 +2567,13 @@ struct StoryView: View {
         if waitingForChoice {
             tokens = []
             revealedCount = 0
+            studyItems = []
+            selectedStudyKey = nil
             return
         }
 
         rebuildTokens(revealAll: false)
+        refreshStudyItems(for: currentLine.ja)
         speakCurrentLine(delay: delayVoice)
 
         let total = tokens.count
@@ -1814,6 +2643,59 @@ struct StoryView: View {
             }
         }
         return result
+    }
+
+    /// 为手机端「本句学习助手」提取当前台词里的词汇、语法与汉字（未掌握优先）
+    private func refreshStudyItems(for text: String) {
+        guard compact, !text.isEmpty else {
+            studyItems = []
+            selectedStudyKey = nil
+            return
+        }
+        let lib = ContentLibrary.shared
+        var seen: Set<String> = []
+        var found: [StoryStudyItem] = []
+
+        // 1. 从分词结果提取词库词汇
+        for seg in JapaneseText.rubySegments(text) {
+            if let k = seg.key, seen.insert(k).inserted, let v = lib.vocabItem(k) {
+                found.append(.vocab(v))
+            }
+        }
+
+        // 2. 匹配本句出现的语法（优先当前场景语法，最多 2 条）
+        var grammarCount = 0
+        let sceneGrammar = lib.grammar.filter { $0.week == episode.week }
+        let otherGrammar = lib.grammar.filter { $0.week != episode.week }
+        for g in sceneGrammar + otherGrammar {
+            if grammarCount >= 2 { break }
+            let matched = g.examples.contains { !$0.hit.isEmpty && $0.hit.count >= 2 && text.contains($0.hit) }
+            if matched && seen.insert(g.key).inserted {
+                found.append(.grammar(g))
+                grammarCount += 1
+            }
+        }
+
+        // 3. 若词汇+语法不足 3 项，补充句中出现在汉字库里的汉字
+        if found.count < 3 {
+            for ch in text where JapaneseText.containsKanji(String(ch)) {
+                let k = "k:\(ch)"
+                if seen.insert(k).inserted, let ki = lib.kanjiItem(k) {
+                    found.append(.kanji(ki))
+                    if found.count >= 4 { break }
+                }
+            }
+        }
+
+        // 未掌握的排前面，便于第一时间查生词
+        let sorted = found.sorted { a, b in
+            let am = store.state.cards[a.key]?.isMastered == true
+            let bm = store.state.cards[b.key]?.isMastered == true
+            if am != bm { return !am }
+            return false
+        }
+        studyItems = Array(sorted.prefix(6))
+        selectedStudyKey = studyItems.first?.key
     }
 
     private func speakCurrentLine(delay: TimeInterval = 0) {
@@ -1952,38 +2834,269 @@ struct SessionResultView: View {
     let readinessBefore: Double
     let bossWon: Bool?
     var placementStoppedLevel: Int? = nil
+    var host: Townie = Cast.kotone
     let close: () -> Void
     @EnvironmentObject var store: UserStore
     @Environment(\.sceneAccent) private var envAccent
+    @Environment(\.isCompact) private var compact
     @State private var shownScore: Double = 0
+    @State private var hostLine: Line?
+
+    private var theaterMode: Bool { !store.state.settings.focusMode }
+    private var accent: Color { envAccent ?? host.nameColor }
+    private var hostExpr: Expr {
+        if let won = bossWon { return won ? .excited : .sad }
+        return answered > 0 && Double(correct) / Double(max(1, answered)) >= 0.85 ? .excited : .happy
+    }
+
+    private var headlineText: String {
+        if let won = bossWon {
+            return won ? L10n.tr("session.145d3f0e", "🎓 結業試験 合格！") : L10n.tr("session.5813ac5b", "📚 結業試験 不合格…")
+        } else if session.mode == .placement {
+            return L10n.tr("session.332a17b3", "🧭 诊断完成")
+        } else {
+            return "🎉 お疲れさま！"
+        }
+    }
+
+    private var subtitleText: String? {
+        if let won = bossWon {
+            return won ? L10n.tr("session.5cd6173b", "这个场景结业了，额外获得 200 XP") : L10n.tr("session.dbab82fd", "正确率需要 ≥ 70%，复习一下再来挑战吧")
+        } else if session.mode == .placement {
+            if let stopped = placementStoppedLevel {
+                return stopped == 5
+                    ? L10n.tr("session.3cd46acc", "在 N5 阶段错题较多，已提前结束诊断（答对 {0}/{1}）。判定当前水平在 N5 以下，会从 N5 开始打基础；答对的内容已直接加入复习。", correct, answered)
+                    : L10n.tr("session.d6ceee3b", "在 N{0} 阶段错题较多，已提前结束诊断（答对 {1}/{2}）。判定当前水平在 N{3} 以下，会从 N{4} 开始学；答对的内容已直接加入复习。", stopped, correct, answered, stopped, stopped)
+            } else {
+                return String(format: L10n.tr("session.9eab3779", "答对 %d/%d。估计你的水平在 N%d 左右，会从这一级开始学；答对的内容已直接加入复习。"), correct, answered, Planner.startLevel)
+            }
+        }
+        return nil
+    }
 
     var body: some View {
         let rep = Readiness.report()
-        VStack(spacing: 22) {
-            if let won = bossWon {
-                Text(won ? L10n.tr("session.145d3f0e", "🎓 結業試験 合格！") : L10n.tr("session.5813ac5b", "📚 結業試験 不合格…")).font(.largeTitle.weight(.heavy))
-                Text(won ? L10n.tr("session.5cd6173b", "这个场景结业了，额外获得 200 XP") : L10n.tr("session.dbab82fd", "正确率需要 ≥ 70%，复习一下再来挑战吧")).foregroundStyle(.secondary)
-            } else if session.mode == .placement {
-                Text(L10n.tr("session.332a17b3", "🧭 诊断完成")).font(.largeTitle.weight(.heavy))
-                if let stopped = placementStoppedLevel {
-                    Text(stopped == 5
-                         ? L10n.tr("session.3cd46acc", "在 N5 阶段错题较多，已提前结束诊断（答对 {0}/{1}）。判定当前水平在 N5 以下，会从 N5 开始打基础；答对的内容已直接加入复习。", correct, answered)
-                         : L10n.tr("session.d6ceee3b", "在 N{0} 阶段错题较多，已提前结束诊断（答对 {1}/{2}）。判定当前水平在 N{3} 以下，会从 N{4} 开始学；答对的内容已直接加入复习。", stopped, correct, answered, stopped, stopped))
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                } else {
-                    Text(String(format: L10n.tr("session.9eab3779", "答对 %d/%d。估计你的水平在 N%d 左右，会从这一级开始学；答对的内容已直接加入复习。"), correct, answered, Planner.startLevel))
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
+        Group {
+            if theaterMode {
+                theaterBody(rep: rep)
+            } else {
+                classicBody(rep: rep)
+            }
+        }
+        .onAppear {
+            shownScore = 0
+            withAnimation(.easeOut(duration: 0.95)) {
+                shownScore = Double(LifeSkill.score(rep))
+            }
+            if hostLine == nil && bossWon == nil && session.mode != .placement {
+                let good = answered > 0 && Double(correct) / Double(max(1, answered)) >= 0.85
+                hostLine = (good ? host.perfect : host.okay).randomElement()
+                if let l = hostLine { let h = host; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { TownieVoice.shared.say(h, l) } }
+            }
+        }
+    }
+
+    private func theaterBody(rep: ReadinessReport) -> some View {
+        let avatarSize: CGFloat = compact ? 176 : 214
+        let delta = (rep.overall - readinessBefore) * 100
+        return VStack(spacing: compact ? 12 : 16) {
+            // 1. 当前场景 NPC 半身立绘紧贴深蓝裁判对话框
+            VStack(spacing: 0) {
+                TownieAvatar(t: host, expr: hostExpr, size: avatarSize, fullBody: false)
+                    .clipped()
+                    .background {
+                        RadialGradient(
+                            colors: [host.nameColor.opacity(0.32), .clear],
+                            center: .center,
+                            startRadius: 10,
+                            endRadius: avatarSize * 0.72
+                        )
+                        .frame(width: avatarSize * 1.45, height: avatarSize * 1.15)
+                    }
+                    .allowsHitTesting(false)
+                    .padding(.bottom, compact ? -28 : -31)
+                    .zIndex(0)
+
+                VStack(alignment: .leading, spacing: -1) {
+                    HStack(spacing: 6) {
+                        Text(host.name)
+                            .font(.custom(Theme.jpFont, size: compact ? 13.5 : 15).weight(.heavy))
+                            .foregroundStyle(.white)
+                        if !compact {
+                            Text(host.role)
+                                .font(.system(size: 10.5, weight: .bold))
+                                .foregroundStyle(.white.opacity(0.84))
+                        }
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 5.5)
+                    .background(
+                        UnevenRoundedRectangle(
+                            topLeadingRadius: 10, bottomLeadingRadius: 0,
+                            bottomTrailingRadius: 0, topTrailingRadius: 10, style: .continuous
+                        )
+                        .fill(LinearGradient(colors: [host.nameColor, host.nameColor.opacity(0.82)], startPoint: .top, endPoint: .bottom))
+                    )
+                    .overlay(
+                        UnevenRoundedRectangle(
+                            topLeadingRadius: 10, bottomLeadingRadius: 0,
+                            bottomTrailingRadius: 0, topTrailingRadius: 10, style: .continuous
+                        )
+                        .strokeBorder(.white.opacity(0.55), lineWidth: 1.5)
+                    )
+                    .zIndex(2)
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(headlineText)
+                            .font(.custom(Theme.jpFont, size: compact ? 22 : 26).weight(.heavy))
+                            .foregroundStyle(.white)
+                        if let sub = subtitleText {
+                            Text(sub)
+                                .font(.system(size: compact ? 13 : 14.5, weight: .medium))
+                                .foregroundStyle(Color(platform: Color.hex(0xB8C7E8)))
+                                .fixedSize(horizontal: false, vertical: true)
+                        } else if let l = hostLine {
+                            HStack(alignment: .top, spacing: 10) {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    JPText(text: l.ja, size: compact ? 16 : 18)
+                                        .foregroundStyle(.white.opacity(0.96))
+                                    Text(l.zh)
+                                        .font(.system(size: compact ? 12.5 : 14, weight: .medium))
+                                        .foregroundStyle(Color(platform: Color.hex(0xB8C7E8)))
+                                }
+                                Spacer(minLength: 4)
+                                if store.state.settings.voiceOn {
+                                    Button { TownieVoice.shared.say(host, l) } label: {
+                                        Image(systemName: "speaker.wave.2.fill")
+                                            .font(.system(size: 17, weight: .bold))
+                                            .foregroundStyle(.white)
+                                            .frame(width: 38, height: 38)
+                                            .background(Circle().fill(accent.opacity(0.36)))
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+                    }
+                    .padding(.horizontal, compact ? 15 : 22)
+                    .padding(.vertical, compact ? 14 : 18)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(
+                        UnevenRoundedRectangle(
+                            topLeadingRadius: 0, bottomLeadingRadius: 16,
+                            bottomTrailingRadius: 16, topTrailingRadius: 16, style: .continuous
+                        )
+                        .fill(LinearGradient(colors: [
+                            Color(platform: Color.hex(0x161E38)).opacity(0.94),
+                            Color(platform: Color.hex(0x0D1224)).opacity(0.96)
+                        ], startPoint: .top, endPoint: .bottom))
+                    )
+                    .overlay(
+                        UnevenRoundedRectangle(
+                            topLeadingRadius: 0, bottomLeadingRadius: 16,
+                            bottomTrailingRadius: 16, topTrailingRadius: 16, style: .continuous
+                        )
+                        .strokeBorder(accent.opacity(0.82), lineWidth: 2)
+                    )
+                    .shadow(color: .black.opacity(0.45), radius: 14, y: 6)
                 }
+                .zIndex(1)
+            }
+
+            if session.mode == .placement {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(L10n.tr("session.a06099cc", "觉得不准？可以自己改起点（以后在设置里也能改）"))
+                        .font(.headline)
+                        .foregroundStyle(.white)
+                    StartLevelPicker()
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(platform: Color.hex(0x121930)).opacity(0.92)))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.white.opacity(0.18), lineWidth: 1.2))
+            }
+
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 112), spacing: 10)], spacing: 10) {
+                theaterStat(L10n.tr("practice.8dc15950", "正确率"), answered == 0 ? "—" : "\(correct * 100 / max(1, answered))%", .green)
+                theaterStat(L10n.tr("result.e4b6477e", "用时"), "\(seconds / 60) 分", .blue)
+                theaterStat(L10n.tr("session.102d81cd", "新学"), "\(newItems)", .cyan)
+                theaterStat(L10n.tr("result.dd5a3ee9", "经验"), "+\(xp)", Theme.gold)
+                theaterStat(L10n.tr("session.447117d0", "连续打卡"), "🔥\(store.state.streak)", .orange)
+            }
+
+            if !sealed.isEmpty {
+                Text(L10n.tr("result.eba30146", "✅ 掌握了错题：") + sealed.joined(separator: "、"))
+                    .font(.callout.weight(.bold))
+                    .foregroundStyle(.white)
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(platform: Color.hex(0x121930)).opacity(0.92)))
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.green.opacity(0.55), lineWidth: 1.5))
+            }
+
+            VStack(spacing: 14) {
+                ZStack {
+                    RingView(value: rep.overall, lineWidth: 14)
+                    VStack(spacing: 0) {
+                        AnimatedPercentText(value: shownScore, size: 32, percentSize: 15)
+                        Text(L10n.tr("session.3d97305b", "生活力")).font(.caption.weight(.heavy)).foregroundStyle(Color(platform: Color.hex(0xB8C7E8)))
+                    }
+                }.frame(width: 124, height: 124)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("「\(LifeSkill.level(LifeSkill.score(rep)).ja)」· \(LifeSkill.level(LifeSkill.score(rep)).zh)")
+                        .font(.title3.bold())
+                        .foregroundStyle(.white)
+                    Text(String(format: L10n.tr("session.32b3f9c7", "这次生活力 %@%.1f%%"), delta >= 0 ? "+" : "", delta))
+                        .foregroundStyle(delta >= 0 ? .green : .orange)
+                    if rep.estimatedDays > 0 {
+                        Text(L10n.tr("session.004d2e80", "按每天 {0}，约 {1} 天（{2} 周）能学完所有生活场景", Planner.minutesText(store.state.settings.dailyMinutes), rep.estimatedDays, rep.estimatedDays / 7))
+                            .foregroundStyle(Color(platform: Color.hex(0xB8C7E8)))
+                    }
+                    Text(L10n.tr("session.6bf0cf52", "还剩：词汇 {0} · 汉字 {1} · 语法 {2}", rep.remainingVocab, rep.remainingKanji, rep.remainingGrammar))
+                        .font(.callout)
+                        .foregroundStyle(Color(platform: Color.hex(0xB8C7E8)))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(18)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(platform: Color.hex(0x121930)).opacity(0.92)))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(accent.opacity(0.5), lineWidth: 1.5))
+
+            Button { close() } label: { Text(L10n.tr("session.2f848dfd", "回到小镇 ⏎")).frame(width: 160) }
+                .buttonStyle(ChunkyButtonStyle(color: accent))
+                .controlSize(.large)
+                .keyboardShortcut(.defaultAction)
+        }
+        .environment(\.colorScheme, .dark)
+    }
+
+    private func theaterStat(_ t: String, _ v: String, _ c: Color) -> some View {
+        VStack(spacing: 4) {
+            Text(t).font(.caption.weight(.heavy)).foregroundStyle(c.opacity(0.95)).lineLimit(1)
+            Text(v).font(.system(size: 20, weight: .black, design: .rounded).monospacedDigit()).foregroundStyle(.white).lineLimit(1)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 10)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(platform: Color.hex(0x121930)).opacity(0.92)))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(c.opacity(0.62), lineWidth: 1.6))
+    }
+
+    private func classicBody(rep: ReadinessReport) -> some View {
+        VStack(spacing: 22) {
+            Text(headlineText).font(.largeTitle.weight(.heavy))
+            if let sub = subtitleText {
+                Text(sub)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            if session.mode == .placement {
                 CardBox {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(L10n.tr("session.a06099cc", "觉得不准？可以自己改起点（以后在设置里也能改）")).font(.headline)
                         StartLevelPicker()
                     }
                 }
-            } else {
-                Text("🎉 お疲れさま！").font(.largeTitle.weight(.heavy))
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 112), spacing: 12)], spacing: 12) {
                 stat(L10n.tr("practice.8dc15950", "正确率"), answered == 0 ? "—" : "\(correct * 100 / max(1, answered))%")
@@ -2017,12 +3130,6 @@ struct SessionResultView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .onAppear {
-                    shownScore = 0
-                    withAnimation(.easeOut(duration: 0.95)) {
-                        shownScore = Double(LifeSkill.score(rep))
-                    }
-                }
             }
             Button { close() } label: { Text(L10n.tr("session.2f848dfd", "回到小镇 ⏎")).frame(width: 160) }
                 .buttonStyle(.game).tint(envAccent ?? Theme.accent).controlSize(.large)
@@ -2036,6 +3143,26 @@ struct SessionResultView: View {
             Text(t).font(.caption).foregroundStyle(.secondary).lineLimit(1).fixedSize(horizontal: true, vertical: false)
         }.frame(maxWidth: .infinity).padding(.horizontal, 12).padding(.vertical, 12)
             .background(RoundedRectangle(cornerRadius: 12).fill(Color.secondary.opacity(0.08)))
+    }
+}
+
+extension CameoEvent {
+    /// 转为剧情模式剧集，用于在关卡结算完成后以逆转裁判剧场演出串门彩蛋
+    var asStoryEpisode: StoryEpisode {
+        StoryEpisode(
+            day: 0,
+            week: scene,
+            ep: 0,
+            title: title,
+            scenes: lines.map { line in
+                StoryScene(
+                    speaker: Cast.by(line.speakerId)?.name ?? line.speakerId,
+                    text: line.ja,
+                    zh: line.zh,
+                    choices: nil
+                )
+            }
+        )
     }
 }
 
