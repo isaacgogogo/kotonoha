@@ -111,12 +111,18 @@ enum AudioSessionSetup {
 // MARK: - 窄屏（iPhone）布局
 
 private struct IsCompactKey: EnvironmentKey { static let defaultValue = false }
+private struct IsBackgroundPausedKey: EnvironmentKey { static let defaultValue = false }
 
 extension EnvironmentValues {
     /// 窄屏布局（iPhone 竖屏、iPad 分屏窄栏）；macOS 永远是 false
     var isCompact: Bool {
         get { self[IsCompactKey.self] }
         set { self[IsCompactKey.self] = newValue }
+    }
+    /// 当前视图被上层全屏覆盖（如窗口内答题层）时为 true，用于暂停底层持续动画省电
+    var isBackgroundPaused: Bool {
+        get { self[IsBackgroundPausedKey.self] }
+        set { self[IsBackgroundPausedKey.self] = newValue }
     }
 }
 
@@ -220,13 +226,100 @@ enum Device {
     static func gridMin(_ v: CGFloat) -> CGFloat { isPhone ? min(v, 300) : v }
 }
 
+#if os(macOS)
+private struct InWindowSessionCover<Item: Identifiable, Cover: View>: ViewModifier {
+    @Binding var item: Item?
+    let cover: (Item) -> Cover
+
+    @State private var renderedItem: Item?
+    @State private var visible = false
+    @State private var dismissTask: Task<Void, Never>?
+
+    func body(content: Content) -> some View {
+        let covering = renderedItem != nil
+        ZStack {
+            content
+                .environment(\.isBackgroundPaused, visible)
+                .scaleEffect(visible ? 0.97 : 1.0)
+                .opacity(visible ? 0.0 : 1.0)
+                .allowsHitTesting(!covering)
+                .disabled(covering)
+
+            if covering {
+                Color.black
+                    .opacity(visible ? 0.18 : 0.0)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+                    .zIndex(99)
+            }
+
+            if let value = renderedItem {
+                cover(value)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(GameBackdrop())
+                    .opacity(visible ? 1.0 : 0.0)
+                    .scaleEffect(visible ? 1.0 : 0.965)
+                    .offset(y: visible ? 0 : 26)
+                    .allowsHitTesting(visible)
+                    .zIndex(100)
+            }
+        }
+        .clipped()
+        .onAppear {
+            if let initial = item {
+                renderedItem = initial
+                visible = true
+            }
+        }
+        .onChange(of: item?.id) { _, _ in
+            syncItem()
+        }
+        .onDisappear {
+            dismissTask?.cancel()
+            dismissTask = nil
+        }
+    }
+
+    private func syncItem() {
+        dismissTask?.cancel()
+        dismissTask = nil
+
+        if let next = item {
+            if renderedItem != nil && visible {
+                withAnimation(.easeInOut(duration: 0.22)) {
+                    renderedItem = next
+                }
+            } else {
+                renderedItem = next
+                visible = false
+                DispatchQueue.main.async {
+                    guard item?.id == next.id else { return }
+                    withAnimation(.spring(response: 0.38, dampingFraction: 0.86)) {
+                        visible = true
+                    }
+                }
+            }
+        } else if renderedItem != nil {
+            withAnimation(.easeInOut(duration: 0.26)) {
+                visible = false
+            }
+            dismissTask = Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 280_000_000)
+                guard !Task.isCancelled, item == nil else { return }
+                renderedItem = nil
+            }
+        }
+    }
+}
+#endif
+
 extension View {
-    /// 学习会话：iOS 全屏覆盖，macOS 用弹窗
+    /// 学习会话：iOS 全屏覆盖，macOS 直接在当前窗口内带进出动画覆盖绘制
     @ViewBuilder func sessionCover<Item: Identifiable, V: View>(item: Binding<Item?>, @ViewBuilder content: @escaping (Item) -> V) -> some View {
         #if os(iOS)
         fullScreenCover(item: item, content: content)
         #else
-        sheet(item: item, content: content)
+        modifier(InWindowSessionCover(item: item, cover: content))
         #endif
     }
 }

@@ -6,7 +6,7 @@ enum NavItem: String, CaseIterable, Identifiable, Hashable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .home: return "今日"
+        case .home: return L10n.tr("root.homeTab", "今日")
         case .map: return L10n.tr("root.288e4de1", "场景地图")
         case .yokai: return L10n.tr("home.36d01b9a", "错题本")
         case .vocab: return L10n.tr("library.3a54411e", "词汇本")
@@ -69,6 +69,8 @@ final class Router: ObservableObject {
     @Published var session: ActiveSession? {
         didSet { if session == nil { LessonPlan.shared.invalidate() } }
     }
+    /// 模考会话（与普通学习会话一样在当前窗口内覆盖绘制）
+    @Published var mockExam: MockRunner.Exam?
     /// 非 nil 时在主窗口上显示转圈和这段文字
     @Published var loading: String?
     /// 连胜火焰弹框
@@ -143,7 +145,13 @@ struct RootView: View {
                 }
             }
         }
-        .background(GameBackdrop())
+        .background {
+            if router.nav == .home && store.state.placementDone {
+                SceneBackdrop(scene: Planner.currentWeek)
+            } else {
+                GameBackdrop()
+            }
+        }
         .fontDesign(.rounded)
         .tint(Theme.accent)
         .environment(\.glassOpacity, store.state.settings.glassOpacity)
@@ -155,7 +163,7 @@ struct RootView: View {
         .toggleStyle(GameToggleStyle())
         .environmentObject(router)
         .overlay {
-            if askGoal && router.session == nil {
+            if askGoal && router.session == nil && router.mockExam == nil {
                 ZStack {
                     Color.black.opacity(0.35).ignoresSafeArea()
                     DailyGoalSheet { askGoal = false }
@@ -181,7 +189,7 @@ struct RootView: View {
             }
         }
         .overlay {
-            if let modal = router.streakModal, router.session == nil {
+            if let modal = router.streakModal, router.session == nil && router.mockExam == nil {
                 StreakModalView(
                     fromStreak: modal.fromStreak,
                     toStreak: modal.toStreak,
@@ -302,7 +310,27 @@ struct RootView: View {
                 .buttonStyle(.gameSecondary)
                 .progressViewStyle(GameProgressStyle())
                 .toggleStyle(GameToggleStyle())
-                .sheetMinFrame(minWidth: 900, minHeight: 680)
+        }
+        .sessionCover(item: $router.mockExam) { e in
+            MockRunner(exam: e) { rec in
+                if let rec {
+                    store.update {
+                        $0.mocks.append(rec)
+                        if let p = rec.paper { let k = MockRecord.paperKey(p, level: rec.jlpt); $0.paperResults[k] = max($0.paperResults[k] ?? 0, rec.total) }
+                    }
+                }
+                router.mockExam = nil
+            }
+            .id(e.id)
+            .environmentObject(router)
+            .environment(\.glassOpacity, store.state.settings.glassOpacity)
+            .environment(\.lowPowerAppearance, store.state.settings.lowPowerAppearance)
+            .environment(\.sceneAccent, Theme.accent)
+            .fontDesign(.rounded)
+            .tint(Theme.accent)
+            .buttonStyle(.gameSecondary)
+            .progressViewStyle(GameProgressStyle())
+            .toggleStyle(GameToggleStyle())
         }
     }
 
@@ -504,7 +532,7 @@ struct GameHUD: View {
         let studied = store.state.lastStudyDay == UserStore.todayKey
         let voiceOn = store.state.settings.voiceOn
 
-        let levelButton = Button { router.nav = .settings } label: {
+        let levelBadge = Group {
             if compact {
                 LevelPill(level: Planner.learnerLevel)
             } else {
@@ -514,8 +542,7 @@ struct GameHUD: View {
                 }
             }
         }
-        .buttonStyle(.gamePlain)
-        .help(L10n.tr("root.e047725b", "当前学习等级：N{0}（出题以 N{1} 为主）· 点击前往设置调整起点", Planner.learnerLevel, Planner.learnerLevel))
+        .help(L10n.tr("root.ca754093", "当前等级 N{0}", Planner.learnerLevel))
         .accessibilityLabel(L10n.tr("root.ca754093", "当前等级 N{0}", Planner.learnerLevel))
 
         let streakChip = Button { router.showStreakInfo(store.state.streak) } label: {
@@ -545,15 +572,21 @@ struct GameHUD: View {
             LessonPlan.shared.invalidate()
             LessonPlan.shared.rebuildNow()
         } label: {
-            let corner: CGFloat = compact ? 16 : 12
-            Image(systemName: voiceOn ? "speaker.wave.2.fill" : "speaker.slash.fill")
-                .font(.system(size: compact ? 22 : 20, weight: .bold))
-                .foregroundStyle(voiceOn ? Theme.matcha : .secondary)
-                .frame(width: compact ? 50 : 44, height: compact ? 50 : 38)
-                .background {
-                    GlassShape(shape: RoundedRectangle(cornerRadius: corner, style: .continuous), tint: 0.5)
+            if compact {
+                Image(systemName: voiceOn ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(voiceOn ? Theme.matcha : .secondary)
+                    .frame(width: 46, height: 46)
+                    .background {
+                        GlassShape(shape: RoundedRectangle(cornerRadius: 16, style: .continuous), tint: 0.5)
+                    }
+                    .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            } else {
+                HUDChip {
+                    Image(systemName: voiceOn ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                        .foregroundStyle(voiceOn ? Theme.matcha : .secondary)
                 }
-                .contentShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
+            }
         }
         .buttonStyle(.gamePlain)
         .help(voiceOn ? L10n.tr("root.431456ca", "点击关闭语音（静音，且不再出现听力和语音题）") : L10n.tr("root.d434549f", "当前已静音，点击开启语音与听力/语音题"))
@@ -598,7 +631,7 @@ struct GameHUD: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                         if compact {
-                            levelButton
+                            levelBadge
                             compactStreak
                         }
                         Spacer(minLength: 2)
@@ -642,7 +675,7 @@ struct GameHUD: View {
                 voiceButton
             } else {
                 Spacer(minLength: 8)
-                levelButton
+                levelBadge
                 streakChip
                 voiceButton
                 Button { router.nav = .settings } label: {

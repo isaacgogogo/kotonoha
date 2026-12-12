@@ -1,6 +1,6 @@
 import SwiftUI
 
-// MARK: - 首页：今日闯关路线（多邻国式蜿蜒路径）
+// MARK: - 首页：今日委托时间轴（精致委托板卡片）
 
 struct LessonPathView: View {
     let done: [LessonRecord]
@@ -8,141 +8,450 @@ struct LessonPathView: View {
     let ready: Bool
     let start: (Lesson) -> Void
 
-    /// 节点左右摆动的偏移，形成蜿蜒小路
-    static let wiggle: [CGFloat] = [0, 46, 70, 46, 0, -46, -70, -46]
-    @State private var pulse = false
-    @Environment(\.isCompact) private var compact
-    /// 手机上收窄摆动、不再把圆点挪到中线，避免超出屏幕
-    private func wig(_ i: Int) -> CGFloat { Self.wiggle[i % Self.wiggle.count] * (compact ? 0.3 : 1) }
-    private var shift: CGFloat { compact ? 0 : 81 }
+    @State private var hoverCurrent = false
 
-    var body: some View {
+    private struct TimelineEntry: Identifiable {
+        enum State {
+            case done(LessonRecord)
+            case current(Lesson)
+            case locked(Lesson)
+        }
+        let id: String
+        let stepNumber: Int
+        let state: State
+    }
+
+    private var entries: [TimelineEntry] {
         let shownDone = Array(done.suffix(2))
         let hiddenDone = done.count - shownDone.count
         let shownUp = Array(upcoming.prefix(5))
-        let hiddenUp = upcoming.count - shownUp.count
-        VStack(spacing: 6) {
+        var list: [TimelineEntry] = []
+        for (i, r) in shownDone.enumerated() {
+            list.append(TimelineEntry(id: "done-\(hiddenDone + i)", stepNumber: hiddenDone + i + 1, state: .done(r)))
+        }
+        for (i, l) in shownUp.enumerated() {
+            let num = done.count + i + 1
+            list.append(TimelineEntry(id: l.id.uuidString, stepNumber: num, state: i == 0 ? .current(l) : .locked(l)))
+        }
+        return list
+    }
+
+    var body: some View {
+        let hiddenDone = max(0, done.count - 2)
+        let hiddenUp = max(0, upcoming.count - 5)
+        let items = entries
+
+        VStack(alignment: .leading, spacing: 0) {
             if hiddenDone > 0 {
-                Text(L10n.tr("lesson.6984d045", "✓ 已通关 {0} 关", done.count)).font(.caption).foregroundStyle(.secondary)
+                HStack(spacing: 6) {
+                    Image(systemName: "checkmark.seal.fill")
+                        .font(.caption2)
+                        .foregroundStyle(Theme.matcha)
+                    Text(L10n.tr("lesson.6984d045", "✓ 已通关 {0} 关", done.count))
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+                .background(Capsule().fill(GameColors.tile.opacity(0.75)))
+                .padding(.leading, 34)
+                .padding(.bottom, 8)
             }
-            ForEach(Array(shownDone.enumerated()), id: \.offset) { i, r in
-                doneNode(r).offset(x: wig((hiddenDone + i)))
-            }
+
             if !ready {
-                ProgressView().controlSize(.small).padding()
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text(L10n.tr("root.8c82abef", "正在准备「{0}」…", "今日の委託"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.vertical, 18)
             }
-            ForEach(Array(shownUp.enumerated()), id: \.element.id) { i, l in
-                let pos = done.count + i
-                if i == 0 { currentNode(l).offset(x: wig(pos)) }
-                else { lockedNode(l).offset(x: wig(pos)) }
+
+            ForEach(Array(items.enumerated()), id: \.element.id) { idx, item in
+                let isFirst = idx == 0 && hiddenDone == 0
+                let isLast = idx == items.count - 1 && hiddenUp == 0
+                timelineRow(item: item, isFirst: isFirst, isLast: isLast)
             }
+
             if hiddenUp > 0 {
-                Text(L10n.tr("lesson.ca2eeaf7", "… 还有 {0} 关", hiddenUp)).font(.caption).foregroundStyle(.secondary)
+                HStack(spacing: 10) {
+                    VStack(spacing: 0) {
+                        Rectangle()
+                            .fill(GameColors.rim.opacity(0.7))
+                            .frame(width: 2, height: 10)
+                        Circle()
+                            .fill(GameColors.rim)
+                            .frame(width: 6, height: 6)
+                        Rectangle()
+                            .fill(GameColors.rim.opacity(0.4))
+                            .frame(width: 2, height: 10)
+                    }
+                    .frame(width: 26)
+                    Text(L10n.tr("lesson.ca2eeaf7", "… 还有 {0} 关", hiddenUp))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                }
+                .padding(.vertical, 2)
             }
-            trophy.offset(x: wig((done.count + upcoming.count)))
+
+            // 终局宝箱与试炼之塔
+            footerSection
+                .padding(.top, 10)
         }
-        .frame(maxWidth: .infinity)
-        .onAppear { pulse = true }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    func doneNode(_ r: LessonRecord) -> some View {
-        let k = LessonKind(rawValue: r.kind) ?? .review
-        return HStack(spacing: 12) {
+    // MARK: - 时间轴单行
+
+    @ViewBuilder
+    private func timelineRow(item: TimelineEntry, isFirst: Bool, isLast: Bool) -> some View {
+        let isDone: Bool = {
+            if case .done = item.state { return true }
+            return false
+        }()
+        let isCurrent: Bool = {
+            if case .current = item.state { return true }
+            return false
+        }()
+        let lineColorTop: Color = isDone || isCurrent ? Theme.accent.opacity(0.65) : GameColors.rim.opacity(0.65)
+        let lineColorBottom: Color = isDone ? Theme.accent.opacity(0.65) : GameColors.rim.opacity(0.55)
+
+        HStack(alignment: .center, spacing: 10) {
+            // 左侧连线 + 节点徽章
+            VStack(spacing: 0) {
+                Rectangle()
+                    .fill(isFirst ? Color.clear : lineColorTop)
+                    .frame(width: 2)
+                    .frame(maxHeight: .infinity)
+                nodeMarker(item: item)
+                Rectangle()
+                    .fill(isLast ? Color.clear : lineColorBottom)
+                    .frame(width: 2)
+                    .frame(maxHeight: .infinity)
+            }
+            .frame(width: 26)
+
+            // 右侧委托卡片
+            Group {
+                switch item.state {
+                case .done(let r):
+                    doneCard(r)
+                case .current(let l):
+                    currentCard(l, step: item.stepNumber)
+                case .locked(let l):
+                    lockedCard(l)
+                }
+            }
+            .padding(.vertical, 4)
+        }
+    }
+
+    @ViewBuilder
+    private func nodeMarker(item: TimelineEntry) -> some View {
+        switch item.state {
+        case .done(let r):
+            let k = LessonKind(rawValue: r.kind) ?? .review
             ZStack {
-                Circle().fill(k.color).frame(width: 52, height: 52)
-                Image(systemName: "checkmark").font(.title2.bold()).foregroundStyle(.white)
+                Circle()
+                    .fill(k.color)
+                    .frame(width: 22, height: 22)
+                Image(systemName: "checkmark")
+                    .font(.system(size: 10, weight: .black))
+                    .foregroundStyle(.white)
             }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(r.title).font(.callout).foregroundStyle(.secondary)
-                StarRow(stars: r.stars, size: 12)
+        case .current(let l):
+            ZStack {
+                Circle()
+                    .fill(l.kind.color.opacity(0.22))
+                    .frame(width: 28, height: 28)
+                    .overlay(Circle().strokeBorder(l.kind.color.opacity(0.45), lineWidth: 1.4))
+                    .scaleEffect(hoverCurrent ? 1.08 : 1.0)
+                Circle()
+                    .fill(l.kind.color)
+                    .frame(width: 22, height: 22)
+                    .overlay(Circle().strokeBorder(.white.opacity(0.85), lineWidth: 1.5))
+                Image(systemName: "play.fill")
+                    .font(.system(size: 8.5, weight: .black))
+                    .foregroundStyle(.white)
+                    .offset(x: 0.5)
             }
-            .frame(width: 150, alignment: .leading)
+        case .locked:
+            ZStack {
+                Circle()
+                    .fill(GameColors.tile)
+                    .frame(width: 20, height: 20)
+                    .overlay(Circle().strokeBorder(GameColors.rim, lineWidth: 1.5))
+                Text("\(item.stepNumber)")
+                    .font(.system(size: 10, weight: .heavy, design: .rounded).monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
         }
-        .offset(x: shift)   // 让圆点本身落在中线上
     }
 
-    func currentNode(_ l: Lesson) -> some View {
-        Button { start(l) } label: {
-            HStack(spacing: 12) {
-                ZStack {
-                    Circle().stroke(l.kind.color.opacity(0.35), lineWidth: 6).frame(width: 84, height: 84)
-                        .scaleEffect(pulse ? 1.10 : 0.98)
-                        .animation(.easeInOut(duration: 0.7).repeatCount(3, autoreverses: true), value: pulse)
-                    Circle().fill(l.kind.color).frame(width: 70, height: 70)
-                        .shadow(color: l.kind.color.opacity(0.5), radius: 6, y: 3)
-                    Text(l.kind.emoji).font(.system(size: 32))
-                    TownieAvatar(t: Cast.host(for: l.kind), expr: .happy, size: 38, animated: false)
-                        .background(Circle().fill(GameColors.panel).padding(2))
-                        .offset(x: 34, y: 30)
-                }
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(L10n.tr("lesson.79371d3a", "START ▶ · {0}带你学", Cast.host(for: l.kind).name)).font(.caption2.bold()).foregroundStyle(l.kind.color)
-                    Text(l.title).font(.headline)
-                    Text(l.subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                    Text(L10n.tr("lesson.70112e86", "约 {0} 分钟", l.minutes)).font(.caption2).foregroundStyle(.secondary)
-                }
-                .frame(width: 150, alignment: .leading)
+    // MARK: - 委托卡片
+
+    private func doneCard(_ r: LessonRecord) -> some View {
+        let k = LessonKind(rawValue: r.kind) ?? .review
+        return HStack(spacing: 10) {
+            Text(k.emoji)
+                .font(.system(size: 16))
+                .frame(width: 32, height: 32)
+                .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(k.color.opacity(0.16)))
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(r.title)
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .foregroundStyle(GameColors.ink.opacity(0.75))
+                    .lineLimit(1)
+                StarRow(stars: r.stars, size: 10)
             }
+            Spacer(minLength: 4)
+            Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(Theme.matcha.opacity(0.85))
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .fill(GameColors.tile.opacity(0.65))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .strokeBorder(GameColors.rim.opacity(0.65), lineWidth: 1)
+        )
+    }
+
+    private func currentCard(_ l: Lesson, step: Int) -> some View {
+        let host = Cast.host(for: l)
+        let accent = l.kind.color
+        return Button { start(l) } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .center, spacing: 10) {
+                    ZStack(alignment: .bottomTrailing) {
+                        Text(l.kind.emoji)
+                            .font(.system(size: 22))
+                            .frame(width: 42, height: 42)
+                            .background(
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .fill(accent.opacity(0.20))
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .strokeBorder(accent.opacity(0.45), lineWidth: 1.2)
+                            )
+                        TownieAvatar(t: host, expr: .happy, size: 22, animated: false)
+                            .background(Circle().fill(GameColors.panel).padding(-1))
+                            .offset(x: 5, y: 5)
+                    }
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 5) {
+                            Text("STAGE \(step)")
+                                .font(.system(size: 9.5, weight: .black, design: .rounded))
+                                .tracking(0.6)
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 1.5)
+                                .background(Capsule().fill(accent))
+                            Text(host.name)
+                                .font(.system(size: 10.5, weight: .bold))
+                                .foregroundStyle(accent)
+                                .lineLimit(1)
+                        }
+                        Text(l.title)
+                            .font(.system(size: 14.5, weight: .heavy, design: .rounded))
+                            .foregroundStyle(GameColors.ink)
+                            .lineLimit(1)
+                        if !l.subtitle.isEmpty {
+                            Text(l.subtitle)
+                                .font(.caption2.weight(.medium))
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
+                    }
+
+                    Spacer(minLength: 4)
+                }
+
+                HStack(spacing: 6) {
+                    Label(L10n.tr("lesson.70112e86", "约 {0} 分钟", l.minutes), systemImage: "clock")
+                        .font(.system(size: 10.5, weight: .bold))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    HStack(spacing: 4) {
+                        Text("START")
+                            .font(.system(size: 11, weight: .black, design: .rounded))
+                        Image(systemName: "play.fill")
+                            .font(.system(size: 9, weight: .black))
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 5)
+                    .background(Capsule().fill(accent))
+                    .shadow(color: accent.opacity(0.35), radius: 4, y: 2)
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [accent.opacity(0.14), GameColors.tile.opacity(0.92)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(accent.opacity(hoverCurrent ? 0.95 : 0.65), lineWidth: 1.8)
+            )
+            .shadow(color: accent.opacity(hoverCurrent ? 0.25 : 0.12), radius: hoverCurrent ? 8 : 4, y: 2)
+            .scaleEffect(hoverCurrent ? 1.015 : 1.0)
         }
         .buttonStyle(.gamePlain)
-        .offset(x: shift)
+        .onHover { h in withAnimation(.easeOut(duration: 0.14)) { hoverCurrent = h } }
         .help(L10n.tr("lesson.bc1e8d62", "开始这一关"))
     }
 
-    func lockedNode(_ l: Lesson) -> some View {
-        HStack(spacing: 12) {
-            ZStack {
-                Circle().fill(Color.secondary.opacity(0.15)).frame(width: 52, height: 52)
-                Text(l.kind.emoji).font(.system(size: 22)).grayscale(1).opacity(0.6)
-            }
+    private func lockedCard(_ l: Lesson) -> some View {
+        HStack(spacing: 10) {
+            Text(l.kind.emoji)
+                .font(.system(size: 16))
+                .grayscale(0.8)
+                .opacity(0.65)
+                .frame(width: 32, height: 32)
+                .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(GameColors.track.opacity(0.55)))
+
             VStack(alignment: .leading, spacing: 2) {
-                Text(l.title).font(.callout).foregroundStyle(.secondary)
-                Text(l.subtitle).font(.caption2).foregroundStyle(.tertiary).lineLimit(1)
+                Text(l.title)
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .foregroundStyle(GameColors.ink.opacity(0.62))
+                    .lineLimit(1)
+                if !l.subtitle.isEmpty {
+                    Text(l.subtitle)
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
+                }
             }
-            .frame(width: 150, alignment: .leading)
+            Spacer(minLength: 4)
+            Text(L10n.tr("lesson.70112e86", "约 {0} 分钟", l.minutes))
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(.tertiary)
         }
-        .offset(x: shift)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .fill(GameColors.tile.opacity(0.48))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .strokeBorder(GameColors.rim.opacity(0.5), lineWidth: 1)
+        )
     }
 
-    var trophy: some View {
+    // MARK: - 终局奖励与试炼之塔
+
+    private var footerSection: some View {
         let allDone = upcoming.isEmpty && ready
-        return VStack(spacing: 14) {
-            HStack(spacing: 12) {
-                TreasureChest(open: allDone, size: 64).id(allDone)
-                Text(allDone ? L10n.tr("lesson.9c9c1aca", "今日全部通关！") : L10n.tr("lesson.bf34f0ac", "全部通关：+50 XP"))
-                    .font(.callout).foregroundStyle(allDone ? .primary : .secondary)
-                    .frame(width: 150, alignment: .leading)
-            }
-            .offset(x: shift)
-            tower(open: allDone)
-        }
-    }
-
-    /// 试炼之塔：通关后开放，一层层往上爬
-    func tower(open: Bool) -> some View {
         let floors = done.filter { $0.kind == LessonKind.tower.rawValue }.count
-        return Button {
-            if let l = Planner.towerLesson() { start(l) }
-        } label: {
-            HStack(spacing: 12) {
-                ZStack {
-                    Circle().fill(open ? LessonKind.tower.color : Color.secondary.opacity(0.15)).frame(width: 60, height: 60)
-                    Text("🗼").font(.system(size: 30)).grayscale(open ? 0 : 1).opacity(open ? 1 : 0.6)
-                }
+
+        return VStack(spacing: 8) {
+            // 全部通关宝箱卡
+            HStack(spacing: 10) {
+                TreasureChest(open: allDone, size: 38).id(allDone)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(open ? "試練の塔 \(floors + 1)F ▶" : "🔒 試練の塔").font(.headline)
-                        .foregroundStyle(open ? LessonKind.tower.color : .secondary)
-                    Text(open ? (floors == 0 ? L10n.tr("lesson.5818d195", "用已学内容继续闯，越往上题越多") : L10n.tr("lesson.59937575", "今天已爬到 {0}F，继续向上！", floors))
-                              : L10n.tr("lesson.292ca084", "今日关卡全部通关后开放"))
-                        .font(.caption).foregroundStyle(.secondary)
+                    Text(allDone ? L10n.tr("lesson.9c9c1aca", "今日全部通关！") : L10n.tr("lesson.bf34f0ac", "全部通关：+50 XP"))
+                        .font(.system(size: 13, weight: .heavy, design: .rounded))
+                        .foregroundStyle(allDone ? Theme.gold : GameColors.ink.opacity(0.78))
+                        .lineLimit(1)
+                    Text(allDone ? "✨ +50 XP" : L10n.tr("lesson.292ca084", "今日关卡全部通关后开放"))
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
-                .frame(width: 150, alignment: .leading)
+                Spacer(minLength: 4)
+                if allDone {
+                    Image(systemName: "checkmark.seal.fill")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(Theme.gold)
+                } else {
+                    Text("+50 XP")
+                        .font(.system(size: 10.5, weight: .black, design: .rounded))
+                        .foregroundStyle(Theme.gold)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(Capsule().fill(Theme.gold.opacity(0.14)))
+                }
             }
+            .padding(.horizontal, 11)
+            .padding(.vertical, 9)
+            .background(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(allDone ? Theme.gold.opacity(0.12) : GameColors.tile.opacity(0.55))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(allDone ? Theme.gold.opacity(0.55) : GameColors.rim.opacity(0.6), lineWidth: 1.2)
+            )
+
+            // 试炼之塔卡
+            Button {
+                if let l = Planner.towerLesson() { start(l) }
+            } label: {
+                HStack(spacing: 10) {
+                    Text("🗼")
+                        .font(.system(size: 20))
+                        .grayscale(allDone ? 0 : 1)
+                        .opacity(allDone ? 1 : 0.55)
+                        .frame(width: 36, height: 36)
+                        .background(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .fill(allDone ? LessonKind.tower.color.opacity(0.18) : GameColors.track.opacity(0.55))
+                        )
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(allDone ? "試練の塔 \(floors + 1)F" : "🔒 試練の塔")
+                            .font(.system(size: 13, weight: .heavy, design: .rounded))
+                            .foregroundStyle(allDone ? LessonKind.tower.color : .secondary)
+                            .lineLimit(1)
+                        Text(allDone
+                             ? (floors == 0 ? L10n.tr("lesson.5818d195", "用已学内容继续闯，越往上题越多") : L10n.tr("lesson.59937575", "今天已爬到 {0}F，继续向上！", floors))
+                             : L10n.tr("lesson.292ca084", "今日关卡全部通关后开放"))
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 4)
+                    if allDone {
+                        Image(systemName: "play.circle.fill")
+                            .font(.system(size: 20))
+                            .foregroundStyle(LessonKind.tower.color)
+                    }
+                }
+                .padding(.horizontal, 11)
+                .padding(.vertical, 9)
+                .background(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(allDone ? LessonKind.tower.color.opacity(0.10) : GameColors.tile.opacity(0.45))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .strokeBorder(allDone ? LessonKind.tower.color.opacity(0.48) : GameColors.rim.opacity(0.5), lineWidth: 1.2)
+                )
+            }
+            .buttonStyle(.gamePlain)
+            .disabled(!allDone)
+            .help(allDone ? L10n.tr("lesson.229c06c4", "开始挑战试炼之塔") : L10n.tr("lesson.8148cdd7", "先完成今天的全部关卡"))
         }
-        .buttonStyle(.gamePlain)
-        .disabled(!open)
-        .offset(x: shift)
-        .help(open ? L10n.tr("lesson.229c06c4", "开始挑战试炼之塔") : L10n.tr("lesson.8148cdd7", "先完成今天的全部关卡"))
     }
 }
 

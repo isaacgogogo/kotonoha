@@ -27,7 +27,7 @@ struct QuestionReportSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Label("反馈题目问题", systemImage: "flag.fill")
+                Label(L10n.tr("questionReportSheet.fac2047b", "反馈题目问题"), systemImage: "flag.fill")
                     .font(.headline.weight(.heavy))
                     .foregroundStyle(accent)
                 Spacer()
@@ -63,14 +63,14 @@ struct QuestionReportSheet: View {
                     Text(title).font(.caption.weight(.heavy)).foregroundStyle(accent)
                     if let levelTag, !levelTag.isEmpty { LevelPill(text: levelTag) }
                     Spacer()
-                    Text("已自动附带题干与答案").font(.caption2).foregroundStyle(.secondary)
+                    Text(L10n.tr("questionReportSheet.02442811", "已自动附带题干与答案")).font(.caption2).foregroundStyle(.secondary)
                 }
                 Text(prompt)
                     .font(.custom(Theme.jpFont, size: 15).weight(.semibold))
                     .foregroundStyle(GameColors.ink)
                     .lineLimit(2)
                 if !correctAnswer.isEmpty {
-                    Text("参考答案：\(correctAnswer)")
+                    Text(L10n.tr("questionReportSheet.f055b14c", "参考答案：{0}", correctAnswer))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -81,7 +81,7 @@ struct QuestionReportSheet: View {
             .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(GameColors.tile))
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("问题类型").font(.callout.weight(.bold))
+                Text(L10n.tr("questionReportSheet.b7c588c4", "问题类型")).font(.callout.weight(.bold))
                 WrapLayout(spacing: 8) {
                     ForEach(QuestionIssueCategory.allCases) { item in
                         let selected = category == item
@@ -102,15 +102,15 @@ struct QuestionReportSheet: View {
             }
 
             VStack(alignment: .leading, spacing: 6) {
-                Text("补充说明（可选）").font(.callout.weight(.bold))
-                TextField("比如：这里也可以翻译成… / 读音应该是…", text: $note, axis: .vertical)
+                Text(L10n.tr("questionReportSheet.e887ad4d", "补充说明（可选）")).font(.callout.weight(.bold))
+                TextField(L10n.tr("questionReportSheet.9c547283", "比如：这里也可以翻译成… / 读音应该是…"), text: $note, axis: .vertical)
                     .lineLimit(2...4)
                     .textFieldStyle(GameTextFieldStyle())
                     .font(.callout)
             }
 
             HStack {
-                Button("取消") { onClose() }
+                Button(L10n.tr("drill.4d0b4688", "取消")) { onClose() }
                     .buttonStyle(.gameSecondary)
                 Spacer()
                 Button {
@@ -119,7 +119,7 @@ struct QuestionReportSheet: View {
                     if submitting {
                         ProgressView().controlSize(.small).frame(minWidth: 86)
                     } else {
-                        Label("提交反馈", systemImage: "paperplane.fill").frame(minWidth: 100)
+                        Label(L10n.tr("questionReportSheet.587d5249", "提交反馈"), systemImage: "paperplane.fill").frame(minWidth: 100)
                     }
                 }
                 .buttonStyle(.game)
@@ -139,8 +139,8 @@ struct QuestionReportSheet: View {
                         .font(.custom(Theme.jpFont, size: 17).weight(.heavy))
                         .foregroundStyle(host.nameColor)
                     Text(outcome == .uploaded
-                         ? "已收到你的纠错反馈，我们会尽快核对并修正这道题。"
-                         : "已为你暂存这条反馈，网络与 iCloud 就绪后会自动上传。")
+                         ? L10n.tr("questionReportSheet.3801f011", "已收到你的纠错反馈，我们会尽快核对并修正这道题。")
+                         : L10n.tr("questionReportSheet.53cd3436", "已为你暂存这条反馈，网络与 iCloud 就绪后会自动上传。"))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -150,7 +150,7 @@ struct QuestionReportSheet: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(GameColors.tile))
 
-            Button("完成") { onClose() }
+            Button(L10n.tr("library.33246f6a", "完成")) { onClose() }
                 .buttonStyle(.game)
                 .tint(accent)
                 .frame(maxWidth: .infinity)

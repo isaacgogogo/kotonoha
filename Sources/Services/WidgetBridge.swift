@@ -20,7 +20,7 @@ enum WidgetBridge {
             dueCount: due,
             yokaiCount: store.activeYokai.count,
             scene: week,
-            sceneName: area?.name ?? "家庭",
+            sceneName: area?.name ?? L10n.tr("widgetBridge.7cc8d6a5", "家庭"),
             sceneEmoji: area?.emoji ?? "🏠",
             hostID: host.id,
             hostName: host.name,

@@ -29,7 +29,7 @@ struct SceneCanDo: Identifiable {
 @MainActor
 enum LifeSkill {
     nonisolated static let levels: [(Int, String, String)] = [
-        (0, "旅人", L10n.tr("lifeSkill.7ca443f8", "刚搬来不久，只会几句简单的问候")),
+        (0, L10n.tr("lifeSkill.traveler", "旅人"), L10n.tr("lifeSkill.7ca443f8", "刚搬来不久，只会几句简单的问候")),
         (10, L10n.tr("lifeSkill.f53f2437", "新住民"), L10n.tr("lifeSkill.caaa14ca", "日常最基本的事情能应付过来")),
         (25, "町の人", L10n.tr("lifeSkill.a1428b9b", "大部分日常小事都能自己办好")),
         (45, "常連さん", L10n.tr("lifeSkill.06cfc5f6", "在熟悉的地方能自如地聊天办事")),

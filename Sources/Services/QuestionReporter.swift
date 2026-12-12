@@ -13,11 +13,11 @@ enum QuestionIssueCategory: String, CaseIterable, Identifiable, Codable {
 
     var label: String {
         switch self {
-        case .translation: return "释义 / 翻译有误"
-        case .reading: return "读音 / 振假名有误"
-        case .answer: return "答案不唯一 / 歧义"
-        case .audio: return "音频缺失或异常"
-        case .other: return "其他问题"
+        case .translation: return L10n.tr("questionReporter.a4fd1003", "释义 / 翻译有误")
+        case .reading: return L10n.tr("questionReporter.1423dc15", "读音 / 振假名有误")
+        case .answer: return L10n.tr("questionReporter.efa96573", "答案不唯一 / 歧义")
+        case .audio: return L10n.tr("questionReporter.4ac51aa5", "音频缺失或异常")
+        case .other: return L10n.tr("questionReporter.b33acac3", "其他问题")
         }
     }
 
@@ -157,7 +157,7 @@ final class QuestionReporter: ObservableObject {
     private func saveToCloudKit(_ payload: QuestionReportPayload) async throws {
         // 未配置 iCloud/CloudKit 容器签名时，提前返回错误并走本地暂存，避免 CKContainer 崩溃
         guard FileManager.default.ubiquityIdentityToken != nil else {
-            throw NSError(domain: "QuestionReporter", code: 1, userInfo: [NSLocalizedDescriptionKey: "iCloud 暂不可用"])
+            throw NSError(domain: "QuestionReporter", code: 1, userInfo: [NSLocalizedDescriptionKey: L10n.tr("questionReporter.e69ad1e0", "iCloud 暂不可用")])
         }
         let db = CKContainer(identifier: Self.containerID).publicCloudDatabase
         let record = CKRecord(recordType: Self.recordType)

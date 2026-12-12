@@ -1,4 +1,7 @@
 import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
 
 @main
 struct KotonohaApp: App {
@@ -8,28 +11,38 @@ struct KotonohaApp: App {
     init() {
         #if os(iOS)
         AudioSessionSetup.configure()
+        #elseif os(macOS)
+        NSWindow.allowsAutomaticWindowTabbing = false
         #endif
     }
 
+    @ViewBuilder
+    private var mainContent: some View {
+        RootView()
+            .modifier(CompactDetector())
+            .environmentObject(store)
+            .environmentObject(speech)
+            #if os(macOS)
+            .frame(minWidth: 1024, minHeight: 576)
+            .background(WindowAspectLocker(ratio: NSSize(width: 16, height: 9), minContentSize: NSSize(width: 1024, height: 576)))
+            #endif
+            .onAppear {
+                let s = store.state.settings
+                Reminders.schedule(hour: s.reminderHour, minute: s.reminderMinute, on: s.remindersOn)
+            }
+            .onOpenURL { url in
+                handleWidgetURL(url)
+            }
+    }
+
     var body: some Scene {
-        WindowGroup("言の葉町") {
-            RootView()
-                .modifier(CompactDetector())
-                .environmentObject(store)
-                .environmentObject(speech)
-                #if os(macOS)
-                .frame(minWidth: 1000, minHeight: 700)
-                #endif
-                .onAppear {
-                    let s = store.state.settings
-                    Reminders.schedule(hour: s.reminderHour, minute: s.reminderMinute, on: s.remindersOn)
-                }
-                .onOpenURL { url in
-                    handleWidgetURL(url)
-                }
-        }
         #if os(macOS)
+        Window("言の葉町", id: "main") {
+            mainContent
+        }
+        .defaultSize(width: 1280, height: 720)
         .windowStyle(.hiddenTitleBar)
+        .handlesExternalEvents(matching: ["*"])
         .commands {
             CommandGroup(replacing: .newItem) {}
             CommandMenu(L10n.tr("kotonohaApp.23926d61", "前往")) {
@@ -42,6 +55,10 @@ struct KotonohaApp: App {
                     }
                 }
             }
+        }
+        #else
+        WindowGroup("言の葉町") {
+            mainContent
         }
         #endif
 
@@ -86,7 +103,7 @@ struct KotonohaApp: App {
             var seen = Set<String>()
             let unique = keys.filter { seen.insert($0).inserted }.prefix(12)
             if !unique.isEmpty {
-                let title = "到期复习"
+                let title = L10n.tr("drill.98268c41", "到期复习")
                 let list = Array(unique)
                 Router.shared.start(.quick, title) {
                     list.compactMap { Planner.question(for: $0) }.map { .question($0) }
@@ -97,6 +114,73 @@ struct KotonohaApp: App {
         }
     }
 }
+
+#if os(macOS)
+/// 锁定 macOS 主窗口缩放比例（16:9），并在启动恢复非 16:9 尺寸时自动校正
+private struct WindowAspectLocker: NSViewRepresentable {
+    let ratio: NSSize
+    let minContentSize: NSSize
+
+    func makeNSView(context: Context) -> AspectView {
+        let view = AspectView()
+        view.ratio = ratio
+        view.minContentSize = minContentSize
+        return view
+    }
+
+    func updateNSView(_ nsView: AspectView, context: Context) {
+        nsView.ratio = ratio
+        nsView.minContentSize = minContentSize
+        nsView.applyIfNeeded()
+    }
+
+    final class AspectView: NSView {
+        var ratio: NSSize = NSSize(width: 16, height: 9)
+        var minContentSize: NSSize = NSSize(width: 1024, height: 576)
+        private weak var configuredWindow: NSWindow?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            applyIfNeeded()
+        }
+
+        func applyIfNeeded() {
+            guard let window = self.window, configuredWindow !== window else { return }
+            configuredWindow = window
+            DispatchQueue.main.async { [weak window, ratio, minContentSize] in
+                guard let window else { return }
+                window.contentMinSize = minContentSize
+                window.contentAspectRatio = ratio
+                // 若启动恢复的窗口不是 16:9 且不在全屏状态，按当前宽度自动校正高度
+                guard !window.styleMask.contains(.fullScreen) else { return }
+                let cur = window.contentLayoutRect.size
+                guard cur.width > 0, cur.height > 0 else { return }
+                let targetRatio = ratio.width / ratio.height
+                if abs(cur.width / cur.height - targetRatio) > 0.01 {
+                    var targetW = max(cur.width, minContentSize.width)
+                    var targetH = round(targetW / targetRatio)
+                    if let visible = window.screen?.visibleFrame {
+                        if targetH > visible.height {
+                            targetH = visible.height
+                            targetW = round(targetH * targetRatio)
+                        }
+                        if targetW > visible.width {
+                            targetW = visible.width
+                            targetH = round(targetW / targetRatio)
+                        }
+                    }
+                    window.setContentSize(
+                        NSSize(
+                            width: max(targetW, minContentSize.width),
+                            height: max(targetH, minContentSize.height)
+                        )
+                    )
+                }
+            }
+        }
+    }
+}
+#endif
 
 // MARK: - 主题
 
@@ -115,18 +199,18 @@ enum Theme {
     @MainActor
     static var accent: Color { sceneColor(for: Planner.currentWeek) }
 
-    /// 9 个生活场景对应的主题色（浅色模式略深保证白字清晰，暗色模式略亮更通透）
+    /// 9 个生活场景对应的主题色（低饱和和风水彩感，浅色模式略深保证白字清晰，暗色模式略亮更通透）
     static func sceneColor(for week: Int) -> Color {
         let pairs: [(UInt32, UInt32)] = [
-            (0xE83E7D, 0xFF6B9D),   // 1 家庭：玫红
-            (0x559E1F, 0x82CC45),   // 2 邻居：青柠
-            (0x129B5C, 0x2AD184),   // 3 学校：薄荷绿
-            (0x00998C, 0x1FD4C5),   // 4 便利店：青绿
-            (0xC98A00, 0xF2BE38),   // 5 餐厅：暖金黄
-            (0xE85A2A, 0xFF8257),   // 6 役所：橘红
-            (0x5256E6, 0x7A7EFF),   // 7 公司：电光紫
-            (0x933CEB, 0xBE7AFF),   // 8 商场：葡萄紫
-            (0x1D8AE8, 0x52B2FF),   // 9 医院：天蓝
+            (0xC94B6B, 0xE87A96),   // 1 家庭：樱桃红
+            (0x5A8E2E, 0x82B555),   // 2 邻居：若草绿
+            (0x23855E, 0x45B88B),   // 3 学校：青竹绿
+            (0x1E827C, 0x42B5AE),   // 4 便利店：浅葱青
+            (0xB87E1A, 0xE0A842),   // 5 餐厅：琥珀金
+            (0xC85C37, 0xE88462),   // 6 役所：柿橘红
+            (0x4956A8, 0x7382D6),   // 7 公司：绀青蓝
+            (0x7D4CA3, 0xAA79CE),   // 8 商场：藤花紫
+            (0x2F78B5, 0x5BA3DE),   // 9 医院：晴空蓝
         ]
         let pair = pairs[(max(1, week) - 1) % pairs.count]
         return Color.dyn(Color.hex(pair.0), Color.hex(pair.1))
@@ -286,11 +370,12 @@ struct JPText: View {
     let text: String
     var size: CGFloat = 22
     var furigana: Bool = true
+    var forceAllFurigana: Bool = false
     @ObservedObject private var store = UserStore.shared
 
     var body: some View {
-        let mode = store.state.settings.furigana
-        if !furigana || mode == 2 || !JapaneseText.containsKanji(text) || JapaneseText.looksChinese(text) {
+        let mode = forceAllFurigana ? 0 : store.state.settings.furigana
+        if (!forceAllFurigana && (!furigana || mode == 2)) || !JapaneseText.containsKanji(text) || JapaneseText.looksChinese(text) {
             Text(text).font(.custom(Theme.jpFont, size: size)).textSelection(.enabled)
         } else {
             let segs = JapaneseText.rubySegments(text)
@@ -306,22 +391,59 @@ struct JPText: View {
                     }
                     return seg.text.map { (String($0), nil) }
                 }
+                let clusters = Self.cluster(units)
                 WrapLayout(spacing: 0) {
-                    ForEach(Array(units.enumerated()), id: \.offset) { _, u in
-                        VStack(spacing: 0) {
-                            Text(u.ruby ?? " ")
-                                .font(.system(size: rubySize))
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1).fixedSize()
-                            Text(u.text).font(.custom(Theme.jpFont, size: size)).fixedSize()
+                    ForEach(Array(clusters.enumerated()), id: \.offset) { _, cluster in
+                        HStack(spacing: 0) {
+                            ForEach(Array(cluster.enumerated()), id: \.offset) { _, u in
+                                VStack(spacing: 0) {
+                                    Text(u.ruby ?? " ")
+                                        .font(.system(size: rubySize))
+                                        .foregroundStyle(.secondary)
+                                        .lineLimit(1).fixedSize()
+                                    Text(u.text).font(.custom(Theme.jpFont, size: size)).fixedSize()
+                                }
+                            }
                         }
                     }
                 }
-                .alignmentGuide(VerticalAlignment.center) { d in
-                    d[VerticalAlignment.center] + rubySize * 0.6
-                }
             }
         }
+    }
+
+    private static let noStart: Set<Character> = Set("。、！？.,!?:;」』）】〕》〉・…ー〜っゃゅょぁぃぅぇぉッャュョァィゥェォ")
+    private static let noEnd: Set<Character> = Set("「『（【〔《〈(")
+
+    /// 禁则处理：行首禁止标点/闭括号/小假名绑定到前一个单元，行尾禁止开括号绑定到后一个单元
+    private static func cluster(_ units: [(text: String, ruby: String?)]) -> [[(text: String, ruby: String?)]] {
+        var clusters: [[(text: String, ruby: String?)]] = []
+        var pendingPrefix: [(text: String, ruby: String?)] = []
+        for u in units {
+            if u.ruby == nil, u.text.count == 1, let ch = u.text.first {
+                if noEnd.contains(ch) {
+                    pendingPrefix.append(u)
+                    continue
+                }
+                if noStart.contains(ch), pendingPrefix.isEmpty, !clusters.isEmpty {
+                    clusters[clusters.count - 1].append(u)
+                    continue
+                }
+            }
+            if !pendingPrefix.isEmpty {
+                clusters.append(pendingPrefix + [u])
+                pendingPrefix.removeAll(keepingCapacity: true)
+            } else {
+                clusters.append([u])
+            }
+        }
+        if !pendingPrefix.isEmpty {
+            if !clusters.isEmpty {
+                clusters[clusters.count - 1].append(contentsOf: pendingPrefix)
+            } else {
+                clusters.append(pendingPrefix)
+            }
+        }
+        return clusters
     }
 
     func show(_ seg: JapaneseText.RubySeg, _ mode: Int) -> Bool {

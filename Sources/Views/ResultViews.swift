@@ -154,7 +154,7 @@ struct LessonResultView: View {
                     Image(systemName: "sparkles")
                         .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(Theme.gold)
-                    Text("有人来串门了 · 结算完成后触发小剧场")
+                    Text(L10n.tr("result.da7d9ab9", "有人来串门了 · 结算完成后触发小剧场"))
                         .font(.system(size: 12, weight: .bold, design: .rounded))
                         .foregroundStyle(Color(platform: Color.hex(0xDCE6FF)))
                 }
@@ -538,7 +538,7 @@ struct LessonResultView: View {
                 dayDone: dayDone
             )
         } label: {
-            Label("分享战绩图", systemImage: "square.and.arrow.up")
+            Label(L10n.tr("result.eb3eb6db", "分享战绩图"), systemImage: "square.and.arrow.up")
         }
         .buttonStyle(.gameSecondary)
         .controlSize(.large)
@@ -555,7 +555,7 @@ struct LessonResultView: View {
                     }
                     Button { startNext(n) } label: {
                         HStack(spacing: 6) {
-                            TownieAvatar(t: Cast.host(for: n.kind), expr: .happy, size: 26, animated: false)
+                            TownieAvatar(t: Cast.host(for: n), expr: .happy, size: 26, animated: false)
                             Text(L10n.tr("result.bcc1a29f", "下一关：{0} {1}  ⏎", n.kind.emoji, n.title))
                         }.frame(minWidth: 220)
                     }
@@ -579,7 +579,7 @@ struct LessonResultView: View {
     }
 
     var accText: String { answered == 0 ? "—" : "\(shownAcc)%" }
-    var timeText: String { seconds < 60 ? "\(seconds) 秒" : L10n.tr("result.76dfb6ee", "{0} 分 {1} 秒", seconds / 60, seconds % 60) }
+    var timeText: String { seconds < 60 ? L10n.tr("common.secondsCount", "{0} 秒", seconds) : L10n.tr("result.76dfb6ee", "{0} 分 {1} 秒", seconds / 60, seconds % 60) }
 
     @ViewBuilder var statCells: some View {
         stat(L10n.tr("practice.8dc15950", "正确率"), accText, .green)

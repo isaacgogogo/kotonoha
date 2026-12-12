@@ -286,7 +286,6 @@ struct UserState: Codable {
     var errorLog: [ErrorEntry] = []          // 错因记录（新在后，最多 800 条）
     var tickets: [String: Date] = [:]        // 场景徽章（原言の葉手账票根）：已收集的票根/印章 id → 解锁时间
     var bookmarks: [String: Date] = [:]      // 收藏本：已收藏的知识点 key（v:/g:/k:）→ 收藏时间
-    var bulletinReadDay: String = ""         // 最近一次已盖「回覧済」的日期
     var cameoDay: String = ""                // 串门彩蛋计数的日期
     var cameoCount: Int = 0                  // 当天已触发的串门彩蛋次数
 
@@ -374,7 +373,6 @@ extension UserState {
         errorLog = (try? c.decodeIfPresent([ErrorEntry].self, forKey: .errorLog)) ?? d.errorLog
         tickets = (try? c.decodeIfPresent([String: Date].self, forKey: .tickets)) ?? d.tickets
         bookmarks = (try? c.decodeIfPresent([String: Date].self, forKey: .bookmarks)) ?? d.bookmarks
-        bulletinReadDay = (try? c.decodeIfPresent(String.self, forKey: .bulletinReadDay)) ?? d.bulletinReadDay
         cameoDay = (try? c.decodeIfPresent(String.self, forKey: .cameoDay)) ?? d.cameoDay
         cameoCount = (try? c.decodeIfPresent(Int.self, forKey: .cameoCount)) ?? d.cameoCount
         syncedAPIKeys = (try? c.decodeIfPresent([String: String].self, forKey: .syncedAPIKeys)) ?? d.syncedAPIKeys

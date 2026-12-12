@@ -29,7 +29,7 @@ enum ParticleDrill {
         default: break
         }
         // 「〜が好き／〜が分かる／〜が飲みたい」等可与を互换的情况
-        let objectPreds = ["たい", "できる", "できな", "好き", "嫌い", L10n.tr("particles.0feb317f", "分か"), "わか", "欲し", "上手", L10n.tr("particles.0b0b9862", "得意"), L10n.tr("particles.454e2dfd", "苦手"), L10n.tr("particles.9b66b809", "要る"), "いる"]
+        let objectPreds = ["たい", "できる", "できな", "好き", "嫌い", "分か", "わか", "欲し", "上手", "得意", "苦手", "要る", "いる"]
         if (p == "が" || p == "を") && objectPreds.contains(where: { sentence.contains($0) }) {
             s.insert(p == "が" ? "を" : "が")
         }
@@ -56,20 +56,20 @@ enum ParticleDrill {
             // 复合助词（について・によって・として 等）交给“复合格助词”练习
             if toks[i] == "に" && ["つい", "よっ", "よる", "より", "対し", "関し", "とっ", "おい", "わたっ", "沿っ", "基づ", "かけ"].contains(where: { next.hasPrefix($0) }) { continue }
             if toks[i] == "と" && ["し", "とも"].contains(where: { next.hasPrefix($0) }) { continue }
-            if toks[i] == "を" && ["めぐ", "通じ", "通し", "もと", L10n.tr("particles.e8f9160a", "中心")].contains(where: { next.hasPrefix($0) }) { continue }
+            if toks[i] == "を" && ["めぐ", "通じ", "通し", "もと", "中心"].contains(where: { next.hasPrefix($0) }) { continue }
             out.append(Slot(before: toks[..<i].joined(), particle: toks[i], after: toks[(i + 1)...].joined()))
         }
         return out
     }
 
-    struct Source { let ja: String; let zh: String; let key: String? }
+    struct Source { let ja: String; let zh: String; let week: Int }
 
     @MainActor
     static func sources() -> [Source] {
         let lib = ContentLibrary.shared
-        var s = lib.vocab.filter { !$0.exJa.isEmpty && Planner.sceneOK($0.week) }.map { Source(ja: $0.exJa, zh: $0.exZh, key: nil) }
+        var s = lib.vocab.filter { !$0.exJa.isEmpty && Planner.sceneOK($0.week) }.map { Source(ja: $0.exJa, zh: $0.exZh, week: $0.week) }
         for g in lib.grammar where Planner.sceneOK(g.week) {
-            for e in g.examples { s.append(Source(ja: e.ja, zh: e.zh, key: nil)) }
+            for e in g.examples { s.append(Source(ja: e.ja, zh: e.zh, week: g.week)) }
         }
         return s
     }
@@ -82,7 +82,7 @@ enum ParticleDrill {
         if input {
             return Question(kind: .input, skill: .grammar, title: L10n.tr("particles.cdf11579", "格助词填空"),
                             prompt: blanked, subPrompt: src.zh, hint: L10n.tr("particles.23cba1c9", "提示：{0} 个假名", p.count),
-                            answers: [p], explanation: explain, placeholder: L10n.tr("particles.d2605439", "输入一个格助词，如 を"), xp: 10)
+                            answers: [p], explanation: explain, placeholder: L10n.tr("particles.d2605439", "输入一个格助词，如 を"), xp: 10, explicitSceneWeek: src.week)
         }
         let banned = conflicts(p, in: src.ja)
         let pool = particles.filter { $0 != p && !banned.contains($0) }
@@ -93,7 +93,7 @@ enum ParticleDrill {
         guard ds.count == 3 else { return nil }
         return Question(kind: .choice, skill: .grammar, title: L10n.tr("particles.5393ec42", "格助词选择"),
                         prompt: blanked, subPrompt: src.zh,
-                        choices: ([p] + ds).shuffled(), answers: [p], explanation: explain, xp: 8)
+                        choices: ([p] + ds).shuffled(), answers: [p], explanation: explain, xp: 8, explicitSceneWeek: src.week)
     }
 
     @MainActor

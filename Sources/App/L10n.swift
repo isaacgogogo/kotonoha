@@ -28,14 +28,19 @@ enum L10n {
         return bundle
     }
 
+    private static func lookup(_ key: String, defaultValue: String) -> String {
+        let value = activeBundle.localizedString(forKey: key, value: defaultValue, table: nil)
+        return (value.isEmpty || value == key) ? defaultValue : value
+    }
+
     /// 无参数本地化文案
     static func tr(_ key: String, _ defaultValue: String) -> String {
-        activeBundle.localizedString(forKey: key, value: defaultValue, table: nil)
+        lookup(key, defaultValue: defaultValue)
     }
 
     /// 带占位符 `{0}`, `{1}` ... 的本地化文案
     static func tr(_ key: String, _ defaultValue: String, _ args: Any...) -> String {
-        var result = activeBundle.localizedString(forKey: key, value: defaultValue, table: nil)
+        var result = lookup(key, defaultValue: defaultValue)
         for (index, arg) in args.enumerated() {
             result = result.replacingOccurrences(of: "{\(index)}", with: String(describing: arg))
         }

@@ -19,6 +19,7 @@ SKIP_FILES = {
     "Sources/App/L10n.swift",
     "Sources/Engine/JapaneseText.swift",
     "Sources/Engine/NumberReading.swift",
+    "Sources/Shared/WidgetSnapshot.swift",
 }
 
 # Pure Japanese terms / JLPT category keys / linguistic literals that must NOT be localized
@@ -332,54 +333,151 @@ def transform_code(src: str, rel_path: str, key_registry: dict, is_top_level: bo
     return "".join(out), replaced
 
 
+def sync_existing_tr_calls(existing_strings: dict) -> int:
+    """Ensure every manually-written L10n.tr("key", "default") call in Sources/ is in xcstrings."""
+    tr_re = re.compile(r'L10n\.tr\(\s*"([^"]+)"\s*,\s*"((?:[^"\\]|\\.)*)"')
+    added = 0
+    for path in sorted(SOURCES_DIR.rglob("*.swift")):
+        rel = path.relative_to(ROOT).as_posix()
+        if rel == "Sources/App/L10n.swift":
+            continue
+        text = path.read_text(encoding="utf-8")
+        for m in tr_re.finditer(text):
+            key = m.group(1)
+            default_val = swift_unescape(m.group(2))
+            if key not in existing_strings:
+                existing_strings[key] = {
+                    "extractionState": "manual",
+                    "localizations": {
+                        "zh-Hans": {
+                            "stringUnit": {
+                                "state": "translated",
+                                "value": default_val,
+                            }
+                        }
+                    },
+                }
+                added += 1
+            else:
+                locs = existing_strings[key].setdefault("localizations", {})
+                if "zh-Hans" not in locs:
+                    locs["zh-Hans"] = {
+                        "stringUnit": {
+                            "state": "translated",
+                            "value": default_val,
+                        }
+                    }
+    return added
+
+
+def sync_widget_localized_calls(existing_strings: dict) -> int:
+    """Sync String(localized: "key", defaultValue: "...") calls from Widget files into xcstrings."""
+    loc_re = re.compile(r'String\(\s*localized:\s*"([^"]+)"\s*,\s*defaultValue:\s*"((?:[^"\\]|\\.)*)"')
+    interp_re = re.compile(r'\\\([^)]+\)')
+    added = 0
+    widget_paths = [ROOT / "Sources/Shared/WidgetSnapshot.swift"] + sorted((ROOT / "WidgetExtension").glob("*.swift"))
+    for path in widget_paths:
+        if not path.exists():
+            continue
+        text = path.read_text(encoding="utf-8")
+        for m in loc_re.finditer(text):
+            key = m.group(1)
+            raw_val = swift_unescape(m.group(2))
+            # Convert Swift interpolation \(...) in String(localized:) defaultValue to %lld for String Catalog
+            catalog_val = interp_re.sub("%lld", raw_val)
+            if key not in existing_strings:
+                existing_strings[key] = {
+                    "extractionState": "manual",
+                    "localizations": {
+                        "zh-Hans": {
+                            "stringUnit": {
+                                "state": "translated",
+                                "value": catalog_val,
+                            }
+                        }
+                    },
+                }
+                added += 1
+    return added
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
-    key_registry = {}  # template_text -> key
+    # Load existing xcstrings catalog to preserve all existing keys and translations
+    if XCSTRINGS_PATH.exists():
+        catalog = json.loads(XCSTRINGS_PATH.read_text(encoding="utf-8"))
+        existing_strings = catalog.get("strings", {})
+    else:
+        catalog = {"sourceLanguage": "zh-Hans", "strings": {}, "version": "1.0"}
+        existing_strings = {}
+
+    key_registry = {}  # template_text -> key (reuses existing keys for identical zh-Hans text)
+    for k, entry in existing_strings.items():
+        val = (
+            entry.get("localizations", {})
+            .get("zh-Hans", {})
+            .get("stringUnit", {})
+            .get("value")
+        )
+        if isinstance(val, str) and val not in key_registry:
+            key_registry[val] = k
+
+    initial_key_count = len(existing_strings)
     total_replaced = 0
     modified_files = 0
+    new_keys = {}  # key -> template_text
 
     for path in sorted(SOURCES_DIR.rglob("*.swift")):
         rel = path.relative_to(ROOT).as_posix()
         if rel in SKIP_FILES:
             continue
         original = path.read_text(encoding="utf-8")
+        before_registry = set(key_registry.values())
         updated, cnt = transform_code(original, rel, key_registry)
         if cnt > 0:
             modified_files += 1
             total_replaced += cnt
             print(f"{cnt:4d}  {rel}")
+            for tpl, k in key_registry.items():
+                if k not in before_registry:
+                    new_keys[k] = tpl
             if not args.dry_run:
                 path.write_text(updated, encoding="utf-8")
 
-    print(f"\nSummary: {modified_files} files, {total_replaced} occurrences, {len(key_registry)} unique keys")
+    print(
+        f"\nSummary: {modified_files} files, {total_replaced} occurrences, "
+        f"{len(new_keys)} new keys (existing: {initial_key_count})"
+    )
 
     if not args.dry_run:
-        strings_dict = {}
-        for template_text, key in sorted(key_registry.items(), key=lambda kv: kv[1]):
-            strings_dict[key] = {
-                "extractionState": "manual",
-                "localizations": {
-                    "zh-Hans": {
-                        "stringUnit": {
-                            "state": "translated",
-                            "value": template_text,
+        for key, template_text in new_keys.items():
+            if key not in existing_strings:
+                existing_strings[key] = {
+                    "extractionState": "manual",
+                    "localizations": {
+                        "zh-Hans": {
+                            "stringUnit": {
+                                "state": "translated",
+                                "value": template_text,
+                            }
                         }
-                    }
-                },
-            }
-        catalog = {
-            "sourceLanguage": "zh-Hans",
-            "strings": strings_dict,
-            "version": "1.0",
-        }
+                    },
+                }
+
+        synced = sync_existing_tr_calls(existing_strings)
+        synced_widget = sync_widget_localized_calls(existing_strings)
+        catalog["strings"] = dict(sorted(existing_strings.items(), key=lambda kv: kv[0]))
         XCSTRINGS_PATH.write_text(
             json.dumps(catalog, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )
-        print(f"Wrote {XCSTRINGS_PATH}")
+        print(
+            f"Merged into {XCSTRINGS_PATH}: {len(catalog['strings'])} total keys "
+            f"(+{len(new_keys)} extracted, +{synced} synced from L10n.tr, +{synced_widget} synced from Widget)"
+        )
 
 
 if __name__ == "__main__":

@@ -32,7 +32,7 @@ struct MemoryLoadCard: View {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: compact ? 2 : 4), spacing: 10) {
                     stat(L10n.tr("load.a0f8af18", "今天复习"), "\(snap.inBudget)", L10n.tr("lesson.70112e86", "约 {0} 分钟", Int(snap.reviewMinutesToday.rounded())), Theme.indigo)
                     stat(L10n.tr("load.e736ac06", "今天新学"), "\(quota.total)", quota.total > 0 ? L10n.tr("load.90142496", "每天多 {0} 分钟", String(format: "%.1f", quota.addedMinutesPerDay)) : L10n.tr("load.aa2405aa", "今天先巩固"), Theme.accent)
-                    stat(L10n.tr("load.a3f72a70", "稳定掌握"), "\(snap.stable)", "共 \(total)", Theme.matcha)
+                    stat(L10n.tr("load.a3f72a70", "稳定掌握"), "\(snap.stable)", L10n.tr("load.totalCount", "共 {0}", total), Theme.matcha)
                     stat(L10n.tr("load.905fdfaa", "难点"), "\(snap.leeches)", L10n.tr("load.06e29816", "会换讲法"), Theme.tangerine)
                 }
                 VStack(alignment: .leading, spacing: 4) {
@@ -79,12 +79,12 @@ struct MemoryLoadCard: View {
             .map(\.key)
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(dueKeys.isEmpty ? "主动巩固" : "到期复习")
+                Text(dueKeys.isEmpty ? L10n.tr("load.ce364412", "主动巩固") : L10n.tr("drill.98268c41", "到期复习"))
                     .font(.caption.weight(.heavy))
                     .foregroundStyle(dueKeys.isEmpty ? Theme.indigo : Theme.accent)
                 Text(dueKeys.isEmpty
-                     ? (eligibleKeys.isEmpty ? "当前场景暂无可复习卡片" : "当前无到期项，可随时主动巩固")
-                     : "有 \(dueKeys.count) 项到期待复习")
+                     ? (eligibleKeys.isEmpty ? L10n.tr("load.8327f11b", "当前场景暂无可复习卡片") : L10n.tr("load.e75e9457", "当前无到期项，可随时主动巩固"))
+                     : L10n.tr("load.192859d6", "有 {0} 项到期待复习", dueKeys.count))
                     .font(.callout.weight(.semibold))
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
@@ -97,7 +97,7 @@ struct MemoryLoadCard: View {
                         Planner.reviewSteps(Planner.interleave(keys))
                     }
                 } label: {
-                    Label("立即复习", systemImage: "arrow.clockwise.circle.fill")
+                    Label(L10n.tr("load.0d7d942a", "立即复习"), systemImage: "arrow.clockwise.circle.fill")
                 }
                 .buttonStyle(.game)
                 .tint(Theme.accent)
@@ -105,11 +105,11 @@ struct MemoryLoadCard: View {
             } else {
                 Button {
                     let keys = Array(eligibleKeys.prefix(15))
-                    router.start(.lesson(.review), "主动复习") {
+                    router.start(.lesson(.review), L10n.tr("load.2c48ccd1", "主动复习")) {
                         Planner.reviewSteps(Planner.interleave(keys))
                     }
                 } label: {
-                    Label("主动复习", systemImage: "bolt.circle.fill")
+                    Label(L10n.tr("load.2c48ccd1", "主动复习"), systemImage: "bolt.circle.fill")
                 }
                 .buttonStyle(.game)
                 .tint(Theme.indigo)

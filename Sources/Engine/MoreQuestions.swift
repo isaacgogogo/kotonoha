@@ -198,7 +198,7 @@ extension QuestionFactory {
         let others = lib.kanjiSet(k).filter { $0.char != k.char }
         let similar = others.filter { !Set($0.parts.split(separator: "+").map(String.init)).isDisjoint(with: myParts) }.shuffled()
         let ds = (similar + others.shuffled()).map(\.char).uniqued().prefix(3)
-        let isPictograph = k.parts == L10n.tr("moreQuestions.32ae0b8a", "象形") || k.parts.contains(L10n.tr("moreQuestions.32ae0b8a", "象形"))
+        let isPictograph = k.parts == "象形" || k.parts.contains("象形")
         let prompt = isPictograph ? L10n.tr("moreQuestions.b124503f", "意思是「{0}」的汉字是？", k.meaning) : k.parts
         let subPrompt = isPictograph ? k.parts : L10n.tr("moreQuestions.7a9854cb", "由这些部件组成、意思是「{0}」的汉字是？", k.meaning)
         return Question(kind: .choice, skill: .kanji, itemKey: k.key, title: ExtraType.partsToKanji.title,

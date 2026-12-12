@@ -165,7 +165,7 @@ enum Achievements {
     static func allLessons(_ s: UserState) -> [LessonRecord] { s.days.values.flatMap { $0.lessons ?? [] } }
 
     static let defs: [AchievementDef] = [
-        .init(id: "streak", name: "火焰守护者", emoji: "🔥", unit: L10n.tr("motivation.6baf0899", "天连续学习"), thresholds: [3, 7, 14, 30, 60, 100, 200, 365]) { $0.bestStreak },
+        .init(id: "streak", name: L10n.tr("motivation.flameKeeper", "火焰守护者"), emoji: "🔥", unit: L10n.tr("motivation.6baf0899", "天连续学习"), thresholds: [3, 7, 14, 30, 60, 100, 200, 365]) { $0.bestStreak },
         .init(id: "xp", name: L10n.tr("motivation.0d767a09", "经验猎人"), emoji: "⚡️", unit: "XP", thresholds: [500, 2000, 5000, 10000, 25000, 50000]) { $0.xp },
         .init(id: "words", name: L10n.tr("motivation.3868dd07", "词汇收藏家"), emoji: "📚", unit: L10n.tr("motivation.037334b1", "个单词"), thresholds: [50, 200, 500, 1000, 1500, 2300]) { s in s.cards.keys.filter { $0.hasPrefix("v:") }.count },
         .init(id: "kanji", name: L10n.tr("motivation.cbb4b436", "汉字达人"), emoji: "🀄️", unit: L10n.tr("motivation.f96430a2", "个汉字"), thresholds: [20, 80, 160, 260, 370]) { s in s.cards.keys.filter { $0.hasPrefix("k:") }.count },

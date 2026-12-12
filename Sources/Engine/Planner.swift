@@ -161,8 +161,9 @@ enum Planner {
             items.append((k, w, l, p))
         }
         let sceneSorted = items.sorted { a, b in
-            if a.p != b.p { return a.p < b.p }
-            return sceneRank(a.w, from: cur) < sceneRank(b.w, from: cur)
+            let ra = sceneRank(a.w, from: cur), rb = sceneRank(b.w, from: cur)
+            if ra != rb { return ra < rb }
+            return a.p < b.p
         }
         return interleaveByLevel(sceneSorted, jlpt: \.l).map(\.key)
     }
@@ -360,7 +361,7 @@ enum Planner {
         // ④ 阅读任务
         let ps = nextReadings(readingPerDay)
         if !ps.isEmpty {
-            steps.append(.section(title: L10n.tr("lessons.9da72d1f", "読解クエスト"), emoji: "📖", detail: ps.map { "\($0.kind)「\($0.title)」" }.joined(separator: "、") + L10n.tr("planner.876d740e", " · 计时阅读")))
+            steps.append(.section(title: L10n.tr("lessons.9da72d1f", "読解クエスト"), emoji: "📖", detail: ps.map { "\($0.displayKind)「\($0.title)」" }.joined(separator: "、") + L10n.tr("planner.876d740e", " · 计时阅读")))
             steps += ps.map { .reading($0) }
         }
 
@@ -527,9 +528,10 @@ enum Planner {
             let g = "\(week(x))|\(jlpt(x))"; let p = pos[g, default: 0]; pos[g] = p + 1; return (x, p)
         }
         let sceneSorted = tagged.sorted { a, b in
-            if a.1 != b.1 { return a.1 < b.1 }
             let ra = sceneRank(week(a.0), from: cur), rb = sceneRank(week(b.0), from: cur)
-            return ra != rb ? ra < rb : id(a.0) < id(b.0)
+            if ra != rb { return ra < rb }
+            if a.1 != b.1 { return a.1 < b.1 }
+            return id(a.0) < id(b.0)
         }.map(\.0)
         return interleaveByLevel(sceneSorted, jlpt: jlpt)
     }

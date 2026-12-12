@@ -100,50 +100,82 @@ struct KotonohaWidgetView: View {
     // MARK: 小号主屏小组件
 
     private var smallView: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .top) {
+        let progress = min(1.0, Double(mins) / Double(max(1, snap.dailyGoalMinutes)))
+        let statusText = studied
+            ? String(localized: "widget.small.done", defaultValue: "今日済 ✓")
+            : (snap.dueCount > 0
+                ? String(localized: "widget.small.due", defaultValue: "待复习 \(snap.dueCount)")
+                : String(localized: "widget.small.waiting", defaultValue: "等你打卡"))
+
+        return VStack(alignment: .leading, spacing: 7) {
+            // 顶部：连胜天数 + JLPT 等级
+            HStack(alignment: .center, spacing: 6) {
                 HStack(spacing: 3) {
                     Text(studied ? "🔥" : (mood == .urgent ? "🥺" : "⏳"))
-                        .font(.system(size: 13))
+                        .font(.system(size: 12))
                     Text("\(snap.streak)")
-                        .font(.system(size: 17, weight: .black, design: .rounded).monospacedDigit())
+                        .font(.system(size: 15, weight: .black, design: .rounded).monospacedDigit())
                         .foregroundStyle(studied ? Color.orange : (mood == .urgent ? Color.red : Color.primary))
                 }
-                .padding(.horizontal, 8).padding(.vertical, 3)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 2.5)
                 .background(Capsule().fill(Color.primary.opacity(0.08)))
 
-                Spacer()
+                Spacer(minLength: 4)
 
                 Text("N\(snap.learnerLevel)")
                     .font(.system(size: 10, weight: .black, design: .rounded))
                     .foregroundStyle(.white)
-                    .padding(.horizontal, 6).padding(.vertical, 2)
+                    .padding(.horizontal, 6.5)
+                    .padding(.vertical, 2)
                     .background(Capsule().fill(sceneAccent))
             }
 
-            HStack(alignment: .center, spacing: 6) {
-                WidgetTownieAvatar(hostID: snap.hostID, expr: expr, size: 62)
-                VStack(alignment: .leading, spacing: 3) {
+            // 中部：伙伴头像 + 名字与状态胶囊（禁用系统双重边距，留足横向空间避免截断）
+            HStack(alignment: .center, spacing: 8) {
+                WidgetTownieAvatar(hostID: snap.hostID, expr: expr, size: 50)
+                VStack(alignment: .leading, spacing: 4) {
                     Text(snap.hostName)
-                        .font(.system(size: 11, weight: .heavy))
+                        .font(.system(size: 12, weight: .heavy))
                         .foregroundStyle(sceneAccent)
                         .lineLimit(1)
-                    Text(studied ? "今日済 ✓" : (snap.dueCount > 0 ? "待复习 \(snap.dueCount)" : "等你打卡"))
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(studied ? Color.green : Color.secondary)
+                        .minimumScaleFactor(0.8)
+                    Text(statusText)
+                        .font(.system(size: 10.5, weight: .heavy))
+                        .foregroundStyle(studied ? Color.green : (snap.dueCount > 0 ? sceneAccent : Color.secondary))
                         .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(
+                            Capsule().fill((studied ? Color.green : (snap.dueCount > 0 ? sceneAccent : Color.primary)).opacity(0.14))
+                        )
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             Spacer(minLength: 0)
 
-            Text(callout.zh)
-                .font(.system(size: 11.5, weight: .semibold))
-                .foregroundStyle(.primary)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
+            // 底部：伙伴台词 + 今日进度细条
+            VStack(alignment: .leading, spacing: 5) {
+                Text(callout.zh)
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.88)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                GeometryReader { geo in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Color.primary.opacity(0.10))
+                        Capsule().fill(studied ? Color.orange : sceneAccent)
+                            .frame(width: max(progress > 0 ? 5 : 0, geo.size.width * progress))
+                    }
+                }
+                .frame(height: 4)
+            }
         }
-        .padding(14)
+        .padding(12)
         .widgetURL(primaryURL)
         .containerBackground(for: .widget) {
             LinearGradient(
@@ -166,7 +198,7 @@ struct KotonohaWidgetView: View {
                 HStack(spacing: 4) {
                     Text(studied ? "🔥" : (mood == .urgent ? "🥺" : "⏳"))
                         .font(.system(size: 12))
-                    Text("\(snap.streak) 天")
+                    Text(String(localized: "widget.streakDays", defaultValue: "\(snap.streak) 天"))
                         .font(.system(size: 13, weight: .black, design: .rounded).monospacedDigit())
                         .foregroundStyle(studied ? Color.orange : (mood == .urgent ? Color.red : Color.primary))
                 }
@@ -206,20 +238,20 @@ struct KotonohaWidgetView: View {
                 let progress = min(1.0, Double(mins) / Double(max(1, snap.dailyGoalMinutes)))
                 VStack(alignment: .leading, spacing: 3) {
                     HStack {
-                        Text("今日 \(mins)/\(snap.dailyGoalMinutes) 分")
+                        Text(String(localized: "widget.todayProgress", defaultValue: "今日 \(mins)/\(snap.dailyGoalMinutes) 分"))
                             .font(.system(size: 10.5, weight: .bold).monospacedDigit())
                             .foregroundStyle(.secondary)
                         Spacer()
                         HStack(spacing: 8) {
                             if snap.dueCount > 0 {
                                 Link(destination: URL(string: "kotonoha://review")!) {
-                                    Text("复习 \(snap.dueCount) →")
+                                    Text(String(localized: "widget.reviewAction", defaultValue: "复习 \(snap.dueCount) →"))
                                         .font(.system(size: 10.5, weight: .heavy))
                                         .foregroundStyle(sceneAccent)
                                 }
                             } else {
                                 Link(destination: URL(string: "kotonoha://home")!) {
-                                    Text("去学习 →")
+                                    Text(String(localized: "widget.studyAction", defaultValue: "去学习 →"))
                                         .font(.system(size: 10.5, weight: .heavy))
                                         .foregroundStyle(sceneAccent)
                                 }
@@ -257,10 +289,10 @@ struct KotonohaWidgetView: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 4) {
                 Text(studied ? "🔥" : "⏳")
-                Text("言の葉町 · \(snap.streak)天")
+                Text(String(localized: "widget.lock.title", defaultValue: "言の葉町 · \(snap.streak)天"))
                     .font(.headline.weight(.heavy))
             }
-            Text(studied ? "今日打卡已完成 ✓" : (snap.dueCount > 0 ? "待复习 \(snap.dueCount) 题 · 点此速刷" : callout.zh))
+            Text(studied ? String(localized: "widget.lock.done", defaultValue: "今日打卡已完成 ✓") : (snap.dueCount > 0 ? String(localized: "widget.lock.due", defaultValue: "待复习 \(snap.dueCount) 题 · 点此速刷") : callout.zh))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
@@ -291,8 +323,9 @@ struct KotonohaWidget: Widget {
         StaticConfiguration(kind: kind, provider: KotonohaWidgetProvider()) { entry in
             KotonohaWidgetView(entry: entry)
         }
-        .configurationDisplayName("言の葉町 · 学习伙伴")
-        .description("随时查看连胜火焰与到期复习，小镇伙伴会按时间提醒你保住连胜。")
+        .contentMarginsDisabled()
+        .configurationDisplayName(String(localized: "widget.config.name", defaultValue: "言の葉町 · 学习伙伴"))
+        .description(String(localized: "widget.config.desc", defaultValue: "随时查看连胜火焰与到期复习，小镇伙伴会按时间提醒你保住连胜。"))
         .supportedFamilies(supportedFamilies)
     }
 

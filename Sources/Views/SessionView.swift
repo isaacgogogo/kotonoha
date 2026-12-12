@@ -63,6 +63,19 @@ struct SessionView: View {
     @State private var inLightning = false
     @State private var lightningDone = false
     @State private var pendingSeconds = 0
+    // 剧场题顶栏桥接：把题型/收藏/提示/答案合并进顶部 header
+    @State private var questionHintTrigger = 0
+    @State private var questionRevealTrigger = 0
+    @State private var currentQuestionAnswered = false
+
+    private var activeTheaterQuestion: Question? {
+        guard !finished, !inLightning, activeCameo == nil,
+              !store.state.settings.focusMode,
+              steps.indices.contains(index),
+              case .question(let q) = steps[index],
+              QuestionView.supportsTheater(q) else { return nil }
+        return q
+    }
 
     var steps: [SessionStep] { session.steps + extraSteps }
     /// 每日练习（闯关 / 每日课程）才有错题重做
@@ -87,6 +100,10 @@ struct SessionView: View {
         if !Planner.autoScene && session.mode != .placement { return Planner.currentWeek }
         guard !steps.isEmpty else { return Planner.currentWeek }
         let i = min(max(index, 0), steps.count - 1)
+        if let w = Self.scene(of: steps[i]) { return w }
+        if case .lesson(let k) = session.mode {
+            return steps.lazy.compactMap(Self.scene(of:)).first ?? Cast.scene(of: Cast.host(for: k))
+        }
         for j in stride(from: i, through: 0, by: -1) { if let w = Self.scene(of: steps[j]) { return w } }
         for j in i..<steps.count { if let w = Self.scene(of: steps[j]) { return w } }
         return Planner.currentWeek
@@ -129,111 +146,135 @@ struct SessionView: View {
                         .ignoresSafeArea(edges: .top)
                 }
                 .zIndex(1)
-            ScrollView {
-                Group {
-                    if let cameoEvent = activeCameo {
-                        StoryView(
-                            episode: cameoEvent.asStoryEpisode,
-                            embedded: true,
-                            onClose: { finishCameoPlayback() },
-                            done: { finishCameoPlayback() }
-                        )
-                        .id(cameoEvent.id)
-                        .padding(.bottom, 5)
-                    } else if (finished || steps.isEmpty), case .lesson(let k) = session.mode {
-                        let theaterResult = !store.state.settings.focusMode
-                        LessonResultView(kind: k, title: session.title, stars: stars, correct: correct, answered: answered,
-                                         xp: xpGained, bestCombo: maxCombo, sealed: sealed,
-                                         seconds: frozenSeconds ?? Int(Date().timeIntervalSince(start)),
-                                         next: nextLesson, dayDone: dayDone,
-                                         streakExtended: streakExtended, milestone: milestone,
-                                         rankBefore: rankBefore, rankAfter: rankAfter, events: events,
-                                         host: host, affinityUp: affinityUp, loot: loot, cameo: cameo,
-                                         close: { finishResultAndProceed { router.session = nil } },
-                                         startNext: { l in
-                                             finishResultAndProceed {
-                                                 router.session = ActiveSession(mode: .lesson(l.kind), title: l.title, steps: l.steps)
-                                             }
-                                         })
-                        .padding(theaterResult ? (compact ? 4 : 8) : (compact ? 16 : 26))
-                        .background {
-                            if !theaterResult {
-                                GamePanelBackground(radius: 24)
-                            }
-                        }
-                        .padding(.bottom, 5)
-                    } else if finished || steps.isEmpty {
-                        let theaterResult = !store.state.settings.focusMode
-                        SessionResultView(session: session, correct: correct, answered: answered, xp: xpGained,
-                                          newItems: newItems, sealed: sealed, seconds: frozenSeconds ?? Int(Date().timeIntervalSince(start)),
-                                          readinessBefore: readinessBefore, bossWon: isBoss ? bossWon : nil,
-                                          placementStoppedLevel: session.mode == .placement ? placementStoppedLevel : nil,
-                                          host: host) {
-                            router.session = nil
-                        }
-                        .padding(theaterResult ? (compact ? 4 : 8) : (compact ? 16 : 26))
-                        .background {
-                            if !theaterResult {
-                                GamePanelBackground(radius: 24)
-                            }
-                        }
-                        .padding(.bottom, 5)
-                    } else if inLightning {
-                        LightningRound(pool: lightning) { c, t, b in lightningEnded(c, t, b) }
-                            .padding(26)
-                            .background(GamePanelBackground(radius: 24))
-                            .padding(.bottom, 5)
-                    } else {
-                        let theaterStep: Bool = {
-                            guard !store.state.settings.focusMode, steps.indices.contains(index) else { return false }
-                            switch steps[index] {
-                            case .question(let q): return QuestionView.supportsTheater(q)
-                            case .card: return true
-                            default: return false
-                            }
-                        }()
-                        VStack(alignment: .leading, spacing: 12) {
-                            if inGuardianWave, let g = guardian {
-                                GuardianBar(name: g.name, emoji: g.emoji, hp: guardianHP, maxHP: guardianMax, hearts: hearts, fled: guardianFled)
-                            }
-                            if isGolden {
-                                Label(L10n.tr("session.9f1c8d80", "金色题 · 答对经验 ×3"), systemImage: "sparkles")
-                                    .font(.callout.weight(.heavy)).foregroundStyle(Color(red: 0.6, green: 0.4, blue: 0))
-                                    .padding(.horizontal, 12).padding(.vertical, 6)
-                                    .background(Capsule().fill(Theme.gold.opacity(0.3)))
-                            }
-                            if case .question(let q) = steps[index], retryIDs.contains(q.id) {
-                                Label(L10n.tr("session.a0ae55f7", "错题重做 · 做对才算过关（还剩 {0} 题）", retryLeft), systemImage: "arrow.counterclockwise.circle.fill")
-                                    .font(.callout.bold()).foregroundStyle(.orange)
-                                    .padding(.horizontal, 12).padding(.vertical, 6)
-                                    .background(Capsule().fill(Color.orange.opacity(0.14)))
-                            }
-                            stepView(steps[index]).id(steps[index].id)
-                                .environment(\.host, host)
-                        }
-                        .padding(theaterStep ? (compact ? 4 : 8) : (compact ? 16 : 26))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background {
-                            if !theaterStep {
-                                GamePanelBackground(radius: 24)
-                            }
-                        }
-                        .overlay {
-                            if isGolden {
-                                RoundedRectangle(cornerRadius: 24, style: .continuous)
-                                    .strokeBorder(LinearGradient(colors: [Color(red: 1, green: 0.9, blue: 0.5), Theme.gold, Color(red: 0.8, green: 0.5, blue: 0.1)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 4)
-                                    .shadow(color: Theme.gold.opacity(0.6), radius: 8)
-                                    .allowsHitTesting(false)
-                            }
-                        }
-                        .padding(.bottom, 5)
-                    }
-                }
-                .pagePadding(28)
-                .frame(maxWidth: 820)
-                .frame(maxWidth: .infinity)
+            if !finished, !inLightning, activeCameo == nil,
+               steps.indices.contains(index),
+               case .question(let q) = steps[index],
+               retryIDs.contains(q.id) {
+                Label(L10n.tr("session.a0ae55f7", "错题重做 · 做对才算过关（还剩 {0} 题）", retryLeft), systemImage: "arrow.counterclockwise.circle.fill")
+                    .font(.callout.bold()).foregroundStyle(.orange)
+                    .padding(.horizontal, 12).padding(.vertical, 6)
+                    .background(Capsule().fill(Color.orange.opacity(0.14)))
+                    .padding(.top, 10)
+                    .frame(maxWidth: .infinity)
             }
-            .scrollIndicators(.never)
+            GeometryReader { scrollGeo in
+                let lowerAlignedStep: Bool = {
+                    guard !finished, !inLightning, activeCameo == nil, steps.indices.contains(index) else { return false }
+                    switch steps[index] {
+                    case .question, .card: return true
+                    default: return false
+                    }
+                }()
+                ScrollView {
+                    VStack(spacing: 0) {
+                        if lowerAlignedStep {
+                            Spacer(minLength: compact ? 20 : 44)
+                            Spacer(minLength: 0)
+                        }
+                        Group {
+                            if let cameoEvent = activeCameo {
+                                StoryView(
+                                    episode: cameoEvent.asStoryEpisode,
+                                    embedded: true,
+                                    onClose: { finishCameoPlayback() },
+                                    done: { finishCameoPlayback() }
+                                )
+                                .id(cameoEvent.id)
+                                .padding(.bottom, 5)
+                            } else if (finished || steps.isEmpty), case .lesson(let k) = session.mode {
+                                let theaterResult = !store.state.settings.focusMode
+                                LessonResultView(kind: k, title: session.title, stars: stars, correct: correct, answered: answered,
+                                                 xp: xpGained, bestCombo: maxCombo, sealed: sealed,
+                                                 seconds: frozenSeconds ?? Int(Date().timeIntervalSince(start)),
+                                                 next: nextLesson, dayDone: dayDone,
+                                                 streakExtended: streakExtended, milestone: milestone,
+                                                 rankBefore: rankBefore, rankAfter: rankAfter, events: events,
+                                                 host: host, affinityUp: affinityUp, loot: loot, cameo: cameo,
+                                                 close: { finishResultAndProceed { router.session = nil } },
+                                                 startNext: { l in
+                                                     finishResultAndProceed {
+                                                         router.session = ActiveSession(mode: .lesson(l.kind), title: l.title, steps: l.steps)
+                                                     }
+                                                 })
+                                .padding(theaterResult ? (compact ? 4 : 8) : (compact ? 16 : 26))
+                                .background {
+                                    if !theaterResult {
+                                        GamePanelBackground(radius: 24)
+                                    }
+                                }
+                                .padding(.bottom, 5)
+                            } else if finished || steps.isEmpty {
+                                let theaterResult = !store.state.settings.focusMode
+                                SessionResultView(session: session, correct: correct, answered: answered, xp: xpGained,
+                                                  newItems: newItems, sealed: sealed, seconds: frozenSeconds ?? Int(Date().timeIntervalSince(start)),
+                                                  readinessBefore: readinessBefore, bossWon: isBoss ? bossWon : nil,
+                                                  placementStoppedLevel: session.mode == .placement ? placementStoppedLevel : nil,
+                                                  host: host) {
+                                    router.session = nil
+                                }
+                                .padding(theaterResult ? (compact ? 4 : 8) : (compact ? 16 : 26))
+                                .background {
+                                    if !theaterResult {
+                                        GamePanelBackground(radius: 24)
+                                    }
+                                }
+                                .padding(.bottom, 5)
+                            } else if inLightning {
+                                LightningRound(pool: lightning) { c, t, b in lightningEnded(c, t, b) }
+                                    .padding(26)
+                                    .background(GamePanelBackground(radius: 24))
+                                    .padding(.bottom, 5)
+                            } else {
+                                let theaterStep: Bool = {
+                                    guard !store.state.settings.focusMode, steps.indices.contains(index) else { return false }
+                                    switch steps[index] {
+                                    case .question(let q): return QuestionView.supportsTheater(q)
+                                    case .card: return true
+                                    default: return false
+                                    }
+                                }()
+                                VStack(alignment: .leading, spacing: 12) {
+                                    if inGuardianWave, let g = guardian {
+                                        GuardianBar(name: g.name, emoji: g.emoji, hp: guardianHP, maxHP: guardianMax, hearts: hearts, fled: guardianFled)
+                                    }
+                                    if isGolden {
+                                        Label(L10n.tr("session.9f1c8d80", "金色题 · 答对经验 ×3"), systemImage: "sparkles")
+                                            .font(.callout.weight(.heavy)).foregroundStyle(Color(red: 0.6, green: 0.4, blue: 0))
+                                            .padding(.horizontal, 12).padding(.vertical, 6)
+                                            .background(Capsule().fill(Theme.gold.opacity(0.3)))
+                                    }
+                                    stepView(steps[index]).id(steps[index].id)
+                                        .environment(\.host, host)
+                                }
+                                .padding(theaterStep ? (compact ? 4 : 8) : (compact ? 16 : 26))
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background {
+                                    if !theaterStep {
+                                        GamePanelBackground(radius: 24)
+                                    }
+                                }
+                                .overlay {
+                                    if isGolden {
+                                        RoundedRectangle(cornerRadius: 24, style: .continuous)
+                                            .strokeBorder(LinearGradient(colors: [Color(red: 1, green: 0.9, blue: 0.5), Theme.gold, Color(red: 0.8, green: 0.5, blue: 0.1)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 4)
+                                            .shadow(color: Theme.gold.opacity(0.6), radius: 8)
+                                            .allowsHitTesting(false)
+                                    }
+                                }
+                                .padding(.bottom, 5)
+                            }
+                        }
+                        .pagePadding(28)
+                        .frame(maxWidth: 820)
+                        .frame(maxWidth: .infinity)
+                        if lowerAlignedStep {
+                            Spacer(minLength: compact ? 8 : 16)
+                        }
+                    }
+                    .frame(minHeight: lowerAlignedStep ? scrollGeo.size.height : nil)
+                }
+                .scrollIndicators(.never)
+            }
         }
         .background {
             let theaterStep: Bool = {
@@ -302,6 +343,7 @@ struct SessionView: View {
         .environment(\.sceneAccent, sessionAccent)
         .environment(\.sceneErrorAccent, Theme.sceneErrorColor(for: currentScene))
         .animation(.easeInOut(duration: 0.35), value: currentScene)
+        .onChange(of: index) { _, _ in currentQuestionAnswered = false }
         .onDisappear { tick(force: true); speech.stop(); TownieVoice.shared.stop() }
         .confirmationDialog(L10n.tr("session.d33a2d91", "确定退出吗？已完成的部分会保存。"), isPresented: $confirmQuit) {
             Button(L10n.tr("session.feecb1e6", "退出"), role: .destructive) { tick(force: true); router.session = nil }
@@ -339,74 +381,164 @@ struct SessionView: View {
     // MARK: 顶栏
 
     var header: some View {
-        HStack(spacing: 14) {
-            Button {
-                if activeCameo != nil {
-                    finishCameoPlayback()
-                } else if finished {
-                    router.session = nil
-                } else {
-                    confirmQuit = true
-                }
-            } label: { Image(systemName: "xmark").font(.system(size: 12, weight: .black)) }
-                .buttonStyle(.gameSecondary).controlSize(.small).keyboardShortcut(.escape, modifiers: [])
-            if !compact {
-                Text(session.title).font(.custom(Theme.jpFont, size: 16).weight(.heavy))
-            }
-            if isBoss && !finished {
-                HStack(spacing: 4) {
-                    Text(store.state.settings.focusMode ? "" : "🎓")
-                    ProgressView(value: Double(bossHP), total: Double(max(1, questionCount))).tint(.red).frame(width: 120)
-                    Text("❤️ \(playerHP)").monospacedDigit()
-                }
-            } else if inLightning {
-                Text("⚡️ BONUS").font(.headline.weight(.heavy)).foregroundStyle(.orange)
-                Spacer()
-            } else {
-                FatProgressBar(value: Double(min(index, steps.count)) / Double(max(1, steps.count)), onFire: combo >= 5)
-                if wavesOn && !waveStarts.isEmpty && !finished {
-                    Text("WAVE \(min(currentWave, waveCount))/\(waveCount)")
-                        .font(.caption.weight(.heavy).monospacedDigit())
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 8).padding(.vertical, 3)
-                        .background(Capsule().fill(inGuardianWave ? Color.red : sessionAccent))
-                }
-            }
-            if combo >= 3 && !store.state.settings.focusMode {
-                HStack(spacing: 3) {
-                    AnimatedFlame(size: 13, hot: combo >= 10)
-                    Text("\(combo)x")
-                        .font(.system(size: 13, weight: .black, design: .rounded).monospacedDigit())
-                        .foregroundStyle(.white)
-                }
-                .padding(.horizontal, 8).padding(.vertical, 3)
-                .background(
-                    Capsule().fill(
-                        LinearGradient(
-                            colors: combo >= 10 ? [.red, .orange] : [sessionAccent, .orange],
-                            startPoint: .leading, endPoint: .trailing
-                        )
-                    )
-                )
-                .shadow(color: (combo >= 10 ? Color.red : Color.orange).opacity(0.45), radius: comboFlash ? 7 : 3)
-                .scaleEffect(comboFlash ? 1.22 : 1.0)
-                .rotationEffect(.degrees(comboFlash ? -4 : 0))
-                .animation(.spring(response: 0.24, dampingFraction: 0.45), value: comboFlash)
-            }
-            Spacer()
-            Text("✓ \(correct)/\(answered)").monospacedDigit().foregroundStyle(.secondary)
-            Text("+\(xpGained) XP").monospacedDigit().foregroundStyle(Theme.gold)
-                .overlay(alignment: .top) {
-                    if let p = xpPop {
-                        Text("+\(p.0)").font(.title3.bold().monospacedDigit()).foregroundStyle(Theme.gold)
-                            .id(p.1)
-                            .transition(.asymmetric(insertion: .offset(y: 24).combined(with: .opacity).combined(with: .scale(scale: 0.5)),
-                                                    removal: .offset(y: -26).combined(with: .opacity)))
-                            .offset(y: 26)
+        VStack(spacing: 8) {
+            HStack(spacing: 12) {
+                Button {
+                    if activeCameo != nil {
+                        finishCameoPlayback()
+                    } else if finished {
+                        router.session = nil
+                    } else {
+                        confirmQuit = true
+                    }
+                } label: { Image(systemName: "xmark").font(.system(size: 12, weight: .black)) }
+                    .buttonStyle(.gameSecondary).controlSize(.small).keyboardShortcut(.escape, modifiers: [])
+                if !compact {
+                    Text(session.title)
+                        .font(.custom(Theme.jpFont, size: 16).weight(.heavy))
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                    if let q = activeTheaterQuestion {
+                        headerQuestionBadge(q)
                     }
                 }
+                if isBoss && !finished {
+                    HStack(spacing: 4) {
+                        Text(store.state.settings.focusMode ? "" : "🎓")
+                        ProgressView(value: Double(bossHP), total: Double(max(1, questionCount))).tint(.red).frame(width: 120)
+                        Text("❤️ \(playerHP)").monospacedDigit()
+                    }
+                } else if inLightning {
+                    Text("⚡️ BONUS").font(.headline.weight(.heavy)).foregroundStyle(.orange)
+                    Spacer()
+                } else {
+                    FatProgressBar(value: Double(min(index, steps.count)) / Double(max(1, steps.count)), onFire: combo >= 5)
+                        .frame(minWidth: compact ? 60 : 90)
+                    if wavesOn && !waveStarts.isEmpty && !finished {
+                        Text("WAVE \(min(currentWave, waveCount))/\(waveCount)")
+                            .font(.caption.weight(.heavy).monospacedDigit())
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 8).padding(.vertical, 3)
+                            .background(Capsule().fill(inGuardianWave ? Color.red : sessionAccent))
+                    }
+                }
+                if combo >= 3 && !store.state.settings.focusMode {
+                    HStack(spacing: 3) {
+                        AnimatedFlame(size: 13, hot: combo >= 10)
+                        Text("\(combo)x")
+                            .font(.system(size: 13, weight: .black, design: .rounded).monospacedDigit())
+                            .foregroundStyle(.white)
+                    }
+                    .padding(.horizontal, 8).padding(.vertical, 3)
+                    .background(
+                        Capsule().fill(
+                            LinearGradient(
+                                colors: combo >= 10 ? [.red, .orange] : [sessionAccent, .orange],
+                                startPoint: .leading, endPoint: .trailing
+                            )
+                        )
+                    )
+                    .shadow(color: (combo >= 10 ? Color.red : Color.orange).opacity(0.45), radius: comboFlash ? 7 : 3)
+                    .scaleEffect(comboFlash ? 1.22 : 1.0)
+                    .rotationEffect(.degrees(comboFlash ? -4 : 0))
+                    .animation(.spring(response: 0.24, dampingFraction: 0.45), value: comboFlash)
+                }
+                if !compact, let q = activeTheaterQuestion {
+                    headerQuestionActions(q)
+                }
+                Text("✓ \(correct)/\(answered)").monospacedDigit().foregroundStyle(.secondary)
+                    .fixedSize(horizontal: true, vertical: false)
+                Text("+\(xpGained) XP").monospacedDigit().foregroundStyle(Theme.gold)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .overlay(alignment: .top) {
+                        if let p = xpPop {
+                            Text("+\(p.0)").font(.title3.bold().monospacedDigit()).foregroundStyle(Theme.gold)
+                                .id(p.1)
+                                .transition(.asymmetric(insertion: .offset(y: 24).combined(with: .opacity).combined(with: .scale(scale: 0.5)),
+                                                        removal: .offset(y: -26).combined(with: .opacity)))
+                                .offset(y: 26)
+                        }
+                    }
+            }
+            if compact, let q = activeTheaterQuestion {
+                HStack(spacing: 8) {
+                    headerQuestionBadge(q)
+                    Spacer(minLength: 4)
+                    headerQuestionActions(q)
+                }
+            }
         }
-        .padding(.horizontal, 20).padding(.vertical, 12)
+        #if os(macOS)
+        .padding(.leading, 84).padding(.trailing, 20).padding(.vertical, 12)
+        #else
+        .padding(.horizontal, 20).padding(.vertical, 10)
+        #endif
+    }
+
+    private func headerQuestionBadge(_ q: Question) -> some View {
+        HStack(spacing: 5) {
+            Text(q.title)
+                .font(.system(size: compact ? 11.5 : 12.5, weight: .heavy, design: .rounded))
+                .foregroundStyle(Theme.skillColor(q.skill))
+                .lineLimit(1)
+            if let t = q.levelTag {
+                LevelPill(text: t)
+            }
+        }
+        .padding(.horizontal, 9)
+        .padding(.vertical, 4)
+        .background(Capsule().fill(Theme.skillColor(q.skill).opacity(0.14)))
+        .fixedSize(horizontal: true, vertical: false)
+    }
+
+    @ViewBuilder private func headerQuestionActions(_ q: Question) -> some View {
+        HStack(spacing: 6) {
+            if let bk = QuestionView.bookmarkableKey(for: q) {
+                BookmarkButton(itemKey: bk)
+            }
+            if !currentQuestionAnswered {
+                if !q.hint.isEmpty {
+                    Button {
+                        SFX.play(.tap)
+                        questionHintTrigger += 1
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "lightbulb.fill")
+                                .font(.system(size: 10.5, weight: .bold))
+                                .foregroundStyle(.orange)
+                            Text(L10n.tr("question.32eacc54", "提示"))
+                                .font(.system(size: 11.5, weight: .heavy))
+                        }
+                        .foregroundStyle(.primary)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 5)
+                        .background(Capsule().fill(Color.primary.opacity(0.08)))
+                        .overlay(Capsule().strokeBorder(Color.primary.opacity(0.14), lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .keyboardShortcut("/", modifiers: .command)
+                }
+                Button {
+                    questionRevealTrigger += 1
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "eye")
+                            .font(.system(size: 10.5, weight: .bold))
+                        Text(L10n.tr("question.8784e21f", "答案"))
+                            .font(.system(size: 11.5, weight: .heavy))
+                    }
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 5)
+                    .background(Capsule().fill(Color.primary.opacity(0.08)))
+                    .overlay(Capsule().strokeBorder(Color.primary.opacity(0.14), lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .help(L10n.tr("question.d9958f70", "直接看答案，本题记为答错"))
+                .keyboardShortcut("e", modifiers: .command)
+            }
+        }
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     // MARK: 步骤
@@ -418,7 +550,16 @@ struct SessionView: View {
         case .card(let c):
             StudyCardView(card: c) { learned(c) }
         case .question(let q):
-            QuestionView(q: q, onFinish: { v, ans in answer(q, v, ans) }, logsMistakes: session.mode != .placement)
+            let externalBar = !store.state.settings.focusMode && QuestionView.supportsTheater(q)
+            QuestionView(
+                q: q,
+                onFinish: { v, ans in answer(q, v, ans) },
+                logsMistakes: session.mode != .placement,
+                externalHeaderBar: externalBar,
+                hintTrigger: questionHintTrigger,
+                revealTrigger: questionRevealTrigger,
+                onAnsweredChange: { currentQuestionAnswered = $0 }
+            )
         case .reading(let p):
             ReadingStepView(passage: p) { ok, total, cpm in readingDone(p, ok, total, cpm) }
         case .story(let ep):
@@ -1481,9 +1622,9 @@ struct StoryView: View {
         }
         var badge: String {
             switch self {
-            case .vocab(let v): return v.pos.isEmpty ? "词汇" : v.pos
-            case .kanji: return "汉字"
-            case .grammar: return "语法"
+            case .vocab(let v): return v.pos.isEmpty ? L10n.tr("userData.f36d707c", "词汇") : v.pos
+            case .kanji: return L10n.tr("wordBank.c06ce2d7", "汉字")
+            case .grammar: return L10n.tr("questions.b3e49bde", "语法")
             }
         }
         var speakText: String? {
@@ -1766,7 +1907,7 @@ struct StoryView: View {
                     .font(.system(size: 12, weight: .heavy, design: .rounded))
                     .foregroundStyle(.white.opacity(0.92))
                 if !studyItems.isEmpty {
-                    Text(unmasteredCount > 0 ? "未掌握 \(unmasteredCount)/\(studyItems.count)" : "共 \(studyItems.count) 项 · 已掌握")
+                    Text(unmasteredCount > 0 ? L10n.tr("session.c4e2cace", "未掌握 {0}/{1}", unmasteredCount, studyItems.count) : L10n.tr("session.dded4894", "共 {0} 项 · 已掌握", studyItems.count))
                         .font(.system(size: 10, weight: .bold, design: .rounded))
                         .foregroundStyle(unmasteredCount > 0 ? Color.orange : Color.green)
                         .padding(.horizontal, 7)
@@ -1775,7 +1916,7 @@ struct StoryView: View {
                 }
                 Spacer(minLength: 4)
                 if !studyItems.isEmpty {
-                    Text("点词查看")
+                    Text(L10n.tr("session.0c9f9423", "点词查看"))
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.48))
                 }
@@ -1824,7 +1965,7 @@ struct StoryView: View {
                 // 本句无词库匹配（如「はい！」「ありがとう！」）：显示上一句上下文回顾，保持竖屏节奏饱满
                 VStack(alignment: .leading, spacing: 5) {
                     HStack(spacing: 6) {
-                        Text("上一句")
+                        Text(L10n.tr("session.9127a914", "上一句"))
                             .font(.system(size: 10, weight: .heavy))
                             .foregroundStyle(.white.opacity(0.75))
                             .padding(.horizontal, 6)
@@ -1854,7 +1995,7 @@ struct StoryView: View {
                 // 首句且无词库匹配时的兜底提示
                 HStack(spacing: 8) {
                     Text("✨")
-                    Text("本句为日常口语表达，可点击右上角「中」对照译文，或点击对话框继续。")
+                    Text(L10n.tr("session.6f01e320", "本句为日常口语表达，可点击右上角「中」对照译文，或点击对话框继续。"))
                         .font(.system(size: 12))
                         .foregroundStyle(Color(platform: Color.hex(0xB8C7E8)))
                         .fixedSize(horizontal: false, vertical: true)
@@ -1940,7 +2081,7 @@ struct StoryView: View {
                     HStack(spacing: 3) {
                         Image(systemName: mastered ? "star.fill" : (inReview ? "checkmark.circle.fill" : "plus.circle.fill"))
                             .font(.system(size: 10.5, weight: .bold))
-                        Text(mastered ? "已掌握" : (inReview ? "已在复习" : "加复习"))
+                        Text(mastered ? L10n.tr("library.7c844894", "已掌握") : (inReview ? L10n.tr("session.7300f66d", "已在复习") : L10n.tr("session.d082b98c", "加复习")))
                             .font(.system(size: 10.5, weight: .heavy))
                     }
                     .foregroundStyle(mastered ? Color.green : (inReview ? Color(platform: Color.hex(0xB8C7E8)) : .white))
@@ -2032,7 +2173,7 @@ struct StoryView: View {
                     .font(.system(size: compact ? 14 : 16))
                 VStack(alignment: .leading, spacing: 1) {
                     Text(episode.ep == 0
-                         ? "串門小劇場「\(episode.title)」"
+                         ? L10n.tr("session.3b9de967", "串門小劇場「{0}」", episode.title)
                          : L10n.tr("session.bd1a4f5a", "第 {0} 話「{1}」", episode.ep, episode.title))
                         .font(.custom(Theme.jpFont, size: compact ? 12.5 : 14).weight(.heavy))
                         .foregroundStyle(.white)
@@ -2304,28 +2445,61 @@ struct StoryView: View {
     private var typewriterTextView: some View {
         let size: CGFloat = compact ? 18 : 21
         let hasAnyRuby = tokens.contains { $0.ruby != nil }
+        let noStart: Set<Character> = Set("。、！？.,!?:;」』）】〕》〉・…ー〜っゃゅょぁぃぅぇぉッャュョァィゥェォ")
+        let noEnd: Set<Character> = Set("「『（【〔《〈(")
+        var clusters: [[AceToken]] = []
+        var pendingPrefix: [AceToken] = []
+        for tok in tokens {
+            if tok.ruby == nil, tok.text.count == 1, let ch = tok.text.first {
+                if noEnd.contains(ch) {
+                    pendingPrefix.append(tok)
+                    continue
+                }
+                if noStart.contains(ch), pendingPrefix.isEmpty, !clusters.isEmpty {
+                    clusters[clusters.count - 1].append(tok)
+                    continue
+                }
+            }
+            if !pendingPrefix.isEmpty {
+                clusters.append(pendingPrefix + [tok])
+                pendingPrefix.removeAll(keepingCapacity: true)
+            } else {
+                clusters.append([tok])
+            }
+        }
+        if !pendingPrefix.isEmpty {
+            if !clusters.isEmpty {
+                clusters[clusters.count - 1].append(contentsOf: pendingPrefix)
+            } else {
+                clusters.append(pendingPrefix)
+            }
+        }
         return WrapLayout(spacing: 0) {
-            ForEach(tokens) { tok in
-                let visible = tok.id < revealedCount
-                if hasAnyRuby {
-                    VStack(spacing: 0) {
-                        Text(tok.ruby ?? " ")
-                            .font(.system(size: max(9, size * 0.42)))
-                            .foregroundStyle(Color(platform: Color.hex(0xB8C7E8)))
-                            .lineLimit(1)
-                            .fixedSize()
-                        Text(tok.text)
-                            .font(.custom(Theme.jpFont, size: size))
-                            .foregroundStyle(.white)
-                            .fixedSize()
+            ForEach(Array(clusters.enumerated()), id: \.offset) { _, cluster in
+                HStack(spacing: 0) {
+                    ForEach(cluster) { tok in
+                        let visible = tok.id < revealedCount
+                        if hasAnyRuby {
+                            VStack(spacing: 0) {
+                                Text(tok.ruby ?? " ")
+                                    .font(.system(size: max(9, size * 0.42)))
+                                    .foregroundStyle(Color(platform: Color.hex(0xB8C7E8)))
+                                    .lineLimit(1)
+                                    .fixedSize()
+                                Text(tok.text)
+                                    .font(.custom(Theme.jpFont, size: size))
+                                    .foregroundStyle(.white)
+                                    .fixedSize()
+                            }
+                            .opacity(visible ? 1 : 0)
+                        } else {
+                            Text(tok.text)
+                                .font(.custom(Theme.jpFont, size: size))
+                                .foregroundStyle(.white)
+                                .fixedSize()
+                                .opacity(visible ? 1 : 0)
+                        }
                     }
-                    .opacity(visible ? 1 : 0)
-                } else {
-                    Text(tok.text)
-                        .font(.custom(Theme.jpFont, size: size))
-                        .foregroundStyle(.white)
-                        .fixedSize()
-                        .opacity(visible ? 1 : 0)
                 }
             }
         }
@@ -3025,7 +3199,7 @@ struct SessionResultView: View {
 
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 112), spacing: 10)], spacing: 10) {
                 theaterStat(L10n.tr("practice.8dc15950", "正确率"), answered == 0 ? "—" : "\(correct * 100 / max(1, answered))%", .green)
-                theaterStat(L10n.tr("result.e4b6477e", "用时"), "\(seconds / 60) 分", .blue)
+                theaterStat(L10n.tr("result.e4b6477e", "用时"), L10n.tr("common.minutesCount", "{0} 分", seconds / 60), .blue)
                 theaterStat(L10n.tr("session.102d81cd", "新学"), "\(newItems)", .cyan)
                 theaterStat(L10n.tr("result.dd5a3ee9", "经验"), "+\(xp)", Theme.gold)
                 theaterStat(L10n.tr("session.447117d0", "连续打卡"), "🔥\(store.state.streak)", .orange)
@@ -3053,7 +3227,7 @@ struct SessionResultView: View {
                     Text("「\(LifeSkill.level(LifeSkill.score(rep)).ja)」· \(LifeSkill.level(LifeSkill.score(rep)).zh)")
                         .font(.title3.bold())
                         .foregroundStyle(.white)
-                    Text(String(format: L10n.tr("session.32b3f9c7", "这次生活力 %@%.1f%%"), delta >= 0 ? "+" : "", delta))
+                    Text(L10n.tr("session.32b3f9c7", "这次生活力 {0}", String(format: "%@%.1f%%", delta >= 0 ? "+" : "", delta)))
                         .foregroundStyle(delta >= 0 ? .green : .orange)
                     if rep.estimatedDays > 0 {
                         Text(L10n.tr("session.004d2e80", "按每天 {0}，约 {1} 天（{2} 周）能学完所有生活场景", Planner.minutesText(store.state.settings.dailyMinutes), rep.estimatedDays, rep.estimatedDays / 7))
@@ -3107,7 +3281,7 @@ struct SessionResultView: View {
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 112), spacing: 12)], spacing: 12) {
                 stat(L10n.tr("practice.8dc15950", "正确率"), answered == 0 ? "—" : "\(correct * 100 / max(1, answered))%")
-                stat(L10n.tr("result.e4b6477e", "用时"), "\(seconds / 60) 分")
+                stat(L10n.tr("result.e4b6477e", "用时"), L10n.tr("common.minutesCount", "{0} 分", seconds / 60))
                 stat(L10n.tr("session.102d81cd", "新学"), "\(newItems)")
                 stat(L10n.tr("result.dd5a3ee9", "经验"), "+\(xp)")
                 stat(L10n.tr("session.447117d0", "连续打卡"), "🔥\(store.state.streak)")
@@ -3127,7 +3301,7 @@ struct SessionResultView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         let delta = (rep.overall - readinessBefore) * 100
                         Text("「\(LifeSkill.level(LifeSkill.score(rep)).ja)」· \(LifeSkill.level(LifeSkill.score(rep)).zh)").font(.title3.bold())
-                        Text(String(format: L10n.tr("session.32b3f9c7", "这次生活力 %@%.1f%%"), delta >= 0 ? "+" : "", delta)).foregroundStyle(delta >= 0 ? .green : .orange)
+                        Text(L10n.tr("session.32b3f9c7", "这次生活力 {0}", String(format: "%@%.1f%%", delta >= 0 ? "+" : "", delta))).foregroundStyle(delta >= 0 ? .green : .orange)
                         if rep.estimatedDays > 0 {
                             Text(L10n.tr("session.004d2e80", "按每天 {0}，约 {1} 天（{2} 周）能学完所有生活场景", Planner.minutesText(store.state.settings.dailyMinutes), rep.estimatedDays, rep.estimatedDays / 7))
                                 .foregroundStyle(.secondary)

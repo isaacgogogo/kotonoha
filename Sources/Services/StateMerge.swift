@@ -117,7 +117,6 @@ enum StateMerge {
         m.boostUntil = maxDate(local.boostUntil, remote.boostUntil)
         m.tickets = local.tickets.merging(remote.tickets) { min($0, $1) }
         m.bookmarks = local.bookmarks.merging(remote.bookmarks) { max($0, $1) }
-        m.bulletinReadDay = max(local.bulletinReadDay, remote.bulletinReadDay)
         if remote.cameoDay > local.cameoDay {
             m.cameoDay = remote.cameoDay
             m.cameoCount = remote.cameoCount

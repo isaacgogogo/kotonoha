@@ -34,7 +34,7 @@ struct ReadingStepView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
-                Pill(text: passage.kind)
+                Pill(text: passage.displayKind)
                 LevelPill(level: passage.jlpt)
                 Text(passage.title).font(.title2.bold())
                 Spacer()
@@ -49,7 +49,7 @@ struct ReadingStepView: View {
             passageView
             if phase == 0 {
                 HStack {
-                    Text(L10n.tr("readingStep.57f4b0a7", "点击句子可查看读音和朗读。读完后点击右侧按钮开始答题。")).font(.caption).foregroundStyle(.secondary)
+                    Text(L10n.tr("readingStep.57f4b0a7", "点击句子可标出假名并朗读。读完后点击右侧按钮开始答题。")).font(.caption).foregroundStyle(.secondary)
                     Spacer()
                     Button(L10n.tr("readingStep.974b9601", "读完了 ⏎")) {
                         let secs = max(5, Date().timeIntervalSince(startRead))
@@ -77,23 +77,29 @@ struct ReadingStepView: View {
             VStack(alignment: .leading, spacing: 4) {
                 WrapLayout(spacing: 0) {
                     ForEach(Array(sentences.enumerated()), id: \.offset) { i, s in
+                        let showRuby = lookup == i && (phase == 0 || !awaitingEvidence)
                         Button { tapSentence(i) } label: {
-                            Text(s)
-                                .font(.custom(Theme.jpFont, size: 19))
-                                .foregroundStyle(.primary)
-                                .lineSpacing(8)
-                                .padding(.vertical, 3).padding(.horizontal, 1)
-                                .background(RoundedRectangle(cornerRadius: 4).fill(bg(i)))
-                                .contentShape(Rectangle())
+                            Group {
+                                if showRuby {
+                                    JPText(text: s, size: 19, furigana: true, forceAllFurigana: true)
+                                } else {
+                                    Text(s)
+                                        .font(.custom(Theme.jpFont, size: 19))
+                                        .lineSpacing(8)
+                                }
+                            }
+                            .foregroundStyle(.primary)
+                            .padding(.vertical, 3).padding(.horizontal, 1)
+                            .background(RoundedRectangle(cornerRadius: 4).fill(bg(i)))
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.gamePlain)
                     }
                 }
-                if let l = lookup, phase == 0 || awaitingEvidence == false {
+                if let l = lookup, (phase == 0 || !awaitingEvidence), UserStore.shared.state.settings.voiceOn {
                     let npc = envHost ?? Cast.host(scene: passage.week)
                     Divider().padding(.vertical, 6)
                     HStack(alignment: .center) {
-                        Text(JapaneseText.reading(of: sentences[l])).font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
                         Spacer()
                         SpeakButton(text: sentences[l], speaker: npc.voiceSpeaker, voice: npc.id)
                     }
@@ -113,7 +119,7 @@ struct ReadingStepView: View {
         if awaitingEvidence {
             evidencePick = i
         } else if phase == 0 {
-            lookup = i
+            lookup = (lookup == i) ? nil : i
         }
     }
 
@@ -159,9 +165,16 @@ struct ReadingStepView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         // 对错、角色台词都由同一个 pickedRight 决定，不会互相矛盾
                         let right = p == q.answer
-                        Label(right ? L10n.tr("readingStep.a95d9e06", "正解！答对了") : p == -1 ? L10n.tr("readingStep.9a4007ee", "已显示答案（记为答错）") : L10n.tr("readingStep.4f14fe59", "不正解…正确答案是：{0}", q.choices[safe: q.answer] ?? ""),
-                              systemImage: right ? "checkmark.circle.fill" : "xmark.circle.fill")
-                            .font(.headline).foregroundStyle(right ? .green : .red)
+                        HStack(alignment: .center, spacing: 8) {
+                            Label(right ? L10n.tr("readingStep.a95d9e06", "正解！答对了") : p == -1 ? L10n.tr("readingStep.9a4007ee", "已显示答案（记为答错）") : L10n.tr("readingStep.4f14fe59", "不正解…正确答案是：{0}", q.choices[safe: q.answer] ?? ""),
+                                  systemImage: right ? "checkmark.circle.fill" : "xmark.circle.fill")
+                                .font(.headline).foregroundStyle(right ? .green : .red)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 8)
+                            Button(qi + 1 < passage.questions.count ? L10n.tr("readingStep.88d756e4", "下一题 ⏎") : L10n.tr("readingStep.31e8e669", "完成 ⏎")) { advance() }
+                                .buttonStyle(ChunkyButtonStyle(color: Theme.accent)).keyboardShortcut(.defaultAction)
+                                .fixedSize()
+                        }
                         if let l = hostLine {
                             TownieSays(t: envHost ?? Cast.shizuku, expr: right ? .happy : .sad, line: l, size: 48)
                         }
@@ -169,11 +182,6 @@ struct ReadingStepView: View {
                             Text(evidencePick == e ? L10n.tr("readingStep.d6d86554", "✅ 依据找对了！") : L10n.tr("readingStep.693706c5", "依据句是绿色高亮的那句")).font(.callout.bold())
                         }
                         Text(q.explain).font(.callout).foregroundStyle(.secondary)
-                        HStack {
-                            Spacer()
-                            Button(qi + 1 < passage.questions.count ? L10n.tr("readingStep.88d756e4", "下一题 ⏎") : L10n.tr("readingStep.31e8e669", "完成 ⏎")) { advance() }
-                                .buttonStyle(ChunkyButtonStyle(color: Theme.accent)).keyboardShortcut(.defaultAction)
-                        }
                     }
                 }
             }

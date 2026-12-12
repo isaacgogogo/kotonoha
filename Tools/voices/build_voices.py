@@ -163,6 +163,45 @@ def speech_jobs():
         nid = SCENE_NPC[k["week"]]
         for w in k.get("words", []):
             add(nid, w["word"])
+    # JLPT N2 专项词汇题（言い換え類義题干、用法词条与正确例句、語形成完整句）
+    jv_path = os.path.join(CONTENT, "jlpt_vocab.json")
+    if os.path.exists(jv_path):
+        jv = json.load(open(jv_path, encoding="utf-8"))
+        for it in jv.get("iikae", []):
+            add("F", it.get("s", ""))
+        for it in jv.get("youhou", []):
+            add("F", it.get("w", ""))
+            cs = it.get("c", [])
+            a = it.get("a", 0)
+            if isinstance(a, int) and 0 <= a < len(cs):
+                add("F", cs[a])
+        for it in jv.get("goukei", []):
+            s = it.get("s", "")
+            a = it.get("a", "")
+            if s and a:
+                add("F", s.replace("（　）", a).replace("（　　）", a))
+    # JLPT N3 专项题（言い換え類義、用法、文章の文法）
+    n3_path = os.path.join(CONTENT, "n3_jlpt.json")
+    if os.path.exists(n3_path):
+        n3 = json.load(open(n3_path, encoding="utf-8"))
+        for it in n3.get("iikae", []):
+            add("F", it.get("s", ""))
+        for it in n3.get("youhou", []):
+            add("F", it.get("w", ""))
+            cs = it.get("c", [])
+            a = it.get("a", 0)
+            if isinstance(a, int) and 0 <= a < len(cs):
+                add("F", cs[a])
+        for it in n3.get("bunshou", []):
+            add("F", it.get("text", ""))
+    # 敬语题（普通形题干 + 首选标准敬语答案）
+    kg_path = os.path.join(CONTENT, "keigo.json")
+    if os.path.exists(kg_path):
+        for it in json.load(open(kg_path, encoding="utf-8")):
+            add("F", it.get("plain", ""))
+            ans = it.get("answers", [])
+            if ans:
+                add("F", ans[0])
     # 故事里不是 NPC 的配角（和 SessionView.gender 一致；主角「私」无语音，跳过）
     cast = set(re.findall(r'name:\s*' + _SWIFT_STR, open(os.path.join(ROOT, "Sources", "Engine", "Cast.swift"), encoding="utf-8").read()))
     for ep in json.load(open(os.path.join(CONTENT, "story.json"), encoding="utf-8")):

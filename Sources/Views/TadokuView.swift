@@ -55,7 +55,7 @@ struct TadokuView: View {
         let avg = recent.isEmpty ? 0 : recent.reduce(0) { $0 + $1.charsPerMinute } / Double(recent.count)
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: Device.isPhone ? 2 : 4), spacing: 12) {
             tile(L10n.tr("tadoku.8b153962", "累计已读"), total >= 10000 ? String(format: L10n.tr("tadoku.37c6a571", "%.1f 万字"), Double(total) / 10000) : L10n.tr("library.fc414889", "{0} 字", total))
-            tile(L10n.tr("tadoku.085c6ddb", "读完篇数"), "\(firstPasses.count) 篇")
+            tile(L10n.tr("tadoku.085c6ddb", "读完篇数"), L10n.tr("tadoku.articlesCount", "{0} 篇", firstPasses.count))
             tile(L10n.tr("tadoku.29b7d0d5", "近期速度"), avg > 0 ? L10n.tr("tadoku.a5402d9c", "{0} 字/分", Int(avg)) : "—")
             tile(L10n.tr("tadoku.e3fbfdda", "当前难度"), Tadoku.levelName(store.state.tadokuLevel))
         }

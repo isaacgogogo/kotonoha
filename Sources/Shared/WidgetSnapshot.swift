@@ -62,23 +62,23 @@ struct WidgetSnapshot: Codable, Equatable {
         switch m {
         case .done:
             if streak >= 7 {
-                return ("\(streak)日連続や！最高やん！", "已连胜 \(streak) 天，今天也稳稳拿下！")
+                return ("\(streak)日連続や！最高やん！", String(localized: "widget.callout.doneHot", defaultValue: "已连胜 \(streak) 天，今天也稳稳拿下！"))
             }
-            return ("今日もお疲れさま！", "今日打卡完成，明天继续保持！")
+            return ("今日もお疲れさま！", String(localized: "widget.callout.done", defaultValue: "今日打卡完成，明天继续保持！"))
         case .urgent:
-            return ("\(streak)日の炎が消えそう…！", "\(streak) 天连胜快断啦，快来学 3 分钟救一下！")
+            return ("\(streak)日の炎が消えそう…！", String(localized: "widget.callout.urgent", defaultValue: "\(streak) 天连胜快断啦，快来学 3 分钟救一下！"))
         case .evening:
             if streak > 0 {
-                return ("そろそろ今日の分いこか？", "连胜第 \(streak) 天，睡前顺手刷几题吧")
+                return ("そろそろ今日の分いこか？", String(localized: "widget.callout.eveningStreak", defaultValue: "连胜第 \(streak) 天，睡前顺手刷几题吧"))
             }
-            return ("寝る前にちょっとだけ！", "睡前花几分钟，点亮今天的小火焰")
+            return ("寝る前にちょっとだけ！", String(localized: "widget.callout.eveningFresh", defaultValue: "睡前花几分钟，点亮今天的小火焰"))
         case .daytime:
             if dueCount > 0 {
-                return ("復習が\(dueCount)件待ってるよ", "有 \(dueCount) 题到期复习等你来收")
+                return ("復習が\(dueCount)件待ってるよ", String(localized: "widget.callout.daytimeDue", defaultValue: "有 \(dueCount) 题到期复习等你来收"))
             }
-            return ("今日も一緒にやろう！", "今天也来小镇逛逛，延续 \(streak) 天连胜")
+            return ("今日も一緒にやろう！", String(localized: "widget.callout.daytime", defaultValue: "今天也来小镇逛逛，延续 \(streak) 天连胜"))
         case .fresh:
-            return ("ようこそ、言の葉町へ！", "每天几分钟，从生活场景开始学日语")
+            return ("ようこそ、言の葉町へ！", String(localized: "widget.callout.fresh", defaultValue: "每天几分钟，从生活场景开始学日语"))
         }
     }
 
@@ -92,7 +92,7 @@ struct WidgetSnapshot: Codable, Equatable {
         dueCount: 6,
         yokaiCount: 2,
         scene: 1,
-        sceneName: "家庭",
+        sceneName: String(localized: "widget.placeholder.sceneName", defaultValue: "家庭"),
         sceneEmoji: "🏠",
         hostID: "kotone",
         hostName: "コトネ",

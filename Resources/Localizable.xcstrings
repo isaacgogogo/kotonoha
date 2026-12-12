@@ -1,7 +1,20 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
-    "·" : {
+    "· %@" : {
+
+    },
+    "· %@/%@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "· %1$@/%2$@"
+          }
+        }
+      }
+    },
+    "· 词汇本 / 学习卡 / 答题页：点击 ☆ 收藏词汇、语法、汉字" : {
 
     },
     "「%@」" : {
@@ -13,16 +26,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "「%1$@」· %2$@"
-          }
-        }
-      }
-    },
-    "/ %@ 张票根 · %@%%" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "/ %1$@ 张票根 · %2$@%%"
           }
         }
       }
@@ -93,9 +96,6 @@
         }
       }
     },
-    "%@ 分" : {
-
-    },
     "%@：%@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -131,7 +131,7 @@
     "+%@ XP" : {
 
     },
-    "+%@ XP ✓" : {
+    "+50 XP" : {
 
     },
     "⏱ %@s" : {
@@ -174,6 +174,12 @@
     "⭐" : {
 
     },
+    "⭐ %@" : {
+
+    },
+    "⭐ 还没有收藏任何内容" : {
+
+    },
     "🎉 お疲れさま！" : {
 
     },
@@ -184,6 +190,9 @@
 
     },
     "🎫" : {
+
+    },
+    "🎫 场景徽章" : {
 
     },
     "🎫 言の葉手账" : {
@@ -221,6 +230,28 @@
     },
     "10" : {
 
+    },
+    "bookmark.add" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入收藏本"
+          }
+        }
+      }
+    },
+    "bookmark.remove" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消收藏"
+          }
+        }
+      }
     },
     "cast.0a819e8e" : {
       "extractionState" : "manual",
@@ -2477,6 +2508,39 @@
         }
       }
     },
+    "common.minutesCount" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} 分"
+          }
+        }
+      }
+    },
+    "common.scorePoints" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} 分"
+          }
+        }
+      }
+    },
+    "common.secondsCount" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} 秒"
+          }
+        }
+      }
+    },
     "content.28d73b75" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2975,6 +3039,17 @@
         }
       }
     },
+    "drill.countUnit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} 个"
+          }
+        }
+      }
+    },
     "drill.d5b2cfc2" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3114,6 +3189,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "次は大丈夫！"
+          }
+        }
+      }
+    },
+    "gameFX.0376b143" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "生成连胜战绩图"
           }
         }
       }
@@ -3371,6 +3457,17 @@
         }
       }
     },
+    "home.12d578b7" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "🎫 场景徽章"
+          }
+        }
+      }
+    },
     "home.14dbd7a7" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3499,6 +3596,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "答错记录 {0}"
+          }
+        }
+      }
+    },
+    "home.075f5010" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开收藏本"
           }
         }
       }
@@ -3932,6 +4040,28 @@
         }
       }
     },
+    "home.cd59a612" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收藏本 {0}"
+          }
+        }
+      }
+    },
+    "home.cdd65356" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点击查看详情"
+          }
+        }
+      }
+    },
     "home.cfac0132" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4093,6 +4223,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "清空全部"
+          }
+        }
+      }
+    },
+    "home.fe74ea2f" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "徽章 {0}/{1}"
           }
         }
       }
@@ -4598,6 +4739,17 @@
         }
       }
     },
+    "league.bronze" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "青铜"
+          }
+        }
+      }
+    },
     "league.c1e5b042" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4935,6 +5087,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "剩余 {0}/{1}"
+          }
+        }
+      }
+    },
+    "lesson.d59e5fb2" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天"
           }
         }
       }
@@ -5676,6 +5839,83 @@
         }
       }
     },
+    "library.readingStatsBase" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已读 %d 篇 · 平均速度 %.0f 字/分 · 平均正确率 %.0f%%"
+          }
+        }
+      }
+    },
+    "library.targetN1" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "（N1 目标：约 500 字/分、80%）"
+          }
+        }
+      }
+    },
+    "library.targetN2" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "（N2 目标：约 400 字/分、80%）"
+          }
+        }
+      }
+    },
+    "library.targetN3" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "（N3 目标：约 330 字/分、80%）"
+          }
+        }
+      }
+    },
+    "library.targetN4" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "（N4 目标：约 260 字/分、75%）"
+          }
+        }
+      }
+    },
+    "library.targetN5" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "（N5 目标：约 200 字/分、75%）"
+          }
+        }
+      }
+    },
+    "library.totalWithUnit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共 {0} {1}"
+          }
+        }
+      }
+    },
     "lifeSkill.1c7e4ae1" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6127,6 +6367,28 @@
         }
       }
     },
+    "lifeSkill.traveler" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旅人"
+          }
+        }
+      }
+    },
+    "load.0d7d942a" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "立即复习"
+          }
+        }
+      }
+    },
     "load.0dcf0e01" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6134,6 +6396,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "预算"
+          }
+        }
+      }
+    },
+    "load.2c48ccd1" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主动复习"
           }
         }
       }
@@ -6303,6 +6576,17 @@
         }
       }
     },
+    "load.8327f11b" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前场景暂无可复习卡片"
+          }
+        }
+      }
+    },
     "load.28809c49" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6332,6 +6616,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "复习和新学一起控制在这个时间内。按你最少能学的那天来定：哪天只有这么多时间，也能把复习做完，不欠账。"
+          }
+        }
+      }
+    },
+    "load.192859d6" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有 {0} 项到期待复习"
           }
         }
       }
@@ -6479,6 +6774,17 @@
         }
       }
     },
+    "load.ce364412" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主动巩固"
+          }
+        }
+      }
+    },
     "load.d4a97e75" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6512,6 +6818,17 @@
         }
       }
     },
+    "load.e75e9457" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前无到期项，可随时主动巩固"
+          }
+        }
+      }
+    },
     "load.e736ac06" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6530,6 +6847,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "复习时会先重新学一遍；语法会配一张易混对比卡和一道辨析题。"
+          }
+        }
+      }
+    },
+    "load.totalCount" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共 {0}"
           }
         }
       }
@@ -6577,6 +6905,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "错题"
+          }
+        }
+      }
+    },
+    "mobileNav.favorites" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收藏"
           }
         }
       }
@@ -7604,6 +7943,17 @@
         }
       }
     },
+    "motivation.flameKeeper" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "火焰守护者"
+          }
+        }
+      }
+    },
     "N%@" : {
 
     },
@@ -7613,7 +7963,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "問題6　内容理解（長文）"
+            "value" : "問題6　内容理解（长篇）"
           }
         }
       }
@@ -7624,7 +7974,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "短文里 5 个空，按上下文选"
+            "value" : "短篇里 5 个空，按上下文选"
           }
         }
       }
@@ -7668,7 +8018,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "约 150–200 字的短文"
+            "value" : "约 150–200 字的短篇"
           }
         }
       }
@@ -7701,7 +8051,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "問題5　内容理解（中文）"
+            "value" : "問題5　内容理解（中篇）"
           }
         }
       }
@@ -7844,7 +8194,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "問題4　内容理解（短文）"
+            "value" : "問題4　内容理解（短篇）"
           }
         }
       }
@@ -7970,15 +8320,23 @@
         }
       }
     },
-    "NO.%@" : {
-
-    },
     "NO.%@ · %@" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "NO.%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "notebook.4a98237f" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消收藏这句"
           }
         }
       }
@@ -8005,6 +8363,50 @@
         }
       }
     },
+    "notebook.8cfcfc34" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "句子"
+          }
+        }
+      }
+    },
+    "notebook.8f1256b2" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "词汇 {0}"
+          }
+        }
+      }
+    },
+    "notebook.21e08731" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "句子 {0}"
+          }
+        }
+      }
+    },
+    "notebook.26acae04" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消收藏"
+          }
+        }
+      }
+    },
     "notebook.30a4ba0c" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8023,6 +8425,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "小镇生活足迹"
+          }
+        }
+      }
+    },
+    "notebook.33a02d88" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部 {0}"
+          }
+        }
+      }
+    },
+    "notebook.37ea69ba" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索日语、读音、释义或出处…"
+          }
+        }
+      }
+    },
+    "notebook.38fd5806" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收藏本"
           }
         }
       }
@@ -8060,6 +8495,61 @@
         }
       }
     },
+    "notebook.71f13411" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· 多读阅读器：点击 ☆ 收藏喜欢的例句"
+          }
+        }
+      }
+    },
+    "notebook.085edd4b" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收藏这句到收藏本"
+          }
+        }
+      }
+    },
+    "notebook.316c1fb2" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有找到匹配的收藏项。"
+          }
+        }
+      }
+    },
+    "notebook.647f718e" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⭐ 还没有收藏任何内容"
+          }
+        }
+      }
+    },
+    "notebook.924b84f6" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回览板 · {0}"
+          }
+        }
+      }
+    },
     "notebook.958dda57" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8067,6 +8557,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "朗读回览板内容"
+          }
+        }
+      }
+    },
+    "notebook.8759dc03" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收藏本复习"
+          }
+        }
+      }
+    },
+    "notebook.80000539" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在学习过程中，随时点一下右上角的 ☆ 就能把生词、语法、汉字或好句收进这里，集中复习："
           }
         }
       }
@@ -8115,6 +8627,28 @@
         }
       }
     },
+    "notebook.c36274de" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复习「{0}」"
+          }
+        }
+      }
+    },
+    "notebook.c86414c8" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· 词汇本 / 学习卡 / 答题页：点击 ☆ 收藏词汇、语法、汉字"
+          }
+        }
+      }
+    },
     "notebook.cc64a2f3" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8126,6 +8660,17 @@
         }
       }
     },
+    "notebook.d7eca350" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "专项复习"
+          }
+        }
+      }
+    },
     "notebook.e13a60fa" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8133,6 +8678,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "🚪 串门彩蛋"
+          }
+        }
+      }
+    },
+    "notebook.e950e6fe" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "练一下"
+          }
+        }
+      }
+    },
+    "notebook.favoritesTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收藏本"
           }
         }
       }
@@ -8995,6 +9562,17 @@
         }
       }
     },
+    "practice.21aabcbf" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "生成本次模考成绩图"
+          }
+        }
+      }
+    },
     "practice.21e5ff17" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9721,6 +10299,17 @@
         }
       }
     },
+    "practice.ba020904" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "题目有误？"
+          }
+        }
+      }
+    },
     "practice.bd089e64" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9816,6 +10405,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "字/分"
+          }
+        }
+      }
+    },
+    "practice.c4565472" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已反馈 ✓"
           }
         }
       }
@@ -9959,6 +10559,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "学习起点"
+          }
+        }
+      }
+    },
+    "practice.efc6f0f7" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分享成绩单"
           }
         }
       }
@@ -10223,6 +10834,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "识别到：{0}"
+          }
+        }
+      }
+    },
+    "question.6781aecb" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发现题目、读音、翻译或答案有误？点这里反馈"
           }
         }
       }
@@ -10531,6 +11153,193 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "⌨️ 改用键盘输入"
+          }
+        }
+      }
+    },
+    "question.theaterTapNext" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点对话框或按回车继续"
+          }
+        }
+      }
+    },
+    "question.wordBankWrong" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "词块拼写不完全正确，请对照正确答案。"
+          }
+        }
+      }
+    },
+    "questionReporter.4ac51aa5" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音频缺失或异常"
+          }
+        }
+      }
+    },
+    "questionReporter.1423dc15" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读音 / 振假名有误"
+          }
+        }
+      }
+    },
+    "questionReporter.a4fd1003" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "释义 / 翻译有误"
+          }
+        }
+      }
+    },
+    "questionReporter.b33acac3" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他问题"
+          }
+        }
+      }
+    },
+    "questionReporter.e69ad1e0" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud 暂不可用"
+          }
+        }
+      }
+    },
+    "questionReporter.efa96573" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "答案不唯一 / 歧义"
+          }
+        }
+      }
+    },
+    "questionReportSheet.9c547283" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比如：这里也可以翻译成… / 读音应该是…"
+          }
+        }
+      }
+    },
+    "questionReportSheet.53cd3436" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已为你暂存这条反馈，网络与 iCloud 就绪后会自动上传。"
+          }
+        }
+      }
+    },
+    "questionReportSheet.587d5249" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提交反馈"
+          }
+        }
+      }
+    },
+    "questionReportSheet.3801f011" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已收到你的纠错反馈，我们会尽快核对并修正这道题。"
+          }
+        }
+      }
+    },
+    "questionReportSheet.02442811" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已自动附带题干与答案"
+          }
+        }
+      }
+    },
+    "questionReportSheet.b7c588c4" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "问题类型"
+          }
+        }
+      }
+    },
+    "questionReportSheet.e887ad4d" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "补充说明（可选）"
+          }
+        }
+      }
+    },
+    "questionReportSheet.f055b14c" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "参考答案：{0}"
+          }
+        }
+      }
+    },
+    "questionReportSheet.fac2047b" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "反馈题目问题"
           }
         }
       }
@@ -11437,6 +12246,72 @@
         }
       }
     },
+    "reading.kind.long" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Long"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "長篇"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "长篇"
+          }
+        }
+      }
+    },
+    "reading.kind.medium" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medium"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中篇"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中篇"
+          }
+        }
+      }
+    },
+    "reading.kind.short" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Short"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "短篇"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "短篇"
+          }
+        }
+      }
+    },
     "readingStep.1a1286df" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11528,10 +12403,16 @@
     "readingStep.57f4b0a7" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap a sentence to show furigana and listen. Tap the button on the right when finished reading."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "点击句子可查看读音和朗读。读完后点击右侧按钮开始答题。"
+            "value" : "点击句子可标出假名并朗读。读完后点击右侧按钮开始答题。"
           }
         }
       }
@@ -11789,6 +12670,17 @@
         }
       }
     },
+    "result.da7d9ab9" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有人来串门了 · 结算完成后触发小剧场"
+          }
+        }
+      }
+    },
     "result.dd5a3ee9" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11818,6 +12710,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "休息一下"
+          }
+        }
+      }
+    },
+    "result.eb3eb6db" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分享战绩图"
           }
         }
       }
@@ -12251,21 +13154,22 @@
         }
       }
     },
+    "root.homeTab" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日"
+          }
+        }
+      }
+    },
     "SALE" : {
 
     },
     "SCENE %@" : {
 
-    },
-    "SCENE %@ · %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "SCENE %1$@ · %2$@"
-          }
-        }
-      }
     },
     "sceneBackdrop.7ca448e7" : {
       "extractionState" : "manual",
@@ -12333,6 +13237,17 @@
         }
       }
     },
+    "session.0c9f9423" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点词查看"
+          }
+        }
+      }
+    },
     "session.1c146125" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12362,6 +13277,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "回到小镇 ⏎"
+          }
+        }
+      }
+    },
+    "session.3b9de967" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "串門小劇場「{0}」"
           }
         }
       }
@@ -12487,6 +13413,17 @@
         }
       }
     },
+    "session.6f01e320" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本句为日常口语表达，可点击右上角「中」对照译文，或点击对话框继续。"
+          }
+        }
+      }
+    },
     "session.7c6b99c2" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12581,7 +13518,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这次生活力 %@%.1f%%"
+            "value" : "这次生活力 {0}"
           }
         }
       }
@@ -12784,6 +13721,28 @@
         }
       }
     },
+    "session.7300f66d" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已在复习"
+          }
+        }
+      }
+    },
+    "session.9127a914" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一句"
+          }
+        }
+      }
+    },
     "session.447117d0" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12883,6 +13842,17 @@
         }
       }
     },
+    "session.c4e2cace" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未掌握 {0}/{1}"
+          }
+        }
+      }
+    },
     "session.d4ea62c7" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12927,6 +13897,17 @@
         }
       }
     },
+    "session.d082b98c" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加复习"
+          }
+        }
+      }
+    },
     "session.dbab82fd" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12945,6 +13926,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "📜 会話履歴"
+          }
+        }
+      }
+    },
+    "session.dded4894" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共 {0} 项 · 已掌握"
           }
         }
       }
@@ -13048,6 +14040,347 @@
         }
       }
     },
+    "session.studyHelper.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本句学习助手"
+          }
+        }
+      }
+    },
+    "shareCard.1a8333cb" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "言の葉町 · JLPT N{0} 模考 {1}/180{2}"
+          }
+        }
+      }
+    },
+    "shareCard.1f78150c" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每天稳扎稳打，真的很了不起！"
+          }
+        }
+      }
+    },
+    "shareCard.2c7dd8b3" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下次一定能合格的，继续加油！"
+          }
+        }
+      }
+    },
+    "shareCard.2c694a22" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一键分享"
+          }
+        }
+      }
+    },
+    "shareCard.2d87f2ac" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "/ {0} 张票根 · {1}%"
+          }
+        }
+      }
+    },
+    "shareCard.5afc618e" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "获得经验"
+          }
+        }
+      }
+    },
+    "shareCard.6a85f9da" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "很棒的开始！明天也等你来哦！"
+          }
+        }
+      }
+    },
+    "shareCard.7ae3a495" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在生成高清战绩图…"
+          }
+        }
+      }
+    },
+    "shareCard.21cde7a3" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "辛苦啦！"
+          }
+        }
+      }
+    },
+    "shareCard.33a5e0e5" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天的委托全部通关！"
+          }
+        }
+      }
+    },
+    "shareCard.55cd4642" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "总分 / 180（合格线 {0}）"
+          }
+        }
+      }
+    },
+    "shareCard.511bd661" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小镇回忆已经收集到 {0}/{1} 张啦！"
+          }
+        }
+      }
+    },
+    "shareCard.613afce3" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "达到 N{0} 合格线了！非常漂亮！"
+          }
+        }
+      }
+    },
+    "shareCard.40036a73" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "言の葉町战绩图.png"
+          }
+        }
+      }
+    },
+    "shareCard.131571bd" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制图片"
+          }
+        }
+      }
+    },
+    "shareCard.478262a2" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " 合格"
+          }
+        }
+      }
+    },
+    "shareCard.66772824" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "言の葉手账 · 已收集 {0}/{1} 张票根"
+          }
+        }
+      }
+    },
+    "shareCard.a1197292" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "太厉害的坚持力了，已经是小镇达人啦！"
+          }
+        }
+      }
+    },
+    "shareCard.ab43103c" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "言の葉町 · 日语生活学习"
+          }
+        }
+      }
+    },
+    "shareCard.bf7a23be" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "🎫 言の葉手账"
+          }
+        }
+      }
+    },
+    "shareCard.c4c4a87c" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "言の葉町 · 连续学习 {0} 天"
+          }
+        }
+      }
+    },
+    "shareCard.c56d07e2" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再挑戦"
+          }
+        }
+      }
+    },
+    "shareCard.c1028c23" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已复制到剪贴板，可直接粘贴发送 ✓"
+          }
+        }
+      }
+    },
+    "shareCard.c6862f11" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "言の葉町 · {0} 评级 {1}"
+          }
+        }
+      }
+    },
+    "shareCard.c37513c1" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "天连胜"
+          }
+        }
+      }
+    },
+    "shareCard.c61079ba" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JLPT 模拟考试成绩单"
+          }
+        }
+      }
+    },
+    "shareCard.d8c9aacd" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "历史最长 {0} 天"
+          }
+        }
+      }
+    },
+    "shareCard.dfcfdaa5" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JLPT 仿真模拟 · 第{0}回"
+          }
+        }
+      }
+    },
+    "shareCard.e13aadc7" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存 PNG"
+          }
+        }
+      }
+    },
+    "shareCard.ec98c4b1" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保存到 {0} ✓"
+          }
+        }
+      }
+    },
     "speakingCoach.714bc588" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13143,6 +14476,265 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未安装高品质日语语音"
+          }
+        }
+      }
+    },
+    "STAGE %@" : {
+
+    },
+    "START" : {
+
+    },
+    "streak.badgeDone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日已打卡"
+          }
+        }
+      }
+    },
+    "streak.badgePending" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日尚未打卡"
+          }
+        }
+      }
+    },
+    "streak.badgeStarted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连胜开启！"
+          }
+        }
+      }
+    },
+    "streak.badgeUp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连胜 +{0}！火焰升级"
+          }
+        }
+      }
+    },
+    "streak.best" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "历史最长"
+          }
+        }
+      }
+    },
+    "streak.btnCelebrate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "太棒了，继续加油！🔥"
+          }
+        }
+      }
+    },
+    "streak.btnGo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "去点亮火焰 🔥"
+          }
+        }
+      }
+    },
+    "streak.btnKeep" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "继续保持 🔥"
+          }
+        }
+      }
+    },
+    "streak.daysCount" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} 天"
+          }
+        }
+      }
+    },
+    "streak.daysLeft" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还差 {0} 天"
+          }
+        }
+      }
+    },
+    "streak.daysUnit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "天连胜"
+          }
+        }
+      }
+    },
+    "streak.headlineFirst" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第一团学习之火已点燃！"
+          }
+        }
+      }
+    },
+    "streak.headlineMilestone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "🔥 达成 {0} 天连胜里程碑！"
+          }
+        }
+      }
+    },
+    "streak.headlineUp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连胜增长到 {0} 天，势不可挡！"
+          }
+        }
+      }
+    },
+    "streak.milestoneReward" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "达成 {0} 天里程碑！额外获得 1 个断签御守"
+          }
+        }
+      }
+    },
+    "streak.nextMilestone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "距离 {0} 天里程碑"
+          }
+        }
+      }
+    },
+    "streak.omamori" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "断签御守"
+          }
+        }
+      }
+    },
+    "streak.omamoriCount" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} 个"
+          }
+        }
+      }
+    },
+    "streak.omamoriNote" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "漏签 1 天自动守护"
+          }
+        }
+      }
+    },
+    "streak.pendingKeep" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已连续学习 {0} 天！今天完成任意练习就能点亮火焰、继续连胜。"
+          }
+        }
+      }
+    },
+    "streak.pendingStart" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每天完成任意一次练习就会点亮火焰，开始记录你的连续学习天数。"
+          }
+        }
+      }
+    },
+    "streak.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连续学习天数"
+          }
+        }
+      }
+    },
+    "streak.todayDoneNote" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天已完成学习打卡，明天继续保持就能延续连胜！"
           }
         }
       }
@@ -13407,6 +14999,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "内置文章"
+          }
+        }
+      }
+    },
+    "tadoku.2fd72fbd" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旅行美食"
           }
         }
       }
@@ -13873,6 +15476,17 @@
         }
       }
     },
+    "tadoku.articlesCount" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} 篇"
+          }
+        }
+      }
+    },
     "tadoku.b9a254b6" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13924,6 +15538,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "😵 吃力"
+          }
+        }
+      }
+    },
+    "tadoku.c6c881a2" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "奇幻冒险"
           }
         }
       }
@@ -13983,6 +15608,17 @@
         }
       }
     },
+    "tadoku.d2eb0e3e" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "校园"
+          }
+        }
+      }
+    },
     "tadoku.d61ca0e9" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14012,6 +15648,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "回到书架"
+          }
+        }
+      }
+    },
+    "tadoku.dailyLife" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日常生活"
+          }
+        }
+      }
+    },
+    "tadoku.dbb39330" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "温馨治愈"
           }
         }
       }
@@ -14166,6 +15824,116 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "还记得原句吗？出处：{0}"
+          }
+        }
+      }
+    },
+    "tadoku.lenMedium" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中 ~1200字"
+          }
+        }
+      }
+    },
+    "tadoku.lenShort" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "短 ~600字"
+          }
+        }
+      }
+    },
+    "tadoku.lvN1" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "N1 挑战"
+          }
+        }
+      }
+    },
+    "tadoku.lvN2" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "N2 标准"
+          }
+        }
+      }
+    },
+    "tadoku.lvN3" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "N3 进阶"
+          }
+        }
+      }
+    },
+    "tadoku.lvN4" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "N4 基础"
+          }
+        }
+      }
+    },
+    "tadoku.lvN5" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "N5 入门"
+          }
+        }
+      }
+    },
+    "tadoku.rubyAnnotated" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已为该句汉字标上假名"
+          }
+        }
+      }
+    },
+    "tadoku.specN1" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JLPT N1 水平：丰富书面语、精准词汇和复杂长句，富有文学或思辨色彩"
+          }
+        }
+      }
+    },
+    "tadoku.specN5" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JLPT N5 水平：只用最基础的日常词汇和句型，句子简短（15 字左右），です・ます体"
           }
         }
       }
@@ -20648,6 +22416,248 @@
         }
       }
     },
+    "widget.callout.daytime" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天也来小镇逛逛，延续 %lld 天连胜"
+          }
+        }
+      }
+    },
+    "widget.callout.daytimeDue" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有 %lld 题到期复习等你来收"
+          }
+        }
+      }
+    },
+    "widget.callout.done" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日打卡完成，明天继续保持！"
+          }
+        }
+      }
+    },
+    "widget.callout.doneHot" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已连胜 %lld 天，今天也稳稳拿下！"
+          }
+        }
+      }
+    },
+    "widget.callout.eveningFresh" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "睡前花几分钟，点亮今天的小火焰"
+          }
+        }
+      }
+    },
+    "widget.callout.eveningStreak" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连胜第 %lld 天，睡前顺手刷几题吧"
+          }
+        }
+      }
+    },
+    "widget.callout.fresh" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每天几分钟，从生活场景开始学日语"
+          }
+        }
+      }
+    },
+    "widget.callout.urgent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 天连胜快断啦，快来学 3 分钟救一下！"
+          }
+        }
+      }
+    },
+    "widget.config.desc" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "随时查看连胜火焰与到期复习，小镇伙伴会按时间提醒你保住连胜。"
+          }
+        }
+      }
+    },
+    "widget.config.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "言の葉町 · 学习伙伴"
+          }
+        }
+      }
+    },
+    "widget.lock.done" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日打卡已完成 ✓"
+          }
+        }
+      }
+    },
+    "widget.lock.due" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待复习 %lld 题 · 点此速刷"
+          }
+        }
+      }
+    },
+    "widget.lock.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "言の葉町 · %lld天"
+          }
+        }
+      }
+    },
+    "widget.placeholder.sceneName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "家庭"
+          }
+        }
+      }
+    },
+    "widget.reviewAction" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复习 %lld →"
+          }
+        }
+      }
+    },
+    "widget.small.done" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日済 ✓"
+          }
+        }
+      }
+    },
+    "widget.small.due" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待复习 %lld"
+          }
+        }
+      }
+    },
+    "widget.small.waiting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等你打卡"
+          }
+        }
+      }
+    },
+    "widget.streakDays" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 天"
+          }
+        }
+      }
+    },
+    "widget.studyAction" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "去学习 →"
+          }
+        }
+      }
+    },
+    "widget.todayProgress" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日 %lld/%lld 分"
+          }
+        }
+      }
+    },
+    "widgetBridge.7cc8d6a5" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "家庭"
+          }
+        }
+      }
+    },
     "wordBank.c06ce2d7" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -20679,23 +22689,7 @@
     "中" : {
 
     },
-    "共 %@ %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "共 %1$@ %2$@"
-          }
-        }
-      }
-    },
     "前へ" : {
-
-    },
-    "历史最长 %@ 天" : {
-
-    },
-    "参考答案：%@" : {
 
     },
     "問%@　%@" : {
@@ -20708,6 +22702,9 @@
         }
       }
     },
+    "在学习过程中，随时点一下右上角的 ☆ 就能把生词、语法、汉字或好句收进这里，集中复习：" : {
+
+    },
     "天连胜" : {
 
     },
@@ -20715,9 +22712,6 @@
 
     },
     "已自动附带题干与答案" : {
-
-    },
-    "总分 / 180（合格线 %@）" : {
 
     },
     "戻る" : {
@@ -20739,6 +22733,12 @@
 
     },
     "本句为日常口语表达，可点击右上角「中」对照译文，或点击对话框继续。" : {
+
+    },
+    "没有找到匹配的收藏项。" : {
+
+    },
+    "点击查看详情" : {
 
     },
     "点词查看" : {

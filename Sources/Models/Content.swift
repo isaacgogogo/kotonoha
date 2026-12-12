@@ -84,6 +84,17 @@ struct ReadingPassage: Identifiable, Codable, Hashable {
     var jlpt: Int { level ?? 2 }
 
     var sentences: [String] { JapaneseText.splitSentences(text) }
+
+    var displayKind: String { Self.displayKind(kind) }
+
+    static func displayKind(_ kind: String) -> String {
+        switch kind {
+        case "短文": return L10n.tr("reading.kind.short", "短篇")
+        case "中文": return L10n.tr("reading.kind.medium", "中篇")
+        case "長文": return L10n.tr("reading.kind.long", "长篇")
+        default: return kind
+        }
+    }
 }
 
 struct ListeningLine: Codable, Hashable {

@@ -6,6 +6,8 @@ struct CastView: View {
     @EnvironmentObject var store: UserStore
     @Environment(\.isCompact) private var compact
     @State private var poke: [String: (Expr, Line)] = [:]
+    @State private var hoveredID: String?
+    @State private var activeID: String?
 
     private var columns: [GridItem] {
         Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: compact ? 1 : 3)
@@ -32,6 +34,7 @@ struct CastView: View {
         let cur = Planner.currentWeek == w
         let pal = HomeView.areaPalette(w).map { Color(platform: Color.hex($0)) }
         let sched = TownSchedule.status(for: t)
+        let isAnimated = hoveredID == t.id || activeID == t.id
         return CardBox(padding: 16) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 6) {
@@ -53,7 +56,7 @@ struct CastView: View {
 
                 HStack(alignment: .center, spacing: 12) {
                     Button { tap(t) } label: {
-                        TownieAvatar(t: t, expr: p?.0 ?? .neutral, size: 78)
+                        TownieAvatar(t: t, expr: p?.0 ?? .neutral, size: 78, animated: isAnimated)
                             .background(Circle().fill(LinearGradient(colors: pal, startPoint: .top, endPoint: .bottom).opacity(0.35)))
                     }
                     .buttonStyle(.gamePlain)
@@ -95,10 +98,18 @@ struct CastView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
+        .onHover { inside in
+            if inside {
+                hoveredID = t.id
+            } else if hoveredID == t.id {
+                hoveredID = nil
+            }
+        }
     }
 
     func tap(_ t: Townie) {
         SFX.play(.tap)
+        activeID = t.id
         let sched = TownSchedule.status(for: t)
         let pool: [(Expr, [Line])] = [(.happy, [sched.line]), (.happy, t.greet), (.excited, t.combo), (.happy, t.intro), (.happy, t.correct)].filter { !$0.1.isEmpty }
         guard let pick = pool.randomElement(), let l = pick.1.randomElement() else { return }

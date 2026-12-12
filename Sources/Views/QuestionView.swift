@@ -7,6 +7,13 @@ struct QuestionView: View {
     var onFinish: (Verdict, String) -> Void
     /// 答错或看答案时回调（用于错题记录）；默认写入错题本
     var logsMistakes = true
+    /// 由外部顶栏（如 SessionView.header）承载题型/收藏/提示/答案条时设为 true
+    var externalHeaderBar = false
+    /// 外部顶栏触发「提示」与「看答案」的递增信号
+    var hintTrigger = 0
+    var revealTrigger = 0
+    /// 判分状态变化回调（true 表示已作答/已看答案）
+    var onAnsweredChange: ((Bool) -> Void)? = nil
 
     @EnvironmentObject var speech: SpeechService
     @State private var input = ""
@@ -29,13 +36,17 @@ struct QuestionView: View {
         true
     }
 
+    static func bookmarkableKey(for q: Question, examMode: Bool = false) -> String? {
+        guard !examMode, let k = q.itemKey,
+              k.hasPrefix("v:") || k.hasPrefix("g:") || k.hasPrefix("k:") else { return nil }
+        return k
+    }
+
     private var usesTheaterMode: Bool {
         !examMode && !store.state.settings.focusMode && Self.supportsTheater(q)
     }
     private var bookmarkableKey: String? {
-        guard !examMode, let k = q.itemKey,
-              k.hasPrefix("v:") || k.hasPrefix("g:") || k.hasPrefix("k:") else { return nil }
-        return k
+        Self.bookmarkableKey(for: q, examMode: examMode)
     }
     @Environment(\.sceneAccent) private var envAccent
     @Environment(\.sceneErrorAccent) private var envErrorAccent
@@ -68,6 +79,17 @@ struct QuestionView: View {
             } else {
                 classicBody
             }
+        }
+        .onChange(of: hintTrigger) { _, _ in
+            guard verdict == nil, !q.hint.isEmpty else { return }
+            withAnimation(.easeInOut(duration: 0.2)) { showHint = true }
+        }
+        .onChange(of: revealTrigger) { _, _ in
+            guard verdict == nil else { return }
+            reveal()
+        }
+        .onChange(of: verdict != nil) { _, answered in
+            onAnsweredChange?(answered)
         }
         .sheet(isPresented: $showReport) {
             QuestionReportSheet(
@@ -122,7 +144,6 @@ struct QuestionView: View {
             answerArea
                 .modifier(Shake(animatableData: shake))
             if let v = verdict { feedback(v) }
-            Spacer(minLength: 0)
         }
     }
 
@@ -136,8 +157,9 @@ struct QuestionView: View {
             return revealed ? .orange : errorAccent
         }()
         return VStack(spacing: compact ? 10 : 12) {
-            // 1. 顶部精简信息条：题型 + 等级（左） / 提示 + 看答案（右）
-            HStack(spacing: 8) {
+            // 1. 顶部精简信息条：题型 + 等级（左） / 提示 + 看答案（右）；嵌入 SessionView 时由外层顶栏承载
+            if !externalHeaderBar {
+                HStack(spacing: 8) {
                 HStack(spacing: 6) {
                     Text(q.title)
                         .font(.system(size: compact ? 12 : 13, weight: .heavy, design: .rounded))
@@ -199,6 +221,7 @@ struct QuestionView: View {
                     .help(L10n.tr("question.d9958f70", "直接看答案，本题记为答错"))
                     .keyboardShortcut("e", modifiers: .command)
                 }
+                }
             }
 
             // 2. 舞台中央：NPC 半身立绘 + 逆转裁判对话框（半身下沿紧贴对话框上边框，零悬空）
@@ -235,8 +258,6 @@ struct QuestionView: View {
             if let v = verdict {
                 theaterExplanationCard(v, borderTint: borderTint)
             }
-
-            Spacer(minLength: 0)
         }
         .environment(\.colorScheme, .dark)
     }
@@ -255,7 +276,7 @@ struct QuestionView: View {
                         .foregroundStyle(.white.opacity(0.82))
                 }
                 if let s = verdict?.score {
-                    Text("\(s) 分")
+                    Text(L10n.tr("common.scorePoints", "{0} 分", s))
                         .font(.system(size: 10.5, weight: .black, design: .rounded).monospacedDigit())
                         .foregroundStyle(.white)
                         .padding(.horizontal, 6)
@@ -462,10 +483,11 @@ struct QuestionView: View {
                     Text(L10n.tr("question.02583750", "建议："))
                         .font(.caption.bold())
                         .foregroundStyle(Color(platform: Color.hex(0xB8C7E8)))
-                    HStack(alignment: .center, spacing: 4) {
+                    HStack(alignment: .bottom, spacing: 6) {
                         JPText(text: v.corrected, size: 17).layoutPriority(1)
                         SpeakButton(text: v.corrected, speaker: host.voiceSpeaker, voice: host.id)
                             .font(.title3)
+                            .padding(.bottom, 1)
                     }
                 }
             }
@@ -498,13 +520,13 @@ struct QuestionView: View {
                     SFX.play(.tap)
                     showReport = true
                 } label: {
-                    Label(reported ? "已反馈 ✓" : "题目有误？", systemImage: reported ? "checkmark.circle" : "flag")
+                    Label(reported ? L10n.tr("practice.c4565472", "已反馈 ✓") : L10n.tr("practice.ba020904", "题目有误？"), systemImage: reported ? "checkmark.circle" : "flag")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.white.opacity(0.68))
                 }
                 .buttonStyle(.plain)
                 .disabled(reported)
-                .help("发现题目、读音、翻译或答案有误？点这里反馈")
+                .help(L10n.tr("question.6781aecb", "发现题目、读音、翻译或答案有误？点这里反馈"))
                 Spacer()
             }
             .padding(.top, 2)
@@ -594,17 +616,19 @@ struct QuestionView: View {
             case .translateZhJa:
                 Text(q.prompt).font(.title2).textSelection(.enabled)
             default:
-                HStack(alignment: .center, spacing: 4) {
+                HStack(alignment: .bottom, spacing: 6) {
                     // 考读音的题、模考：不标注音假名、不提供朗读，避免泄露答案
                     let revealsAnswer = examMode || q.title.hasPrefix("問題1") || [L10n.tr("moreQuestions.31b10efc", "假名拼词"),L10n.tr("questions.03a1876b", "读音输入"), L10n.tr("questions.8ceb2290", "汉字词读音"), L10n.tr("questions.38dddcde", "读音判断"), L10n.tr("questions.910ad1af", "选出对应的日语"), L10n.tr("questions.cc0229e2", "汉字书写"), L10n.tr("questions.c838d10b", "形近字找茬")].contains(q.title)
                     if promptIsChinese {
                         Text(q.prompt).font(.system(size: q.prompt.count <= 8 ? 34 : 22, weight: .medium)).textSelection(.enabled)
                     } else {
-                        JPText(text: q.prompt, size: q.prompt.count <= 8 ? 40 : (compact ? 22 : 24), furigana: !revealsAnswer)
+                        let isShortPrompt = q.prompt.count <= 8
+                        JPText(text: q.prompt, size: isShortPrompt ? 40 : (compact ? 22 : 24), furigana: !revealsAnswer)
                             .layoutPriority(1)
-                        if !revealsAnswer, Self.speakable(q.prompt) {
+                        if !revealsAnswer, q.kind != .errorFix, Self.speakable(q.prompt) {
                             SpeakButton(text: q.prompt, speaker: host.voiceSpeaker, voice: host.id)
                                 .font(.title3)
+                                .padding(.bottom, isShortPrompt ? 9 : 2)
                         }
                     }
                 }
@@ -1012,7 +1036,7 @@ struct QuestionView: View {
                             }
                         }
                     }
-                    if let s = v.score { Pill(text: "\(s) 分", color: v.ok ? host.nameColor : (revealed ? .orange : errorAccent)) }
+                    if let s = v.score { Pill(text: L10n.tr("common.scorePoints", "{0} 分", s), color: v.ok ? host.nameColor : (revealed ? .orange : errorAccent)) }
                     Spacer()
                 }
                 // 手机：继续按钮紧跟在结果下面，不用滚到底部
@@ -1026,10 +1050,11 @@ struct QuestionView: View {
                 if !v.corrected.isEmpty && v.corrected != input {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(L10n.tr("question.02583750", "建议：")).font(.callout).foregroundStyle(.secondary)
-                        HStack(alignment: .center, spacing: 4) {
+                        HStack(alignment: .bottom, spacing: 6) {
                             JPText(text: v.corrected, size: 17).layoutPriority(1)
                             SpeakButton(text: v.corrected, speaker: host.voiceSpeaker, voice: host.id)
                                 .font(.title3)
+                                .padding(.bottom, 1)
                         }
                     }
                 }
@@ -1049,13 +1074,13 @@ struct QuestionView: View {
                         SFX.play(.tap)
                         showReport = true
                     } label: {
-                        Label(reported ? "已反馈 ✓" : "题目有误？", systemImage: reported ? "checkmark.circle" : "flag")
+                        Label(reported ? L10n.tr("practice.c4565472", "已反馈 ✓") : L10n.tr("practice.ba020904", "题目有误？"), systemImage: reported ? "checkmark.circle" : "flag")
                             .font(.caption.weight(.semibold))
                     }
                     .buttonStyle(.gameLink)
                     .foregroundStyle(.secondary)
                     .disabled(reported)
-                    .help("发现题目、读音、翻译或答案有误？点这里反馈")
+                    .help(L10n.tr("question.6781aecb", "发现题目、读音、翻译或答案有误？点这里反馈"))
                     Spacer()
                     if !compact {
                         Button { onFinish(v, input) } label: { Text(v.ok ? L10n.tr("question.30bad715", "继续 ⏎") : L10n.tr("question.8c78df40", "知道了 ⏎")).frame(minWidth: 110) }
@@ -1113,14 +1138,14 @@ struct WrapLayout: Layout {
         var x: CGFloat = 0, y: CGFloat = 0, rowH: CGFloat = 0, maxX: CGFloat = 0
         for s in subviews {
             let sz = fit(s, w)
-            if x + sz.width > w && x > 0 {
+            if x + sz.width > w + 0.5 && x > 0 {
                 maxX = max(maxX, x - spacing)
                 x = 0; y += rowH + spacing; rowH = 0
             }
             x += sz.width + spacing; rowH = max(rowH, sz.height)
         }
         if x > 0 { maxX = max(maxX, x - spacing) }
-        return CGSize(width: min(w, maxX), height: y + rowH)
+        return CGSize(width: min(w, ceil(maxX)), height: ceil(y + rowH))
     }
     func fit(_ s: LayoutSubview, _ w: CGFloat) -> CGSize {
         let sz = s.sizeThatFits(.unspecified)
@@ -1130,7 +1155,7 @@ struct WrapLayout: Layout {
         var x = bounds.minX, y = bounds.minY, rowH: CGFloat = 0
         for s in subviews {
             let sz = fit(s, bounds.width)
-            if x + sz.width > bounds.maxX && x > bounds.minX { x = bounds.minX; y += rowH + spacing; rowH = 0 }
+            if x + sz.width > bounds.maxX + 0.5 && x > bounds.minX { x = bounds.minX; y += rowH + spacing; rowH = 0 }
             s.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(sz))
             x += sz.width + spacing; rowH = max(rowH, sz.height)
         }

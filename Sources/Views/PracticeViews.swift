@@ -8,7 +8,6 @@ struct MockExamView: View {
     @EnvironmentObject var store: UserStore
     @EnvironmentObject var router: Router
     @Environment(\.isCompact) private var compact
-    @State private var running: MockRunner.Exam?
     @State private var sharePayload: ShareCardPayload?
     @AppStorage("mockLevel") private var level = 2
 
@@ -48,17 +47,6 @@ struct MockExamView: View {
             }
             .pagePadding()
         }
-        .sessionCover(item: $running) { e in
-            MockRunner(exam: e) { rec in
-                if let rec {
-                    store.update {
-                        $0.mocks.append(rec)
-                        if let p = rec.paper { let k = MockRecord.paperKey(p, level: rec.jlpt); $0.paperResults[k] = max($0.paperResults[k] ?? 0, rec.total) }
-                    }
-                }
-                running = nil
-            }.sheetMinFrame(minWidth: 860, minHeight: 680)
-        }
         .sheet(item: $sharePayload) {
             SharePosterSheet(payload: $0) { sharePayload = nil }
         }
@@ -66,9 +54,9 @@ struct MockExamView: View {
 
     @ViewBuilder var buttons: some View {
         let lv = level
-        Button { router.load(L10n.tr("practice.67300b3d", "正在组 N{0} 试卷…", lv), build: { MockRunner.build(level: lv, full: false) }) { running = $0 } } label: { Label(L10n.tr("practice.a456fc12", "N{0} 迷你模考（约 25 分钟）", lv), systemImage: "timer") }
+        Button { router.load(L10n.tr("practice.67300b3d", "正在组 N{0} 试卷…", lv), build: { MockRunner.build(level: lv, full: false) }) { router.mockExam = $0 } } label: { Label(L10n.tr("practice.a456fc12", "N{0} 迷你模考（约 25 分钟）", lv), systemImage: "timer") }
             .buttonStyle(.gameSecondary).controlSize(.large)
-        Button { router.load(L10n.tr("practice.67300b3d", "正在组 N{0} 试卷…", lv), build: { MockRunner.build(level: lv, full: true) }) { running = $0 } } label: { Label(L10n.tr("practice.3b6b174f", "N{0} 完整模考（约 70 分钟）", lv), systemImage: "graduationcap.fill") }
+        Button { router.load(L10n.tr("practice.67300b3d", "正在组 N{0} 试卷…", lv), build: { MockRunner.build(level: lv, full: true) }) { router.mockExam = $0 } } label: { Label(L10n.tr("practice.3b6b174f", "N{0} 完整模考（约 70 分钟）", lv), systemImage: "graduationcap.fill") }
             .buttonStyle(.game).tint(Theme.accent).controlSize(.large)
     }
 
@@ -82,7 +70,7 @@ struct MockExamView: View {
                 ForEach(1...(lv == 3 ? N3Mock.count : MockPaper.count), id: \.self) { n in
                     let best = store.state.paperResults[MockRecord.paperKey(n, level: lv)]
                     Button {
-                        router.load(L10n.tr("practice.f8896622", "正在生成 N{0} 第{1}回试卷…", lv, n), build: { lv == 3 ? N3Mock.build(n) : MockPaper.build(n) }) { running = $0 }
+                        router.load(L10n.tr("practice.f8896622", "正在生成 N{0} 第{1}回试卷…", lv, n), build: { lv == 3 ? N3Mock.build(n) : MockPaper.build(n) }) { router.mockExam = $0 }
                     } label: {
                         VStack(spacing: 4) {
                             Text(L10n.tr("practice.224f8141", "第{0}回", n)).font(.headline)
@@ -142,7 +130,7 @@ struct MockExamView: View {
                                 .font(.caption.weight(.bold))
                         }
                         .buttonStyle(.gameLink)
-                        .help("生成本次模考成绩图")
+                        .help(L10n.tr("practice.21aabcbf", "生成本次模考成绩图"))
                     }
                     .padding(.vertical, 8)
                     Divider()
@@ -236,7 +224,12 @@ struct MockRunner: View {
                 } else {
                     Button(L10n.tr("practice.b8a81b7a", "放弃")) { done(nil) }
                 }
-            }.padding(14)
+            }
+            #if os(macOS)
+            .padding(.leading, 84).padding(.trailing, 14).padding(.vertical, 14)
+            #else
+            .padding(14)
+            #endif
             Divider()
             ScrollView {
                 Group {
@@ -312,7 +305,7 @@ struct MockRunner: View {
                         scene: 3
                     )
                 } label: {
-                    Label("分享成绩单", systemImage: "square.and.arrow.up")
+                    Label(L10n.tr("practice.efc6f0f7", "分享成绩单"), systemImage: "square.and.arrow.up")
                 }
                 .buttonStyle(.gameSecondary)
                 Button(L10n.tr("practice.d3a38e49", "保存成绩")) { done(r) }.buttonStyle(.game).keyboardShortcut(.defaultAction)
@@ -392,7 +385,7 @@ struct MockRunner: View {
                                 SFX.play(.tap)
                                 reportTarget = a
                             } label: {
-                                Label(reported ? "已反馈 ✓" : "题目有误？", systemImage: reported ? "checkmark.circle" : "flag")
+                                Label(reported ? L10n.tr("practice.c4565472", "已反馈 ✓") : L10n.tr("practice.ba020904", "题目有误？"), systemImage: reported ? "checkmark.circle" : "flag")
                                     .font(.caption.weight(.semibold))
                             }
                             .buttonStyle(.gameLink)
@@ -500,7 +493,7 @@ struct StatsView: View {
             VStack(alignment: .leading, spacing: 18) {
                 PageTitle(.stats, L10n.tr("practice.158430f2", "学习统计"))
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 108), spacing: 10)], spacing: 10) {
-                    tile(L10n.tr("practice.377895a1", "累计学习"), "\(store.state.days.values.map(\.seconds).reduce(0, +) / 60) 分")
+                    tile(L10n.tr("practice.377895a1", "累计学习"), L10n.tr("common.minutesCount", "{0} 分", store.state.days.values.map(\.seconds).reduce(0, +) / 60))
                     tile(L10n.tr("practice.c0d009eb", "学习天数"), L10n.tr("practice.5834f546", "{0} 天", store.state.days.values.filter { $0.seconds > 0 }.count))
                     tile(L10n.tr("practice.d6389cc4", "最长连续"), L10n.tr("practice.5834f546", "{0} 天", store.state.bestStreak))
                     tile(L10n.tr("practice.8a87faab", "最高连击"), "\(store.state.bestCombo)")

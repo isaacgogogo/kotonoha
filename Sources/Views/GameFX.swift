@@ -1405,7 +1405,7 @@ struct StreakModalView: View {
                                 scene: week
                             )
                         } label: {
-                            Label("生成连胜战绩图", systemImage: "square.and.arrow.up")
+                            Label(L10n.tr("gameFX.0376b143", "生成连胜战绩图"), systemImage: "square.and.arrow.up")
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.gameSecondary)

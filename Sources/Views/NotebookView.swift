@@ -1,182 +1,5 @@
 import SwiftUI
 
-// MARK: - 每日「町内回览板」卡片（放在首页）
-
-struct DailyBulletinCard: View {
-    @EnvironmentObject var store: UserStore
-    @State private var expanded = false
-    @State private var stampAnim = false
-    @State private var justGainedXP: Int?
-
-    var body: some View {
-        let b = TownLife.todayBulletin()
-        let sender = Cast.by(b.senderId) ?? Cast.chiyo
-        let read = store.state.bulletinReadDay == UserStore.todayKey
-        let tint = Color(platform: Color.hex(HomeView.areaPalette(b.scene)[0]))
-
-        CardBox(padding: 16) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .center, spacing: 10) {
-                    HStack(alignment: .center, spacing: 10) {
-                        Text("📋").font(.title2)
-                            .frame(width: 38, height: 38)
-                            .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(tint.opacity(0.18)))
-                        VStack(alignment: .leading, spacing: 2) {
-                            HStack(spacing: 6) {
-                                Text(L10n.tr("notebook.47abab0e", "町内回覧板")).font(.custom(Theme.jpFont, size: 15).weight(.heavy))
-                                Text(b.tag)
-                                    .font(.caption2.weight(.heavy))
-                                    .foregroundStyle(.white)
-                                    .padding(.horizontal, 7).padding(.vertical, 2)
-                                    .background(Capsule().fill(tint))
-                            }
-                            Text("\(sender.name) · \(b.title)")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                        }
-                        Spacer(minLength: 4)
-                    }
-                    .contentShape(Rectangle())
-                    .onTapGesture {
-                        SFX.play(.tap)
-                        withAnimation(.spring(response: 0.32, dampingFraction: 0.72)) {
-                            expanded.toggle()
-                        }
-                    }
-
-                    if read {
-                        HStack(spacing: 8) {
-                            SealStamp(text: "済", color: Theme.accent, size: 14)
-                                .rotationEffect(.degrees(-10))
-                                .scaleEffect(stampAnim ? 1.12 : 1)
-                                .allowsHitTesting(false)
-                            Button {
-                                SFX.play(.tap)
-                                withAnimation(.spring(response: 0.32, dampingFraction: 0.72)) {
-                                    expanded.toggle()
-                                }
-                            } label: {
-                                Image(systemName: expanded ? "chevron.up" : "chevron.down")
-                                    .font(.caption.weight(.bold))
-                                    .foregroundStyle(.secondary)
-                                    .frame(width: 24, height: 24)
-                            }
-                            .buttonStyle(.gamePlain)
-                            .help(expanded ? L10n.tr("notebook.7a77c360", "收起回览板") : L10n.tr("notebook.06f09a1c", "展开回览板"))
-                        }
-                    } else {
-                        Button {
-                            SFX.play(.tap)
-                            withAnimation(.spring(response: 0.32, dampingFraction: 0.72)) {
-                                expanded.toggle()
-                            }
-                        } label: {
-                            Text(expanded ? L10n.tr("home.5d581564", "收起") : L10n.tr("notebook.40d9c9cd", "看一眼"))
-                                .font(.caption.weight(.heavy))
-                        }
-                        .buttonStyle(.gameSecondary)
-                        .controlSize(.small)
-                    }
-                }
-
-                if expanded {
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack(alignment: .top, spacing: 10) {
-                            TownieAvatar(t: sender, expr: .happy, size: 42, animated: false)
-                            VStack(alignment: .leading, spacing: 4) {
-                                HStack(alignment: .center, spacing: 6) {
-                                    Text(b.ja)
-                                        .font(.custom(Theme.jpFont, size: 14).weight(.semibold))
-                                        .foregroundStyle(GameColors.ink)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                    if store.state.settings.voiceOn {
-                                        Button {
-                                            TownieVoice.shared.say(sender, Line(b.ja, b.zh))
-                                        } label: {
-                                            Image(systemName: "speaker.wave.2.fill")
-                                                .font(.system(size: 17, weight: .semibold))
-                                        }
-                                        .buttonStyle(.gameLink)
-                                        .help(L10n.tr("notebook.958dda57", "朗读回览板内容"))
-                                    }
-                                    let mined = Tadoku.isMined(b.ja)
-                                    Button {
-                                        if mined, let m = store.state.mined.first(where: { $0.ja == b.ja }) {
-                                            Tadoku.unmine(m)
-                                        } else {
-                                            Tadoku.mine(TadokuSentence(ja: b.ja, zh: b.zh), source: "回览板 · \(b.title)")
-                                        }
-                                    } label: {
-                                        Image(systemName: mined ? "star.fill" : "star")
-                                            .font(.system(size: 15, weight: .semibold))
-                                            .foregroundStyle(mined ? Theme.gold : .secondary)
-                                    }
-                                    .buttonStyle(.gameLink)
-                                    .help(mined ? "取消收藏这句" : "收藏这句到收藏本")
-                                }
-                                Text(b.zh)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-
-                        VStack(alignment: .center, spacing: 8) {
-                            HStack(alignment: .center, spacing: 8) {
-                                Text(L10n.tr("notebook.30a4ba0c", "今日表达"))
-                                    .font(.caption2.weight(.heavy))
-                                    .foregroundStyle(tint)
-                                    .padding(.horizontal, 7).padding(.vertical, 2)
-                                    .background(Capsule().fill(tint.opacity(0.14)))
-                                Text(b.phrase)
-                                    .font(.custom(Theme.jpFont, size: 13).weight(.bold))
-                                    .foregroundStyle(GameColors.ink)
-                                Text("·")
-                                    .font(.caption.weight(.bold))
-                                    .foregroundStyle(.secondary)
-                                Text(b.phraseZh)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .multilineTextAlignment(.center)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .center)
-                            .padding(.horizontal, 10).padding(.vertical, 6)
-                            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(tint.opacity(0.07)))
-
-                            if !read {
-                                Button {
-                                    let got = TownLife.markBulletinRead()
-                                    if got > 0 { justGainedXP = got }
-                                    withAnimation(.spring(response: 0.28, dampingFraction: 0.5)) {
-                                        stampAnim = true
-                                    }
-                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                                        withAnimation(.easeOut(duration: 0.25)) { stampAnim = false }
-                                    }
-                                } label: {
-                                    Label(L10n.tr("notebook.b7040388", "回覧済 +{0} XP", TownLife.bulletinRewardXP), systemImage: "checkmark.seal.fill")
-                                        .font(.caption.weight(.heavy))
-                                }
-                                .buttonStyle(.game)
-                                .tint(tint)
-                                .controlSize(.small)
-                            } else if let got = justGainedXP {
-                                Text("+\(got) XP ✓")
-                                    .font(.caption.weight(.heavy))
-                                    .foregroundStyle(Theme.gold)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .center)
-                    }
-                    .transition(.opacity.combined(with: .move(edge: .top)))
-                }
-            }
-        }
-    }
-}
-
 // MARK: - 跨场景串门彩蛋卡片（放在结算页）
 
 struct CameoCard: View {
@@ -261,13 +84,14 @@ struct NotebookView: View {
 
         var label: String {
             switch self {
-            case .vocab: return "词汇"
-            case .grammar: return "语法"
-            case .kanji: return "汉字"
-            case .sentence: return "句子"
+            case .vocab: return L10n.tr("userData.f36d707c", "词汇")
+            case .grammar: return L10n.tr("questions.b3e49bde", "语法")
+            case .kanji: return L10n.tr("wordBank.c06ce2d7", "汉字")
+            case .sentence: return L10n.tr("notebook.8cfcfc34", "句子")
             }
         }
 
+        @MainActor
         var color: Color {
             switch self {
             case .vocab: return Theme.accent
@@ -321,7 +145,7 @@ struct NotebookView: View {
         for m in store.state.mined {
             list.append(SavedEntry(
                 id: m.key, kind: .sentence, date: m.date,
-                title: m.ja, reading: m.source.isEmpty ? "摘句" : "出处：\(m.source)", meaning: m.zh,
+                title: m.ja, reading: m.source.isEmpty ? L10n.tr("userData.010862b2", "摘句") : L10n.tr("tadoku.ee64faed", "出处：{0}", m.source), meaning: m.zh,
                 jlpt: nil, sceneWeek: nil, speakText: m.ja, mined: m
             ))
         }
@@ -350,18 +174,18 @@ struct NotebookView: View {
 
         VStack(alignment: .leading, spacing: 14) {
             AdaptiveRow {
-                PageTitle(.notebook, "收藏本")
+                PageTitle(.notebook, L10n.tr("notebook.38fd5806", "收藏本"))
                 Spacer()
                 HStack(spacing: 8) {
                     HUDChip {
                         Text("⭐")
-                        Text("共 \(all.count) 项")
+                        Text(L10n.tr("library.69d24dcd", "共 {0} 项", all.count))
                             .foregroundStyle(Theme.accent)
                     }
                     Button {
                         startReview(shown)
                     } label: {
-                        Label("专项复习", systemImage: "play.fill")
+                        Label(L10n.tr("notebook.d7eca350", "专项复习"), systemImage: "play.fill")
                     }
                     .buttonStyle(.game)
                     .tint(Theme.accent)
@@ -372,11 +196,11 @@ struct NotebookView: View {
             // 分类筛选条
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    categoryChip(0, title: "全部 \(all.count)")
-                    categoryChip(1, title: "词汇 \(vCount)")
-                    categoryChip(2, title: "语法 \(gCount)")
-                    categoryChip(3, title: "汉字 \(kCount)")
-                    categoryChip(4, title: "句子 \(sCount)")
+                    categoryChip(0, title: L10n.tr("notebook.33a02d88", "全部 {0}", all.count))
+                    categoryChip(1, title: L10n.tr("notebook.8f1256b2", "词汇 {0}", vCount))
+                    categoryChip(2, title: L10n.tr("studyLoad.dc52f12d", "语法 {0}", gCount))
+                    categoryChip(3, title: L10n.tr("studyLoad.1acc6257", "汉字 {0}", kCount))
+                    categoryChip(4, title: L10n.tr("notebook.21e08731", "句子 {0}", sCount))
                 }
                 .padding(.vertical, 2)
             }
@@ -385,7 +209,7 @@ struct NotebookView: View {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(.secondary)
-                TextField("搜索日语、读音、释义或出处…", text: $query)
+                TextField(L10n.tr("notebook.37ea69ba", "搜索日语、读音、释义或出处…"), text: $query)
                     .textFieldStyle(.plain)
                 if !query.isEmpty {
                     Button { query = "" } label: {
@@ -406,7 +230,7 @@ struct NotebookView: View {
                 Spacer(minLength: 0)
             } else if shown.isEmpty {
                 CardBox {
-                    Text("没有找到匹配的收藏项。")
+                    Text(L10n.tr("notebook.316c1fb2", "没有找到匹配的收藏项。"))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .center)
@@ -511,7 +335,7 @@ struct NotebookView: View {
                                     .foregroundStyle(Theme.gold)
                             }
                             .buttonStyle(.gameLink)
-                            .help("取消收藏")
+                            .help(L10n.tr("notebook.26acae04", "取消收藏"))
                         } else {
                             BookmarkButton(itemKey: e.id)
                         }
@@ -520,7 +344,7 @@ struct NotebookView: View {
                     Button {
                         practiceOne(e)
                     } label: {
-                        Label("练一下", systemImage: "bolt.fill")
+                        Label(L10n.tr("notebook.e950e6fe", "练一下"), systemImage: "bolt.fill")
                             .font(.caption.weight(.heavy))
                     }
                     .buttonStyle(.gameSecondary)
@@ -533,14 +357,14 @@ struct NotebookView: View {
     private var emptyGuideCard: some View {
         CardBox(padding: 20) {
             VStack(alignment: .leading, spacing: 10) {
-                Text("⭐ 还没有收藏任何内容")
+                Text(L10n.tr("notebook.647f718e", "⭐ 还没有收藏任何内容"))
                     .font(.headline.weight(.heavy))
-                Text("在学习过程中，随时点一下右上角的 ☆ 就能把生词、语法、汉字或好句收进这里，集中复习：")
+                Text(L10n.tr("notebook.80000539", "在学习过程中，随时点一下右上角的 ☆ 就能把生词、语法、汉字或好句收进这里，集中复习："))
                     .font(.callout)
                     .foregroundStyle(.secondary)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("· 词汇本 / 学习卡 / 答题页：点击 ☆ 收藏词汇、语法、汉字")
-                    Text("· 多读阅读器 / 首页回览板：点击 ☆ 收藏喜欢的例句")
+                    Text(L10n.tr("notebook.c86414c8", "· 词汇本 / 学习卡 / 答题页：点击 ☆ 收藏词汇、语法、汉字"))
+                    Text(L10n.tr("notebook.71f13411", "· 多读阅读器：点击 ☆ 收藏喜欢的例句"))
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -552,7 +376,7 @@ struct NotebookView: View {
     private func startReview(_ entries: [SavedEntry]) {
         let keys = Array(entries.map(\.id).shuffled().prefix(20))
         guard !keys.isEmpty else { return }
-        router.start(.practice("bookmarks"), "收藏本复习") {
+        router.start(.practice("bookmarks"), L10n.tr("notebook.8759dc03", "收藏本复习")) {
             keys.compactMap { Planner.question(for: $0) }.map { .question($0) }
         }
     }
@@ -560,7 +384,7 @@ struct NotebookView: View {
     private func practiceOne(_ entry: SavedEntry) {
         let key = entry.id
         let title = String(entry.title.prefix(12))
-        router.start(.practice("bookmarks"), "复习「\(title)」") {
+        router.start(.practice("bookmarks"), L10n.tr("notebook.c36274de", "复习「{0}」", title)) {
             guard let q = Planner.question(for: key) else { return [] }
             return [.question(q)]
         }

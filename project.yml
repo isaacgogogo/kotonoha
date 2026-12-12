@@ -89,6 +89,8 @@ targets:
         LSApplicationCategoryType: public.app-category.education
         NSMicrophoneUsageDescription: 口语题需要用麦克风录下你的发音来打分。
         NSSpeechRecognitionUsageDescription: 没有配置 Azure 时，用系统语音识别判断你说得对不对。
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait

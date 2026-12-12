@@ -7,7 +7,7 @@ extension NavItem {
     static let tabs: [NavItem] = [.home, .map, .yokai, .grammar]
     var shortLabel: String {
         switch self {
-        case .home: return "今日"
+        case .home: return L10n.tr("root.homeTab", "今日")
         case .map: return L10n.tr("mobileNav.46e1efeb", "地图")
         case .yokai: return L10n.tr("mobileNav.e1502c70", "错题")
         case .grammar: return L10n.tr("questions.b3e49bde", "语法")

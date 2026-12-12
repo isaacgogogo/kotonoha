@@ -1,6 +1,6 @@
 import SwiftUI
 
-// MARK: - 言の葉町的八位 NPC：每人负责一个生活场景
+// MARK: - 言の葉町的九位 NPC：每人负责一个生活场景
 
 struct Line: Hashable {
     let ja: String
@@ -69,7 +69,7 @@ struct Townie: Identifiable {
 }
 
 enum Cast {
-    // 场景 1 学校
+    // 场景 3 学校
     static let shiraishi = Townie(
         id: "shiraishi", name: L10n.tr("cast.a689c93c", "白石先生"), zhName: L10n.tr("cast.efdbad5b", "白石老师"), role: L10n.tr("cast.4f545037", "言の葉学園 · 日语班班主任"),
         bio: L10n.tr("cast.eb53edc9", "认真又有点唠叨的日语老师，板书工整，最爱说「もう一度」。上课、考试、社团活动、留学手续，有不懂的都可以去问他。"),
@@ -84,7 +84,7 @@ enum Cast {
         greet: [Line("おはようございます。宿題はやりましたか", L10n.tr("cast.509e9687", "早上好。作业做了吗")), Line("今日も一歩ずつ進みましょう", L10n.tr("cast.9d767d63", "今天也一步一步前进吧"))],
         taunt: [], stories: [])
 
-    // 场景 2 医院
+    // 场景 9 医院
     static let shizuku = Townie(
         id: "shizuku", name: "雫", zhName: "雫", role: "ひだまり病院 · 护士",
         bio: L10n.tr("cast.3870bf2a", "说话冷静简短的护士，看起来冷淡，其实最细心。挂号、看病、拿药、住院，她都会一步步帮你弄明白。"),
@@ -99,7 +99,7 @@ enum Cast {
         greet: [Line("体調はどう？無理しないでね", L10n.tr("cast.3ada3a4f", "身体怎么样？别勉强")), Line("保険証、忘れてない？", L10n.tr("cast.e005de8b", "保险证没忘吧？"))],
         taunt: [], stories: [])
 
-    // 场景 3 公司
+    // 场景 7 公司
     static let gonda = Townie(
         id: "gonda", name: L10n.tr("cast.0b171e28", "権田部長"), zhName: L10n.tr("cast.abba8534", "权田部长"), role: "さくら商事 · 营业部部长",
         bio: L10n.tr("cast.ab3d8012", "爱讲冷笑话的中年上司，讲完自己笑得最大声。年轻时外派过上海。汇报工作、开会、写邮件、说敬语，他都会手把手教你。"),
@@ -144,7 +144,7 @@ enum Cast {
         greet: [Line("腹減ってねえか？", L10n.tr("cast.629a5aef", "肚子饿不饿？")), Line("今日の日替わりは鯖の味噌煮だ", L10n.tr("cast.6dfeccab", "今天的每日套餐是味噌煮鲭鱼"))],
         taunt: [], stories: [])
 
-    // 场景 6 邻居
+    // 场景 2 邻居
     static let chiyo = Townie(
         id: "chiyo", name: "千代さん", zhName: L10n.tr("cast.a5f8b77b", "千代奶奶"), role: L10n.tr("cast.f192f71f", "隔壁的老奶奶 · 町内会"),
         bio: L10n.tr("cast.c2ee3877", "住在隔壁的温柔奶奶，町内会的热心人，总想塞点心给你。垃圾怎么分、传阅板怎么传、地震了往哪儿躲，她都门儿清。"),
@@ -159,7 +159,7 @@ enum Cast {
         greet: [Line("おはよう。今日は燃えるゴミの日よ", L10n.tr("cast.cf6ace3f", "早。今天是可燃垃圾日哦")), Line("お饅頭、取っておいたわよ", L10n.tr("cast.e19a8568", "给你留了馒头哦"))],
         taunt: [], stories: [])
 
-    // 场景 7 家庭
+    // 场景 1 家庭
     static let kotone = Townie(
         id: "kotone", name: "コトネ", zhName: L10n.tr("cast.c3363a8f", "琴音"), role: L10n.tr("cast.c2273fe9", "寄宿家庭的姐姐 · 大阪出身"),
         bio: L10n.tr("cast.921a9bdc", "寄宿家庭的姐姐，关西腔，嘴上爱吐槽，其实最关心你。一起做家务、做饭、过节，家里的日常话都在她嘴边。"),
@@ -219,6 +219,11 @@ enum Cast {
         case .jlpt: return shiraishi
         default: return Planner.sceneHost
         }
+    }
+    @MainActor static func host(for lesson: Lesson) -> Townie {
+        if !Planner.autoScene { return Planner.sceneHost }
+        if let w = lesson.steps.lazy.compactMap(SessionView.scene(of:)).first { return host(scene: w) }
+        return host(for: lesson.kind)
     }
     @MainActor static func host(for skill: Skill) -> Townie { Planner.sceneHost }
     @MainActor static func host(for q: Question) -> Townie {

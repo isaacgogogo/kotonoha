@@ -1,13 +1,13 @@
 import SwiftUI
 
-// MARK: - 答题背景：按题目所属场景显示对应的插画（没有插画时用代码画）（1 学校 2 医院 3 公司 4 便利店 5 餐厅 6 邻居 7 家庭 8 商场）
+// MARK: - 答题背景：按题目所属场景显示对应的插画（没有插画时用代码画）（1 家庭 2 邻居 3 学校 4 便利店 5 餐厅 6 役所 7 公司 8 商场 9 医院）
 
 struct SceneBackdrop: View {
     let scene: Int
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        // 优先用内置的场景插画（Assets 里的 scene1〜scene8），没有时退回代码绘制
+        // 优先用内置的场景插画（Assets 里的 scene1〜scene9），没有时退回代码绘制
         GeometryReader { geo in
             let portrait = geo.size.height > geo.size.width * 1.1
             ZStack {

@@ -30,9 +30,9 @@ enum N3Type: String, CaseIterable, Identifiable {
         case .bunpou: return "問題1　文法形式の判断"
         case .star: return "問題2　文の組み立て"
         case .bunshou: return "問題3　文章の文法"
-        case .tanbun: return L10n.tr("n3.99529383", "問題4　内容理解（短文）")
-        case .chuubun: return L10n.tr("n3.9db17de8", "問題5　内容理解（中文）")
-        case .choubun: return L10n.tr("n3.1b42397e", "問題6　内容理解（長文）")
+        case .tanbun: return L10n.tr("n3.99529383", "問題4　内容理解（短篇）")
+        case .chuubun: return L10n.tr("n3.9db17de8", "問題5　内容理解（中篇）")
+        case .choubun: return L10n.tr("n3.1b42397e", "問題6　内容理解（长篇）")
         case .jouhou: return L10n.tr("n3.469d0311", "問題7　情報検索")
         case .kadai: return L10n.tr("n3.a3b5932f", "問題1　課題理解")
         case .point: return L10n.tr("n3.50e68100", "問題2　ポイント理解")
@@ -51,8 +51,8 @@ enum N3Type: String, CaseIterable, Identifiable {
         case .youhou: return L10n.tr("n3.2fd6ee3b", "选出用法正确的句子")
         case .bunpou: return L10n.tr("n3.fb97f8cc", "选出填入空格的语法")
         case .star: return L10n.tr("n3.23452ae1", "排序后选出 ★ 处的词")
-        case .bunshou: return L10n.tr("n3.1d917ac7", "短文里 5 个空，按上下文选")
-        case .tanbun: return L10n.tr("n3.8cf8859a", "约 150–200 字的短文")
+        case .bunshou: return L10n.tr("n3.1d917ac7", "短篇里 5 个空，按上下文选")
+        case .tanbun: return L10n.tr("n3.8cf8859a", "约 150–200 字的短篇")
         case .chuubun: return L10n.tr("n3.77958ca2", "约 350 字，因果与观点")
         case .choubun: return L10n.tr("n3.a0e95b65", "约 550 字，把握主旨")
         case .jouhou: return L10n.tr("n3.73509e51", "从通知、广告中找信息")

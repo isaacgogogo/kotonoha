@@ -56,7 +56,7 @@ enum League {
     static let demote = 5
 
     static let tiers: [LeagueTier] = [
-        .init(name: "青铜", ja: "ブロンズ", emoji: "🥉", color: Color(red: 0.72, green: 0.45, blue: 0.25)),
+        .init(name: L10n.tr("league.bronze", "青铜"), ja: "ブロンズ", emoji: "🥉", color: Color(red: 0.72, green: 0.45, blue: 0.25)),
         .init(name: L10n.tr("league.bc916383", "白银"), ja: "シルバー", emoji: "🥈", color: Color(red: 0.62, green: 0.65, blue: 0.70)),
         .init(name: L10n.tr("league.3713947f", "黄金"), ja: "ゴールド", emoji: "🥇", color: Color(red: 0.93, green: 0.72, blue: 0.15)),
         .init(name: L10n.tr("league.005b51fa", "蓝宝石"), ja: "サファイア", emoji: "💎", color: Color(red: 0.20, green: 0.45, blue: 0.95)),

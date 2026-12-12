@@ -29,7 +29,7 @@ struct WordDrillView: View {
                         Text(L10n.tr("drill.572b44e3", "📚 背新词")).font(.headline)
                         Text(L10n.tr("drill.41922f5a", "按当前等级（N{0} 为主）取出新词：先看词卡，再用真题题型（漢字読み・表記）检测，每 5 个一组做连连看。", Planner.learnerLevel)).font(.callout).foregroundStyle(.secondary)
                         AdaptiveRow {
-                            GameSegmented(label: L10n.tr("drill.b9ae8931", "数量"), selection: $newCount, options: [10, 20, 30, 50].map { ("\($0) 个", $0) })
+                            GameSegmented(label: L10n.tr("drill.b9ae8931", "数量"), selection: $newCount, options: [10, 20, 30, 50].map { (L10n.tr("drill.countUnit", "{0} 个", $0), $0) })
                                 .adaptiveWidth(300)
                             Spacer()
                             Button { startNew() } label: { Label(L10n.tr("drill.c8ae0954", "开始背新词"), systemImage: "play.fill").frame(minWidth: 120) }

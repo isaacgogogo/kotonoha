@@ -45,10 +45,10 @@ enum ShareCardPayload: Identifiable {
 
     var shareTitle: String {
         switch self {
-        case .streak(let d, _, _, _, _): return "言の葉町 · 连续学习 \(d) 天"
-        case .lesson(let t, _, _, let r, _, _, _, _, _, _, _): return "言の葉町 · \(t) 评级 \(r)"
-        case .mock(let lv, let tot, _, let ok, _, _, _, _, _, _, _): return "言の葉町 · JLPT N\(lv) 模考 \(tot)/180\(ok ? " 合格" : "")"
-        case .notebook(let u, let tot, _, _, _): return "言の葉手账 · 已收集 \(u)/\(tot) 张票根"
+        case .streak(let d, _, _, _, _): return L10n.tr("shareCard.c4c4a87c", "言の葉町 · 连续学习 {0} 天", d)
+        case .lesson(let t, _, _, let r, _, _, _, _, _, _, _): return L10n.tr("shareCard.c6862f11", "言の葉町 · {0} 评级 {1}", t, r)
+        case .mock(let lv, let tot, _, let ok, _, _, _, _, _, _, _): return L10n.tr("shareCard.1a8333cb", "言の葉町 · JLPT N{0} 模考 {1}/180{2}", lv, tot, ok ? L10n.tr("shareCard.478262a2", " 合格") : "")
+        case .notebook(let u, let tot, _, _, _): return L10n.tr("shareCard.66772824", "言の葉手账 · 已收集 {0}/{1} 张票根", u, tot)
         }
     }
 }
@@ -127,7 +127,7 @@ struct SharePosterView: View {
                 HStack {
                     HStack(spacing: 6) {
                         Text("🏮").font(.system(size: 15))
-                        Text("言の葉町 · 日语生活学习")
+                        Text(L10n.tr("shareCard.ab43103c", "言の葉町 · 日语生活学习"))
                             .font(.system(size: 11.5, weight: .heavy, design: .rounded))
                             .foregroundStyle(.white.opacity(0.88))
                     }
@@ -188,18 +188,18 @@ struct SharePosterView: View {
     private var hostQuote: Line {
         switch payload {
         case .streak(let d, _, _, _, _):
-            if d >= 30 { return Line("すごい継続力や！もう町の達人やね！", "太厉害的坚持力了，已经是小镇达人啦！") }
-            if d >= 7 { return Line("毎日コツコツ、ほんまに偉い！", "每天稳扎稳打，真的很了不起！") }
-            return Line("いいスタートや！明日も待ってるで！", "很棒的开始！明天也等你来哦！")
+            if d >= 30 { return Line("すごい継続力や！もう町の達人やね！", L10n.tr("shareCard.a1197292", "太厉害的坚持力了，已经是小镇达人啦！")) }
+            if d >= 7 { return Line("毎日コツコツ、ほんまに偉い！", L10n.tr("shareCard.1f78150c", "每天稳扎稳打，真的很了不起！")) }
+            return Line("いいスタートや！明日も待ってるで！", L10n.tr("shareCard.6a85f9da", "很棒的开始！明天也等你来哦！"))
         case .lesson(_, _, let stars, _, _, _, _, _, let h, _, let dayDone):
-            if dayDone { return h.perfect.first ?? Line("今日の委託、全部クリア！", "今天的委托全部通关！") }
-            return (stars >= 3 ? h.perfect.first : h.okay.first) ?? Line("お疲れさま！", "辛苦啦！")
+            if dayDone { return h.perfect.first ?? Line("今日の委託、全部クリア！", L10n.tr("shareCard.33a5e0e5", "今天的委托全部通关！")) }
+            return (stars >= 3 ? h.perfect.first : h.okay.first) ?? Line("お疲れさま！", L10n.tr("shareCard.21cde7a3", "辛苦啦！"))
         case .mock(let lv, _, _, let passed, _, _, _, _, _, _, _):
             return passed
-                ? Line("N\(lv)合格ライン到達！お見事です！", "达到 N\(lv) 合格线了！非常漂亮！")
-                : Line("次はきっと合格できますよ！", "下次一定能合格的，继续加油！")
+                ? Line("N\(lv)合格ライン到達！お見事です！", L10n.tr("shareCard.613afce3", "达到 N{0} 合格线了！非常漂亮！", lv))
+                : Line("次はきっと合格できますよ！", L10n.tr("shareCard.2c7dd8b3", "下次一定能合格的，继续加油！"))
         case .notebook(let u, let tot, _, _, _):
-            return Line("町の思い出、\(u)/\(tot)集まったよ！", "小镇回忆已经收集到 \(u)/\(tot) 张啦！")
+            return Line("町の思い出、\(u)/\(tot)集まったよ！", L10n.tr("shareCard.511bd661", "小镇回忆已经收集到 {0}/{1} 张啦！", u, tot))
         }
     }
 
@@ -244,11 +244,11 @@ struct SharePosterView: View {
                 Text("\(days)")
                     .font(.system(size: 64, weight: .black, design: .rounded).monospacedDigit())
                     .foregroundStyle(LinearGradient(colors: [Theme.gold, .orange, .red], startPoint: .top, endPoint: .bottom))
-                Text("天连胜")
+                Text(L10n.tr("shareCard.c37513c1", "天连胜"))
                     .font(.system(size: 20, weight: .heavy, design: .rounded))
                     .foregroundStyle(.orange)
             }
-            Text("历史最长 \(max(best, days)) 天")
+            Text(L10n.tr("shareCard.d8c9aacd", "历史最长 {0} 天", max(best, days)))
                 .font(.caption.weight(.bold))
                 .foregroundStyle(.white.opacity(0.72))
 
@@ -297,9 +297,9 @@ struct SharePosterView: View {
             }
 
             HStack(spacing: 10) {
-                posterStat("正确率", "\(acc)%", .green)
-                posterStat("最高连击", "\(bestCombo)", .orange)
-                posterStat("获得经验", "+\(xp)", Theme.gold)
+                posterStat(L10n.tr("practice.8dc15950", "正确率"), "\(acc)%", .green)
+                posterStat(L10n.tr("practice.8a87faab", "最高连击"), "\(bestCombo)", .orange)
+                posterStat(L10n.tr("shareCard.5afc618e", "获得经验"), "+\(xp)", Theme.gold)
             }
         }
     }
@@ -308,7 +308,7 @@ struct SharePosterView: View {
         VStack(spacing: 12) {
             HStack(spacing: 8) {
                 LevelPill(level: level)
-                Text(paper.map { "JLPT 仿真模拟 · 第\($0)回" } ?? "JLPT 模拟考试成绩单")
+                Text(paper.map { L10n.tr("shareCard.dfcfdaa5", "JLPT 仿真模拟 · 第{0}回", $0) } ?? L10n.tr("shareCard.c61079ba", "JLPT 模拟考试成绩单"))
                     .font(.system(size: 13, weight: .heavy, design: .rounded))
                     .foregroundStyle(.white.opacity(0.9))
             }
@@ -318,18 +318,18 @@ struct SharePosterView: View {
                     Text("\(total)")
                         .font(.system(size: 58, weight: .black, design: .rounded).monospacedDigit())
                         .foregroundStyle(passed ? Theme.matcha : .orange)
-                    Text("总分 / 180（合格线 \(passLine)）")
+                    Text(L10n.tr("shareCard.55cd4642", "总分 / 180（合格线 {0}）", passLine))
                         .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(.white.opacity(0.7))
                 }
-                SealStamp(text: passed ? "合格" : "再挑戦", color: passed ? Theme.matcha : .orange, size: 22)
+                SealStamp(text: passed ? L10n.tr("practice.4fd078e9", "合格") : L10n.tr("shareCard.c56d07e2", "再挑戦"), color: passed ? Theme.matcha : .orange, size: 22)
                     .rotationEffect(.degrees(-10))
             }
 
             HStack(spacing: 10) {
                 posterStat("言語知識", "\(lang)/60", Theme.coral)
                 posterStat("読解", "\(read)/60", Theme.sky)
-                posterStat("聴解", skipped ? "跳过" : "\(listen)/60", Color(platform: Color.hex(0xB14DFF)))
+                posterStat("聴解", skipped ? L10n.tr("lesson.31a98593", "跳过") : "\(listen)/60", Color(platform: Color.hex(0xB14DFF)))
             }
         }
     }
@@ -341,14 +341,14 @@ struct SharePosterView: View {
                 .font(.system(size: 10.5, weight: .heavy, design: .rounded))
                 .tracking(1.8)
                 .foregroundStyle(Theme.gold)
-            Text("🎫 言の葉手账")
+            Text(L10n.tr("shareCard.bf7a23be", "🎫 言の葉手账"))
                 .font(.custom(Theme.jpFont, size: 24).weight(.heavy))
                 .foregroundStyle(.white)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text("\(unlocked)")
                     .font(.system(size: 52, weight: .black, design: .rounded).monospacedDigit())
                     .foregroundStyle(accent)
-                Text("/ \(total) 张票根 · \(pct)%")
+                Text(L10n.tr("shareCard.2d87f2ac", "/ {0} 张票根 · {1}%", total, pct))
                     .font(.system(size: 16, weight: .heavy, design: .rounded))
                     .foregroundStyle(.white.opacity(0.85))
             }
@@ -413,7 +413,7 @@ struct SharePosterSheet: View {
     var body: some View {
         VStack(spacing: 14) {
             HStack {
-                Label("分享战绩图", systemImage: "square.and.arrow.up")
+                Label(L10n.tr("result.eb3eb6db", "分享战绩图"), systemImage: "square.and.arrow.up")
                     .font(.headline.weight(.heavy))
                 Spacer()
                 Button { onClose() } label: {
@@ -435,7 +435,7 @@ struct SharePosterSheet: View {
                     .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                     .shadow(color: .black.opacity(0.28), radius: 12, y: 6)
             } else {
-                ProgressView("正在生成高清战绩图…")
+                ProgressView(L10n.tr("shareCard.7ae3a495", "正在生成高清战绩图…"))
                     .frame(width: 260, height: 420)
             }
 
@@ -449,7 +449,7 @@ struct SharePosterSheet: View {
                 Button {
                     copyToClipboard()
                 } label: {
-                    Label("复制图片", systemImage: "doc.on.doc")
+                    Label(L10n.tr("shareCard.131571bd", "复制图片"), systemImage: "doc.on.doc")
                 }
                 .buttonStyle(.gameSecondary)
                 .disabled(renderedURL == nil)
@@ -458,7 +458,7 @@ struct SharePosterSheet: View {
                 Button {
                     savePNGOnMac()
                 } label: {
-                    Label("保存 PNG", systemImage: "arrow.down.to.line")
+                    Label(L10n.tr("shareCard.e13aadc7", "保存 PNG"), systemImage: "arrow.down.to.line")
                 }
                 .buttonStyle(.gameSecondary)
                 .disabled(nsImage == nil)
@@ -466,7 +466,7 @@ struct SharePosterSheet: View {
 
                 if let renderedURL, let previewImage {
                     ShareLink(item: renderedURL, preview: SharePreview(payload.shareTitle, image: previewImage)) {
-                        Label("一键分享", systemImage: "square.and.arrow.up")
+                        Label(L10n.tr("shareCard.2c694a22", "一键分享"), systemImage: "square.and.arrow.up")
                             .frame(minWidth: 100)
                     }
                     .buttonStyle(.game)
@@ -519,7 +519,7 @@ struct SharePosterSheet: View {
         UIPasteboard.general.image = uiImage
         #endif
         SFX.play(.coin)
-        statusMessage = "已复制到剪贴板，可直接粘贴发送 ✓"
+        statusMessage = L10n.tr("shareCard.c1028c23", "已复制到剪贴板，可直接粘贴发送 ✓")
     }
 
     #if os(macOS)
@@ -530,11 +530,11 @@ struct SharePosterSheet: View {
               let png = rep.representation(using: .png, properties: [:]) else { return }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.png]
-        panel.nameFieldStringValue = "言の葉町战绩图.png"
+        panel.nameFieldStringValue = L10n.tr("shareCard.40036a73", "言の葉町战绩图.png")
         if panel.runModal() == .OK, let url = panel.url {
             try? png.write(to: url, options: .atomic)
             SFX.play(.coin)
-            statusMessage = "已保存到 \(url.lastPathComponent) ✓"
+            statusMessage = L10n.tr("shareCard.ec98c4b1", "已保存到 {0} ✓", url.lastPathComponent)
         }
     }
     #endif

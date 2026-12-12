@@ -37,6 +37,8 @@ struct Question: Identifiable {
     var xp: Int = 10
     /// JLPT 级别（2/3）；为 nil 时按 itemKey 推断，仍推断不出则视为 N2
     var level: Int? = nil
+    /// 显式指定的场景编号（1〜9），供无 itemKey 的练习题（如格助词）保留原句场景
+    var explicitSceneWeek: Int? = nil
 }
 
 extension Question {
@@ -50,8 +52,10 @@ extension Question {
     var sceneWeek: Int? {
         let lib = ContentLibrary.shared
         let w: Int?
-        if let k = itemKey,
-           let wk = lib.vocabItem(k)?.week ?? lib.grammarItem(k)?.week ?? lib.kanjiItem(k)?.week {
+        if let wk = explicitSceneWeek {
+            w = wk
+        } else if let k = itemKey,
+                  let wk = lib.vocabItem(k)?.week ?? lib.grammarItem(k)?.week ?? lib.kanjiItem(k)?.week {
             w = wk
         } else if !audioSeed.isEmpty,
                   let l = lib.listening.first(where: { $0.id == audioSeed }) {
@@ -61,25 +65,31 @@ extension Question {
             w = wk
         } else {
             let text = prompt + " " + subPrompt
-            if text.contains("社長") || text.contains("部長") || text.contains("課長") || text.contains(L10n.tr("questions.96bbe7e6", "会社")) || text.contains(L10n.tr("questions.1fcc3dd3", "会議")) || text.contains(L10n.tr("questions.bb38f4c1", "取引先")) {
+            if text.contains("社長") || text.contains("部長") || text.contains("課長") || text.contains("会社") || text.contains("会議") || text.contains("取引先") {
                 w = 7
-            } else if text.contains("医者") || text.contains("患者") || text.contains(L10n.tr("questions.0513a0e7", "病院")) || text.contains(L10n.tr("questions.2d38d2d0", "診察")) || text.contains(L10n.tr("questions.233c5df6", "症状")) {
+            } else if text.contains("医者") || text.contains("患者") || text.contains("病院") || text.contains("診察") || text.contains("症状") {
                 w = 9
-            } else if text.contains("先生") || text.contains(L10n.tr("questions.08610a85", "学校")) || text.contains(L10n.tr("questions.8259b1bc", "授業")) || text.contains(L10n.tr("questions.721bbf9a", "宿題")) {
+            } else if text.contains("先生") || text.contains("学校") || text.contains("授業") || text.contains("宿題") {
                 w = 3
             } else if text.contains("コンビニ") || text.contains("レジ") || text.contains("シフト") {
                 w = 4
-            } else if text.contains("メニュー") || text.contains(L10n.tr("questions.662dbb2d", "注文")) || text.contains("レストラン") {
+            } else if text.contains("メニュー") || text.contains("注文") || text.contains("レストラン") {
                 w = 5
-            } else if text.contains(L10n.tr("questions.8131f6f4", "役所")) || text.contains(L10n.tr("questions.80540c8c", "住民票")) || text.contains(L10n.tr("questions.53d5ce1c", "手続き")) || text.contains(L10n.tr("questions.03844526", "届出")) {
+            } else if text.contains("役所") || text.contains("住民票") || text.contains("手続き") || text.contains("届出") {
                 w = 6
-            } else if text.contains(L10n.tr("questions.3292d8cf", "試着")) || text.contains("セール") || text.contains(L10n.tr("questions.eb74b03e", "返品")) || text.contains("買い物") {
+            } else if text.contains("試着") || text.contains("セール") || text.contains("返品") || text.contains("買い物") {
                 w = 8
-            } else if text.contains("ゴミ") || text.contains(L10n.tr("questions.162a111d", "町内")) || text.contains("ご近所") {
+            } else if text.contains("ゴミ") || text.contains("町内") || text.contains("ご近所") {
                 w = 2
+            } else if text.contains("家族") || text.contains("家事") || text.contains("洗濯") || text.contains("掃除") || text.contains("料理") || text.contains("台所") || text.contains("帰宅") || text.contains("夕飯") || text.contains("晩ご飯") || text.contains("朝ご飯") {
+                w = 1
             } else if let ans = answers.first, !ans.isEmpty,
                       let wk = lib.vocab.first(where: { $0.word == ans || $0.word == prompt })?.week {
                 w = wk
+            } else if title.hasPrefix("問題") || title.hasPrefix(L10n.tr("planner.b633603b", "問題")) {
+                w = 3
+            } else if skill == .translation {
+                w = 7
             } else {
                 w = nil
             }

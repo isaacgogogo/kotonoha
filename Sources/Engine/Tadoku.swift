@@ -95,8 +95,8 @@ enum Tadoku {
         return arr
     }()
 
-    static let themes = [L10n.tr("tadoku.a058ad11", "推理・法庭"), "日常生活", L10n.tr("tadoku.20dc4e44", "职场"), "校园", "奇幻冒险", "温馨治愈", "旅行美食"]
-    static let lengths: [(label: String, chars: Int)] = [("短 ~600字", 600), ("中 ~1200字", 1200), (L10n.tr("tadoku.62931715", "长 ~2000字"), 2000)]
+    static let themes = [L10n.tr("tadoku.a058ad11", "推理・法庭"), L10n.tr("tadoku.dailyLife", "日常生活"), L10n.tr("tadoku.20dc4e44", "职场"), L10n.tr("tadoku.d2eb0e3e", "校园"), L10n.tr("tadoku.c6c881a2", "奇幻冒险"), L10n.tr("tadoku.dbb39330", "温馨治愈"), L10n.tr("tadoku.2fd72fbd", "旅行美食")]
+    static let lengths: [(label: String, chars: Int)] = [(L10n.tr("tadoku.lenShort", "短 ~600字"), 600), (L10n.tr("tadoku.lenMedium", "中 ~1200字"), 1200), (L10n.tr("tadoku.62931715", "长 ~2000字"), 2000)]
 
     /// 读后感调整难度：轻松 +0.5，刚好不变，吃力 −1
     static func adjusted(_ l: Double, rating: Int) -> Double {

@@ -55,6 +55,7 @@ private struct AnimatedTownieCanvas: View {
     @ObservedObject private var voice = TownieVoice.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.lowPowerAppearance) private var lowPowerAppearance
+    @Environment(\.isBackgroundPaused) private var isBackgroundPaused
     @Environment(\.scenePhase) private var scenePhase
     #if os(macOS)
     @Environment(\.controlActiveState) private var controlActiveState
@@ -71,12 +72,13 @@ private struct AnimatedTownieCanvas: View {
     private var isPowerSaving: Bool {
         reduceMotion || lowPowerAppearance || ProcessInfo.processInfo.isLowPowerModeEnabled
     }
-    /// 分级帧率：平时 10 FPS 保持呼吸/眨眼/微动（比 60 FPS 省电 80%+），说话或反应期升到 24 FPS；
-    /// 窗口失活、系统低电量或开启「省电外观」时降为 0 FPS 静态绘制
+    /// 正常流畅 60 FPS；窗口失活、被答题层遮挡、减少动态效果、系统低电量或开启「省电外观」时降为 0 FPS（说话/反应时保持 30 FPS）
     private var frameInterval: TimeInterval? {
-        guard isWindowActive else { return nil }
-        if isTalking || reacting { return 1.0 / 24 }
-        return isPowerSaving ? nil : (1.0 / 10)
+        guard isWindowActive, !isBackgroundPaused else { return nil }
+        if isPowerSaving {
+            return (isTalking || reacting) ? (1.0 / 30) : nil
+        }
+        return 1.0 / 60
     }
 
     var body: some View {
@@ -163,22 +165,73 @@ struct AvatarPainter {
 
     // MARK: 动作
 
+    /// 待机小动作类型：在平静呼吸之间轮换，避免一两个动作反复循环
+    enum IdleAct: Int {
+        case signature     // 角色招牌动作（推眼镜 / 比耶 / 整理领带 / 轻托下巴…）
+        case secondary     // 角色第二动作（撩发 / 招手 / 抱臂思索 / 舒展活动…）
+        case lookAround    // 温柔环顾四周，再回看玩家
+        case nodSmile      // 轻柔点头致意 + 会心微笑
+        case relaxStretch  // 深吸一口气舒展肩颈
+    }
+
     var T: Double { pose.t + pose.seed }
     var R: Double { pose.r }
     /// 0→1→0 的包络
     func env(_ x: Double) -> Double { x <= 0 || x >= 1 ? 0 : sin(.pi * x) }
 
-    /// 闲着时每隔几秒做一次自己的小动作（推眼镜、比耶、整理领带…），返回进行到的程度 0…1
-    var fidget: Double {
-        guard expr == .neutral, !pose.talking, R > 2 else { return 0 }
-        let cycle = 6.5 + pose.seed.truncatingRemainder(dividingBy: 3)
-        let ph = (pose.t + pose.seed * 1.7).truncatingRemainder(dividingBy: cycle)
-        return env(ph / 1.6)
+    /// 平滑起落 + 中段短暂停顿（0…1 → 0…1），动作更有呼吸感、不机械来回晃
+    func smoothHold(_ x: Double) -> Double {
+        guard x > 0, x < 1 else { return 0 }
+        if x < 0.26 {
+            let u = x / 0.26
+            return u * u * (3 - 2 * u)
+        } else if x < 0.74 {
+            return 1
+        } else {
+            let u = (1 - x) / 0.26
+            return u * u * (3 - 2 * u)
+        }
     }
 
+    /// 待机调度：每 9〜11 秒才触发一次约 2.55 秒的小动作，其余 6.5〜8.5 秒平静呼吸与眨眼；
+    /// 5 种动作按步长 2 轮换（gcd(2,5)=1），不会连续重复同一动作。
+    var idleSchedule: (act: IdleAct, p: Double, slot: Int)? {
+        guard expr == .neutral, !pose.talking, R > 1.2 else { return nil }
+        let slotLen = 9.0 + pose.seed.truncatingRemainder(dividingBy: 2.2)
+        let actDur = 2.55
+        let offset = 1.4
+        let t0 = pose.t + pose.seed * 1.7
+        let slotIdx = Int(floor(t0 / slotLen))
+        let ph = t0 - Double(slotIdx) * slotLen
+        guard ph >= offset, ph < offset + actDur else { return nil }
+        let raw = ((slotIdx * 2 + Int(pose.seed * 11)) % 5 + 5) % 5
+        guard let act = IdleAct(rawValue: raw) else { return nil }
+        return (act, (ph - offset) / actDur, slotIdx)
+    }
+
+    func idleStrength(_ target: IdleAct) -> Double {
+        guard let s = idleSchedule, s.act == target else { return 0 }
+        return smoothHold(s.p)
+    }
+
+    /// 角色招牌动作强度 0…1
+    var fidget: Double { idleStrength(.signature) }
+    /// 角色第二动作强度 0…1
+    var secondAct: Double { idleStrength(.secondary) }
+    /// 环顾四周：返回 (进度 0…1, 方向 ±1)
+    var lookAct: (p: Double, dir: Double) {
+        guard let s = idleSchedule, s.act == .lookAround else { return (0, 1) }
+        return (s.p, s.slot.isMultiple(of: 2) ? 1.0 : -1.0)
+    }
+    /// 轻柔点头致意强度 0…1
+    var nodAct: Double { idleStrength(.nodSmile) }
+    /// 深呼吸舒展强度 0…1
+    var stretchAct: Double { idleStrength(.relaxStretch) }
+
     var blink: Bool {
-        let ph = T.truncatingRemainder(dividingBy: 3.3 + pose.seed.truncatingRemainder(dividingBy: 1.5))
-        return ph < 0.12 || (ph > 0.3 && ph < 0.4 && Int(T / 3.3) % 3 == 0)   // 偶尔连眨两下
+        let period = 3.6 + pose.seed.truncatingRemainder(dividingBy: 1.6)
+        let ph = T.truncatingRemainder(dividingBy: period)
+        return ph < 0.13 || (ph > 0.28 && ph < 0.39 && Int(T / period) % 4 == 0)   // 偶尔连眨两下
     }
 
     /// 整个人跳起来的高度（负数向上）
@@ -187,27 +240,51 @@ struct AvatarPainter {
         case .excited:
             if R < 1.6 { return -CGFloat(abs(sin(R * 8.5)) * 8 * (1 - R / 1.6)) }
             return -CGFloat(abs(sin(T * 4)) * 1.5)
-        case .happy: return R < 0.6 ? -CGFloat(sin(R / 0.6 * .pi) * 5) : 0
+        case .happy: return R < 0.6 ? -CGFloat(sin(R / 0.6 * .pi) * 4) : 0
         case .surprised: return R < 0.45 ? -CGFloat(sin(R / 0.45 * .pi) * 6) : 0
         default:
-            if t.id == "haru" { return -CGFloat(abs(sin(fidget * .pi * 2)) * 5) }   // 原地蹦两下
+            if let s = idleSchedule, s.act == .signature {
+                if t.id == "haru" { return -CGFloat(abs(sin(s.p * .pi * 2)) * 3.6 * smoothHold(s.p)) }   // 原地轻颠
+                if t.id == "minami" { return -CGFloat(sin(s.p * .pi) * 2.6) }                            // 轻快小弹跳
+            }
             return 0
         }
     }
 
-    /// 呼吸：上身微微起伏
-    var breath: CGFloat { CGFloat(sin(T * 2.1)) * 0.7 + (expr == .sad ? 1.5 : 0) }
+    /// 呼吸：上身微微起伏（各角色节奏略有不同），舒展动作时加深一次呼吸
+    var breath: CGFloat {
+        let speed: Double = (t.id == "haru" || t.id == "minami" || t.id == "kotone") ? 2.1 : (t.id == "chiyo" || t.id == "shizuku") ? 1.45 : 1.75
+        let deep = CGFloat(stretchAct) * -1.4
+        return CGFloat(sin(T * speed)) * 0.68 + deep + (expr == .sad ? 1.5 : 0)
+    }
 
     /// 头的倾斜角度（度）
     var headAngle: Double {
-        var a = sin(T * 0.8) * 2.5
+        var a = sin(T * 0.65) * 1.4
         switch expr {
         case .sad: a = 7 + sin(T * 0.6) * 1.5
         case .smug: a = -6 + sin(T * 1.6) * 1
-        case .happy: a = sin(T * 3) * 4
+        case .happy:
+            if t.id == "shizuku" || t.id == "shiraishi" { a = sin(T * 1.8) * 2.2 }
+            else { a = sin(T * 2.6) * 3.8 }
         case .excited: a = R < 1.6 ? sin(R * 9) * 6 : sin(T * 4) * 3
         case .surprised: a = R < 0.5 ? -5 * env(R / 0.5) : sin(T * 0.8) * 2
-        case .neutral: if t.id == "kotone" { a += 8 * fidget }   // 歪头
+        case .neutral:
+            switch t.id {
+            case "kotone":    a += 7.5 * fidget - 5.0 * secondAct
+            case "minami":    a -= 6.5 * fidget + 4.5 * secondAct
+            case "shizuku":   a += 4.2 * fidget - 3.5 * secondAct
+            case "sakurai":   a += 3.5 * fidget - 3.0 * secondAct
+            case "gonda":     a -= 3.8 * fidget + 3.0 * secondAct
+            case "shiraishi": a -= 2.6 * fidget + 4.0 * secondAct
+            case "haru":      a -= 3.5 * fidget + 4.5 * secondAct
+            case "gen":       a += 2.8 * fidget - 3.5 * secondAct
+            case "chiyo":     a += 3.0 * secondAct
+            default: break
+            }
+            let lk = lookAct
+            if lk.p > 0 { a += sin(lk.p * .pi) * 4.2 * lk.dir }
+            if stretchAct > 0 { a += sin(stretchAct * .pi) * 3.2 }
         }
         if pose.talking { a += sin(T * 5) * 2 }   // 说话时点头晃脑
         return a
@@ -215,18 +292,33 @@ struct AvatarPainter {
 
     var headDY: CGFloat {
         var y: CGFloat = expr == .sad ? 2 : 0
-        if t.id == "chiyo" || t.id == "gonda" { y += CGFloat(2.5 * fidget) }   // 慢慢点头
+        if expr == .neutral {
+            if t.id == "chiyo" || t.id == "sakurai" { y += CGFloat(2.2 * fidget) }
+            if t.id == "gen" || t.id == "gonda" { y += CGFloat(1.6 * fidget) }
+            if nodAct > 0 {
+                // 温柔地轻点两下头
+                let p = idleSchedule?.p ?? 0
+                y += CGFloat(abs(sin(p * .pi * 2)) * 2.1 * smoothHold(p))
+            }
+            if stretchAct > 0 { y -= CGFloat(stretchAct) * 0.9 }
+        }
         if pose.talking { y += CGFloat(abs(sin(T * 6))) * 0.8 }
         return y
     }
 
     /// 头发飘动
-    var sway: CGFloat { CGFloat(sin(T * 1.7)) * 2 + jump * 0.25 }
+    var sway: CGFloat { CGFloat(sin(T * 1.45)) * 1.6 + jump * 0.25 }
 
-    /// 眼睛往哪边看
+    /// 眼睛往哪边看：平时自然直视前方，环顾或思索时平滑转眸
     var glance: CGFloat {
-        let g = sin(T * 0.37) + 0.4 * sin(T * 1.1)
-        return g > 0.9 ? 1.4 : g < -0.9 ? -1.4 : 0
+        var g = sin(T * 0.32) * 0.35
+        let lk = lookAct
+        if lk.p > 0 {
+            g += smoothHold(lk.p) * 1.75 * lk.dir
+        } else if (t.id == "shiraishi" || t.id == "shizuku") && secondAct > 0 {
+            g += secondAct * 1.25
+        }
+        return CGFloat(max(-1.8, min(1.8, g)))
     }
 
     func draw(_ c: inout GraphicsContext) {
@@ -475,20 +567,47 @@ struct AvatarPainter {
     func arms(_ c: inout GraphicsContext) {
         let w = shoulderW
         let sleeve: Color = t.id == "kotone" ? Color(white: 0.95) : L.outfit
+        func mixP(_ a: CGPoint, _ b: CGPoint, _ k: CGFloat) -> CGPoint { pt(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k) }
+
+        /// 按二次贝塞尔曲线精确分段绘制手臂；短袖角色（ハル / 雫）袖子止于上臂，小臂沿同一曲线自然伸出
         func arm(_ from: CGPoint, _ elbow: CGPoint, _ hand: CGPoint) {
-            var p = Path(); p.move(to: from); p.addQuadCurve(to: hand, control: elbow)
-            stroke(&c, p, sleeve.mix(.black, 0.12), 9.5)
-            stroke(&c, p, sleeve, 8)
-            if t.id == "haru" || t.id == "shizuku" {   // 短袖：小臂露出来
-                var fore = Path(); fore.move(to: CGPoint(x: (from.x + hand.x * 2) / 3, y: (from.y + hand.y * 2) / 3)); fore.addLine(to: hand)
-                stroke(&c, fore, L.skin, 6.5)
+            let isShortSleeve = (t.id == "haru" || t.id == "shizuku")
+            if isShortSleeve {
+                // 先画从袖口内部（u = 0.34）延伸到手腕的皮肤小臂，完全贴合原曲线
+                let uSkin: CGFloat = 0.34
+                let sQ0 = mixP(from, elbow, uSkin)
+                let sQ1 = mixP(elbow, hand, uSkin)
+                let sM  = mixP(sQ0, sQ1, uSkin)
+                var fore = Path()
+                fore.move(to: sM)
+                fore.addQuadCurve(to: hand, control: sQ1)
+                stroke(&c, fore, skinShade.opacity(0.45), 7.6)
+                stroke(&c, fore, L.skin, 6.4)
+                fill(&c, ellipse(hand.x - 4.1, hand.y - 4.1, 8.2, 8.2), L.skin)
+                stroke(&c, ellipse(hand.x - 4.1, hand.y - 4.1, 8.2, 8.2), skinShade.opacity(0.35), 0.7)
+
+                // 再在上层画短袖上臂（u = 0…0.45），袖口自然盖住皮肤衔接处
+                let uSleeve: CGFloat = 0.45
+                let slQ0 = mixP(from, elbow, uSleeve)
+                let slQ1 = mixP(elbow, hand, uSleeve)
+                let slM  = mixP(slQ0, slQ1, uSleeve)
+                var upper = Path()
+                upper.move(to: from)
+                upper.addQuadCurve(to: slM, control: slQ0)
+                stroke(&c, upper, sleeve.mix(.black, 0.14), 9.8)
+                stroke(&c, upper, sleeve, 8.3)
+            } else {
+                var p = Path(); p.move(to: from); p.addQuadCurve(to: hand, control: elbow)
+                stroke(&c, p, sleeve.mix(.black, 0.12), 9.5)
+                stroke(&c, p, sleeve, 8)
+                fill(&c, ellipse(hand.x - 4.1, hand.y - 4.1, 8.2, 8.2), L.skin)
+                stroke(&c, ellipse(hand.x - 4.1, hand.y - 4.1, 8.2, 8.2), skinShade.opacity(0.3), 0.6)
             }
-            fill(&c, ellipse(hand.x - 4.2, hand.y - 4.2, 8.4, 8.4), L.skin)
         }
+
         let ls = pt(50 - w + 3, 76), rs = pt(50 + w - 3, 76)
         let swing = CGFloat(sin(T * 1.1)) * 1.2          // 闲着时手臂轻轻摆
         let f = CGFloat(fidget)
-        func mixP(_ a: CGPoint, _ b: CGPoint, _ k: CGFloat) -> CGPoint { pt(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k) }
         let restL = pt(28 + swing, 106), restR = pt(72 - swing, 106)
 
         if pose.talking && expr == .neutral {
@@ -505,10 +624,41 @@ struct AvatarPainter {
             let pump = CGFloat(abs(sin(T * 7))) * 8
             arm(ls, both ? pt(16, 66) : pt(24, 92), both ? pt(18, 46 + pump) : pt(28, 104))
             arm(rs, pt(84, 66), pt(84, 44 + pump))
-        case .happy:     // 挥手
-            let wv = CGFloat(sin(T * 10))
-            arm(ls, pt(24, 92), restL)
-            arm(rs, pt(82, 80), pt(82 + wv * 5, 60 + abs(wv) * 2))
+        case .happy:
+            // 按性格差异化开心动作，不再千篇一律挥手
+            switch t.id {
+            case "minami":   // 元气比耶
+                let bounce = CGFloat(sin(T * 5)) * 2
+                arm(ls, pt(22, 90), pt(33, 98))
+                let h = pt(77, 56 + bounce)
+                arm(rs, pt(81, 74), h)
+                peace(&c, at: h)
+            case "haru":     // 热血握拳微举
+                let pump = CGFloat(sin(T * 6)) * 2.5
+                arm(ls, pt(21, 88), pt(32, 96))
+                arm(rs, pt(83, 78), pt(78, 60 + pump))
+            case "gen":      // 老板豪爽抱胸/轻拍胸口
+                let nod = CGFloat(sin(T * 4)) * 1.5
+                arm(ls, pt(22, 90), pt(48, 90 + nod))
+                arm(rs, pt(78, 90), pt(52, 88 - nod))
+            case "gonda":    // 部长叉腰哈哈大笑
+                arm(ls, pt(18, 88), pt(33, 97))
+                arm(rs, pt(82, 84), pt(78, 68 + CGFloat(sin(T * 5)) * 2))
+            case "shizuku":  // 雫：克制温柔地轻抬手致意
+                arm(ls, pt(26, 92), pt(34, 98))
+                arm(rs, pt(76, 90), pt(66, 86 + CGFloat(sin(T * 3)) * 1.5))
+            case "chiyo", "sakurai": // 奶奶与樱井：温和双手轻拢在身前
+                let soft = CGFloat(sin(T * 3.2)) * 1.2
+                arm(ls, pt(26, 91), pt(45, 95 + soft))
+                arm(rs, pt(74, 91), pt(55, 95 - soft))
+            case "shiraishi": // 白石老师：认可地微抬右手
+                arm(ls, pt(24, 92), restL)
+                arm(rs, pt(79, 86), pt(72, 74 + CGFloat(sin(T * 4)) * 1.8))
+            default:          // 琴音：亲切挥手
+                let wv = CGFloat(sin(T * 8))
+                arm(ls, pt(24, 92), restL)
+                arm(rs, pt(82, 80), pt(81 + wv * 4.5, 61 + abs(wv) * 1.8))
+            }
         case .sad:       // 垂着手，微微晃
             arm(ls, pt(31, 93), pt(35 + swing * 0.5, 107))
             arm(rs, pt(69, 93), pt(65 - swing * 0.5, 107))
@@ -520,25 +670,89 @@ struct AvatarPainter {
             arm(ls, pt(18, 90), pt(32, 100))
             arm(rs, pt(82, 90), pt(68, 100))
         case .neutral:
+            // 每位角色专属常态站姿 + 招牌动作(f) + 第二动作(s2) + 舒展放松(st)
+            let s2 = CGFloat(secondAct)
+            let st = CGFloat(stretchAct)
             switch t.id {
-            case "shizuku":   // 温柔轻摆（不戴眼镜、不拿书）
-                arm(ls, pt(25, 92), restL)
-                arm(rs, pt(75, 92), restR)
-            case "gonda":     // 整理领带
-                arm(ls, pt(25, 92), restL)
-                arm(rs, mixP(pt(75, 92), pt(72, 86), f), mixP(restR, pt(53, 78), f))
-            case "minami":    // 比耶
-                arm(ls, pt(25, 92), restL)
-                let h = mixP(restR, pt(72, 50), f)
-                arm(rs, mixP(pt(75, 92), pt(80, 70), f), h)
-                if f > 0.6 { peace(&c, at: h) }
-            case "kotone":    // 招手
-                let wv = CGFloat(sin(T * 11)) * f
-                arm(ls, pt(25, 92), restL)
-                arm(rs, mixP(pt(75, 92), pt(82, 80), f), mixP(restR, pt(82 + wv * 5, 60), f))
-            case "haru":      // 握拳
-                arm(ls, pt(25, 92), restL)
-                arm(rs, mixP(pt(75, 92), pt(84, 72), f), mixP(restR, pt(80, 56), f))
+            case "kotone":    // 家庭姐姐：招牌轻挥手 / 第二动作撩发整理鬓角 / 舒展放松
+                let wv = CGFloat(sin(T * 8.5)) * f
+                let lElb = mixP(mixP(pt(20, 89), pt(22, 92), s2), pt(22, 93), st)
+                let lHnd = mixP(mixP(pt(34, 97), pt(30, 102), s2), pt(25, 104), st)
+                let rElbBase = mixP(pt(76, 90), pt(78, 93), st)
+                let rHndBase = mixP(pt(71 - swing, 100), pt(75, 104), st)
+                let rElb = mixP(mixP(rElbBase, pt(82, 79), f), pt(82, 75), s2)
+                let rHnd = mixP(mixP(rHndBase, pt(80 + wv * 4.0, 62), f), pt(74, 48), s2)
+                arm(ls, lElb, lHnd)
+                arm(rs, rElb, rHnd)
+            case "chiyo":     // 邻居奶奶：招牌欠身致意 / 第二动作温和招手示意 / 舒展轻落
+                let gentle = CGFloat(sin(T * 1.2)) * 0.6
+                let lHnd = pt(45, 96 + gentle - f * 1.4 + st * 2.2)
+                let rElb = mixP(pt(74, 91), pt(79, 86), s2)
+                let rHnd = mixP(pt(55, 96 - gentle - f * 1.4 + st * 2.2), pt(73, 82), s2)
+                arm(ls, pt(26, 91), lHnd)
+                arm(rs, rElb, rHnd)
+            case "shiraishi": // 白石老师：招牌推眼镜 / 第二动作抱臂托下巴思索 / 舒展放松
+                let lElb = mixP(mixP(pt(24, 92), pt(23, 91), s2), pt(22, 94), st)
+                let lHnd = mixP(mixP(restL, pt(50, 93), s2), pt(25, 105), st)
+                let rElbBase = mixP(pt(76, 91), pt(78, 94), st)
+                let rHndBase = mixP(pt(71 - swing, 101), pt(75, 105), st)
+                let rElb = mixP(mixP(rElbBase, pt(84, 72), f), pt(78, 84), s2)
+                let rHnd = mixP(mixP(rHndBase, pt(75, 47), f), pt(57, 69), s2)
+                arm(ls, lElb, lHnd)
+                arm(rs, rElb, rHnd)
+            case "haru":      // 便利店阳翔：招牌热血握拳 / 第二动作抬手活动肩颈 / 舒展放松
+                let lElb = mixP(mixP(pt(21, 88), pt(17, 74), s2), pt(22, 92), st)
+                let lHnd = mixP(mixP(pt(33, 96), pt(29, 60), s2), pt(26, 104), st)
+                let rElbBase = mixP(pt(78, 88), pt(78, 92), st)
+                let rHndBase = mixP(pt(73, 94 - swing), pt(74, 104), st)
+                let rElb = mixP(mixP(rElbBase, pt(84, 74), f), pt(80, 90), s2)
+                let rHnd = mixP(mixP(rHndBase, pt(79, 59), f), pt(67, 96), s2)
+                arm(ls, lElb, lHnd)
+                arm(rs, rElb, rHnd)
+            case "gen":       // 餐厅源大叔：招牌单手豪爽示意 / 第二动作双手叉腰 / 舒展放松
+                let lElb = mixP(mixP(pt(21, 89), pt(18, 90), s2), pt(22, 93), st)
+                let lHnd = mixP(mixP(pt(49, 91), pt(33, 98), s2), pt(46, 95), st)
+                let rElb = mixP(mixP(mixP(pt(79, 89), pt(82, 84), f), pt(82, 90), s2), pt(78, 93), st)
+                let rHnd = mixP(mixP(mixP(pt(51, 89), pt(74, 82), f), pt(67, 98), s2), pt(54, 93), st)
+                arm(ls, lElb, lHnd)
+                arm(rs, rElb, rHnd)
+            case "sakurai":   // 役所樱井：招牌柔和引导手势 / 第二动作轻扶镜框 / 舒展放松
+                let lHnd = pt(45, 96 + st * 2.2)
+                let rElb = mixP(mixP(pt(74, 91), pt(80, 86), f), pt(81, 76), s2)
+                let rHnd = mixP(mixP(pt(55, 96 + st * 2.2), pt(74, 83), f), pt(71, 52), s2)
+                arm(ls, pt(26, 91), lHnd)
+                arm(rs, rElb, rHnd)
+            case "gonda":     // 权田部长：招牌整理红领带 / 第二动作威严抱胸 / 舒展叉腰
+                let lElb = mixP(mixP(pt(18, 89), pt(21, 89), s2), pt(18, 91), st)
+                let lHnd = mixP(mixP(pt(33, 98), pt(49, 91), s2), pt(32, 99), st)
+                let rElbBase = mixP(pt(77, 91), pt(82, 91), st)
+                let rHndBase = mixP(pt(72 - swing, 100), pt(68, 99), st)
+                let rElb = mixP(mixP(rElbBase, pt(74, 86), f), pt(79, 89), s2)
+                let rHnd = mixP(mixP(rHndBase, pt(53, 80), f), pt(51, 89), s2)
+                arm(ls, lElb, lHnd)
+                arm(rs, rElb, rHnd)
+            case "minami":    // 商场美波：招牌举手比耶 / 第二动作元气摊手小舞姿 / 舒展放松
+                let lElb = mixP(mixP(pt(22, 90), pt(18, 82), s2), pt(22, 93), st)
+                let lHnd = mixP(mixP(pt(34, 98), pt(23, 72), s2), pt(26, 103), st)
+                let rElbBase = mixP(pt(77, 91), pt(78, 93), st)
+                let rHndBase = mixP(pt(72 - swing, 98), pt(74, 103), st)
+                let rElb = mixP(mixP(rElbBase, pt(82, 72), f), pt(82, 84), s2)
+                let h = mixP(mixP(rHndBase, pt(76, 54), f), pt(79, 77), s2)
+                arm(ls, lElb, lHnd)
+                arm(rs, rElb, h)
+                if f > 0.55 {
+                    peace(&c, at: h)
+                    star(&c, at: pt(h.x + 8, h.y - 7), r: 2.8 * f, col: Theme.gold)
+                }
+            case "shizuku":   // 医院雫：招牌轻托下巴思索 / 第二动作温柔抬手致意 / 舒展放松
+                let lElb = mixP(mixP(pt(26, 92), pt(25, 92), s2), pt(24, 94), st)
+                let lHnd = mixP(mixP(pt(32 + swing * 0.6, 101), pt(44, 95), s2), pt(29, 104), st)
+                let rElbBase = mixP(pt(75, 91), pt(76, 94), st)
+                let rHndBase = mixP(pt(61, 95), pt(70, 104), st)
+                let rElb = mixP(mixP(rElbBase, pt(77, 83), f), pt(80, 86), s2)
+                let rHnd = mixP(mixP(rHndBase, pt(57, 67), f), pt(74, 81), s2)
+                arm(ls, lElb, lHnd)
+                arm(rs, rElb, rHnd)
             default:
                 arm(ls, pt(25, 92), restL)
                 arm(rs, pt(75, 92), restR)
@@ -779,8 +993,10 @@ struct AvatarPainter {
     func eyes(_ c: inout GraphicsContext) {
         let iris = L.hair.mix(.black, 0.45)
         let gx = glance
-        let closed = t.id == "chiyo" && fidget > 0.3       // 奶奶点头时眯着眼笑
-        let wink = t.id == "minami" && fidget > 0.6        // 美波比耶时眨一只眼
+        let closed = (t.id == "chiyo" && (fidget > 0.35 || nodAct > 0.4))
+            || (nodAct > 0.45 && (t.id == "kotone" || t.id == "sakurai"))      // 温柔点头时浅笑眯眼
+        let wink = (t.id == "minami" || t.id == "kotone") && fidget > 0.55     // 美波比耶 / 琴音歪头时俏皮眨一只眼
+        let calmLids = (t.id == "shizuku" || t.id == "gen") && expr == .neutral
         if closed {
             for x in [eyeL, eyeR] { stroke(&c, Path { $0.move(to: pt(x - 4.5, eyeY + 1.5)); $0.addQuadCurve(to: pt(x + 4.5, eyeY + 1.5), control: pt(x, eyeY - 4)) }, ink, 2) }
         } else if blink && expr != .happy && expr != .excited {
@@ -788,8 +1004,19 @@ struct AvatarPainter {
         } else {
             switch expr {
             case .happy, .excited:
-                for x in [eyeL, eyeR] {
-                    stroke(&c, Path { $0.move(to: pt(x - 4.5, eyeY + 1.5)); $0.addQuadCurve(to: pt(x + 4.5, eyeY + 1.5), control: pt(x, eyeY - 5)) }, ink, 2.2)
+                if expr == .happy && t.id == "shizuku" {
+                    // 雫开心时仍是温柔含笑的睁眼，不夸张眯眼
+                    for x in [eyeL, eyeR] {
+                        fill(&c, ellipse(x - 3.8, eyeY - 3.8, 7.6, 7.6), .white)
+                        fill(&c, ellipse(x - 2.9 + gx * 0.5, eyeY - 3.4, 5.8, 6.8), iris)
+                        fill(&c, ellipse(x - 1.5 + gx * 0.5, eyeY - 2.0, 3.0, 3.2), ink)
+                        fill(&c, ellipse(x - 0.2 + gx * 0.5, eyeY - 3.0, 2.0, 2.0), .white)
+                        stroke(&c, Path { $0.move(to: pt(x - 4.5, eyeY - 2.5)); $0.addQuadCurve(to: pt(x + 4.5, eyeY - 2.8), control: pt(x, eyeY - 5.6)) }, ink, 1.5)
+                    }
+                } else {
+                    for x in [eyeL, eyeR] {
+                        stroke(&c, Path { $0.move(to: pt(x - 4.5, eyeY + 1.5)); $0.addQuadCurve(to: pt(x + 4.5, eyeY + 1.5), control: pt(x, eyeY - 5)) }, ink, 2.2)
+                    }
                 }
                 if expr == .excited {   // 闪烁的星星
                     let tw = CGFloat(sin(T * 8))
@@ -817,7 +1044,13 @@ struct AvatarPainter {
                     fill(&c, ellipse(x - 3 + gx, eyeY - 3.8, 6, 7.6), iris)
                     fill(&c, ellipse(x - 1.6 + gx, eyeY - 2.2, 3.2, 3.6), ink)
                     fill(&c, ellipse(x - 0.2 + gx, eyeY - 3.2, 2, 2), .white)
-                    stroke(&c, Path { $0.move(to: pt(x - 4.5, eyeY - 3)); $0.addQuadCurve(to: pt(x + 4.5, eyeY - 3.5), control: pt(x, eyeY - 6.5)) }, ink, 1.4)   // 上睫毛
+                    if calmLids {
+                        // 冷静/沉稳角色：略平缓的上眼睑线条
+                        fill(&c, Path(CGRect(x: x - 4.2, y: eyeY - 5.0, width: 8.4, height: 2.3)), L.skin)
+                        stroke(&c, Path { $0.move(to: pt(x - 4.5, eyeY - 2.5)); $0.addQuadCurve(to: pt(x + 4.5, eyeY - 2.7), control: pt(x, eyeY - 4.0)) }, ink, 1.55)
+                    } else {
+                        stroke(&c, Path { $0.move(to: pt(x - 4.5, eyeY - 3)); $0.addQuadCurve(to: pt(x + 4.5, eyeY - 3.5), control: pt(x, eyeY - 6.5)) }, ink, 1.4)   // 上睫毛
+                    }
                 }
             }
         }
@@ -860,11 +1093,12 @@ struct AvatarPainter {
         case .halfRim:
             // 白石老师：斯文银灰细金属半框（下缘无框 + 镜片微反光）
             let col = Color(red: 0.36, green: 0.42, blue: 0.48)
+            let glint = (t.id == "shiraishi" && fidget > 0.35) ? fidget : 0
             for x in [eyeL, eyeR] {
                 let r = CGRect(x: x - 7.2, y: eyeY - 5.2, width: 14.4, height: 10.6)
-                fill(&c, Path(roundedRect: r, cornerRadius: 2.2), .white.opacity(0.16))
-                // 镜片斜向高光
-                stroke(&c, line((r.minX + 2.4, r.maxY - 2.4), (r.minX + 5.6, r.minY + 2.2)), .white.opacity(0.35), 1.0)
+                fill(&c, Path(roundedRect: r, cornerRadius: 2.2), .white.opacity(0.16 + 0.16 * glint))
+                // 镜片斜向高光（推眼镜时微微反光）
+                stroke(&c, line((r.minX + 2.4, r.maxY - 2.4), (r.minX + 5.6, r.minY + 2.2)), .white.opacity(0.35 + 0.55 * glint), 1.0 + CGFloat(glint) * 0.9)
                 // 上框与左右上半侧边（下框留白）
                 var rim = Path()
                 rim.move(to: pt(r.minX, r.minY + 5.0))
@@ -899,7 +1133,8 @@ struct AvatarPainter {
     }
 
     func cheeks(_ c: inout GraphicsContext) {
-        let o: Double = (expr == .happy || expr == .excited) ? 0.5 : (isGirl ? 0.25 : 0)
+        let warmBoost = (expr == .neutral) ? (nodAct * 0.14 + (t.id == "minami" || t.id == "kotone" ? fidget * 0.12 : 0)) : 0
+        let o: Double = (expr == .happy || expr == .excited) ? 0.5 : (isGirl ? 0.25 + warmBoost : warmBoost)
         guard o > 0 else { return }
         fill(&c, ellipse(28, 48, 9, 5), Color(red: 1, green: 0.5, blue: 0.55).opacity(o))
         fill(&c, ellipse(63, 48, 9, 5), Color(red: 1, green: 0.5, blue: 0.55).opacity(o))
@@ -938,7 +1173,24 @@ struct AvatarPainter {
         case .smug:
             stroke(&c, Path { $0.move(to: pt(45, y + 1.5)); $0.addQuadCurve(to: pt(55, y - 1.5), control: pt(52, y + 3)) }, ink, 1.6)
         case .neutral:
-            stroke(&c, Path { $0.move(to: pt(46.5, y + 0.5)); $0.addQuadCurve(to: pt(53.5, y + 0.5), control: pt(50, y + 2)) }, ink, 1.4)
+            let smile = CGFloat(max(fidget, nodAct * 0.9))
+            switch t.id {
+            case "haru", "kotone", "minami":
+                // 元气角色：常态嘴角更上扬，小动作或点头致意时露出更灿烂的笑
+                let lift: CGFloat = 3.2 + smile * 1.4
+                stroke(&c, Path { $0.move(to: pt(45.5, y)); $0.addQuadCurve(to: pt(54.5, y), control: pt(50, y + lift)) }, ink, 1.55)
+            case "shizuku":
+                // 雫：克制淡淡的浅笑
+                stroke(&c, Path { $0.move(to: pt(47.2, y + 0.6)); $0.addQuadCurve(to: pt(52.8, y + 0.5), control: pt(50, y + 1.6 + smile * 0.9)) }, ink, 1.35)
+            case "gonda":
+                // 部长：自信微扬
+                stroke(&c, Path { $0.move(to: pt(45.5, y + 0.8)); $0.addQuadCurve(to: pt(54.5, y - 0.5), control: pt(50.5, y + 2.4 + smile * 0.8)) }, ink, 1.5)
+            case "gen":
+                // 源大叔：豪爽笑意
+                stroke(&c, Path { $0.move(to: pt(45.5, y + 0.2)); $0.addQuadCurve(to: pt(54.5, y + 0.2), control: pt(50, y + 3.0 + smile * 0.9)) }, ink, 1.6)
+            default:
+                stroke(&c, Path { $0.move(to: pt(46.0, y + 0.4)); $0.addQuadCurve(to: pt(54.0, y + 0.4), control: pt(50, y + 2.4 + smile * 1.0)) }, ink, 1.45)
+            }
         }
     }
 

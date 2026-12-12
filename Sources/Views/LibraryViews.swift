@@ -13,7 +13,7 @@ private struct PaginationBar: View {
         let cur = min(max(1, page), max(1, totalPages))
         HStack(spacing: compactLayout ? 6 : 10) {
             if !compactLayout {
-                Text("共 \(totalItems) \(unit)")
+                Text(L10n.tr("library.totalWithUnit", "共 {0} {1}", totalItems, unit))
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
                     .readableShadow()
@@ -378,7 +378,7 @@ struct ReadingLibraryView: View {
             }
             VStack(alignment: .leading, spacing: 8) {
                 GameSegmented(selection: $kindFilter, options: Self.kinds.map { k in
-                    (k == L10n.tr("kotonohaApp.778fc8f9", "全部") ? k : "\(k) \(allReadings.filter { $0.kind == k }.count)", k)
+                    (k == L10n.tr("kotonohaApp.778fc8f9", "全部") ? k : "\(ReadingPassage.displayKind(k)) \(allReadings.filter { $0.kind == k }.count)", k)
                 })
                 .frame(maxWidth: 680)
                 AdaptiveRow {
@@ -404,7 +404,7 @@ struct ReadingLibraryView: View {
             List(filtered) { p in
                 Button { openPassage(p) } label: {
                     HStack {
-                        Pill(text: p.kind)
+                        Pill(text: p.displayKind)
                         LevelPill(level: p.jlpt)
                         Text(p.title).font(.custom(Theme.jpFont, size: 16))
                         Text(L10n.tr("library.fc414889", "{0} 字", JapaneseText.charCount(p.text))).font(.caption).foregroundStyle(.secondary)
